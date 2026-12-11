@@ -1,7 +1,8 @@
 """Evidence pack (RESEARCH-PROTOCOL v1.3, sections 1, 1b and each test's "Calculate (script)").
 
 The script gathers and calculates; the model only reads and judges. Point in time: only filings
-filed on or before the judging date are used, and each yearly figure is taken as FIRST reported.
+filed on or before the judging date are used, and each yearly figure is the latest value reported by then
+(restated where the company restated it; owner's choice, 11 Dec 2026). Nothing filed after the date is used.
 
   python3 jobs/evidence.py 0000320193 2016-05-16 [--price 90.52] [--out pack.json]
 
@@ -106,11 +107,10 @@ FILED = {}   # (id(facts), name) -> {year: filed date} for share counts
 
 
 def yearly(facts, name, asof):
-    """{fiscal_year: value} for up to 10 years, each value as FIRST reported in an annual
-    report filed on or before `asof` (share counts: as last restated, for splits).
-    Concepts are merged in priority order per year."""
+    """{fiscal_year: value} for up to 10 years, each value as LAST reported (restated) in an annual
+    report filed on or before `asof`. Concepts are merged in priority order per year."""
     kind, specs = C[name]
-    latest = name in LATEST
+    latest = True   # owner, 11 Dec 2026: restated values (as known on the judging date)
     out = {}
     if latest:
         FILED[(id(facts), name)] = {}
@@ -996,7 +996,7 @@ def build(cik, date, price=None, ticker=None):
                                    "goodwill_impairment")},
         history_notes=dict(owner_earnings=h["owner_earnings_note"], debt_basis=h["debt_basis"], backfill=h.get("backfill_notes"),
                            sources_other_than_xbrl=h.get("_source", {}),
-                           first_reported="each figure is the value first reported in an annual report filed on or before as_of"),
+                           restated="each figure is the latest value (restated where restated) in an annual report filed on or before as_of; nothing filed later is used"),
         # For people only: SimFin's restated data, compared with the filings. Never a figure, never shown to the model
         # (it is today's data, so it could carry hindsight); blind() removes it.
         audit=dict(simfin=__import__("simfin").cross_check(ticker, {k: {y: v for y, v in h[k].items() if str(y) <= date[:4]} for k in ("revenue", "net_income")})),

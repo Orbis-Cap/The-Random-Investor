@@ -7,7 +7,7 @@ row labels to the figures the protocol uses, detects the units (thousands or mil
 keeps a value only if it passes checks:
 
   1. Cross-filing: a year that appears in two 10-Ks must agree (within 1%), or the value
-     from the earliest filing (as first reported) is kept and the disagreement is noted.
+     from the latest filing (restated, as known on the judging date) is kept and the disagreement is noted.
   2. Overlap with XBRL: where XBRL and the tables both have a year, they must agree within 1%
      for that figure, or that figure's table values are not used at all for this company.
   3. Sanity: revenue > 0, assets > equity > -assets, |net income| < revenue * 2.
@@ -232,12 +232,12 @@ def merge(docs, xbrl):
             else:
                 groups.append(dict(v=v, filed=filed, seen=n))
         confirmed = [g for g in groups if g["seen"] >= 2]
-        pick = dict(min(confirmed or groups, key=lambda g: g["filed"]))  # as first reported, among confirmed values
+        pick = dict(max(confirmed or groups, key=lambda g: g["filed"]))  # the latest (restated) value, among confirmed values
         pick["all"] = [g["v"] for g in groups]
         vals.setdefault(fig, {})[y] = pick
         for g in groups:
             if g["v"] != pick["v"]:
-                notes.append(f"{fig} {y}: {pick['v']:,.0f} kept (first reported{', confirmed' if pick['seen'] >= 2 else ''}); "
+                notes.append(f"{fig} {y}: {pick['v']:,.0f} kept (latest restated{', confirmed' if pick['seen'] >= 2 else ''}); "
                              f"{g['v']:,.0f} in the 10-K filed {g['filed']} not used")
     # Fiscal-year labels: a company whose year ends in March may head the column "2009" for the
     # year this pipeline labels 2008. Pick the shift (0 or -1) that best matches XBRL.

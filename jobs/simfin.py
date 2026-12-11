@@ -1,6 +1,6 @@
 """SimFin cross-check (owner, 11 Dec): verification only, never the record.
 
-The research pack's figures come from SEC filings, as first reported. SimFin's free data (restated,
+The research pack's figures come from SEC filings, as restated by the judging date. SimFin's free data (restated today,
 standardised) is used only to flag large differences for a person to look at. Nothing here changes a
 figure, a test or a verdict. Key: SIMFIN_API_KEY (GitHub secret). Without it, the check is skipped.
 
