@@ -33,7 +33,7 @@ Until the first real event exists, the site shows the fictional sample, clearly 
 
 Until the site is declared final, the record is a **test run** (`config/mode.json` says `staging`):
 entries go to `events/staging/`, the site shows a "Test run" badge, and there are no Bitcoin
-timestamps, archives or emails. Every job, including Monday's draw, runs normally against the test record.
+timestamps, archives or emails. Every job, including the draw, runs normally against the test record.
 
 - **Reset the test record:** GitHub → Actions → *Reset the test record* → Run workflow → type `RESET`.
 - **Go live:** GitHub → Actions → *Go live* → Run workflow → type `GO LIVE`. The test record is removed,
@@ -64,7 +64,7 @@ python3 -m unittest discover -s tests
    - `PRICE_API_KEY` – Tiingo (free) for closes, dividends, splits
    - `FINNHUB_API_KEY` – Finnhub (free) for company profiles
    - `GEMINI_API_KEY` (free tier) and optionally `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`
-   - optional: `IA_ACCESS_KEY`/`IA_SECRET_KEY` (Internet Archive), `CODEBERG_TOKEN` + variable `CODEBERG_REPO`
+   - optional: `GITLAB_TOKEN` + variable `GITLAB_PROJECT` (e.g. `name/the-random-investor`) for the second archive copy on GitLab.com
    - `OPENROUTER_API_KEY` (free) so OpenRouter's free models step in when Gemini is busy
    - Models are chosen automatically: each run lists Gemini's and OpenRouter's free models and uses the most capable ones first (Gemini, then OpenRouter). The choice is saved in `research/models-in-use.json`, every verdict records the model that answered, and calibration re-runs by itself when the best model changes. To force a model, set variable `TRI_MODELS` to `pin:gemini:MODEL` (any other value is ignored).
    Vercel project → Settings → Environment Variables: `FINNHUB_API_KEY` (for live prices).
@@ -83,11 +83,11 @@ lines in `.github/workflows/`. Bot pushes carry `[skip ci]` so they don't loop.
 | When | Job | What it writes |
 |---|---|---|
 | Friday 22:30 UTC | universe | frozen list of eligible common stocks + `universe` event |
-| Monday 14:15 UTC | draw | `draw` event seeded by drand; CIK is the permanent id |
+| Whenever the owner asks (desk "Draw now" or Weekly step=draw); Monday 14:15 UTC only if no draw in 7 days | draw | `draw_request` (a drand round ~60 s ahead, pushed first), then the `draw` seeded by that round; CIK is the permanent id; at most one a day |
 | Weekdays 21:45 UTC | daily | closes, dividends, splits, T-bill; Random `buy` at next close; yearly `random_review`; EDGAR issues for reviews |
 | On demand | research | evidence pack (script) → 3 AI runs on 2+ models → `ai_verdict` in a pull request |
 | Owner | owner desk | `owner_decision` (accept or override with a written reason); the nightly daily job then makes the W–C `buy` at the first close after the decision; W–C `review` events; held comments |
-| Monthly | archive | offline site zip + ledger zip (GitHub release, Internet Archive), Codeberg mirror, yearly seal |
+| Monthly | archive | offline site zip + ledger zip (GitHub release; GitLab package and repo mirror when its token is set), yearly seal |
 | Live | api/live.js | quotes for held tickers, cached 10 minutes; display only, never in the ledger |
 
 The page reloads its data every 15 minutes and polls live quotes every 10.
