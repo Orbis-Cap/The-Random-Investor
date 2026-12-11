@@ -4,7 +4,8 @@
 //   GET  /api/comments?status=1               { enabled } so the page knows whether to open the form
 //   POST /api/comments  {thread, name, body, website, opened}
 //
-// Comments are kept as JSON lines in this repo: comments/<thread>.jsonl (approved) and
+// Comments are kept as JSON lines in this repo, on their own branch ("comments", which Vercel never
+// deploys, so comments can't use up the deploy allowance): comments/<thread>.jsonl (approved) and
 // comments/held/<thread>.jsonl (waiting for the owner). Nothing goes to a third-party comment service.
 // Every new comment is read by a free AI moderator first (Gemini, then OpenRouter): sexual or NSFW
 // content, hate, harassment, threats, spam and other people's private details are turned away;
@@ -21,23 +22,43 @@ import path from "node:path";
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
 const GH = "https://api.github.com";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
+export const BRANCH = process.env.TRI_COMMENTS_BRANCH || "comments";
 const recent = new Map();   // per warm instance: hashed address -> last post time
 
 const gh = (p, opt = {}) => fetch(GH + p, { ...opt, headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json",
   "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "tri-comments", ...(opt.headers || {}) } });
 
 async function getFile(p) {
-  const r = await gh(`/repos/${REPO}/contents/${p}?ref=main`);
+  const r = await gh(`/repos/${REPO}/contents/${p}?ref=${BRANCH}`);
   if (r.status === 404) return { text: "", sha: null };
   if (!r.ok) throw new Error("storage read " + r.status);
   const j = await r.json();
   return { text: Buffer.from(j.content || "", "base64").toString("utf8"), sha: j.sha };
 }
 
+let branchReady = false;
+async function ensureBranch() {                       // made from main the first time a comment arrives
+  if (branchReady) return;
+  if ((await gh(`/repos/${REPO}/git/ref/heads/${BRANCH}`)).ok) { branchReady = true; return; }
+  const main = await (await gh(`/repos/${REPO}/git/ref/heads/main`)).json();
+  const r = await gh(`/repos/${REPO}/git/refs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: `refs/heads/${BRANCH}`, sha: main.object.sha }) });
+  if (!r.ok && r.status !== 422) throw new Error("branch " + r.status);
+  branchReady = true;
+}
+
+export async function writeLines(p, rows, sha, message) {
+  const body = { message, content: Buffer.from(rows.map(x => JSON.stringify(x) + "\n").join("")).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+  if (sha) body.sha = sha;
+  const r = await gh(`/repos/${REPO}/contents/${p}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+  return r;
+}
+export { getFile, gh, lines };
+
 async function appendLine(p, obj, message) {
+  await ensureBranch();
   for (let i = 0; i < 4; i++) {                       // another comment may land at the same moment
     const { text, sha } = await getFile(p);
-    const body = { message, content: Buffer.from(text + JSON.stringify(obj) + "\n").toString("base64"), branch: "main", author: AUTHOR, committer: AUTHOR };
+    const body = { message, content: Buffer.from(text + JSON.stringify(obj) + "\n").toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
     if (sha) body.sha = sha;
     const r = await gh(`/repos/${REPO}/contents/${p}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
     if (r.ok) return;
@@ -47,7 +68,8 @@ async function appendLine(p, obj, message) {
   throw new Error("storage busy");
 }
 
-const lines = t => t.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+function lines(t) { return _lines(t); }
+const _lines = t => t.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 const publicView = c => ({ id: c.id, name: c.name, body: c.body, at: c.at });
 
 async function threads() {
