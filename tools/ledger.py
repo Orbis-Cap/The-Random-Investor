@@ -1,0 +1,147 @@
+"""TRI event log: append-only JSONL files, hash-chained, schema-checked.
+
+Every line is one event. `hash` = SHA-256 of the canonical JSON of the event
+without its `hash` field; `prev` = hash of the previous event (genesis: 64 zeros).
+The chain runs across yearly files in order (events/2026.jsonl, events/2027.jsonl …).
+Standard library only, so it runs anywhere for decades.
+"""
+import glob, hashlib, json, os, re
+
+SCHEMA_VERSION = 1
+GENESIS = "0" * 64
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# type -> required fields (beyond v, seq, type, date, prev, hash)
+REQUIRED = {
+    "config_change": ["params"],
+    "universe": ["file_sha256", "count", "source"],
+    "draw": ["id", "ticker", "name", "seed"],
+    "buy": ["portfolio", "id", "price"],
+    "ai_verdict": ["id", "model", "protocol", "result", "tests"],
+    "owner_decision": ["id", "decision", "accepts_ai", "reason"],
+    "review": ["portfolio", "id", "kind", "result"],
+    "random_review": ["id", "seed", "digest", "result"],
+    "exit": ["portfolio", "id", "rule"],
+    "corporate": ["id", "action"],
+    "dividend": ["id", "amount"],
+    "split": ["id", "ratio"],
+    "ticker_change": ["id", "ticker"],
+    "note": ["text"],
+    "correction": ["target_seq", "reason"],
+    "archive": ["file", "sha256"],
+    "letter": ["year", "file"],
+    "seal": ["year", "head"],
+}
+ENUMS = {
+    ("buy", "portfolio"): {"random", "wc"},
+    ("review", "portfolio"): {"wc"},
+    ("review", "kind"): {"annual", "event", "quarterly", "redraw"},
+    ("review", "result"): {"hold", "exit"},
+    ("random_review", "result"): {"hold", "sell"},
+    ("exit", "portfolio"): {"random", "wc"},
+    ("owner_decision", "decision"): {"pass", "fail"},
+    ("ai_verdict", "result"): {"pass", "fail"},
+    ("corporate", "action"): {"cash_takeover", "stock_merger", "spinoff", "delisting", "bankruptcy"},
+}
+RULES = {"X1", "X2", "X3", "X4", "RW1", "RW2", "RW3", "RW4"}
+
+
+def canon(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def ev_hash(ev):
+    return hashlib.sha256(canon({k: v for k, v in ev.items() if k != "hash"}).encode()).hexdigest()
+
+
+def validate(ev):
+    errs = []
+    t = ev.get("type")
+    if t not in REQUIRED:
+        return [f"unknown type {t!r}"]
+    if not DATE.match(str(ev.get("date", ""))):
+        errs.append("date must be YYYY-MM-DD")
+    for f in REQUIRED[t]:
+        if f not in ev or ev[f] in (None, ""):
+            errs.append(f"{t}: missing {f}")
+    for (tt, f), allowed in ENUMS.items():
+        if t == tt and f in ev and ev[f] not in allowed:
+            errs.append(f"{t}.{f} must be one of {sorted(allowed)}")
+    if t in ("review", "exit") and ev.get("result", "exit") == "exit" and ev.get("rule") not in RULES:
+        errs.append(f"{t}: an exit needs a rule from {sorted(RULES)}")
+    if t == "review" and ev.get("result") == "exit" and ev.get("rule") not in {"X1", "X2", "X3", "X4"}:
+        errs.append("review: Warren–Charlie exits only under X1–X4 (price alone is never a reason)")
+    if t == "owner_decision" and not ev.get("accepts_ai") and len(str(ev.get("reason", ""))) < 20:
+        errs.append("owner_decision: an override needs a written reason (20+ characters)")
+    for f in ("price", "amount", "ratio"):
+        if f in ev and not (isinstance(ev[f], (int, float)) and ev[f] >= 0):
+            errs.append(f"{f} must be a non-negative number")
+    return errs
+
+
+def files(root, sample=False):
+    if sample:
+        return [os.path.join(root, "events", "sample.jsonl")]
+    return sorted(glob.glob(os.path.join(root, "events", "[0-9][0-9][0-9][0-9].jsonl")))
+
+
+def load(root, sample=False):
+    out = []
+    for f in files(root, sample):
+        with open(f, encoding="utf-8") as fh:
+            for n, line in enumerate(fh, 1):
+                if line.strip():
+                    ev = json.loads(line)
+                    ev["_file"], ev["_line"] = os.path.basename(f), n
+                    out.append(ev)
+    return out
+
+
+def verify(events):
+    """Return (ok, problems, head_hash)."""
+    probs, prev, last_date = [], GENESIS, ""
+    for i, ev in enumerate(events):
+        where = f"{ev.get('_file')}:{ev.get('_line')}"
+        clean = {k: v for k, v in ev.items() if not k.startswith("_")}
+        if clean.get("seq") != i:
+            probs.append(f"{where}: seq {clean.get('seq')} should be {i}")
+        if clean.get("prev") != prev:
+            probs.append(f"{where}: prev does not match the hash of the event before (chain broken)")
+        if ev_hash(clean) != clean.get("hash"):
+            probs.append(f"{where}: hash mismatch (the line was edited after it was written)")
+        if clean.get("date", "") < last_date and clean.get("type") != "correction":
+            probs.append(f"{where}: date goes backwards ({clean.get('date')} after {last_date})")
+        last_date = max(last_date, clean.get("date", ""))
+        probs += [f"{where}: {e}" for e in validate(clean)]
+        prev = clean.get("hash")
+    return (not probs, probs, prev)
+
+
+def make_event(prev_events, ev):
+    ev = dict(ev)
+    ev.setdefault("v", SCHEMA_VERSION)
+    ev["seq"] = len(prev_events)
+    ev["prev"] = prev_events[-1]["hash"] if prev_events else GENESIS
+    errs = validate(ev)
+    if errs:
+        raise ValueError("; ".join(errs))
+    ev.pop("hash", None)
+    ev["hash"] = ev_hash(ev)
+    return ev
+
+
+def append(root, ev, sample=False):
+    events = load(root, sample)
+    ok, probs, _ = verify(events)
+    if not ok:
+        raise SystemExit("Refusing to append: the existing log fails verification:\n" + "\n".join(probs[:20]))
+    new = make_event([{k: v for k, v in e.items() if not k.startswith("_")} for e in events], ev)
+    path = files(root, sample)[0] if sample else os.path.join(root, "events", new["date"][:4] + ".jsonl")
+    with open(path, "a", encoding="utf-8") as fh:
+        fh.write(canon(new) + "\n")
+    return new
+
+
+def append_only(old_text, new_text):
+    """True when the new file only adds lines at the end of the old one."""
+    return new_text.startswith(old_text)

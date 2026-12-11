@@ -1,0 +1,325 @@
+"""TRI portfolio engine: replays the event log day by day and computes both
+portfolios with the approved mechanics (see TODO.md, "Portfolio mechanics").
+
+- $1,000 per entry, fractional shares. Random buys at the next close after the
+  draw; Warren–Charlie buys at the close on the owner's decision day.
+- A visible Cash line in each portfolio. Cash earns the 3-month T-bill rate
+  (daily accrual, actual/365). Dividends are paid into Cash in both portfolios.
+- Warren–Charlie reviews: an exit sells everything (X1–X4 only). A Hold where
+  the business still passes and Test 7 passes at today's price is topped up
+  from Cash, up to the whole Cash balance, largest margin of safety first.
+- Random yearly review: an unweighted draw; Sell closes the position.
+- Corporate events: cash takeover (RW2), stock merger (RW3), spin-off,
+  delisting/bankruptcy (RW4). Splits adjust shares.
+- Costs: $0 commission; half-spread by market-cap tier on every trade;
+  SEC Section 31 fee and FINRA TAF on sales. Taxes are zero.
+- Benchmarks: every $1,000 that enters a portfolio also buys SPY and RSP
+  (total-return levels, dividends included) on the same day; never sold.
+"""
+import bisect, csv, datetime as dt, math, os
+
+D = dt.date.fromisoformat
+
+
+def day(s):
+    return D(s) if isinstance(s, str) else s
+
+
+class Series:
+    """Dated values. Real data: last value on or before the date.
+    Sample data (interpolate=True): linear between points."""
+
+    def __init__(self, points, interpolate=False):
+        pts = sorted((day(d), float(v)) for d, v in points)
+        self.d = [p[0] for p in pts]
+        self.v = [p[1] for p in pts]
+        self.interp = interpolate
+
+    @classmethod
+    def csv(cls, path, interpolate=False, col=1):
+        if not os.path.exists(path):
+            return cls([], interpolate)
+        with open(path) as fh:
+            rows = [r for r in csv.reader(fh) if r and r[0][:1].isdigit()]
+        return cls([(r[0], r[col]) for r in rows], interpolate)
+
+    def __bool__(self):
+        return bool(self.d)
+
+    def at(self, t):
+        t = day(t)
+        i = bisect.bisect_right(self.d, t)
+        if i == 0:
+            return None
+        if not self.interp or i == len(self.d) or self.d[i - 1] == t:
+            return self.v[i - 1]
+        a, b = self.d[i - 1], self.d[i]
+        f = (t - a).days / (b - a).days
+        return self.v[i - 1] + (self.v[i] - self.v[i - 1]) * f
+
+    def first(self):
+        return self.d[0] if self.d else None
+
+
+def cents_up(x):
+    return math.ceil(round(x * 100, 6)) / 100
+
+
+def half_spread(params, market_cap):
+    for tier in params["spread_tiers"]:
+        if market_cap is None or market_cap >= tier["min_cap"]:
+            return tier["half_spread"]
+    return params["spread_tiers"][-1]["half_spread"]
+
+
+def sale_fees(params, notional, shares):
+    sec = cents_up(notional * params["sec_fee_per_million"] / 1e6) if notional > 0 else 0.0
+    taf = min(params["taf_max"], max(0.01, cents_up(shares * params["taf_per_share"]))) if shares > 0 else 0.0
+    return sec, taf
+
+
+class Portfolio:
+    def __init__(self, key, params):
+        self.key, self.p = key, params
+        self.cash = 0.0
+        self.deposits = 0.0
+        self.pos = {}       # id -> dict(shares, cost, lots, opened, closed …)
+        self.closed = []    # closed position records
+        self.trades = []
+        self.totals = dict(fees=0.0, spread=0.0, sec=0.0, taf=0.0, dividends=0.0, interest=0.0)
+        self.bench_units = {"SPY": 0.0, "RSP": 0.0}
+
+    # -- trading ---------------------------------------------------------
+    def buy(self, d, cid, price, amount, meta, kind, deposit):
+        if amount <= 0.005 or not price:
+            return
+        if deposit:
+            self.deposits += amount
+            self.cash += amount
+        hs = half_spread(self.p, meta.get("market_cap"))
+        amount = min(amount, self.cash)
+        shares = amount / (price * (1 + hs))
+        spread = amount - shares * price
+        self.cash -= amount
+        self.totals["spread"] += spread
+        self.totals["fees"] += spread
+        pos = self.pos.get(cid)
+        if pos is None:
+            pos = self.pos[cid] = dict(id=cid, shares=0.0, cost=0.0, lots=[], opened=str(d), dividends=0.0, fees=0.0)
+        pos["shares"] += shares
+        pos["cost"] += amount
+        pos["fees"] += spread
+        pos["lots"].append(dict(date=str(d), kind=kind, amount=round(amount, 2), price=price, shares=round(shares, 6)))
+        self.trades.append(dict(date=str(d), side="buy", id=cid, kind=kind, price=price, shares=shares, amount=amount, cost=spread))
+
+    def sell(self, d, cid, price, rule, meta, market=True):
+        pos = self.pos.pop(cid, None)
+        if pos is None:
+            return None
+        gross = pos["shares"] * price
+        spread = sec = taf = 0.0
+        if market and gross > 0:
+            spread = gross * half_spread(self.p, meta.get("market_cap"))
+            sec, taf = sale_fees(self.p, gross, pos["shares"])
+        net = gross - spread - sec - taf
+        self.cash += net
+        for k, v in (("spread", spread), ("sec", sec), ("taf", taf)):
+            self.totals[k] += v
+        self.totals["fees"] += spread + sec + taf
+        pos["fees"] += spread + sec + taf
+        pos.update(exit=dict(date=str(d), price=price, rule=rule, proceeds=round(net, 2)))
+        self.closed.append(pos)
+        self.trades.append(dict(date=str(d), side="sell", id=cid, kind=rule, price=price, shares=pos["shares"], amount=net, cost=spread + sec + taf))
+        return pos
+
+    def value(self, prices, d):
+        v = self.cash
+        for cid, pos in self.pos.items():
+            px = prices(cid, d)
+            v += pos["shares"] * (px if px is not None else pos["cost"] / max(pos["shares"], 1e-12))
+        return v
+
+
+def run(events, data, params, as_of):
+    """events: verified event dicts (in order). data: dict with price series.
+    Returns the build output consumed by the site."""
+    as_of = day(as_of)
+    companies, decisions, verdicts = {}, {}, {}
+    by_day = {}
+    for ev in events:
+        if ev["type"] == "config_change":
+            params = {**params, **ev["params"]}
+        by_day.setdefault(day(ev["date"]), []).append(ev)
+
+    px_series = data["prices"]
+    spy, rsp, tbill = data["SPY"], data["RSP"], data["TBILL"]
+
+    def prices(cid, d):
+        s = px_series.get(cid)
+        return s.at(d) if s else None
+
+    pf = {"random": Portfolio("random", params), "wc": Portfolio("wc", params)}
+    rows = {"random": [], "wc": []}
+    history = {}
+    random_reviews = {}
+    reviews = {}
+    corporate = {}
+    dividends = {}
+
+    def hist(cid, d, text):
+        history.setdefault(cid, []).append(dict(date=str(d), event=text))
+
+    def bench_buy(p, d, amount):
+        for k, s in (("SPY", spy), ("RSP", rsp)):
+            lvl = s.at(d)
+            if lvl:
+                p.bench_units[k] += amount * (1 - params["benchmark_half_spread"]) / lvl
+
+    start = min(by_day) if by_day else as_of
+    d = start
+    while d <= as_of:
+        # 1) interest on yesterday's cash
+        rate = tbill.at(d) or 0.0
+        for p in pf.values():
+            if p.cash > 0:
+                i = p.cash * rate / 100 / 365
+                p.cash += i
+                p.totals["interest"] += i
+        todays = by_day.get(d, [])
+        # events are processed in log order; buys carry their recorded close
+        for ev in todays:
+            t = ev["type"]
+            cid = ev.get("id")
+            meta = companies.get(cid, {})
+            if t == "draw":
+                first = cid not in companies
+                old = companies.get(cid, {})
+                companies[cid] = {k: ev.get(k) for k in ("id", "cik", "ticker", "name", "sector", "exchange", "market_cap")}
+                companies[cid]["draws"] = old.get("draws", []) + [dict(date=str(d), seed=ev["seed"])]
+                hist(cid, d, "Drawn by chance" + ("" if first else " again (new Random lot; Warren–Charlie review)"))
+            elif t == "buy":
+                p = pf[ev["portfolio"]]
+                kind = ev.get("kind", "entry")
+                new_money = kind in ("entry", "redraw")
+                p.buy(d, cid, ev["price"], params["stake"], meta, kind, deposit=new_money)
+                if new_money:
+                    bench_buy(p, d, params["stake"])
+                hist(cid, d, f"Bought for the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {ev['price']:.2f}"
+                     + ("" if p.key == "random" else " (decision-day close; Test 7 re-run at this price)"))
+            elif t == "ai_verdict":
+                verdicts[cid] = ev
+            elif t == "owner_decision":
+                decisions[cid] = ev
+                word = "Pass" if ev["decision"] == "pass" else "Fail"
+                hist(cid, d, f"Research published: {word}" + ("" if ev.get("accepts_ai") else " (owner overrode the AI verdict: " + ev["reason"] + ")"))
+            elif t == "dividend":
+                for p in pf.values():
+                    pos = p.pos.get(cid)
+                    if pos:
+                        amt = pos["shares"] * ev["amount"]
+                        p.cash += amt
+                        pos["dividends"] += amt
+                        p.totals["dividends"] += amt
+                dividends.setdefault(cid, []).append(dict(date=str(d), amount=ev["amount"]))
+            elif t == "split":
+                for p in pf.values():
+                    if cid in p.pos:
+                        p.pos[cid]["shares"] *= ev["ratio"]
+                hist(cid, d, f"Stock split {ev['ratio']}:1")
+            elif t == "ticker_change":
+                companies.setdefault(cid, {})["ticker"] = ev["ticker"]
+                hist(cid, d, f"Ticker changed to {ev['ticker']}")
+            elif t == "corporate":
+                a = ev["action"]
+                corporate.setdefault(cid, []).append(ev)
+                for p in pf.values():
+                    if cid not in p.pos:
+                        continue
+                    if a in ("cash_takeover", "delisting", "bankruptcy"):
+                        price = 0.0 if a == "bankruptcy" else ev.get("price", 0.0)
+                        p.sell(d, cid, price, "RW2" if a == "cash_takeover" else "RW4", meta, market=(a == "delisting" and price > 0))
+                    elif a == "stock_merger":
+                        old = p.pos.pop(cid)
+                        nid = ev["new_id"]
+                        companies.setdefault(nid, {"id": nid, "ticker": ev.get("new_ticker"), "name": ev.get("new_name")})
+                        old.update(exit=dict(date=str(d), price=None, rule="RW3", proceeds=None))
+                        p.closed.append(old)
+                        p.pos[nid] = dict(id=nid, shares=old["shares"] * ev["ratio"], cost=old["cost"], lots=old["lots"], opened=old["opened"], dividends=0.0, fees=0.0)
+                    elif a == "spinoff":
+                        nid = ev["new_id"]
+                        companies.setdefault(nid, {"id": nid, "ticker": ev.get("new_ticker"), "name": ev.get("new_name")})
+                        p.pos[nid] = dict(id=nid, shares=p.pos[cid]["shares"] * ev["ratio"], cost=0.0, lots=[], opened=str(d), dividends=0.0, fees=0.0)
+                hist(cid, d, ev.get("note") or a.replace("_", " ").capitalize())
+            elif t == "random_review":
+                p = pf["random"]
+                random_reviews.setdefault(cid, []).append(dict(date=str(d), result="exit" if ev["result"] == "sell" else "hold",
+                                                               seed=ev["seed"], digest=ev["digest"], source=ev.get("source", "")))
+                if ev["result"] == "sell" and cid in p.pos:
+                    price = ev.get("price") or prices(cid, d)
+                    random_reviews[cid][-1]["price"] = price
+                    p.sell(d, cid, price, "RW1", meta)
+                    hist(cid, d, f"Random yearly review: the draw says Sell, closed at {price:.2f} (RW1)")
+                else:
+                    hist(cid, d, "Random yearly review: the draw says Hold")
+        # Warren–Charlie reviews: exits first, then top-ups by margin of safety
+        revs = [ev for ev in todays if ev["type"] == "review"]
+        p = pf["wc"]
+        for ev in revs:
+            cid = ev["id"]
+            reviews.setdefault(cid, []).append(ev)
+            if ev["result"] == "exit" and cid in p.pos:
+                price = ev.get("price") or prices(cid, d)
+                p.sell(d, cid, price, ev["rule"], companies.get(cid, {}))
+                hist(cid, d, f"{ev['kind'].capitalize()} review: Exit from the Warren–Charlie Portfolio ({ev['rule']}) at {price:.2f}")
+        for ev in sorted([e for e in revs if e["result"] == "hold"], key=lambda e: -float(e.get("margin_of_safety") or 0)):
+            cid = ev["id"]
+            if cid in p.pos and ev.get("test7") == "pass" and p.cash > 1:
+                price = ev.get("price") or prices(cid, d)
+                amt = p.cash if ev.get("topup_max") is None else min(p.cash, ev["topup_max"])
+                p.buy(d, cid, price, amt, companies.get(cid, {}), "topup", deposit=False)
+                hist(cid, d, f"{ev['kind'].capitalize()} review: Hold; still passes and Test 7 passes, topped up {amt:,.2f} from Cash")
+            elif cid in p.pos:
+                hist(cid, d, f"{ev['kind'].capitalize()} review: Hold")
+        # 3) record values (weekly + every event day + the last day)
+        if todays or d.weekday() == 4 or d == as_of:
+            for k, p in pf.items():
+                if p.deposits <= 0:
+                    continue
+                rows[k].append(dict(d=str(d), v=round(p.value(prices, d), 2), cash=round(p.cash, 2), dep=round(p.deposits, 2),
+                                    b=round(p.bench_units["SPY"] * (spy.at(d) or 0), 2), r=round(p.bench_units["RSP"] * (rsp.at(d) or 0), 2)))
+        d += dt.timedelta(days=1)
+
+    out = {}
+    for k, p in pf.items():
+        rs = rows[k]
+        peak, mdd = -1e9, 0.0
+        for r in rs:
+            g = r["v"] / r["dep"]
+            peak = max(peak, g)
+            mdd = min(mdd, g / peak - 1)
+        positions = []
+        for pos, open_ in [(x, True) for x in p.pos.values()] + [(x, False) for x in p.closed]:
+            c = companies.get(pos["id"], {})
+            ex = pos.get("exit")
+            end = day(ex["date"]) if ex else as_of
+            last = ex["price"] if ex and ex["price"] is not None else prices(pos["id"], end)
+            value = pos["shares"] * (last or 0) if open_ else (ex["proceeds"] or 0)
+            first_lot = pos["lots"][0] if pos["lots"] else dict(date=pos["opened"], price=None)
+            s0, s1 = spy.at(first_lot["date"]), spy.at(end)
+            positions.append(dict(id=pos["id"], ticker=c.get("ticker"), name=c.get("name"), date=first_lot["date"],
+                                  entry=first_lot["price"], avg_cost=round(pos["cost"] / pos["shares"], 4) if pos["shares"] else None,
+                                  shares=round(pos["shares"], 6), invested=round(pos["cost"], 2), last=last,
+                                  value=round(value, 2), dividends=round(pos["dividends"], 2), fees=round(pos["fees"], 2),
+                                  ret=(value + pos["dividends"]) / pos["cost"] - 1 if pos["cost"] else None,
+                                  bret=(s1 / s0 - 1) if s0 and s1 else None, lots=pos["lots"], exit=ex))
+        positions.sort(key=lambda x: x["date"])
+        last = rs[-1] if rs else dict(v=0, b=0, r=0, dep=0, cash=0)
+        out[k] = dict(rows=rs, positions=positions, cash=round(p.cash, 2), deposits=round(p.deposits, 2),
+                      value=last["v"], bench=last["b"], bench_rsp=last["r"],
+                      ret=last["v"] / last["dep"] - 1 if last["dep"] else None,
+                      bret=last["b"] / last["dep"] - 1 if last["dep"] else None,
+                      rret=last["r"] / last["dep"] - 1 if last["dep"] else None,
+                      mdd=mdd, totals={kk: round(v, 2) for kk, v in p.totals.items()},
+                      trades=[{**t, "shares": round(t["shares"], 6), "amount": round(t["amount"], 2), "cost": round(t["cost"], 2)} for t in p.trades])
+    return dict(portfolios=out, companies=companies, decisions=decisions, verdicts=verdicts, history=history,
+                random_reviews=random_reviews, reviews=reviews, corporate=corporate, dividends=dividends)
