@@ -21,5 +21,71 @@
   "predict": "One coin flip.",
   "valuation": "Nothing to value."
  },
- "summary": "Fail. The company is a single drug trial wearing a company's clothes: no sales, six years of losses, a shrinking slice for each owner and cash for about 14 months. Their rules ask for a business that can be understood, that earns well and that will still be standing in ten years. This one asks for faith (example)."
+ "summary": {
+  "headline": "Fail on all seven tests: a single drug trial wearing a company's clothes (example).",
+  "points": [
+   "No product on sale and six straight years of losses (example).",
+   "Each owner's slice shrank as the share count rose 48% in three years (example).",
+   "Cash lasts about 14 months, and more must be raised (example)."
+  ],
+  "closer": "Their rules ask for a business; this one asks for faith (example)."
+ },
+ "sources": {
+  "understand": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-03-02 (example)",
+    "where": "Item 1A (Risk factors)",
+    "page": 18,
+    "url": "https://www.sec.gov/"
+   }
+  ],
+  "moat": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-03-02 (example)",
+    "where": "Item 1A (Risk factors)",
+    "page": 18,
+    "url": "https://www.sec.gov/"
+   }
+  ],
+  "economics": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-03-02 (example)",
+    "where": "Item 1A (Risk factors)",
+    "page": 18,
+    "url": "https://www.sec.gov/"
+   }
+  ],
+  "management": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-03-02 (example)",
+    "where": "Item 1A (Risk factors)",
+    "page": 18,
+    "url": "https://www.sec.gov/"
+   }
+  ],
+  "balance": [
+   {
+    "label": "Financial statements, annual report (10-K) for 2025 (example)",
+    "where": "Item 8",
+    "page": null,
+    "url": "https://www.sec.gov/"
+   }
+  ],
+  "predict": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-03-02 (example)",
+    "where": "Item 1A (Risk factors)",
+    "page": 18,
+    "url": "https://www.sec.gov/"
+   }
+  ],
+  "valuation": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-03-02 (example)",
+    "where": "Item 1A (Risk factors)",
+    "page": 18,
+    "url": "https://www.sec.gov/"
+   }
+  ]
+ }
 }

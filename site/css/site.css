@@ -710,3 +710,10 @@ details.yr{margin-bottom:8px}details.yr>summary{cursor:pointer;padding:8px 4px;f
 .comment-grid{grid-template-columns:1fr!important}
 .ai-sum{max-height:none;overflow:visible}
 .vs-foot{margin:-8px 0 22px;font-size:12px}
+.ai-points{margin:6px 0 8px 18px;padding:0}.ai-points li{margin:3px 0}
+.ai-closer{font:italic 600 15px var(--serif);color:#8a5a00}
+.src-h{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px!important}
+ol.src{margin:0 0 0 18px;padding:0;font-size:12px;color:var(--muted)}ol.src li{margin:2px 0}
+.src a,.src-inline a{color:var(--muted);text-decoration:underline}
+.src-ref{font-size:11px;color:var(--muted)}
+.src-inline{font-size:12px}
