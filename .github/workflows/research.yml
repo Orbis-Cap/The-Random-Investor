@@ -31,3 +31,5 @@ jobs:
           title: "Research: ${{ inputs.id }} (${{ inputs.kind }})"
           body: "AI verdict under protocol 1.3. Review the memo, then record my decision on the admin page. Merging this PR records the AI verdict only."
           commit-message: "AI verdict for ${{ inputs.id }}"
+          author: "Orbis-Cap <367696448+Orbis-Cap@users.noreply.github.com>"
+          committer: "Orbis-Cap <367696448+Orbis-Cap@users.noreply.github.com>"
