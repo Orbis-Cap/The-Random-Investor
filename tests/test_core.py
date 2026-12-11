@@ -208,7 +208,7 @@ class Evidence(unittest.TestCase):
     def facts(self):
         def d(y, v, filed, fy_end="09-30"):
             return dict(start=f"{y - 1}-10-01", end=f"{y}-{fy_end}", val=v, form="10-K", filed=filed, fy=y, fp="FY")
-        rev = [d(2013, 100, "2013-11-01"), d(2014, 110, "2014-11-01"), d(2013, 95, "2014-11-01"),   # 2013 restated later: keep 100
+        rev = [d(2013, 100, "2013-11-01"), d(2014, 110, "2014-11-01"), d(2013, 95, "2014-11-01"),   # 2013 restated later: use 95 (owner: restated values)
                d(2015, 120, "2015-11-01"), d(2016, 130, "2016-11-01"), d(2017, 999, "2017-11-01")]  # 2017 filed after as_of
         q = dict(start="2015-07-01", end="2015-09-30", val=30, form="10-K", filed="2015-11-01")       # a quarter inside a 10-K: ignored
         sh = [d(2014, 10, "2014-11-01"), d(2014, 70, "2015-11-01"), d(2015, 69, "2015-11-01"), d(2016, 68, "2016-11-01")]  # 7:1 split
@@ -226,7 +226,7 @@ class Evidence(unittest.TestCase):
     def test_history_point_in_time(self):
         import evidence
         h = evidence.history(self.facts(), "2017-05-01")
-        self.assertEqual(h["revenue"], {2013: 100, 2014: 110, 2015: 120, 2016: 130})
+        self.assertEqual(h["revenue"], {2013: 95, 2014: 110, 2015: 120, 2016: 130})   # 2013 as restated by 2014; the 2017 report (after as_of) unseen
         self.assertEqual(h["diluted_shares"][2014], 70)            # split-restated
         self.assertEqual(h["owner_earnings"][2016], 23 + 3 - 5)
         self.assertEqual(h["debt"][2016], 0)                        # no debt reported anywhere
@@ -344,10 +344,10 @@ class Backfill(unittest.TestCase):
         new = {"revenue": {2007: 1005.0, 2008: 1200.0}, "net_income": {2006: 95.0}, "assets": {2008: 70.0}}
         xbrl = {"revenue": {2008: 1200.0}, "assets": {2008: 99.0}}
         out, notes = self.bf.merge([("2009-02-01", new), ("2008-02-01", old)], xbrl)
-        self.assertEqual(out["revenue"], {2007: 1000.0, 2008: 1200.0})   # first reported kept; 2006 is in one 10-K only, so left out
+        self.assertEqual(out["revenue"], {2007: 1000.0, 2008: 1200.0})   # 1000 and 1005 agree within 1%; 2006 is in one 10-K only, so left out
         self.assertNotIn("assets", out)                                  # disagrees with XBRL: figure not used
         self.assertNotIn("net_income", out)                              # one filing each, disagreeing, no XBRL: not used
-        self.assertTrue(any("first reported" in n for n in notes))
+        self.assertTrue(any("latest restated" in n for n in notes))
         self.assertTrue(any("disagree with SEC XBRL" in n for n in notes))
 
     def test_merge_accepts_xbrl_restatement(self):
@@ -357,9 +357,16 @@ class Backfill(unittest.TestCase):
         fy08 = {"revenue": {2005: 700.0, 2006: 800.0, 2007: 900.0, 2008: 950.0}}
         fy09 = {"revenue": {2007: 600.0, 2008: 640.0, 2009: 700.0}}
         out, notes = self.bf.merge([("2008-03-01", fy07), ("2009-03-01", fy08), ("2010-03-01", fy09)], {"revenue": {2007: 600.0, 2009: 700.0}})
-        self.assertEqual(out["revenue"][2005], 700.0)          # confirmed by two 10-Ks, as first reported
+        self.assertEqual(out["revenue"][2005], 700.0)          # confirmed by two 10-Ks
         self.assertEqual(out["revenue"][2006], 800.0)
         self.assertFalse(any("disagree with SEC XBRL" in n for n in notes))
+
+    def test_merge_uses_latest_restated(self):
+        a = {"revenue": {2005: 800.0, 2006: 900.0}}
+        b = {"revenue": {2005: 800.0, 2006: 900.0}}
+        c = {"revenue": {2005: 600.0, 2006: 700.0}}           # restated (a business sold), seen in two later 10-Ks
+        out, notes = self.bf.merge([("2007-03-01", a), ("2008-03-01", b), ("2009-03-01", c), ("2010-03-01", c)], {})
+        self.assertEqual(out["revenue"], {2005: 600.0, 2006: 700.0})
 
     def test_merge_confirmation_and_shift(self):
         a = {"equity": {2005: 10.0, 2006: 12.0}}
