@@ -1,0 +1,18 @@
+{
+ "source": "auto",
+ "chain": [
+  "gemini:gemini-4-neon",
+  "gemini:gemini-4-hydrogen",
+  "gemini:gemini-4-carbon",
+  "gemini:gemini-4-argon",
+  "openrouter:google/gemma-4-31b-it:free",
+  "openrouter:google/gemma-4-26b-a4b-it:free",
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+  "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "openrouter:liquid/lfm-3-1.7b:free",
+  "openrouter:meta/muse-ember-1.1:free",
+  "openrouter:openrouter/free"
+ ],
+ "top_gemini": "gemini:gemini-4-neon",
+ "top_openrouter": "openrouter:google/gemma-4-31b-it:free"
+}
