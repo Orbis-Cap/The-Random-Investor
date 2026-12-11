@@ -80,10 +80,22 @@ def validate(ev):
     return errs
 
 
+def mode(root):
+    """'staging' (resettable test record in events/staging/) or 'live' (permanent, events/YYYY.jsonl)."""
+    try:
+        return json.load(open(os.path.join(root, "config", "mode.json")))["mode"]
+    except (OSError, ValueError, KeyError):
+        return "live"
+
+
+def event_dir(root):
+    return os.path.join(root, "events", "staging") if mode(root) == "staging" else os.path.join(root, "events")
+
+
 def files(root, sample=False):
     if sample:
         return [os.path.join(root, "events", "sample.jsonl")]
-    return sorted(glob.glob(os.path.join(root, "events", "[0-9][0-9][0-9][0-9].jsonl")))
+    return sorted(glob.glob(os.path.join(event_dir(root), "[0-9][0-9][0-9][0-9].jsonl")))
 
 
 def load(root, sample=False):
@@ -140,7 +152,8 @@ def append(root, ev, sample=False):
     if ev.get("type") != "seal" and sealed and int(str(ev.get("date", "0"))[:4]) <= max(sealed):
         raise SystemExit(f"Refusing to append: {max(sealed)} is sealed. Date the entry in the current year (use a correction event).")
     new = make_event([{k: v for k, v in e.items() if not k.startswith("_")} for e in events], ev)
-    path = files(root, sample)[0] if sample else os.path.join(root, "events", new["date"][:4] + ".jsonl")
+    os.makedirs(event_dir(root), exist_ok=True)
+    path = files(root, sample)[0] if sample else os.path.join(event_dir(root), new["date"][:4] + ".jsonl")
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(canon(new) + "\n")
     return new

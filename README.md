@@ -21,6 +21,17 @@ api/live.js       Vercel function: live quotes (Finnhub key stays on the server)
 
 Until the first real event exists, the site shows the fictional sample, clearly labelled.
 
+## Test run, then Go live
+
+Until the site is declared final, the record is a **test run** (`config/mode.json` says `staging`):
+entries go to `events/staging/`, the site shows a "Test run" badge, and there are no Bitcoin
+timestamps, archives or emails. Every job, including Monday's draw, runs normally against the test record.
+
+- **Reset the test record:** GitHub → Actions → *Reset the test record* → Run workflow → type `RESET`.
+- **Go live:** GitHub → Actions → *Go live* → Run workflow → type `GO LIVE`. The test record is removed,
+  the permanent record starts with a timestamped genesis entry and a fresh universe, and from then on
+  it is append-only. Go live can't be undone, and the live record can't be reset.
+
 ## Run it locally
 
 ```
