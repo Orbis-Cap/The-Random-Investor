@@ -5,7 +5,7 @@ ADRs are excluded (U.S.-listed U.S. companies only) unless TRI_INCLUDE_ADR=1."""
 import os, re, hashlib
 from common import ROOT, get, add, today
 
-EXCLUDE = re.compile(r"\b(warrants?|rights?|units?|preferred|pfd|depositary\s+shares?\s+each|notes?\s+due|notes\b|debentures?|% |trust\s+preferred|fund\b|etf\b|etn\b|exchange[- ]traded|when[- ]issued|subordinated|senior\s+notes|capital\s+securities|beneficial\s+interest|closed[- ]end|acquisition\s+corp)", re.I)
+EXCLUDE = re.compile(r"\b(warrants?|rights?|units?|preferred|pfd|depositary\s+shares?\s+each|notes?\s+due|notes\b|debentures?|% |trust\s+preferred|fund\b|etf\b|etn\b|exchange[- ]traded|when[- ]issued|subordinated|senior\s+notes|capital\s+securities|beneficial\s+interest|closed[- ]end|acquisition\s+(corp|corporation|company|co\b|limited|ltd|inc|holdings))", re.I)
 ADR = re.compile(r"\b(american\s+depositary|ads\b|adr\b|depositary\s+shares?)\b", re.I)
 
 
