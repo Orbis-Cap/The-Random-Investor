@@ -377,7 +377,7 @@ def chatbot_verdict(item):
     fname = f"research/{cid}/{date}-chatbot.json"
     json.dump(dict(source="chatbot", model=item["model"], run=run, combined=combo, pack_file=os.path.basename(packs[-1])),
               open(os.path.join(ROOT, fname), "w", encoding="utf-8"), indent=1)
-    return dict(type="ai_verdict", date=date, id=cid, model=item["model"], source="chatbot", calibrated=False, protocol="1.3", kind="entry",
+    return dict(type="ai_verdict", date=date, id=cid, model=item["model"], source="chatbot", calibrated=False, protocol=research.PROTOCOL_VERSION, kind="entry",
                 result=combo["overall"], disagreements=[], test7=pack["test7"], file=fname,
                 tests={research.TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]})
 

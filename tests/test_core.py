@@ -234,6 +234,17 @@ class Evidence(unittest.TestCase):
         self.assertEqual(m["years_of_history"], 4); self.assertTrue(m["net_cash"])
         self.assertIsNone(m["diluted_share_change_3y"])           # needs 4 years
 
+    def test_profit_years_missing_is_not_a_loss(self):
+        import evidence
+        f = self.facts()
+        d = lambda y, v: dict(start=f"{y - 1}-10-01", end=f"{y}-09-30", val=v, form="10-K", filed=f"{y}-11-01", fy=y, fp="FY")
+        f["us-gaap"]["OperatingIncomeLoss"] = {"units": {"USD": [d(2013, 5), d(2015, 7), d(2016, -1)]}}   # 2014 missing
+        m = evidence.metrics(evidence.history(f, "2017-05-01"))
+        self.assertEqual(m["operating_income_positive_years"], 2)
+        self.assertEqual(m["operating_income_years_known"], 3)
+        self.assertEqual(set(m["operating_income_by_year"]), {2013, 2015, 2016})
+        self.assertIsNotNone(m["operating_margin_fall"])
+
     def test_value_and_sections(self):
         import evidence
         v = evidence.value_per_share(100, 0.0, 0.05, 10)
