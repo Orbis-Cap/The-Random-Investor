@@ -14,7 +14,10 @@ tools/tri.py      verify | add | build | inbox     (Python standard library only
 tools/engine.py   the portfolio engine (cash, fees, dividends, T-bills, top-ups, corporate events)
 jobs/             scheduled jobs: universe, draw, prices, random_review, edgar, research, live
 research/         PROTOCOL.md (v1.3) and every AI memo, kept forever
-site/             what Vercel serves: index.html, css/, js/, img/, data/ (built), admin.html
+site/             what Vercel serves: index.html, css/, js/, img/, data/ (built)
+api/              Vercel functions: live.js (quotes), comments.js (comments + AI moderation), admin.js (signed-in owner desk)
+private/          admin.html, sent only to the signed-in owner by api/admin.js
+comments/         approved comments (JSON lines) and held/ for the owner
 api/live.js       Vercel function: live quotes (Finnhub key stays on the server)
 .github/workflows build, weekly, daily, research, archive, live (Pages fallback)
 ```
