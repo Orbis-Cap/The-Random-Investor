@@ -304,6 +304,17 @@ class Backfill(unittest.TestCase):
         self.assertTrue(any("first reported" in n for n in notes))
         self.assertTrue(any("disagree with SEC XBRL" in n for n in notes))
 
+    def test_merge_accepts_xbrl_restatement(self):
+        # FY2007 10-K first reports 2006-2007 with a business later sold; the FY2009 10-K restates 2007
+        # (discontinued operations) and XBRL holds the restated 2007. The label is still read correctly.
+        fy07 = {"revenue": {2005: 700.0, 2006: 800.0, 2007: 900.0}}
+        fy08 = {"revenue": {2005: 700.0, 2006: 800.0, 2007: 900.0, 2008: 950.0}}
+        fy09 = {"revenue": {2007: 600.0, 2008: 640.0, 2009: 700.0}}
+        out, notes = self.bf.merge([("2008-03-01", fy07), ("2009-03-01", fy08), ("2010-03-01", fy09)], {"revenue": {2007: 600.0, 2009: 700.0}})
+        self.assertEqual(out["revenue"][2005], 700.0)          # confirmed by two 10-Ks, as first reported
+        self.assertEqual(out["revenue"][2006], 800.0)
+        self.assertFalse(any("disagree with SEC XBRL" in n for n in notes))
+
     def test_merge_confirmation_and_shift(self):
         a = {"equity": {2005: 10.0, 2006: 12.0}}
         b = {"equity": {2006: 12.0, 2007: 15.0}}
