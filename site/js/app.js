@@ -178,7 +178,7 @@ function renderEntry() {
   if (recs.length) {
     h += recs.map(r => `<div class="entry-item"><div class="row"><span class="tick">${esc(r.ticker)}</span>${chip(r.decision)}</div>
       <div style="font-weight:700;margin-top:4px">${esc(r.name)}</div>
-      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${fmtUSD(r.entry?.price)} <span class="note">(${esc(r.entry?.source)})</span></dd><dt>Portfolios</dt><dd>Random${RANDOM_EXITS[r.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[r.id].date)) + ")" : ""}${r.decision === "pass" ? (r.exit ? " (Warren–Charlie until " + esc(shortDate(r.exit.date)) + ")" : " + Warren–Charlie") : " only"}</dd></dl>
+      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${r.entry?.price ? `${fmtUSD(r.entry.price)} <span class="note">(${esc(r.entry.source)})</span>` : `<span class="note">Bought at the next close after the draw; that close isn't in yet.</span>`}</dd><dt>Portfolios</dt><dd>Random${RANDOM_EXITS[r.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[r.id].date)) + ")" : ""}${r.decision === "pass" ? (r.exit ? " (Warren–Charlie until " + esc(shortDate(r.exit.date)) + ")" : " + Warren–Charlie") : " only"}</dd></dl>
       <button class="btn btn-plain btn-small" type="button" data-open="${esc(r.id)}">Company record →</button></div>`).join("");
   }
   const evs = REVIEWS_BY_DATE[k] || [];
@@ -318,8 +318,8 @@ function renderPortfolios() {
     <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${isNaN(diff) ? "Compared with" : diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
     <div class="kpi"><b>${pctFmt(P.rret)}</b><span>Equal-weight S&amp;P (RSP)</span></div>
     <div class="kpi"><b>${held}${exited ? ` <small>+ ${exited} closed</small>` : ""}</b><span>Positions held</span></div>
-    <div class="kpi"><b>${fmtUSD(P.cash)}</b><span>Cash (${pctFmt(P.cash / P.value).replace("+","")} of value)</span></div>
-    <div class="kpi"><b>${pctFmt(P.mdd)}</b><span>Maximum drawdown</span></div>`;
+    <div class="kpi"><b>${fmtUSD(P.cash)}</b><span>${P.value > 0 ? `Cash (${pctFmt(P.cash / P.value).replace("+","")} of value)` : "Cash"}</span></div>
+    <div class="kpi"><b>${P.value > 0 ? pctFmt(P.mdd) : "—"}</b><span>Maximum drawdown</span></div>`;
   drawChart($("#pfChart"), P.rows, meta.title);
   if (!$("#liveState")) $("#pfKpis").insertAdjacentHTML("afterend", '<p class="note live-state" id="liveState"></p>');
   $("#chartCap").textContent = `Every new position brings $1,000 of fresh money, and the same dollars buy the S&P 500 and the equal-weight S&P on the same day; the benchmarks are never sold. Steps up mark new money. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
