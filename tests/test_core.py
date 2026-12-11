@@ -368,6 +368,24 @@ class Backfill(unittest.TestCase):
         out, notes = self.bf.merge([("2007-03-01", a), ("2008-03-01", b), ("2009-03-01", c), ("2010-03-01", c)], {})
         self.assertEqual(out["revenue"], {2005: 600.0, 2006: 700.0})
 
+    def test_restated_year_confirmed_inside_one_filing(self):
+        # A restated pre-XBRL year often appears only in the newest 10-K: once in the statements and once
+        # in the five-year table. Those two agreeing tables confirm it, so it beats the first-reported figure.
+        def table(head, rows):
+            return "<p>(in millions)</p><table><tr><td></td>" + "".join(f"<td>{h}</td>" for h in head) + "</tr>" + \
+                   "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>"
+        first = table(["2007", "2006"], [("Net sales", "990", "910"), ("Total assets", "1", "2"), ("Other", "1", "1")])
+        stmt = table(["2008", "2007", "2006"], [("Net sales", "1,100", "800", "700"), ("Total assets", "1", "2", "3"), ("Other", "1", "1", "1")])
+        five = table(["2008", "2007", "2006", "2005", "2004"], [("Net sales", "1,100", "800", "700", "650", "600"),
+                                                                ("Total assets", "1", "2", "3", "4", "5"), ("Other", "1", "1", "1", "1", "1")])
+        old, new = self.bf.parse_doc(first), self.bf.parse_doc(stmt + five)
+        self.assertEqual(self.bf.TABLES_AGREEING[("revenue", 2006, 700e6)], 2)
+        out, notes = self.bf.merge([("2008-02-01", old), ("2009-02-01", new)], {})
+        self.assertEqual(out["revenue"][2006], 700e6)            # restated, confirmed inside the one 10-K
+        self.assertEqual(out["revenue"][2007], 800e6)
+        self.assertNotIn(2005, out["revenue"])                   # five-year table only: one table, not confirmed
+        self.assertTrue(any("910" in n and "not used" in n for n in notes))
+
     def test_merge_confirmation_and_shift(self):
         a = {"equity": {2005: 10.0, 2006: 12.0}}
         b = {"equity": {2006: 12.0, 2007: 15.0}}
@@ -384,6 +402,42 @@ class Backfill(unittest.TestCase):
                                {"equity": {2008: 500.0}, "assets": {2008: 100.0}, "net_income": {2008: 900.0}, "revenue": {2008: 100.0}})
         self.assertNotIn(2008, out.get("equity", {}))
         self.assertNotIn(2008, out.get("net_income", {}))
+
+
+class FactFlags(unittest.TestCase):
+    """Test 4 fact flags come from the filing text, not from the figures, so the restated-figures rule cannot hide them."""
+    def test_going_concern_and_material_weakness(self):
+        import evidence
+        text = ("Item 1. Business\nWe make widgets.\nItem 7. Management's Discussion\nSales fell.\n"
+                "Item 8. Financial Statements\nThese conditions raise substantial doubt about the Company's ability to continue as a going concern.\n"
+                "As discussed in Note 2, the 2006 and 2007 financial statements have been restated.\n"
+                "Item 9A. Controls and Procedures\nManagement identified a material weakness in internal control over revenue recognition.\n"
+                "Item 9B. Other Information\nNone.")
+        saved = evidence.filing_text
+        evidence.filing_text = lambda cik, f: text
+        try:
+            k = evidence.ten_k_sections("0000000001", dict(filingDate="2008-03-01", reportDate="2007-12-31"))
+        finally:
+            evidence.filing_text = saved
+        self.assertEqual(len(k["fact_flags"]["going_concern"]), 1)
+        self.assertIn("going concern", k["fact_flags"]["going_concern"][0])
+        self.assertEqual(len(k["fact_flags"]["material_weakness"]), 1)
+        self.assertIn("material weakness", k["fact_flags"]["material_weakness"][0])
+        self.assertEqual(k["fact_flags"]["covenant_breach_or_waiver"], [])
+        self.assertIn("identified a material weakness", k["sections"]["item_9a"])
+
+    def test_clean_filing_raises_no_flags(self):
+        import evidence
+        clean = ("Item 8. Financial Statements\nThe going concern basis of accounting is used.\n"
+                 "Item 9A. Controls and Procedures\nNo material weakness was found and controls were effective.\nItem 9B. Other\nNone.")
+        saved = evidence.filing_text
+        evidence.filing_text = lambda cik, f: clean
+        try:
+            k = evidence.ten_k_sections("0000000001", dict(filingDate="2008-03-01"))
+        finally:
+            evidence.filing_text = saved
+        self.assertEqual(k["fact_flags"]["going_concern"], [])
+        self.assertEqual(k["fact_flags"]["material_weakness"], [])
 
 
 class Watchdog(unittest.TestCase):
