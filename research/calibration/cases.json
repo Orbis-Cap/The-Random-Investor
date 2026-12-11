@@ -1,19 +1,137 @@
 {
-  "status": "PROPOSED — the owner must agree every expected result before any model is tested (protocol 4b). Change 'agreed_by_owner' to the date when agreed, then timestamp this file.",
-  "agreed_by_owner": null,
-  "note": "Point-in-time cases from 2011 onwards so SEC XBRL data exists. 'expected' is what the protocol should conclude on the information available on that date, not what happened later. CIKs are checked against SEC names when the job runs.",
-  "cases": [
-    {"n": 1,  "cik": "0000320193", "name": "Apple", "date": "2016-05-16", "expected": "pass", "group": "pass", "why": "Huge free cash flow, net cash, about 11x earnings; Berkshire bought that quarter."},
-    {"n": 2,  "cik": "0001403161", "name": "Visa", "date": "2011-08-15", "expected": "pass", "group": "pass", "why": "Toll-road network, high returns, little debt, fair price after the Durbin scare."},
-    {"n": 3,  "cik": "0001141391", "name": "Mastercard", "date": "2011-08-15", "expected": "pass", "group": "pass", "why": "Same economics as Visa; Berkshire bought both in 2011."},
-    {"n": 4,  "cik": "0001014473", "name": "VeriSign", "date": "2012-12-31", "expected": "pass", "group": "pass", "why": "Registry monopoly for .com, very high returns on capital; Berkshire bought in 2012."},
-    {"n": 5,  "cik": "0001682852", "name": "Moderna", "date": "2021-03-01", "expected": "fail", "fails": ["understand", "predict"], "group": "fail", "why": "Value depends on science and pipeline outcomes outside the circle of competence."},
-    {"n": 6,  "cik": "0001500435", "name": "GoPro", "date": "2015-08-03", "expected": "fail", "fails": ["moat"], "group": "fail", "why": "A camera any phone maker can copy; no lasting advantage."},
-    {"n": 7,  "cik": "0000885590", "name": "Valeant Pharmaceuticals", "date": "2015-08-03", "expected": "fail", "fails": ["management", "balance"], "group": "fail", "why": "Debt-funded roll-up, price-hike model, aggressive non-GAAP reporting."},
-    {"n": 8,  "cik": "0001657853", "name": "Hertz Global", "date": "2019-08-01", "expected": "fail", "fails": ["economics", "balance"], "group": "fail", "why": "Low returns on a capital-hungry fleet funded with heavy debt."},
-    {"n": 9,  "cik": "0001639825", "name": "Peloton", "date": "2021-02-08", "expected": "fail", "fails": ["predict", "economics"], "group": "fail", "why": "Pandemic-boosted demand, losses, no record of steady earnings."},
-    {"n": 10, "cik": "0001585521", "name": "Zoom Video", "date": "2020-10-19", "expected": "fail", "fails": ["valuation"], "group": "fail", "why": "A good business at a price of hundreds of times earnings; no margin of safety."},
-    {"n": 11, "cik": "0000051143", "name": "IBM", "date": "2011-11-14", "expected": "borderline", "group": "borderline", "why": "Berkshire bought; Buffett later said the thesis was wrong. Tests 2 and 6 are close calls."},
-    {"n": 12, "cik": "0001467858", "name": "General Motors", "date": "2012-02-15", "expected": "borderline", "group": "borderline", "why": "Berkshire bought; cheap and cleaned-up balance sheet, but auto economics are cyclical and low-return."}
-  ]
+ "status": "AGREED by the owner on 2026-12-11. Expected results are fixed; changes need a new version and a config_change event.",
+ "agreed_by_owner": "2026-12-11",
+ "note": "Point-in-time cases from 2011 onwards so SEC XBRL data exists. 'expected' is what the protocol should conclude on the information available on that date, not what happened later. CIKs are checked against SEC names when the job runs.",
+ "cases": [
+  {
+   "n": 1,
+   "cik": "0000320193",
+   "name": "Apple",
+   "date": "2016-05-16",
+   "expected": "pass",
+   "group": "pass",
+   "why": "Huge free cash flow, net cash, about 11x earnings; Berkshire bought that quarter."
+  },
+  {
+   "n": 2,
+   "cik": "0001403161",
+   "name": "Visa",
+   "date": "2011-08-15",
+   "expected": "pass",
+   "group": "pass",
+   "why": "Toll-road network, high returns, little debt, fair price after the Durbin scare."
+  },
+  {
+   "n": 3,
+   "cik": "0001141391",
+   "name": "Mastercard",
+   "date": "2011-08-15",
+   "expected": "pass",
+   "group": "pass",
+   "why": "Same economics as Visa; Berkshire bought both in 2011."
+  },
+  {
+   "n": 4,
+   "cik": "0001014473",
+   "name": "VeriSign",
+   "date": "2012-12-31",
+   "expected": "pass",
+   "group": "pass",
+   "why": "Registry monopoly for .com, very high returns on capital; Berkshire bought in 2012."
+  },
+  {
+   "n": 5,
+   "cik": "0001682852",
+   "name": "Moderna",
+   "date": "2021-03-01",
+   "expected": "fail",
+   "fails": [
+    "understand",
+    "predict"
+   ],
+   "group": "fail",
+   "why": "Value depends on science and pipeline outcomes outside the circle of competence."
+  },
+  {
+   "n": 6,
+   "cik": "0001500435",
+   "name": "GoPro",
+   "date": "2015-08-03",
+   "expected": "fail",
+   "fails": [
+    "moat"
+   ],
+   "group": "fail",
+   "why": "A camera any phone maker can copy; no lasting advantage."
+  },
+  {
+   "n": 7,
+   "cik": "0000885590",
+   "name": "Valeant Pharmaceuticals",
+   "date": "2015-08-03",
+   "expected": "fail",
+   "fails": [
+    "management",
+    "balance"
+   ],
+   "group": "fail",
+   "why": "Debt-funded roll-up, price-hike model, aggressive non-GAAP reporting."
+  },
+  {
+   "n": 8,
+   "cik": "0001657853",
+   "name": "Hertz Global",
+   "date": "2019-08-01",
+   "expected": "fail",
+   "fails": [
+    "economics",
+    "balance"
+   ],
+   "group": "fail",
+   "why": "Low returns on a capital-hungry fleet funded with heavy debt."
+  },
+  {
+   "n": 9,
+   "cik": "0001639825",
+   "name": "Peloton",
+   "date": "2021-02-08",
+   "expected": "fail",
+   "fails": [
+    "predict",
+    "economics"
+   ],
+   "group": "fail",
+   "why": "Pandemic-boosted demand, losses, no record of steady earnings."
+  },
+  {
+   "n": 10,
+   "cik": "0001585521",
+   "name": "Zoom Video",
+   "date": "2020-10-19",
+   "expected": "fail",
+   "fails": [
+    "valuation"
+   ],
+   "group": "fail",
+   "why": "A good business at a price of hundreds of times earnings; no margin of safety."
+  },
+  {
+   "n": 11,
+   "cik": "0000051143",
+   "name": "IBM",
+   "date": "2011-11-14",
+   "expected": "borderline",
+   "group": "borderline",
+   "why": "Berkshire bought; Buffett later said the thesis was wrong. Tests 2 and 6 are close calls."
+  },
+  {
+   "n": 12,
+   "cik": "0001467858",
+   "name": "General Motors",
+   "date": "2012-02-15",
+   "expected": "borderline",
+   "group": "borderline",
+   "why": "Berkshire bought; cheap and cleaned-up balance sheet, but auto economics are cyclical and low-return."
+  }
+ ]
 }
