@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: "0 6 1 * *"   # first day of each month
   workflow_dispatch:
+    inputs:
+      rehearse:
+        description: "Rehearsal: build the archive files as a run artifact only (no ledger entry, release or mirrors). Works on the test record."
+        type: boolean
+        default: true
 permissions: { contents: write }
 jobs:
   archive:
@@ -18,7 +23,23 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Only archive the permanent record (skipped during the test run)
-        run: python3 -c "import json;print('LIVE=' + ('1' if json.load(open('config/mode.json')).get('mode') == 'live' else '0'))" >> $GITHUB_ENV
+        run: |
+          python3 -c "import json;print('LIVE=' + ('1' if json.load(open('config/mode.json')).get('mode') == 'live' else '0'))" >> $GITHUB_ENV
+          if [ "${{ inputs.rehearse }}" = "true" ]; then echo "LIVE=0" >> $GITHUB_ENV; echo "REHEARSE=1" >> $GITHUB_ENV; fi
+      - name: Rehearsal (files only, nothing recorded or published)
+        if: env.REHEARSE == '1'
+        run: |
+          python3 tools/tri.py verify && python3 tools/tri.py build
+          M=$(date -u +%Y-%m)-rehearsal; mkdir -p dist
+          (cd site && zip -qr ../dist/tri-site-$M.zip .)
+          zip -qr dist/tri-ledger-$M.zip events config data research/PROTOCOL.md
+          (cd dist && sha256sum *.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
+          unzip -l dist/tri-site-$M.zip | grep -E ' (index.html|data/)' | head -5
+          ls -la dist
+      - name: Keep the rehearsal files for 7 days
+        if: env.REHEARSE == '1'
+        uses: actions/upload-artifact@v4
+        with: { name: archive-rehearsal, path: dist/, retention-days: 7 }
       - name: Offline copy of the whole site (opens from index.html, no server needed)
         if: env.LIVE == '1'
         run: |
@@ -44,7 +65,9 @@ jobs:
         if: env.LIVE == '1' && (endsWith(env.M, '-01'))
         run: |
           Y=$(( $(date -u +%Y) - 1 ))
-          [ -f events/$Y.jsonl ] && python3 tools/tri.py add seal "{\"year\": $Y, \"head\": \"$(tail -1 events/$Y.jsonl | python3 -c 'import sys,json;print(json.load(sys.stdin)["hash"])')\"}" || true
+          if [ -f events/$Y.jsonl ]; then
+            python3 tools/tri.py add seal "{\"year\": $Y, \"head\": \"$(tail -1 events/$Y.jsonl | python3 -c 'import sys,json;print(json.load(sys.stdin)["hash"])')\"}"
+          fi
       - name: Commit the archive entry (and seal)
         if: env.LIVE == '1'
         run: |
@@ -62,4 +85,6 @@ jobs:
           ia upload "the-random-investor-${M}" dist/* --metadata="title:The Random Investor archive ${M}" --metadata="mediatype:data"
       - name: Codeberg mirror
         if: env.LIVE == '1' && (env.CB_TOKEN != '')
-        run: git push --mirror "https://oauth2:${CB_TOKEN}@codeberg.org/${CB_REPO}.git"
+        run: |
+          git fetch --tags origin
+          git push --force "https://oauth2:${CB_TOKEN}@codeberg.org/${CB_REPO}.git" HEAD:refs/heads/main 'refs/tags/*:refs/tags/*'
