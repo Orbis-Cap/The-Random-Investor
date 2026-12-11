@@ -577,3 +577,5 @@ main{position:absolute;inset:0}
 @media (forced-colors:active){.glass .expand{border:1px solid ButtonText}}
 html:not(.portrait) .kpis-4{grid-template-columns:repeat(4,1fr)}
 html:not(.portrait) #pfKpis .kpi{padding:10px 14px}
+.jvc{flex:none;margin:0 0 10px;color:#fff;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.5)}.jvc b{color:var(--gold-soft)}
+.site-foot a{color:inherit;text-decoration:underline}

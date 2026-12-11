@@ -272,6 +272,8 @@ const PF_META = {
 function renderPortfolios() {
   const R = perf("random"), WC = perf("wc");
   $("#pfSubRandom").textContent = `${R.pos.filter(x => !x.exit).length} held · ${pctFmt(R.ret)} vs S&P ${pctFmt(R.bret)}`;
+  const jvc = WC.ret != null && R.ret != null ? WC.ret - R.ret : null;
+  $("#jvc").innerHTML = jvc == null ? "" : `<b>Judgment vs Chance: ${ppFmt(jvc)}</b> · Warren–Charlie ${pctFmt(WC.ret)} against Random ${pctFmt(R.ret)}. ${jvc >= 0 ? "So far, reading the annual report beats throwing the dart." : "So far, the dart is winning. It happens."}`;
   $("#pfSubWc").textContent = `${WC.pos.filter(x => !x.exit).length} held · ${pctFmt(WC.ret)} vs S&P ${pctFmt(WC.bret)}`;
   $$(".pf-switch [role=tab]").forEach(b => { const on = b.dataset.pf === pfSel; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
   $("#pfPanel").setAttribute("aria-labelledby", "pf-" + pfSel);
