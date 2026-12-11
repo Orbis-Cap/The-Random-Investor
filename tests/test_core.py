@@ -107,6 +107,9 @@ class Jobs(unittest.TestCase):
         self.assertTrue(rr.due("2026-03-02", "2027-03-02"))
         self.assertTrue(rr.due("2026-02-28", "2027-03-01"))   # Sunday 28 Feb 2027 -> Monday
         self.assertFalse(rr.due("2026-03-02", "2026-12-02"))
+        self.assertTrue(rr.due("2026-01-01", "2027-01-04"))    # holiday or missed run: next trading day, never skipped
+        self.assertFalse(rr.due("2026-01-01", "2027-01-05", "2027-01-04"))   # once a year only
+        self.assertTrue(rr.due("2025-12-31", "2027-01-04", "2026-01-02"))    # Dec 31 anniversary reviewed in January
 
     def test_draw_is_reproducible(self):
         import draw

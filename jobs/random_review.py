@@ -1,20 +1,30 @@
 """Weekdays after prices: the Random Portfolio's yearly review.
-Each holding is reviewed on the anniversary of its first buy (next weekday if
-it falls on a weekend). digest = SHA-256(drand randomness | "TRI|random-review" | id | date);
+Each holding is reviewed on the anniversary of its first buy (the next trading day if
+the market is shut or the job missed a day). digest = SHA-256(drand randomness | "TRI|random-review" | id | date);
 last hex digit odd = Sell at that day's close, even = Hold. Nothing else tilts it."""
 import csv, datetime as dt, os
 from common import ROOT, add, events, today, held, drand_at, sha
 
 
-def due(first_buy, d):
+def anniversary(first_buy, year):
+    f = dt.date.fromisoformat(first_buy)
+    return dt.date(year, f.month, min(f.day, 28 if f.month == 2 else f.day))
+
+
+def last_anniversary(first_buy, d):
+    """The most recent anniversary of the first buy on or before d (None in the first year)."""
     f, d = dt.date.fromisoformat(first_buy), dt.date.fromisoformat(d)
-    years = d.year - f.year
-    if years < 1:
-        return False
-    a = dt.date(d.year, f.month, min(f.day, 28 if f.month == 2 else f.day))
-    while a.weekday() >= 5:
-        a += dt.timedelta(days=1)
-    return a == d
+    a = anniversary(first_buy, d.year)
+    if a > d:
+        a = anniversary(first_buy, d.year - 1)
+    return a if a.year > f.year else None
+
+
+def due(first_buy, d, last_review=None):
+    """Due from the anniversary until a review on or after it exists. A weekend, market holiday or
+    missed job run moves the review to the next trading day; it is never skipped (even across New Year)."""
+    a = last_anniversary(first_buy, d)
+    return a is not None and (last_review is None or dt.date.fromisoformat(last_review) < a)
 
 
 def decide(randomness, cid, d):
@@ -30,7 +40,19 @@ def close_on(cid, d):
     return None
 
 
+def first_close_on_or_after(cid, day):
+    path = os.path.join(ROOT, "data", "prices", cid + ".csv")
+    if not os.path.exists(path):
+        return None, None
+    for r in csv.reader(open(path)):
+        if r and r[0][:1].isdigit() and r[0] >= day:
+            return r[0], float(r[1])
+    return None, None
+
+
 def main():
+    """The review date is the first trading day on or after the anniversary, whenever this job runs,
+    so a late price or a missed run never changes the date, the beacon or the outcome."""
     d = today()
     evs = events()
     first = {}
@@ -38,14 +60,15 @@ def main():
         if e["type"] == "buy" and e["portfolio"] == "random":
             first.setdefault(e["id"], e["date"])
     for cid in sorted(held(evs, "random")):
-        if not due(first[cid], d) or any(e["type"] == "random_review" and e["id"] == cid and e["date"] == d for e in evs):
+        last = max((e["date"] for e in evs if e["type"] == "random_review" and e["id"] == cid), default=None)
+        if not due(first[cid], d, last):
             continue
-        beacon = drand_at(dt.datetime.combine(dt.date.fromisoformat(d), dt.time(20, 0), dt.timezone.utc))
-        digest, result = decide(beacon["randomness"], cid, d)
-        price = close_on(cid, d)
-        if price is None:
-            print("no close yet for", cid, d); continue
-        add(dict(type="random_review", date=d, id=cid, seed=f"{beacon['randomness']}|TRI|random-review|{cid}|{d}",
+        rd, price = first_close_on_or_after(cid, last_anniversary(first[cid], d).isoformat())
+        if rd is None or rd > d:
+            print("no close yet for", cid, "after its anniversary"); continue
+        beacon = drand_at(dt.datetime.combine(dt.date.fromisoformat(rd), dt.time(20, 0), dt.timezone.utc))
+        digest, result = decide(beacon["randomness"], cid, rd)
+        add(dict(type="random_review", date=rd, id=cid, seed=f"{beacon['randomness']}|TRI|random-review|{cid}|{rd}",
                  digest=digest, result=result, price=price, source=f"drand round {beacon['round']}"))
 
 
