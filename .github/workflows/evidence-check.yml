@@ -1,0 +1,45 @@
+name: Evidence pack check
+# Builds the research evidence pack for one company and date, without asking any model,
+# and prints what the model would see. Used to check the pack before calibration.
+on:
+  workflow_dispatch:
+    inputs:
+      cik: { description: "SEC CIK (10 digits)", default: "0000320193" }
+      date: { description: "Judging date YYYY-MM-DD", default: "2016-05-16" }
+permissions: { contents: read }
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Build pack
+        timeout-minutes: 25
+        run: python3 jobs/evidence.py "${{ inputs.cik }}" "${{ inputs.date }}" --out pack.json
+      - name: Show what the model sees
+        run: |
+          cd jobs && python3 - <<'PY'
+          import json, research
+          p = json.load(open("../pack.json")); b = research.blind(p)
+          print("HISTORY years:", p["years_of_history"]); 
+          for k, v in p["history"].items(): print(f"  {k}: {v}")
+          print("METRICS:", json.dumps(p["metrics"], indent=0)[:3000])
+          print("PEERS:", p["peer_set"]["sic_level"], [(m["name"], m["revenue"]) for m in p["peer_set"]["members"]])
+          print("TEST7:", json.dumps(p["test7"], indent=0))
+          for f in p["figures"]: print("FIG", f)
+          d = p["documents"]; ar = d.get("annual_report") or {}
+          print("10-K filed", ar.get("filed"), "length", ar.get("length"), "found", ar.get("found"))
+          for k, v in (ar.get("sections") or {}).items(): print(f"--- {k} ({len(v)} chars): {v[:400]!r}")
+          print("--- segment:", (ar.get("segment_note") or "")[:300].replace("\n", " "))
+          print("FLAGS", json.dumps(ar.get("fact_flags"), indent=0)[:2500])
+          pr = d.get("proxy") or {}
+          print("PROXY filed", pr.get("filed"), {k: len(v) for k, v in pr.items() if isinstance(v, str)})
+          print("8-K count", len(d["eight_k_items_10y"]), "4.02:", d["item_4_02_restatements_10y"], "10-Qs:", d["ten_qs_since_annual"], "spin:", d["form_10_registration"])
+          bt = json.dumps(b)
+          print("BLINDED size", len(bt), "chars; leaks:", {w: bt.count(w) for w in [p["company"]["name"].split()[0], p["company"]["ticker"] or "?"]})
+          PY

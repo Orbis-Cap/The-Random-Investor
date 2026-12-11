@@ -102,40 +102,10 @@ def valuation(m, shares, price):
 
 
 def evidence_pack(cid, date, price, comp=None):
+    """Full protocol evidence pack (jobs/evidence.py, pack 2.0)."""
+    import evidence
     c = comp or company(events(), cid)
-    cik = c["cik"]
-    facts = get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
-    sub = get(f"https://data.sec.gov/submissions/CIK{cik}.json")
-    series = {k: annual(facts, names, date) for k, names in FACTS.items()}
-    m = metrics(series)
-    last = m["years"][-1] if m["years"] else int(date[:4]) - 1
-    rev = series["revenue"].get(last)
-    peer = peers(sub.get("sic"), rev, last, date)
-    peer_m = []
-    for p in peer[:25]:
-        try:
-            pf = get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{p['cik']}.json")["facts"]
-            peer_m.append(metrics({k: annual(pf, n, date) for k, n in FACTS.items()}))
-            time.sleep(0.12)
-        except Exception:
-            pass
-    def stats(k):
-        v = [x[k] for x in peer_m if x.get(k) is not None]
-        if len(v) < 5:
-            return None
-        q = statistics.quantiles(v, n=4)
-        return dict(peer_median=round(statistics.median(v), 4), peer_p25=round(q[0], 4), peer_p75=round(q[2], 4),
-                    company_percentile=pct_rank(v, m[k]) if m.get(k) is not None else None, n=len(v))
-    shares = (series["shares"] or {}).get(last)
-    filings = [dict(doc=f, date=d, accession=a, url=f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{a.replace('-', '')}/")
-               for f, d, a in zip(sub["filings"]["recent"]["form"], sub["filings"]["recent"]["filingDate"], sub["filings"]["recent"]["accessionNumber"])
-               if d <= date and f in ("10-K", "10-Q", "8-K", "DEF 14A")][:20]
-    return dict(company=dict(cik=cik, name=sub.get("name"), ticker=c.get("ticker"), sic=sub.get("sic"), sic_description=sub.get("sicDescription")),
-                as_of=date, price=price, series=series, metrics=m,
-                peer_set=dict(sic_code=sub.get("sic"), revenue_band=[0.25 * (rev or 0), 4 * (rev or 0)], members=peer[:25], enough_peers=len(peer_m) >= 5),
-                peer_stats={k: stats(k) for k in ("roe_avg", "margin_avg", "margin_sd", "debt_to_equity")},
-                test7=valuation(m, shares, price), filings=filings,
-                note="All figures computed by the script from SEC XBRL company facts filed on or before as_of.")
+    return evidence.build(c["cik"], date, price, ticker=c.get("ticker"))
 
 
 # ---------------------------------------------------------------- providers
@@ -230,34 +200,46 @@ def combine(runs, pack, kind):
     return dict(tests=tests, overall=overall, disagreements=disagreements)
 
 
+COMMON = set("""business machines general motors american national united first bank financial services energy health healthcare
+technology technologies data systems communications media power capital trust royal standard international global holdings group
+company corporation incorporated limited industries brands products foods pharmaceuticals therapeutics resources partners realty
+properties insurance life mutual home homes car rental motor electric gas water oil petroleum air airlines new old north south east
+west pacific atlantic central southern northern western eastern street square digital network networks solutions software
+entertainment consumer retail stores markets market international""".split())
+
+
 def blind(pack):
     """Protocol rule 6: the researcher sees no name, ticker, price or market data.
-    Names become "the Company" / "Peer n"; the price and the valuation inputs are removed and
+    Names become "the Company" / "Peer n"; the price and every price-based number are removed and
     only the script's Test 7 result is passed on. The full pack is kept on file for audit."""
     import re
-    name, ticker = (pack["company"].get("name") or ""), (pack["company"].get("ticker") or "")
-    words = [w for w in {name, ticker, *[x for x in re.split(r"[\s,./&-]+", name) if len(x) > 3 and x.lower() not in
-             ("corp", "corporation", "company", "holdings", "group", "international", "incorporated", "limited", "class", "global",
-              "technologies", "systems", "industries", "brands")]} if w]
-    keys = set()
-    def walk(o):
-        if isinstance(o, dict):
-            for k, v in o.items(): keys.add(k.lower()); walk(v)
-        elif isinstance(o, list):
-            for v in o: walk(v)
-    walk(pack)
-    words = [w for w in words if not any(w.lower() in k for k in keys)]   # never rewrite the pack's own field names
+    co = pack.get("company") or {}
+    names = [n for n in [co.get("name")] + list(co.get("former_names") or []) if n]
+    phrases = set()
+    for n in names:
+        base = re.sub(r"[,.]?\s+(inc|corp|corporation|co|company|ltd|limited|plc|n\.?v|s\.?a|holdings?|group|/\w+/?)\.?$", "", n.strip(), flags=re.I)
+        base = re.sub(r"\s*/\w+/?$", "", base)
+        phrases.update({n.strip(), base.strip()})
+        first = re.split(r"[\s,.&-]+", base.strip())[0]
+        if len(first) > 3 and first.lower() not in COMMON:
+            phrases.add(first)
+    tickers = {t for t in ([co.get("ticker")] + list(co.get("tickers") or [])) if t and len(t) >= 3}
     b = json.loads(json.dumps(pack))
-    b["company"] = dict(label="the Company", sic=pack["company"].get("sic"), sic_description=pack["company"].get("sic_description"))
+    b["company"] = dict(label="the Company", sic=co.get("sic"), sic_description=co.get("sic_description"), bank_or_insurer=co.get("bank_or_insurer"))
     b.pop("price", None)
     t7 = pack.get("test7") or {}
-    b["test7"] = dict(result=t7.get("result", "fail"), rule=t7.get("rule"), note="Decided by the script from the price; the price is withheld.")
+    b["test7"] = {k: t7.get(k) for k in ("rule", "result", "reason", "price_at_or_below_value", "multiple_at_or_below_peer_p25", "missing",
+                                         "growth_used", "growth_note", "discount_rate", "peer_multiples_n") if k in t7}
+    b["test7"]["note"] = "Decided by the script from the price; the price and every price-based number are withheld."
     ps = b.get("peer_set") or {}
     ps["members"] = [dict(label=f"Peer {i + 1}", revenue=m.get("revenue")) for i, m in enumerate(ps.get("members") or [])]
-    b["filings"] = [dict(doc=f["doc"], date=f["date"]) for f in b.get("filings") or []]
-    text = json.dumps(b)
-    for w in sorted(words, key=len, reverse=True):
-        text = re.sub(re.escape(w), "the Company", text, flags=re.I) if len(w) > 2 else text
+    if "filings" in b:   # pack 1.x
+        b["filings"] = [dict(doc=f["doc"], date=f["date"]) for f in b.get("filings") or []]
+    text = json.dumps(b, ensure_ascii=False)
+    for w in sorted(phrases, key=len, reverse=True):
+        text = re.sub(r"(?<![\w])" + re.escape(w) + r"(?![\w])", "the Company", text, flags=re.I)
+    for t in sorted(tickers, key=len, reverse=True):
+        text = re.sub(r"(?<![\w$])" + re.escape(t) + r"(?![\w])", "the Company", text)
     return json.loads(text)
 
 
