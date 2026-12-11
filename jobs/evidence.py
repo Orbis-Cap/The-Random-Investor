@@ -387,32 +387,63 @@ def treasury_10y(date):
     return best
 
 
-def close_price(ticker, date):
+# Tiingo (free plan: about 50 requests an hour). Each symbol's full daily history is fetched once
+# and kept in research/cache/tiingo/ (the workflows keep that folder in the Actions cache), so a
+# calibration re-run costs no requests. A 429 waits for the limit to reset, a bounded number of times.
+TCACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "research", "cache", "tiingo")
+_hist = {}
+
+
+def _tiingo_history(ticker):
+    t = ticker.lower().replace(".", "-")
+    if t in _hist:
+        return _hist[t]
+    path = os.path.join(TCACHE, t + ".json")
+    today = dt.date.today().isoformat()
+    if os.path.exists(path):
+        d = json.load(open(path))
+        if d.get("fetched", "") >= (dt.date.today() - dt.timedelta(days=3)).isoformat() or d.get("delisted"):
+            _hist[t] = d["rows"]; return d["rows"]
     key = os.environ.get("PRICE_API_KEY")
-    if not (key and ticker):
-        return None
-    start = (dt.date.fromisoformat(date) - dt.timedelta(days=7)).isoformat()
-    try:
-        rows = get(f"https://api.tiingo.com/tiingo/daily/{ticker.lower().replace('.', '-')}/prices?startDate={start}&endDate={date}&token={key}")
-        return rows[-1]["close"] if rows else None
-    except Exception:
-        return None
+    if not key:
+        _hist[t] = []; return []
+    rows = None
+    for attempt in range(int(os.environ.get("TRI_TIINGO_WAITS", "4")) + 1):
+        try:
+            raw = get(f"https://api.tiingo.com/tiingo/daily/{t}/prices?startDate=2005-01-01&endDate={today}&format=json&columns=date,close,splitFactor&token={key}")
+            rows = [[r["date"][:10], r["close"], r.get("splitFactor") or 1.0] for r in raw]
+            break
+        except Exception as e:
+            if "429" in str(e) and attempt < int(os.environ.get("TRI_TIINGO_WAITS", "4")):
+                print(f"  Tiingo hourly limit reached; waiting 16 minutes (wait {attempt + 1})", file=sys.stderr, flush=True)
+                time.sleep(960); continue
+            if "404" in str(e):
+                rows = []
+            break
+    if rows is None:
+        _hist[t] = []; return []
+    os.makedirs(TCACHE, exist_ok=True)
+    json.dump(dict(fetched=today, rows=rows), open(path, "w"))
+    _hist[t] = rows
+    return rows
 
 
-_tiingo = {}
+def close_price(ticker, date):
+    """Raw (unadjusted) close on `date`, or the last trading day before it within a week."""
+    if not ticker:
+        return None
+    lo = (dt.date.fromisoformat(date) - dt.timedelta(days=7)).isoformat()
+    best = None
+    for d, c, _ in _tiingo_history(ticker):
+        if lo <= d <= date:
+            best = c
+    return best
 
 
 def tiingo_rows(ticker, start, end):
-    key = os.environ.get("PRICE_API_KEY")
-    if not (key and ticker):
+    if not ticker:
         return []
-    k = (ticker, start, end)
-    if k not in _tiingo:
-        try:
-            _tiingo[k] = get(f"https://api.tiingo.com/tiingo/daily/{ticker.lower().replace('.', '-')}/prices?startDate={start}&endDate={end}&token={key}")
-        except Exception:
-            _tiingo[k] = []
-    return _tiingo[k]
+    return [dict(date=d, close=c, splitFactor=f) for d, c, f in _tiingo_history(ticker) if start <= d <= end]
 
 
 def split_multiplier(ticker, after, upto):
@@ -430,14 +461,11 @@ def own_history_multiples(ticker, h, m, date):
     """Section 1c fallback for Test 7 step 3 when fewer than 5 peers have prices: the company's
     own price multiple at each past fiscal year end (price on the as-of share basis, using Tiingo's
     split factors, divided by that year's owner earnings per share)."""
-    key = os.environ.get("PRICE_API_KEY")
     yrs = [y for y in m["years"][:-1] if h["owner_earnings"].get(y) and h["diluted_shares"].get(y)]
-    if not (key and ticker and len(yrs) >= 5):
+    if not (ticker and len(yrs) >= 5):
         return []
-    start = f"{yrs[0]}-01-01"
-    try:
-        rows = get(f"https://api.tiingo.com/tiingo/daily/{ticker.lower().replace('.', '-')}/prices?startDate={start}&endDate={date}&token={key}")
-    except Exception:
+    rows = tiingo_rows(ticker, f"{yrs[0]}-01-01", date)
+    if not rows:
         return []
     # cumulative split factor from each day to the as-of date
     factor, cum = {}, 1.0
@@ -492,7 +520,7 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None):
     oeps = base / shares if base and shares else None
     multiple = price / oeps if price and oeps and oeps > 0 else None
     peer_mult = []
-    for p in peer_members:
+    for p in [p for p in peer_members if p.get("tickers")][:10]:
         _, pm = peer_mets[p["cik"]]
         ph = peer_mets[p["cik"]][0]
         psh = ph["diluted_shares"].get(pm["years"][-1]) if pm["years"] else None

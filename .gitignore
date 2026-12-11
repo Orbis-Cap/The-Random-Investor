@@ -1,7 +1,8 @@
-__pycache__/
 *.pyc
-.vercel
 .env
 .env.*
+.vercel
+__pycache__/
 node_modules/
 research/**/tmp/
+research/cache/
