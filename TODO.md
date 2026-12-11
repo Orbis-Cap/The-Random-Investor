@@ -1,0 +1,134 @@
+# TRI to-do list (rebuilt 11 Dec 2026)
+
+Requirements: [REQUIREMENTS.md](REQUIREMENTS.md) (IDs referenced below). Work order set by the owner on 11 Dec: **1. site frontend → 2. backend → 3. data pipeline and storage → 4. data analysis and validation.** Each section lists what is done (✓), what is being worked on now (▶) and what is still open (○). "Owner" marks the steps only the owner can take. The full earlier list, with its original numbers, is kept in [TODO-archive-2026-12-11.md](TODO-archive-2026-12-11.md).
+
+Standing rules, checked in every section:
+- Pass or Fail are the only outcomes.
+- The site speaks as the owner ("I"), never to the visitor.
+- Anything about the Warren–Charlie Portfolio is "their (Buffett and Munger's) rules and tests". The experiment's own mechanics sit in the separate "Experiment bookkeeping" card.
+- House style: witty, plain, no hype, no invented quotes.
+- Figures are point in time, as first reported. Research packs are blinded. Missing evidence counts as a Fail.
+- The approved look stays: beach art, Lora and Lato, palm logo, four-pillar strip, no page scroll, panels fill the screen.
+- The ledger stays a resettable test record until the owner says the site is finished (Go live needs the owner's word).
+
+## 1. Site frontend
+
+Done
+- ✓ Responsive layout that fills any screen with no page scroll (B1), compact dock in the top bar (B2), view mode, opacity slider, expand-to-focus.
+- ✓ The view fix (B4): view mode hides every panel; Esc, a tap on the art or a tab change exits it; it is never restored on load.
+- ✓ Tribute page with art, poster player and Back button (B3).
+- ✓ Lists that scale (year groups, search, filters, timeline slider, permalinks), downloads, RSS, the Judgment-vs-Chance score, Pass/Fail numbers, mistakes, letters, live prices with a fallback to the last close.
+- ✓ Audit of 11 Dec:
+  - The site's text for the random review formula now matches the code (drand beacon, SEC number).
+  - Calendar range: the calendar now starts on the first day of the record, instead of two years back and a hundred ahead.
+  - Empty states are written in the owner's voice.
+  - A hidden "Jump to" slider no longer shows.
+  - Tab headings are readable over busy art.
+  - The verify page and the owner desk now have the site's look, with the top bar and Back button.
+
+Now and open
+- ▶ Fix the overlap on the 360 px phone calendar, where the expand button covers the day heading.
+- ○ Check every tab again with sample data and with the empty test record. Sizes: desktop, laptop, ultrawide, tablet and phone. Inputs: mouse, touch and keyboard.
+- ○ Keyboard and screen reader pass: focus order, labels, contrast on the art.
+- ○ House-style pass over all copy (old 4.18): the owner approves the wording.
+- ○ Tribute video file: the owner sends the .mp4 for `site/media/tribute.mp4`. The page plays it as soon as it exists.
+- ○ Comments: Owner, create the Giscus repo and IDs; then I switch the Discussion tab on.
+
+## 2. Backend (jobs, workflows, engine, build)
+
+Done
+- ✓ Hash-chained ledger, append-only check, `tri.py` (add, verify, build, inbox, reset-staging, go-live), private owner desk that saves to `inbox/`.
+- ✓ Portfolio engine with every approved mechanic:
+  - Cash, earning the T-bill rate.
+  - Dividends paid to Cash.
+  - Costs: spread tiers, the SEC fee and the FINRA fee.
+  - Warren–Charlie top-ups from Cash, largest margin of safety first.
+  - Takeovers, mergers, spin-offs, delistings and bankruptcies.
+  - SPY and RSP benchmarks with dividends included, never sold.
+  - All of these are unit tested.
+- ✓ The ledger enforces the rules: a Warren–Charlie buy waits for `owner_decision`, an override needs a written reason, exits only under X1 to X4.
+- ✓ Fixes from 11 Dec:
+  - The yearly random review moves to the next trading day for a weekend, holiday, missed run or New Year, and is never skipped. Its date and beacon no longer depend on when the job runs.
+  - A frozen universe file is never overwritten.
+  - Only one draw can happen a day.
+
+Open
+- ○ Dry runs: dispatch the weekly, daily, research and archive workflows against the test record and read every log (old 2.10).
+- ○ Check the research flow end to end: research job → pull request → owner desk Accept or Override → Warren–Charlie buy at the decision-day close with Test 7 re-run.
+- ○ EDGAR watch: 10-K, 10-Q and 8-K items map to review issues and corporate events; Form 25 delistings.
+- ○ Alerts: a workflow failure or a missed run opens an issue.
+
+## 3. Data pipeline and storage
+
+Done
+- ✓ Universe from Nasdaq Trader, drand draw, Tiingo closes, dividends and splits, FRED T-bill, SPY and RSP levels.
+- ✓ Tiingo budget: at most 45 requests a run, buys waiting for a close first; the daily job now runs three passes a night, so a growing number of holdings stays within the free plan.
+- ✓ Test record (`events/staging/`), Reset workflow (type RESET), Go live workflow (type GO LIVE).
+
+Open
+- ○ Permanent storage plan, to switch on at Go live:
+  - Hash chain plus a Bitcoin timestamp (OpenTimestamps) after every change.
+  - Yearly seals.
+  - Monthly full-site archives to GitHub Releases, Codeberg and the Internet Archive.
+  - Owner: Codeberg and Internet Archive keys.
+  - Check the timestamp proofs complete (upgrade after a Bitcoin block) and show it on the verify page.
+- ○ Go live rehearsal: on a copy, run Go live and check that the test record is dropped, `events/YYYY.jsonl` starts, and nothing can rewrite it afterwards.
+- ○ Back up price files and research caches; rebuild them from the providers if lost.
+
+## 4. Data analysis and validation (last)
+
+- ✓ Evidence pack 2.0: figures as first reported, peer rule, Test 7 as written, filing text, blinding.
+- ✓ SEC filing reader for years before XBRL. Mastercard 2011 now has 10 years. A year counts only if two tables agree, or if XBRL agrees.
+- ○ Visa 2011: 5 years so far, and no share count (it is tagged by share class).
+- ○ VeriSign 2012: the reader added no older years yet.
+- ○ SimFin cross-check: verification only, never the record. `SIMFIN_API_KEY` is set.
+- ○ Calibration on all 12 cases: per-case results, the models that answered, the drift rule.
+- ○ Tell the owner that Apple 2016-05-16 has an 8-K Item 4.02 dated 2006-08-04, which fails Test 4 under the protocol.
+- ○ Trial on 10 past companies the owner knows well (old 3.18).
+
+## Owner items (any time)
+- Giscus comments repo and IDs.
+- The tribute .mp4.
+- Succession letter and a named successor.
+- Launch post.
+- Optional custom domain.
+- Codeberg and Internet Archive keys.
+- Final word to Go live.
+
+## Portfolio mechanics
+
+Every rule the portfolio engine (item 1.9) follows. All rules approved by the owner on 9 December 2026. Where the owner asked to follow Buffett, the rule copies Berkshire's own practice.
+
+| Topic | Random Portfolio | Warren–Charlie Portfolio | Status |
+| --- | --- | --- | --- |
+| Entry size | $1,000 per draw, fractional shares | $1,000 per Pass, fractional shares | Approved |
+| Entry price | Close of the next trading day after the draw | Close on the owner's decision day, with Test 7 re-run at that price | Approved |
+| Same company drawn again | Adds another $1,000 lot, since chance decides everything | Treated as a review of the holding, no new money | Approved |
+| Review and rebalancing frequency | Each holding's yearly anniversary review is its rebalancing, the same yearly rhythm as Warren–Charlie. The unweighted random Hold or Sell draw is the only action; Random never adds or trims by choice, so it stays chance-only | Per position, at every Warren–Charlie review: after each 10-K and material 8-K, with a 10-Q scan. No rebalancing to target weights, which Buffett and Munger never did | Approved (owner, 9 Dec 2026) |
+| Adding to a position | Never by choice (only a repeat draw adds a lot) | At a review, if the holding still passes Tests 1 to 6 **and** passes Test 7 at that day's close, it may be topped up with up to the whole Cash balance, bought at that close, as Berkshire concentrated money in its best ideas with no fixed size. If several holdings qualify on the same day, the one with the largest margin of safety is funded first. Owner accepts or overrides as for any verdict. Basis: Berkshire kept buying Coca-Cola through 1988 and 1989 while it met their tests (1989 letter) | Approved (owner: follow Buffett, 9 Dec 2026) |
+| Trimming or selling | Only the yearly random draw, or a corporate event (RW2 to RW4) | Only under exit rules X1 to X4. Never trimmed because it grew large or the price rose ("our favorite holding period is forever", 1988 letter). Berkshire has occasionally trimmed for other reasons, such as taxes; those reasons do not apply here | Approved |
+| Cash position | Shown as its own line in holdings and totals. Holds proceeds from sales, takeovers, delistings and all dividends. Earns the 3-month U.S. Treasury bill rate, as Berkshire keeps its cash mostly in Treasury bills. Never reinvested, because choosing what to buy would add a decision to a chance-only portfolio | Shown as its own line. Holds proceeds from sales, takeovers, delistings and all dividends. Earns the 3-month Treasury bill rate, as Berkshire does. Spent only on approved top-ups (above) | Approved (owner: follow Buffett, 9 Dec 2026) |
+| Dividends | Credited to Cash on the pay date, never automatically reinvested: Berkshire collects its holdings' dividends as cash and never reinvests them automatically | Credited to Cash on the pay date, as Berkshire does, and deployed only through approved top-ups | Approved (owner: follow Buffett, 9 Dec 2026) |
+| Splits | Share count adjusted, no value change, no cost | Same | Approved |
+| Spin-offs | New holding, yearly review counted from the parent's entry date | Held, judged at the next review, exit if it fails Tests 1 to 6 | Approved |
+| Cash takeover | Closes at the deal price into Cash (RW2) | Same | Approved |
+| Stock merger | Rolls into the acquirer at the deal ratio (RW3) | Rolls into the acquirer, reviewed within 30 days | Approved |
+| Mixed cash and stock deal | Cash part to Cash, stock part rolls | Same | Approved |
+| Delisting or bankruptcy | Last traded price into Cash, or zero if cancelled (RW4) | Same | Approved |
+| Trading costs | Real-life nominal costs (table below) on every buy and sale | Same | Approved |
+| Taxes | Assumed zero, stated on the site | Same | Approved |
+| S&P 500 benchmark (SPY) | Same $1,000 on the same dates, never sold, dividends reinvested at the pay-date close, buy spread applied: the "S&P 500 with dividends included" yardstick Berkshire's own letters use | Same | Approved |
+| Equal-weight benchmark (RSP) | Beside SPY, same treatment | Same | Approved |
+| Live prices | Display only, never in the ledger | Same | Approved |
+
+### Trading costs (real-life nominal, as of 9 December 2026)
+
+| Cost | Applies to | Amount | Source |
+| --- | --- | --- | --- |
+| Commission | All trades | $0, as at typical U.S. online brokers | Industry norm |
+| SEC Section 31 fee | Sales only | $20.60 per $1 million sold (rate for charge dates from 4 April 2026); the engine uses the rate in force on each trade date | [SEC fee rate advisory](https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2) |
+| FINRA Trading Activity Fee | Sales only | $0.000195 per share, at most $9.79 per trade (2026 and 2027) | [FINRA fee schedule](https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule) |
+| Bid-ask spread and slippage (half-spread per trade) | All buys and sales, including dividend reinvestment | By company size at trade date: over $10 billion 0.02%; $2 to 10 billion 0.05%; $300 million to 2 billion 0.15%; under $300 million 0.50%; SPY and RSP 0.01% | Estimate of real-market costs; Buffett and Munger set no rule for this. Approved 9 Dec 2026 |
+| Fund expenses | SPY, RSP | None added: their expense ratios are already in their prices | Fund prices |
+
+Every cost is recorded on the trade event and shown on the company record and the Portfolios page, with total costs per portfolio. Benchmarks pay the buy spread on each purchase and no sale costs, since they are never sold.

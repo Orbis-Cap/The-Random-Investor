@@ -1,0 +1,170 @@
+# The Random Investor: requirements
+
+Version 1.0, 11 December 2026. This file says what the site and its machinery must do. Each requirement has an ID and an acceptance check ("Done when"). TODO.md is built from this file, and the reviewer checks each commit against it. If the two disagree, this file wins until the owner says otherwise. When the owner changes a decision, this file changes first.
+
+Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH-PROTOCOL.md v1.3, the approved v2 look, and the owner's bug list (B1–B4).
+
+---
+
+## 0. What the experiment is
+
+- Chance picks one U.S.-listed stock at a time.
+- The **Random Portfolio** buys every pick: $1,000 of fresh virtual money each time.
+- The **Warren–Charlie (W–C) Portfolio** buys a pick only if it passes all seven of Buffett and Munger's tests.
+- Both run for as long as the owner lives and can maintain them, and the record is kept public and unaltered.
+- The question it answers: does judgment beat chance, after real costs, over a lifetime?
+
+## P. Principles (apply everywhere)
+
+| ID | Principle | Done when |
+|---|---|---|
+| P1 | **Pass or Fail are the only outcomes** for a W–C decision. No Watch, Maybe, Hold-worthy or scores. | No other outcome exists in the site copy, the ledger schema, the owner desk, the AI schema or the stats. |
+| P2 | **Owner voice.** Site copy is first person as the owner ("I ...") or third person. It never addresses the visitor ("you") and never narrates the UI. Accessibility labels may describe controls. | A text scan of the pages finds no "you/your" or instructions to the visitor in visible copy. |
+| P3 | **Attribution.** Everything about the W–C Portfolio is *their* (Buffett and Munger's) rules and tests, never "my rules". The experiment's own mechanics sit in a separate "Experiment bookkeeping" card. Rules the owner added (such as the yearly random draw) are labelled as the owner's. | The Rules card shows E/R/X rules as theirs, the RW rules as random-walk theory, the yearly draw as the owner's rule, and bookkeeping in its own card. |
+| P4 | **House style.** Witty, plain and to the point, like the Berkshire letters. No hype words. No invented quotes: every quotation is real and sourced. | `tools/style.py` passes in every build, and each quote has a source (letter year or talk). |
+| P5 | **Point in time.** A decision uses only what was public before the decision date. Figures are as first reported, never later restated. | Evidence packs take only filings filed on or before the date. Unit tests cover this. |
+| P6 | **Numbers by script, judgment by reader.** The AI never computes figures. Missing evidence is a Fail. | Evidence pack figures come from code. The verdict schema rejects made-up numbers. A missing figure counts as a Fail. |
+| P7 | **Blinded research.** The pack the model sees has the name, tickers, brands and price removed. | `research.blind()` leaves no leaks for the test companies. A unit test covers this. |
+| P8 | **The owner decides.** An AI verdict is advice. A W–C buy waits for the owner's decision. An override needs a written reason. Both the AI verdict and the owner's decision are kept and shown. | The ledger refuses a W–C buy without `owner_decision`, and refuses an override with a reason under 20 characters. |
+| P9 | **Test record until the owner says go live.** The ledger stays a resettable test record (`events/staging/`) until the owner gives the word. After Go live it is permanent and append-only. | Mode is `staging` until the Go live workflow runs with "GO LIVE" typed by the owner. Reset needs "RESET". |
+| P10 | **Personal use, free tiers.** No paid service is needed. API keys live only in GitHub or Vercel secrets, never in code or the browser. | A secret scan of the repo and the site bundle finds no keys. |
+| P11 | **Approved look.** See F1. No seasonal themes. | Screens match F1. |
+
+---
+
+## F. Site frontend
+
+### F1. Look and layout (all pages)
+
+| ID | Requirement | Done when |
+|---|---|---|
+| F1.1 | **Look:** beach-sunset illustrated art, Lora (headings) and Lato (text), palm logo, deep sea-green and sand palette, translucent "glass" panels. | All pages use these. Verify, owner desk and tribute share the top bar and art. |
+| F1.2 | **Fill any screen, no page scroll.** Each tab fills the viewport on desktop, laptop, ultrawide, tablet and phone, portrait or landscape. Long content scrolls only inside its panel. Art uses cover. Panels reach the bottom of the screen with no large empty band. | No clipped text and no page scrollbar at 1280×720, 1600×900, 1920×1080, 2560×1080, 1024×1366, 768×1024, 390×844 and 360×640 (check script). |
+| F1.3 | **Top bar:** palm logo and name; test-run badge under the name while in staging; tabs (The Experiment, Calendar, Portfolios, Discussion, Companies); "A Lifelong Experiment" button; a compact control dock. | It shows on every size. On phones the tabs scroll sideways and nothing overlaps. |
+| F1.4 | **Dock:** view button (background only), panel opacity slider, scroll up and down. | Each control works by mouse, touch and keyboard (B2, B4). |
+| F1.5 | **View mode:** hides every panel layer (tab panels, the Experiment sheet, an expanded panel). It exits with the eye button, V, Esc, a click or tap on the art, a tab change or the slider. It is never restored on page load. | Cycle tests pass on desktop, tablet and phone (B4). |
+| F1.6 | **Opacity slider:** changes the opacity of every panel layer (glass cards, sheet, expanded panel, hero strip). It is remembered between visits. | The computed background changes on each layer. |
+| F1.7 | **Expand-to-focus:** every scrolling panel has an expand button (F to toggle, Esc to close) that opens it near full screen. | It works on each tab. Headings are not covered. |
+| F1.8 | **Keyboard and screen reader:** visible focus, tabs reachable by arrow keys, labelled controls, scroll areas focusable, readable contrast over the art. | The keyboard pass and labels check pass. |
+| F1.9 | **Footer tribute line** on every page. | Present. |
+
+### F2. The Experiment (home)
+
+| ID | Requirement | Done when |
+|---|---|---|
+| F2.1 | Hero: eyebrow "A lifetime experiment in investing", title, the two-line motto, the owner's paragraph, a "Read the Experiment" button. | Hero and strip fit with nothing clipped (B1). |
+| F2.2 | Four-pillar strip: A Lifelong Experiment, Two Portfolios, A Disciplined Process, A Permanent Record. | Visible on landscape. In portrait it moves into the sheet. |
+| F2.3 | "Read the Experiment" sheet: how it works, the seven tests, the two outcomes, the rules, a quote section. It opens at the top, scrolls inside, and closes with the × button or Esc. | Open and close cycles work (B4). |
+
+### F3. Calendar
+
+| ID | Requirement | Done when |
+|---|---|---|
+| F3.1 | A month grid from the first day on the record to the end of next year. Days with a pick show the ticker and its Pass/Fail colour. Weekends are marked. There is a Today button and a date picker. | The range is correct. A click selects a day. |
+| F3.2 | Day panel: what was recorded that day, the month's picks, and the latest entries in the ledger. Empty states are written in the owner's voice. | Empty and sample data both read well. |
+
+### F4. Portfolios
+
+| ID | Requirement | Done when |
+|---|---|---|
+| F4.1 | A toggle shows one portfolio at a time: Random or W–C. | Works, and its state is shown. |
+| F4.2 | Performance: value, total return, the S&P 500 (SPY) with the same dollars and dates, the difference, the equal-weight S&P (RSP), positions, Cash, maximum drawdown, and a chart with a hover tooltip. | Figures match `site/data` outputs. |
+| F4.3 | Holdings table with Cash as its own line; closed positions; downloads (CSV/JSON). | Totals reconcile to the value shown. |
+| F4.4 | Rules card: W–C entry E1–E3, reviews R1–R4, exits X1–X4, "not reasons to sell"; Random RW1–RW4; Experiment bookkeeping; "What can't be made fully objective". The text matches the code (seeds, dates, costs). | A text-to-code check passes. |
+| F4.5 | Live prices: "Live, as of", "Market closed" or "Delayed", with a fallback to the last close. Live prices never enter the ledger. | Shown when `/api/live` answers, and falls back when it doesn't. |
+| F4.6 | "Pick Today's Random Company" lives only on Portfolios. It re-runs a draw in the browser for checking. It never writes to the record. | Present only there. |
+| F4.7 | Judgment-vs-Chance headline (W–C return minus Random, same dates). | Shown. |
+| F4.8 | Followers: RSS feed of every entry and exit; optional email alert after each draw and exit (newsletter account, owner approves the wording). | The feed validates; the email step runs when its key is set. |
+
+### F5. Discussion
+
+| ID | Requirement | Done when |
+|---|---|---|
+| F5.1 | One moderated thread per company (Giscus) once the owner supplies the IDs. Until then, the house rules and a closed comment box, in the owner's voice. | Switched on after the owner's step. |
+
+### F6. Companies (archive)
+
+| ID | Requirement | Done when |
+|---|---|---|
+| F6.1 | Record: year groups that load when opened, search (name, old tickers, sector), Pass/Fail and status/portfolio filters, timeline slider (hidden when there are fewer than 2 months), a permalink per company, and a company dialog with its full history. | Tested with 3,000 companies on a phone. |
+| F6.2 | Pass/Fail numbers by test and sector; AI agreement; override count and list; "the ones that got away". | Matches the ledger. |
+| F6.3 | Mistakes (post-mortems) and Letters (annual letters, drafts marked). | Shown, with empty states. |
+
+### F7. Other pages
+
+| ID | Requirement | Done when |
+|---|---|---|
+| F7.1 | **Verify:** check the chain in the browser, list the timestamp proofs, re-run the draws and random reviews. **Archives:** every monthly full-site copy is listed with its hash and can be downloaded by anyone as a standalone offline copy. | Works on the live record; an archive downloads and opens offline. |
+| F7.2 | **Tribute:** art background, a poster that loads the owner's video (self-hosted `media/tribute.mp4` when present, otherwise the YouTube embed), and a Back button at the top right. | Plays. Back works. |
+| F7.3 | **Owner desk (`/admin`, not indexed):** pending AI verdicts with Accept/Override per test, a written reason, recording a W–C review, and a check for pasted chatbot JSON. It holds no keys: it saves into `inbox/` through GitHub. | An entry made here passes the inbox workflow. |
+
+---
+
+## B. Backend (jobs, workflows, engine, build)
+
+| ID | Requirement | Done when |
+|---|---|---|
+| B1 | **Ledger:** JSONL events with `seq`, `prev` and `hash` (SHA-256), schema v1 for every event type, append-only. `tri.py verify` checks the chain and the rules. | Unit tests pass. Tampering is detected. |
+| B2 | **Rule enforcement in the ledger:** P1, P8; W–C exits only X1–X4; price is never a reason to exit. | Unit tests pass. |
+| B3 | **Engine:** replays events into both portfolios with every approved mechanic (M1–M10 below). | The Mechanics tests pass, and values reconcile. |
+| B4 | **Build:** `tri.py build` writes `site/data/*` (site.json, CSVs, ledger copy, proofs), the RSS feed and the style check. A failed check deploys nothing. | The build workflow is green before a Vercel deploy. |
+| B5 | **Inbox:** owner entries from `/admin` or `tri.py add` are validated, appended and built. | An invalid entry is refused with a reason. |
+| B6 | **Schedules:** weekly (Friday universe, Monday draw), daily (three passes after the close: prices, random reviews, EDGAR, deadlines, alerts), every 10 minutes for live prices, monthly archive, yearly calibration and seal. One ledger writer at a time (concurrency group). | Dry runs of each are green, with logs read. |
+| B7 | **Research flow:** a 30-day research window opens at each draw (alerts at 7 days left and at close). Two equal paths, both using the same protocol and schema: (a) the automated job, or (b) the owner pastes the blinded pack into any chatbot and checks the JSON on the owner desk. The research job builds the pack, gets 3 runs on 2 or more free models, and opens a pull request with the verdict and memo. The owner Accepts or Overrides on the desk. The W–C buy happens at the close on the decision day, with Test 7 re-run. | An end-to-end dry run on the test record passes. |
+| B8 | **Models:** chosen automatically. The best Gemini free model first, then OpenRouter free models with 100k+ context. A change of model triggers calibration (protocol 4b). | `models.py` picks the model and logs it. |
+| B9 | **Alerts:** a research window with 7 days left, or closed; a workflow failure; a missed run. | An issue is opened. |
+| B10 | **Commits** by the Orbis-Cap identity (Vercel Hobby). | Deploys succeed. |
+
+### Portfolio mechanics (approved 9 Dec)
+
+| ID | Mechanic |
+|---|---|
+| M1 | Each pick gets $1,000 of fresh virtual money; fractional shares are allowed. A company drawn again gets a new Random lot and a fresh W–C review. |
+| M2 | Random buys at the next close after the draw. W–C buys at the close on the owner's decision day, after Test 7 is re-run at that price. |
+| M3 | Random exits: a yearly review from each holding's first buy. It falls on the first trading day on or after the anniversary and is never skipped. An unweighted drand draw decides Hold or Sell (odd last hex digit = Sell). It ignores size, gain or loss, count and W–C. |
+| M4 | W–C reviews after each 10-K and each material 8-K, with a 10-Q scan. Exits only under X1–X4. A top-up from Cash at a Hold review when all tests pass and Test 7 passes, largest margin of safety first, up to the whole Cash balance. |
+| M5 | Cash is a visible line. Sale proceeds and dividends go to Cash in both portfolios, with no reinvestment. Cash earns the 3-month T-bill rate (FRED DTB3). |
+| M6 | Costs: $0 commission; half-spread by company size (0.02%, 0.05%, 0.15%, 0.50%); the SEC Section 31 fee and the FINRA trading activity fee on sales. Taxes are zero. |
+| M7 | Corporate events (both portfolios): a cash takeover closes at the deal price with no market fees; a stock merger rolls into the acquirer; spin-offs are held separately; delisting at the last trade; bankruptcy at zero if the shares are cancelled. |
+| M8 | Benchmarks: the same dollars on the same dates into SPY and RSP (dividends included, never sold). A closed position keeps its comparison up to its close date. |
+| M9 | Splits adjust shares. Raw closes are stored, and split events come from the price feed. |
+| M10 | Live prices are display only, never in the ledger or the archives. |
+
+---
+
+## D. Data pipeline and storage
+
+| ID | Requirement | Done when |
+|---|---|---|
+| D1 | **Universe:** Friday freeze of the Nasdaq Trader lists (common stocks; no ETFs, warrants, test issues; ADRs by setting). The file is hashed in a `universe` event and never overwritten. | A second freeze on the same day writes a new file. |
+| D2 | **Draw:** Monday, seeded by the drand beacon for 14:00 UTC, the universe hash and the date. The index is digest mod N. Id = SEC CIK. One draw a day at most. Anyone can re-run it on the verify page. | Reproducible. A duplicate dispatch does nothing. |
+| D3 | **Prices:** Tiingo closes, dividends and splits; SPY and RSP adjusted levels; T-bill from FRED. Each run stays within the free plan (45 requests a run, pending buys first, stalest next), and fills every missing day. | A day with more holdings than the budget still completes over the nightly passes. |
+| D4 | **Filings:** SEC EDGAR via the official APIs with a contact header and rate limit. Point-in-time company facts, filing text sections, and older 10-K tables (filing reader) where XBRL is missing. | Evidence check workflow output. |
+| D5 | **Test record:** `events/staging/` while mode = staging. The Reset workflow (type RESET) clears it. | The unit test passes. |
+| D6 | **Go live:** the workflow (type GO LIVE) drops the test record, starts `events/YYYY.jsonl`, freezes a new universe, and builds. After that: append-only, with every change timestamped. | Rehearsed on a copy before the real one. |
+| D7 | **Permanent storage** (after Go live): hash chain; OpenTimestamps proof after each change, upgraded once Bitcoin confirms; yearly seal on 1 January; a monthly full-site offline archive with a manifest and hash, uploaded to GitHub Releases, Codeberg and the Internet Archive; an `archive` event per copy. | Proofs verify, and archives are listed on the verify page. |
+| D8 | **Caches and backups:** price files are in the repo; research caches are kept in Actions caches and can be rebuilt from the providers. | Deleting a cache only slows a run. |
+
+---
+
+## A. Data analysis and validation (last)
+
+| ID | Requirement | Done when |
+|---|---|---|
+| A1 | Evidence pack follows protocol v1.3: figures as first reported; peer rule 1b (SIC and revenue band, widening); Tests 2–6 script figures; Test 7 as written (with the own-history fallback under 1c); text sections; fact flags (8-K 4.02, 9A, going concern). | The evidence check for the calibration companies shows complete packs. |
+| A2 | Filing reader: a year counts only if XBRL agrees, or if two tables (two filings, or the statements and the five-year table) agree. Otherwise it is missing. | Unit tests pass. Notes are printed. |
+| A3 | Calibration: 12 agreed cases. Results per case, models used, and the drift rule. A model or protocol change is refused if calibration fails. | A full run is reported to the owner. |
+| A4 | SimFin (free) as a cross-check only: it flags disagreements with the SEC reader and is never stored in the ledger (licence and restated figures). | A cross-check report is made per pack. |
+| A5 | Trial on 10 past companies the owner knows well, before go live. | The owner has reviewed the memos. |
+
+---
+
+## O. Owner-only steps
+- Giscus repo and IDs.
+- The tribute .mp4.
+- Succession letter and successor.
+- Launch post.
+- Optional custom domain.
+- Codeberg and Internet Archive keys.
+- Approval of the House-style pass.
+- The final word to Go live.
