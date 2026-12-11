@@ -20,6 +20,8 @@ def main():
     lines = open(os.path.join(ROOT, u["file"])).read().splitlines()
     symbols = [l.split("|", 1) for l in lines]
     d = today()
+    if any(e["type"] == "draw" and e["date"] == d for e in evs) and os.environ.get("TRI_FORCE") != "1":
+        print("already drawn today; nothing to do"); return
     beacon = drand_at(dt.datetime.now(dt.timezone.utc).replace(hour=14, minute=0, second=0, microsecond=0))
     digest, (ticker, name) = pick(beacon["randomness"], d, u["file_sha256"], symbols)
     # SEC CIK is the permanent id; tickers change, CIKs don't.
