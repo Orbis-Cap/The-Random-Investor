@@ -872,11 +872,18 @@ def ten_k_sections(cik, f):
 def proxy_sections(cik, f):
     t = filing_text(cik, f)
     def grab(pattern, n):
-        best = ""
+        """The section itself, not its line in the table of contents or a passing 'see ...':
+        a table-of-contents entry is followed by page numbers on their own lines, and a real
+        heading starts its line. Among the rest, the first heading wins."""
+        heads, others = [], []
         for m in re.finditer(pattern, t, flags=re.I):
             chunk = t[m.start():m.start() + n]
-            if len(chunk) > len(best) and not re.search(r"\.{5,}|\s\d{1,3}\s*\n", chunk[:200]):
-                best = chunk
+            head = chunk[:700]
+            if re.search(r"\.{5,}", head[:200]) or len(re.findall(r"(?m)^\s*\d{1,3}\s*\|?\s*$", head)) >= 2:
+                continue
+            line_start = t.rfind("\n", 0, m.start()) + 1
+            (heads if t[line_start:m.start()].strip(" |") == "" else others).append(chunk)
+        best = (heads or others or [""])[0]
         return clip(best, n)
     return dict(doc="DEF 14A", filed=f["filingDate"],
                 related_party=grab(r"(certain relationships and related|related[- ]person transactions|related[- ]party transactions|transactions with related persons)", 6000),
