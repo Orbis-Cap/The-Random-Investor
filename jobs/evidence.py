@@ -74,6 +74,7 @@ C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
     "diluted_shares": (D, [("us-gaap", "WeightedAverageNumberOfDilutedSharesOutstanding", "shares"),
                            ("us-gaap", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted", "shares"),
                            ("ifrs-full", "AdjustedWeightedAverageShares", "shares")]),
+    "eps_diluted": (D, [("us-gaap", "EarningsPerShareDiluted", "USD/shares"), ("us-gaap", "EarningsPerShareBasicAndDiluted", "USD/shares")]),
     "equity": (I, [("us-gaap", "StockholdersEquity", "USD"),
                    ("us-gaap", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "USD"),
                    ("ifrs-full", "EquityAttributableToOwnersOfParent", "USD")]),
@@ -98,7 +99,7 @@ def fiscal_label(end):
     return (dt.date.fromisoformat(end) - dt.timedelta(days=92)).year
 
 
-LATEST = {"diluted_shares"}   # share counts: latest restated value, so stock splits don't look like issuance
+LATEST = {"diluted_shares", "eps_diluted"}   # share counts: latest restated value, so stock splits don't look like issuance
 
 
 FILED = {}   # (id(facts), name) -> {year: filed date} for share counts
@@ -234,7 +235,29 @@ def history(facts, asof, cik=None):
     h["owner_earnings"] = oe
     h["owner_earnings_note"] = "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)"
     h["years"] = years
-    h["diluted_shares_filed"] = FILED.get((id(facts), "diluted_shares"), {})
+    h["diluted_shares_filed"] = dict(FILED.get((id(facts), "diluted_shares"), {}))
+    sh = h["diluted_shares"]
+    if sh:   # a share count far from the company's usual level is a tagging error (seen: 1,980 shares for a 130m-share company)
+        med = sorted(sh.values())[len(sh) // 2]
+        odd = [y for y, v in sh.items() if not (0.2 * med <= v <= 5 * med)]
+        for y in odd:
+            sh.pop(y); h["diluted_shares_filed"].pop(y, None)
+        if odd:
+            h["backfill_notes"].append(f"diluted shares for {odd} dropped: far from the usual count (tagging error)")
+    # Companies with several share classes (Visa, for one) tag share counts only by class, which the
+    # SEC's company-facts data leaves out. Then the count is implied: net income / diluted EPS.
+    implied = []
+    eps_filed = FILED.get((id(facts), "eps_diluted"), {})
+    for y in years:
+        ni, eps = h["net_income"].get(y), h["eps_diluted"].get(y)
+        if y not in h["diluted_shares"] and ni and eps and abs(eps) >= 0.01 and ni / eps > 0:
+            h["diluted_shares"][y] = round(ni / eps)
+            if y in eps_filed:
+                h["diluted_shares_filed"][y] = eps_filed[y]
+            implied.append(y)
+    if implied:
+        h["diluted_shares"] = dict(sorted(h["diluted_shares"].items()))
+        h["backfill_notes"].append(f"diluted shares implied as net income / diluted EPS for {implied} (share counts are tagged by class only)")
     return h
 
 

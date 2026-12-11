@@ -211,12 +211,11 @@ def merge(docs, xbrl):
         if bad:
             notes.append(f"{fig}: 10-K tables disagree with SEC XBRL in {bad}; table values for {fig} not used")
             continue
-        if overlap:
-            out[fig] = {y: r["v"] for y, r in ys.items()}       # tables proven against XBRL for this figure
-            continue
-        kept = {y: r["v"] for y, r in ys.items() if r["seen"] >= 2}   # otherwise each year needs two filings that agree
+        # XBRL agreement proves the row label is read correctly; each year XBRL lacks still needs two
+        # 10-Ks that agree on it (most years sit in several five-year tables), so one odd table can't add a year.
+        kept = {y: r["v"] for y, r in ys.items() if r["seen"] >= 2 or y in x}
         if len(kept) < len(ys):
-            notes.append(f"{fig}: {len(ys) - len(kept)} year(s) seen in only one 10-K and not in XBRL; not used")
+            notes.append(f"{fig}: {len(ys) - len(kept)} year(s) found in only one 10-K and not in XBRL; not used")
         if kept:
             out[fig] = kept
     # sanity

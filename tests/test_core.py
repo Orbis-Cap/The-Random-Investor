@@ -220,7 +220,7 @@ class Backfill(unittest.TestCase):
         new = {"revenue": {2007: 1005.0, 2008: 1200.0}, "net_income": {2006: 95.0}, "assets": {2008: 70.0}}
         xbrl = {"revenue": {2008: 1200.0}, "assets": {2008: 99.0}}
         out, notes = self.bf.merge([("2009-02-01", new), ("2008-02-01", old)], xbrl)
-        self.assertEqual(out["revenue"], {2006: 900.0, 2007: 1000.0, 2008: 1200.0})   # proven against XBRL; first reported kept
+        self.assertEqual(out["revenue"], {2007: 1000.0, 2008: 1200.0})   # first reported kept; 2006 is in one 10-K only, so left out
         self.assertNotIn("assets", out)                                  # disagrees with XBRL: figure not used
         self.assertNotIn("net_income", out)                              # one filing each, disagreeing, no XBRL: not used
         self.assertTrue(any("first reported" in n for n in notes))
@@ -232,8 +232,9 @@ class Backfill(unittest.TestCase):
         out, _ = self.bf.merge([("2007-01-01", a), ("2008-01-01", b)], {})
         self.assertEqual(out["equity"], {2006: 12.0})                    # only the year two filings agree on
         # March year-end: columns headed one year later than the pipeline's labels
-        out, notes = self.bf.merge([("2010-06-01", {"revenue": {2009: 500.0, 2010: 600.0}})], {"revenue": {2009: 600.0}})
-        self.assertEqual(out["revenue"], {2008: 500.0, 2009: 600.0})
+        doc = {"revenue": {2009: 500.0, 2010: 600.0}}
+        out, notes = self.bf.merge([("2010-06-01", doc), ("2011-06-01", {"revenue": {2009: 500.0, 2010: 600.0, 2011: 700.0}})], {"revenue": {2009: 600.0, 2010: 700.0}})
+        self.assertEqual(out["revenue"], {2008: 500.0, 2009: 600.0, 2010: 700.0})
         self.assertTrue(any("shifted" in n for n in notes))
 
     def test_sanity_drops(self):
