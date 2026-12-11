@@ -6,6 +6,7 @@ on:
     inputs:
       cik: { description: "SEC CIK (10 digits)", default: "0000320193" }
       date: { description: "Judging date YYYY-MM-DD", default: "2016-05-16" }
+      probe: { description: "Optional: list the company's XBRL concepts whose name contains this text (for example Share), then stop", default: "" }
 permissions: { contents: read }
 jobs:
   pack:
@@ -24,10 +25,26 @@ jobs:
           path: research/cache/tiingo
           key: tiingo-${{ github.run_id }}
           restore-keys: tiingo-
+      - name: Probe XBRL concepts (optional)
+        if: inputs.probe != ''
+        run: |
+          cd jobs && python3 - "${{ inputs.cik }}" "${{ inputs.probe }}" <<'PY'
+          import sys, evidence
+          cik, probe = sys.argv[1].zfill(10), sys.argv[2].lower()
+          facts = evidence.sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
+          for ns, cs in facts.items():
+              for name, c in cs.items():
+                  if probe in name.lower():
+                      for unit, vals in c.get("units", {}).items():
+                          fy = [v for v in vals if v.get("form", "").startswith("10-K")]
+                          print(f"{ns}:{name} [{unit}] n={len(vals)} 10-K={len(fy)}", [(v.get("end"), v.get("val"), v.get("filed")) for v in fy[-4:]])
+          PY
       - name: Build pack
+        if: inputs.probe == ''
         timeout-minutes: 25
         run: python3 jobs/evidence.py "${{ inputs.cik }}" "${{ inputs.date }}" --out pack.json
       - name: Show what the model sees
+        if: inputs.probe == ''
         run: |
           cd jobs && python3 - <<'PY'
           import json, research
