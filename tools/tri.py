@@ -171,6 +171,10 @@ def research_detail(cid, ver):
             t["sources"] = plain["sources"][k]
         if (plain.get("long") or {}).get(k):
             t["long"] = plain["long"][k]
+        if (plain.get("gaps") or {}).get(k):
+            t["missing"] = plain["gaps"][k]
+        else:                                    # the share price is hidden from the AI on purpose; not a gap
+            t["missing"] = [m for m in t["missing"] if "withheld" not in m.lower()]
     name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + ver["date"] + ".js"
     RESEARCH_OUT[name] = dict(id=cid, date=ver["date"], file=f, models=[m for m in models if m], calibrated=ver.get("calibrated"),
                               summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
