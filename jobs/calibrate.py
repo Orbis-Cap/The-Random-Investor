@@ -11,10 +11,9 @@ from common import ROOT, get
 CASES = os.path.join(ROOT, "research", "calibration", "cases.json")
 
 
-def close_on(cik_ticker, date):
-    key = os.environ.get("PRICE_API_KEY")
-    rows = get(f"https://api.tiingo.com/tiingo/daily/{cik_ticker}/prices?startDate={date}&endDate={date}&token={key}")
-    return rows[0]["close"] if rows else None
+def close_on(ticker, date):
+    import evidence
+    return evidence.close_price(ticker, date)
 
 
 def wanted(spec, n):
