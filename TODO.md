@@ -26,10 +26,13 @@ Done
   - Tab headings are readable over busy art.
   - The verify page and the owner desk now have the site's look, with the top bar and Back button.
 
+  - Calendar day chips are readable and never clipped; tribute art is 4K.
+  - Clipping check at 3840x2160, 2560x1440, 1920x1080, 2037x760, 1366x657, 1024x1366, 844x390 and 360x780: nothing clipped (the 360 px expand "overlap" is the heading's padding, not text).
+  - Keyboard and labels: every control has a name; scrolling panels show a focus ring.
+  - The owner desk has a "Verdict from any chatbot" box (the second research path).
+
 Now and open
-- ▶ Fix the overlap on the 360 px phone calendar, where the expand button covers the day heading.
-- ○ Check every tab again with sample data and with the empty test record. Sizes: desktop, laptop, ultrawide, tablet and phone. Inputs: mouse, touch and keyboard.
-- ○ Keyboard and screen reader pass: focus order, labels, contrast on the art.
+- ○ Check every tab again with the empty test record once the first test buy lands. Inputs: mouse, touch and keyboard.
 - ○ House-style pass over all copy (old 4.18): the owner approves the wording.
 - ○ Tribute video file: the owner sends the .mp4 for `site/media/tribute.mp4`. The page plays it as soon as it exists.
 - ○ Comments: Owner, create the Giscus repo and IDs; then I switch the Discussion tab on.
@@ -51,10 +54,14 @@ Done
   - The yearly random review moves to the next trading day for a weekend, holiday, missed run or New Year, and is never skipped. Its date and beacon no longer depend on when the job runs.
   - A frozen universe file is never overwritten.
   - Only one draw can happen a day.
+  - Ledger context rules: a buy needs a draw; a Warren–Charlie buy needs a Pass decided on or after the latest draw; no second buy while held; a Pass is used once.
+  - Owner decisions are stamped with `decided_at` (never earlier than when they arrived); the Warren–Charlie buy uses the first close after that, half days included, and re-runs Test 7 first.
+  - Research results go to `inbox/` and one "record" job writes them to the log (a GitHub App may not open pull requests that touch workflows). Chatbot verdicts go through the same checks.
+  - All bot pushes use `tools/push.sh`: generated files take main's copy and are rebuilt; a clash in `events/` stops the push. One "ledger" lock covers daily, weekly, research record, reset and go-live.
 
 Open
-- ○ Dry runs: dispatch the weekly, daily, research and archive workflows against the test record and read every log (old 2.10).
-- ○ Check the research flow end to end: research job → pull request → owner desk Accept or Override → Warren–Charlie buy at the decision-day close with Test 7 re-run.
+- ▶ Dry runs: weekly draw done (NioCorp, test record); research run in progress; daily buy and archive still to read (old 2.10).
+- ○ Check the research flow end to end: research job → record job → owner desk Accept or Override → Warren–Charlie buy at the first close after the decision with Test 7 re-run.
 - ○ EDGAR watch: 10-K, 10-Q and 8-K items map to review issues and corporate events; Form 25 delistings.
 - ○ Alerts: a workflow failure or a missed run opens an issue.
 
@@ -72,7 +79,7 @@ Open
   - Monthly full-site archives to GitHub Releases, Codeberg and the Internet Archive.
   - Owner: Codeberg and Internet Archive keys.
   - Check the timestamp proofs complete (upgrade after a Bitcoin block) and show it on the verify page.
-- ○ Go live rehearsal: on a copy, run Go live and check that the test record is dropped, `events/YYYY.jsonl` starts, and nothing can rewrite it afterwards.
+- ✓ Go live rehearsal on a copy: wrong phrase refused, GO LIVE worked, chain ok, a second Go live and a Reset are refused once live, an edited line is caught.
 - ○ Back up price files and research caches; rebuild them from the providers if lost.
 
 ## 4. Data analysis and validation (last)
