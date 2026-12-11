@@ -60,10 +60,11 @@ Done
   - All bot pushes use `tools/push.sh`: generated files take main's copy and are rebuilt; a clash in `events/` stops the push. One "ledger" lock covers daily, weekly, research record, reset and go-live.
 
 Open
-- ▶ Dry runs: weekly draw done (NioCorp, test record); research run in progress; daily buy and archive still to read (old 2.10).
-- ○ Check the research flow end to end: research job → record job → owner desk Accept or Override → Warren–Charlie buy at the first close after the decision with Test 7 re-run.
-- ○ EDGAR watch: 10-K, 10-Q and 8-K items map to review issues and corporate events; Form 25 delistings.
-- ○ Alerts: a workflow failure or a missed run opens an issue.
+- ✓ Research dry run on the test record (11 Dec): the pack was built, 3 runs on 2 free models, the verdict (Fail) reached the log through the record job. Invented quotes are refused; defined project and partner names are blinded.
+- ▶ Dry runs: weekly draw and archive done; tonight's daily run should buy the test draw at the close (old 2.10).
+- ○ Owner: Accept or Override the test verdict on the desk, to complete the last step of the research flow on the test record.
+- ✓ EDGAR watch for both portfolios: 10-K, 10-Q and 8-K reviews; Form 25, Form 15, merger and tender filings and 8-K items 1.03, 3.01, 5.01 open a corporate event check; a week without prices opens an issue; the owner desk records the event.
+- ✓ Watchdog: a workflow failure or a missed run opens an issue.
 
 ## 3. Data pipeline and storage
 
@@ -73,14 +74,13 @@ Done
 - ✓ Test record (`events/staging/`), Reset workflow (type RESET), Go live workflow (type GO LIVE).
 
 Open
-- ○ Permanent storage plan, to switch on at Go live:
-  - Hash chain plus a Bitcoin timestamp (OpenTimestamps) after every change.
-  - Yearly seals.
-  - Monthly full-site archives to GitHub Releases, Codeberg and the Internet Archive.
+- ✓ Permanent storage, switched on at Go live:
+  - Hash chain plus a Bitcoin timestamp (OpenTimestamps) of the newest entry's hash, nightly, weekly and after each owner entry; pending proofs are completed once a block confirms. The verify page lists each proof and its status. Rehearsed on Actions on the test record (11 Dec).
+  - Yearly seals (January archive run).
+  - Monthly full-site archives to GitHub Releases, Codeberg and the Internet Archive. Rehearsal mode checked on 11 Dec: chain ok, checksums ok, the offline copy opens without a server.
   - Owner: Codeberg and Internet Archive keys.
-  - Check the timestamp proofs complete (upgrade after a Bitcoin block) and show it on the verify page.
 - ✓ Go live rehearsal on a copy: wrong phrase refused, GO LIVE worked, chain ok, a second Go live and a Reset are refused once live, an edited line is caught.
-- ○ Back up price files and research caches; rebuild them from the providers if lost.
+- ✓ Price files live in the repo (and in every monthly archive); research caches sit in Actions caches and refill from the providers when missing.
 
 ## 4. Data analysis and validation (last)
 
