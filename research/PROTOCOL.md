@@ -1,0 +1,374 @@
+# TRI Warren–Charlie Research Protocol
+
+Protocol version: 1.3 (draft, 9 December 2026). Output schema version: 1.3.
+
+This protocol is the single source of truth for how a company is judged for the Warren–Charlie Portfolio. Any researcher can run it: a human, or any AI model. The tests are Buffett and Munger's, taken from their letters and remarks. Wherever a number is needed and they never gave one, the company is compared with a **peer set** of similar companies (section 1b) instead of a fixed number. Where peer data is not enough, the researcher uses documented best judgement (section 1c).
+
+Two outcomes only: **Pass** or **Fail**. A company passes overall only if all seven tests pass.
+
+## 0. Objectivity rules (apply to every run)
+
+These rules exist so that the verdict depends on the evidence, not on who or what runs the protocol.
+
+1. **Pre-registered.** This protocol, its rules and the peer-set rule are frozen before use. Each version is hashed and timestamped (OpenTimestamps) before it judges any company. A change applies only to draws made after the change is timestamped, never to past verdicts.
+2. **Point-in-time data.** Every input is fixed as of the draw date: only filings filed before the draw date, financial figures as first reported (not later restatements), and the closing price on the draw date. The snapshot is hashed and stored, so the run can be repeated exactly. Nothing that happened after the draw date may be used.
+3. **Numbers by script, never by the researcher.** Every figure and every numeric rule is calculated and checked by the script (section 0b). The researcher cannot change a script result.
+4. **Objective facts first.** Where a question can be answered from a specific filing item (for example a restatement is an 8-K Item 4.02 filing), the script answers it and the researcher only checks it.
+5. **Rubrics for what must be read.** Every remaining reading question has a rubric with a fixed yes/no rule and anchored examples (section 2). The answer must quote the evidence that decides it.
+6. **Blinded where possible.** The research pack replaces the company's name, tickers and known brand names with "the Company" and removes the share price and any market data. The researcher never sees the price, the stock chart, news, or how the Random Portfolio or any past pick performed. Test 7 (price) is decided by the script alone.
+7. **Several independent runs.** Each company is researched in 3 independent runs, using at least 2 different AI models where available. Each test takes the majority result. Any disagreement between runs is shown on the record and flagged for the owner.
+8. **Missing evidence is a Fail.** Nothing is assumed. A step that cannot be answered from the inputs is a Fail, and what is missing is listed.
+9. **Calibration before change.** A new model, provider or protocol version is used only after it passes the calibration set (section 4b).
+10. **Owner overrides are separate and counted.** The owner may override any test, with a written reason that cites evidence from the inputs. The AI result, the override and the reason are all kept, and the site publishes override statistics: how often, on which tests, in which direction (Fail to Pass or Pass to Fail), and how overridden companies performed afterwards. Overrides must be made within the 30-day research window.
+11. **Full audit trail.** Every input file, script figure, run output, vote, override and version number is stored with the verdict and hash-chained in the ledger.
+
+## 0a. Instructions to the researcher (read first)
+
+1. Use only the research pack: the input documents in section 1 and the script's `figures` table. Do not use memory, news, analyst opinions, the share price or any guess about which company this is.
+2. Judge each test on its own, in order. Do not let one test's result influence another.
+3. For every test, write detailed reasoning of at least 150 words, answering each decision step in order.
+4. Back every factual claim with a citation: the document, the section or page, and a short quote (under 40 words) or the script figure.
+5. **Missing or unclear evidence is a Fail.** Say exactly what is missing. Munger called this the "too hard" pile.
+6. Never invent or recalculate numbers. Use the script's figures. If one looks wrong, mark the test Fail with the reason "figure disputed".
+7. Write in the third person ("The Company earns…"), following the House style in section 0d. Do not address the reader.
+8. Return only the JSON described in section 4. No text outside it.
+
+## 0b. Who calculates and who judges
+
+To keep verdicts the same whatever model is used, numbers are never left to the AI.
+
+- **A script calculates every figure** (returns on equity, owner earnings, margins, debt ratios, interest cover, value per share, price multiples) for the company and for its peer set (section 1b), from SEC XBRL data, and checks each rule. It hands the researcher a `figures` table with each value, the peer median and percentiles, its source and whether the rule is met.
+- **The script also answers the objective facts** listed as (fact) in the decision steps, from named filing items, and reports the filing it used.
+- **The researcher judges only what needs reading,** using the rubrics: how the company makes money, the source of advantage, candour, risk factors, and whether the figures tell the true story (for example a one-off gain).
+- A human running the protocol by hand uses the same `figures` table and facts list.
+
+## 0d. House style (how every memo, reason and site text reads)
+
+TRI writes about companies the way Buffett and Munger wrote their letters: plain, short, a little funny, and always to the point. The evidence and citations rules above still apply in full. Style decides how something is said, never what is said.
+
+1. **Verdict first.** Open each test's reasoning with one short sentence that gives the result and the reason. Then show the steps and evidence.
+2. **Plain words.** Write for a smart friend who is not in finance. If a term is needed (owner earnings, margin of safety), explain it in a few words the first time.
+3. **Homespun comparisons are welcome** when they make the point clearer: a farm, a toll bridge, a corner shop, a leaky boat. One per test at most. Never let a comparison stand in for a figure or a citation.
+4. **Dry humour, aimed at the situation, never at people.** Gently poke at hype, jargon, "adjusted" earnings and wishful forecasts. Never mock a company's staff, customers or a real person.
+5. **Self-deprecation is allowed for the owner's own text** (first person), for example when a past Pass turned out badly. The researcher writes in the third person.
+6. **Short sentences, no hype.** No "game-changer", "rocket", "to the moon", "can't lose" or exclamation marks. No price predictions.
+7. **Never invent quotes.** Quote Buffett or Munger only from a named letter, talk or interview, word for word. If unsure of the exact words, paraphrase and say "as Buffett put it in the 1988 letter" or similar, without quotation marks. Never put words in their mouths.
+8. **Wit never replaces substance.** A funny line that drops a number, a step or a citation is a fault, and the run fails the schema check.
+9. **Each test ends with a one-liner** (`one_liner` in the JSON, under 20 words) that a reader could repeat to a friend.
+
+**Do and don't (fictional examples):**
+
+| Don't | Do |
+| --- | --- |
+| "The Company exhibits robust, best-in-class competitive positioning across synergistic verticals." | "Fail on Test 2. The Company says it leads its market but gives no share figure, and margins trail the peer median by 6 points. Saying you have a moat doesn't fill it with water." |
+| "Management delivered an exceptional transformational year!" | "Pass on Test 4. The CEO's letter opens with the plant that failed and what it cost. Managers who lead with bad news tend to be trusted with the good." |
+| "This stock will double." | "Fail on Test 7. The price is 30% above the script's conservative value. A wonderful business can still be a poor purchase at the wrong price." |
+| A joke with no figure: "These guys are printing money." | "Pass on Test 3. Return on equity averaged 24% for ten years against a peer top-quarter mark of 17%, with almost no debt. A toll bridge that also maintains itself." |
+| An invented quote: Buffett once said "never buy a steel company." | No quote at all, or an exact one with its source. |
+
+## 0c. How to decide every test (the same procedure each time)
+
+1. Read the test's question, source and evidence list.
+2. Work through its **Decision steps** in the order given. Each step is a yes/no question. Steps marked (script) or (fact) are already answered by the script; check them and copy the result.
+3. The **first** step that answers "Fail" ends the test: the result is Fail and the reasoning names that step.
+4. If every step answers "Pass", the result is Pass.
+5. A step that cannot be answered from the inputs counts as "Fail", and the missing item goes in `missing`.
+6. Write the reasoning in this order: the answer to each step, with its evidence, then the conclusion. Do not skip steps that passed; show them.
+
+## 1. Required inputs (as of the draw date)
+
+| Input | Where | Used by |
+|---|---|---|
+| Latest annual report (10-K, or 20-F / 40-F for foreign filers) | SEC EDGAR | All tests |
+| The 9 annual reports before it, or the SEC XBRL financial data covering 10 years, as first reported | SEC EDGAR / XBRL "company facts" | Tests 3, 5, 6, 7 |
+| Latest 10-Q filings since the last 10-K | SEC EDGAR | Tests 3, 5 |
+| 8-K filings from the last 10 years (item numbers) and the last 24 months (full text) | SEC EDGAR | Tests 4, 5 |
+| Latest proxy statement (DEF 14A) | SEC EDGAR | Test 4 |
+| Last 3 shareholder letters, if published | Company investor site or 10-K exhibits | Test 4 |
+| SEC litigation releases and administrative proceedings naming the company or its officers | SEC website | Test 4 |
+| Peer set figures (section 1b) | Script, from SEC XBRL | Tests 2, 3, 5, 6, 7 |
+| Closing price on the draw date and the 10-year Treasury yield on that date | Price source; U.S. Treasury | Test 7 (script only) |
+
+If fewer than 5 years of financial history exist, tests 3, 6 and 7 fail ("demonstrated consistent earning power" cannot be shown; Berkshire acquisition criteria).
+
+### 1b. Peer set (how comparison companies are chosen)
+
+The script picks the peers by a fixed rule, so anyone re-running it gets the same list.
+
+1. Start with every company that files with the SEC and has the same 4-digit SIC industry code as the company being judged, as of the judging date.
+2. Keep only those with annual revenue between one quarter and four times the company's revenue (latest fiscal year), and at least 5 years of XBRL financial data.
+3. If fewer than 8 peers remain, widen to the 3-digit SIC code, then to the 2-digit code, and stop at the first level that gives 8 or more.
+4. If more than 20 remain, keep the 20 closest in revenue.
+5. The script calculates every metric used below for each peer, the same way as for the company, and reports the peer median, the 25th percentile and the 75th percentile, plus the company's own percentile.
+
+The peer list, the SIC level used and every peer figure are saved with the verdict.
+
+### 1c. When peer data is not enough: documented best judgement
+
+If fewer than 5 peers exist even at the 2-digit level, or a metric cannot be calculated for at least 5 peers, the researcher may not guess. Instead the researcher must:
+
+1. Name the comparison used instead (for example named competitors from the company's own 10-K, or the company's own 10-year history), and say why it is a fair comparison.
+2. State the figure compared, the comparison value and the conclusion.
+3. Mark that figure `"basis": "judgement"` in the JSON.
+
+Any test that relies on judgement is flagged for the owner to look at before accepting. If no fair comparison can be named, the test is a Fail.
+
+## 1d. Judging the reading questions the way Buffett and Munger did
+
+Three things cannot be measured: whether a business is understandable, whether its advantage will last, and whether management is candid. For each, the researcher works through a fixed method drawn from their own writings, answers every question in writing with a citation from the inputs, and reaches the verdict by the rule given. Each method's written answers go in the test's `method_answers` in the JSON.
+
+### Method A: Understandability (used in Test 1)
+
+Their basis: the 1996 letter asks for "an easily-understandable business whose earnings are virtually certain to be materially higher five, ten and twenty years from now", and says knowing the boundaries of one's circle of competence is vital. Munger sorted ideas into "in", "out" and "too hard".
+
+Answer in writing:
+
+- **A1. The few-sentences test.** Explain in no more than five sentences, each quoted from the filings, what the Company sells, to whom, why customers choose it, and what its main costs are.
+- **A2. The ten-year picture.** State what the Company will most likely be selling, and to whom, in 10 years, using only what the filings say about its products and markets. If the answer is "something different" or "unknown", say so.
+- **A3. The profit drivers.** Name the two or three things that most move profit, with the MD&A quote for each.
+- **A4. The too-hard check.** List anything that would have to be known to judge the business that the filings do not show (an unproven product, a pending ruling, a technology race, complex financial engineering).
+
+**Rubric:** Pass only if A1 and A3 are fully quoted, A2 names the same products and customers as today, and A4 lists nothing material. Otherwise the business goes in the "too hard" pile and Test 1 fails.
+
+**Anchors:** a regional water utility, a pest-control company and a branded condiment maker pass (same product, same customers in 10 years). A biotech awaiting its first approval, a company whose main product depends on a technology race, and a conglomerate whose segments cannot be explained from the filings fail.
+
+### Method B: Durability of the advantage (used in Test 2)
+
+Their basis: Buffett told Fortune in 1999 that the key is "determining the competitive advantage of any given company and, above all, the durability of that advantage"; he called pricing power the single most important factor in evaluating a business (2010, Financial Crisis Inquiry Commission); the 1996 letter's ten-year test ("If you aren't willing to own a stock for ten years, don't even think about owning it for ten minutes"); Munger's habit of inversion ("Invert, always invert"); and Buffett's remark that even with enormous capital he could not take Coca-Cola's leadership away.
+
+Answer in writing:
+
+- **B1. Name the moat.** Which single source of advantage (brand, switching costs, network effect, low-cost position, licence or regulation, scale) and the measurable evidence for it from the filings.
+- **B2. Pricing power.** Has the Company raised prices in the filings' period without losing volume or margin? Quote it, and use the script's gross margin against peers.
+- **B3. The billion-dollar test.** If a capable competitor were given a very large sum to take this business's customers, what would stop it? Answer only with facts from the filings (contracts, licences, installed base, cost position, brand share). "Nothing in the filings" means no moat.
+- **B4. Inversion: what would kill this business?** List the three most likely ways the business could lose its advantage within 10 years, using Item 1A and the competition section, and for each say what in the filings shows it is unlikely or likely.
+- **B5. The ten-year test.** On the evidence in B1 to B4, is it more likely than not that the advantage is still intact in 10 years? Give the reason in one paragraph.
+
+**Rubric:** Pass only if B1 names a moat with measurable evidence, B2 shows pricing power (or gross margin at or above the peer median and stable), B3 names at least one concrete barrier from the filings, no threat in B4 is shown by the filings to be already happening, and B5 is "yes" with reasons. Otherwise Test 2 fails.
+
+**Anchors:** a dominant consumer brand with yearly price rises and steady volume, or a licensed monopoly utility, pass. A retailer competing on price alone, a maker of a product that a named new technology is already replacing, or a company whose only stated advantage is being "first" fail.
+
+### Method C: Management candour and stewardship (used in Test 4)
+
+Their basis: the 1977 letter's "honest and competent people"; the Berkshire Owner's Manual ("We will be candid in our reporting to you, emphasizing the pluses and minuses important in appraising business value"); the 1989 letter on the "institutional imperative" that pushes managers into unwise acquisitions; and Buffett's own practice of describing his mistakes plainly in his letters.
+
+Answer in writing:
+
+- **C1. Promises against results.** Take up to five specific goals stated in the letters or MD&A three to five years ago (a target, a launch, a cost saving). For each, quote what was promised and what the later filings show happened. Count kept, missed-and-explained, and missed-and-not-mentioned.
+- **C2. Bad news told plainly.** Find the worst year or event in the last five years (from the script's figures or 8-Ks) and quote how management described it. Was the cause named and responsibility taken, or was it blamed on outside factors only?
+- **C3. Capital allocation record.** For buybacks, dividends and acquisitions over 5 to 10 years, did they create value? Use the script's figures (buyback prices against later value, acquisition write-downs, return on equity before and after big deals). Look for signs of the institutional imperative: deals justified by size or following rivals.
+- **C4. Pay and ownership.** Is pay linked to per-share results over several years, and do executives own meaningful stock? Use the proxy.
+- **C5. Insider buying and selling.** From Form 4 data (script), did executives buy shares with their own money, or sell heavily, in the period before the draw date?
+
+**Rubric:** Pass only if C1 has no missed promise left unmentioned, C2 names the cause plainly, C3 shows no value-destroying pattern, and C4 and C5 show no conflict (heavy insider selling while the company buys back stock, or pay rising while per-share results fall). Otherwise Test 4 fails.
+
+**Anchors:** a CEO letter that says "we overpaid for the X acquisition and wrote down $200 million; the mistake was mine" passes C2. A letter that blames a bad year only on "macroeconomic headwinds" while the peers' results held up fails C2. Goals that quietly disappear from later letters fail C1.
+
+## 2. The seven tests
+
+### Test 1: Understandability
+
+**Question:** Can the business be explained in plain language: what it sells, to whom, why customers pay, and what drives its costs?
+
+**Source:** 1977 letter, first filter ("a business we can understand"); Berkshire acquisition criteria ("simple businesses").
+
+**Evidence to read:** 10-K Item 1 (Business), Item 7 (MD&A), segment note.
+
+**Decision steps:** (1) Can each of these four be answered with a cited sentence from the filings: what is sold, to whom, why customers pay, what the main costs are? (2) Are the two or three main profit drivers named in MD&A? (3) Is every segment over 10% of revenue described in the segment note (script lists the segments)? (4) Does more than half of expected revenue depend on an outcome the filings cannot show, such as a product not yet approved or sold, or a pending lawsuit? If yes, Fail. (5) Does Method A (section 1d) give a Pass? If not, Fail.
+
+**Rubric anchors:** "Yes" to step 1 means four separate quotes exist; a sentence the researcher had to infer without a quote counts as "no". Step 4 "yes" examples: a drug awaiting approval with no other product; a mine not yet producing.
+
+**Worked example (fictional):** A regional water utility sells water under regulated tariffs to 2 million households; costs are pipes, pumps and staff; profits move with the allowed return set by the regulator and with rainfall. All four answers are quoted from Item 1 and Item 7. Result: Pass. A drug developer whose only revenue will come from a drug awaiting approval: step 4. Result: Fail.
+
+### Test 2: Durable competitive advantage (moat)
+
+**Question:** Does something protect the business from competitors, and is it likely to last 10 years or more?
+
+**Source:** 1999 Fortune remarks and Berkshire letters on "economic moats"; Buffett on pricing power as the most important factor (2010 testimony to the Financial Crisis Inquiry Commission).
+
+**Evidence to read:** 10-K Item 1 (competition), Item 1A (risk factors), customer disclosure, script margin figures.
+
+**Pass if:** at least one named source of advantage (brand, switching costs, network effect, low-cost position, licence or regulation, scale) is supported by evidence in the filings, **and** the company's 10-year average gross margin is at or above the peer median, **and** its gross margin has fallen no more from its 10-year average than the peer median has (showing pricing power).
+
+**Fail if:** the company describes its market as highly competitive with no stated advantage, its main products are commodities, its margins are below the peer median or falling faster than peers', or it depends on one customer so heavily that losing it would remove most of its profit (the 10-K usually discloses customers over 10% of revenue).
+
+**Decision steps:** (1) Is at least one named source of advantage stated in the filings? (2) Is that advantage supported by evidence (market share, contract length, licences, price increases, retention rates)? (3) Is 10-year average gross margin at or above the peer median (script)? (4) Has gross margin fallen from its 10-year average by no more than the peer median decline (script)? (5) Does one customer's loss threaten most of the profit (10-K customer disclosure)? If yes, Fail. (6) Do the risk factors describe a specific threat that would remove the advantage within 10 years (for example a new technology replacing the product)? If yes, Fail. (7) Does Method B (section 1d) give a Pass? If not, Fail.
+
+**Rubric anchors:** Step 2 counts only measurable evidence stated in the filings: a market share figure, contract length, number of licences, renewal or retention rate, or disclosed price increases. Adjectives such as "leading" or "strong brand" without a figure do not count. Step 6 counts only a threat the company itself names in Item 1A as able to replace its main product or service.
+
+**Worked example (fictional):** A maker of branded condiments with 60% market share and price rises every year without volume loss. Gross margin averages 40% against a peer median of 31%, and moved less than peers'. Steps 1 to 6 pass. Result: Pass. A contract electronics assembler whose largest customer is 40% of revenue and whose margin is below the peer median: step 3. Result: Fail.
+
+### Test 3: Business economics
+
+**Question:** Does the business earn high returns on the capital it uses, with consistent cash generation?
+
+**Source:** 1987 letter (companies that averaged over 20% return on equity for ten years with no year below 15%, while using little debt); Berkshire acquisition criteria ("good returns on equity while employing little or no debt"); 1986 letter (owner earnings).
+
+**Evidence to read:** script figures for 10 years of net income, shareholders' equity, debt, operating cash flow and capital expenditure, for the company and its peers.
+
+**Calculate (script):** return on equity per year; owner earnings per year (net income + depreciation and amortisation − maintenance capital expenditure; if maintenance capex is not disclosed, total capex).
+
+**Pass if:** the company's 10-year average return on equity is in the top quarter of its peer set (at or above the peer 75th percentile), **and** it fell below the peer median in no more than 2 of the 10 years, **and** this was achieved with debt that passes Test 5, **and** owner earnings were positive in at least as many years as the peer median. For reference, the 1987 letter's example was an average above 20% with no year below 15%.
+
+**Fail if:** any of the above is not met, or high returns come only from heavy debt or from a shrinking equity base caused by losses.
+
+**Decision steps:** (1) Is 10-year average return on equity at or above the peer 75th percentile (script)? (2) Was it below the peer median in no more than 2 years (script)? (3) Were owner earnings positive in at least as many years as the peer median (script)? (4) Does Test 5 pass (script)? (5) Are the returns free of one-off gains or a shrinking equity base caused by losses or very large buybacks funded with debt? If not, Fail. Banks and insurers use return on assets and the same peer rule.
+
+**Rubric anchors:** Step 5 "one-off gain" means an item the company itself labels as non-recurring, a gain on sale, or a tax benefit over 10% of that year's net income (script flags these).
+
+**Worked example (fictional):** Average ROE 22% against a peer 75th percentile of 17%, below the peer median in 1 year, owner earnings positive all 10 years. Result: Pass. Average ROE 25% but equity is negative because of debt-funded buybacks: step 5. Result: Fail.
+
+### Test 4: Management
+
+**Question:** Do the people running the company act like honest, able owners with shareholders' money?
+
+**Source:** 1977 letter ("operated by honest and competent people"); Berkshire Owner's Manual on candour and capital allocation.
+
+**Evidence to read:** proxy statement, shareholder letters, 8-K item list, 10-K Item 9A, SEC litigation releases, cash flow statement.
+
+**Decision steps:** (1) Any restatement in 10 years: an 8-K Item 4.02 filing (fact)? (2) Any SEC enforcement action naming the company or a current executive officer in 10 years (fact)? (3) A material weakness reported in Item 9A of the latest 10-K (fact)? (4) Related-party transactions with officers or directors over 1% of revenue, or any with the CEO's family, in the proxy (fact, with the researcher checking the proxy text)? (5) Did total CEO pay rise in a year when return on equity fell by more than a quarter (script)? (6) In 3 or more of the last 5 years, did the company headline an "adjusted" profit that excludes costs it also reported in the previous year (script flags, researcher checks)? (7) Was an acquisition larger than 10% of total assets written down by more than a quarter of its price within 5 years (script)? A "yes" to any of 1 to 7 is a Fail. (8) Are buybacks, dividends and acquisitions each explained in the 10-K or letter? (9) Do the letters or MD&A name at least one specific mistake, problem or bad result and its cause? A "no" to 8 or 9 is a Fail. (10) Does Method C (section 1d) give a Pass? If not, Fail.
+
+**Rubric anchors:** Step 9 "yes" needs a quote naming a specific problem ("our Ohio plant ran 30% below capacity because…"); generic risk language does not count.
+
+**Worked example (fictional):** No Item 4.02 filings, no enforcement, no material weakness, CEO owns 4% of shares, pay flat when returns fell, letter explains a failed product launch and why. Result: Pass. A company with an Item 4.02 filing in 2021: step 1. Result: Fail.
+
+### Test 5: Balance sheet
+
+**Question:** Could the business survive a severe recession without needing banks or markets to be friendly?
+
+**Source:** Berkshire acquisition criteria ("little or no debt"); Buffett's repeated warnings on leverage.
+
+**Evidence to read:** script debt figures for the company and peers, debt maturity note, auditor's report, 10-Q updates, 8-Ks.
+
+**Pass if:** net debt (total debt minus cash) measured in years of average owner earnings is at or below the peer median (net cash always passes), **and** interest cover (operating income ÷ interest) is at or above the peer median, **and** cash on hand plus one year of owner earnings covers all debt due within 2 years.
+
+**Fail if:** any of the above is not met, the auditor's report contains a going-concern paragraph (fact), a covenant breach or waiver is disclosed (fact), or shares outstanding rose by more than 10% over 3 years without an acquisition (script).
+
+**Banks and insurers:** apply instead: regulatory capital ratios at or above the peer median and above required minimums, and, for insurers, combined ratio at or below the peer median in most of the last 10 years. If these cannot be assessed, Fail.
+
+**Decision steps:** (1) Is the company a bank or insurer? If yes, use the bank and insurer rule instead, comparing capital ratios with the peer median. (2) Is net debt in years of owner earnings at or below the peer median, or is there net cash (script)? (3) Is interest cover at or above the peer median (script)? (4) Can cash plus one year of owner earnings cover debt due in the next 2 years (script)? (5) Is there a going-concern warning, a covenant near breach, or regular share issuance to fund operations? If yes, Fail.
+
+**Worked example (fictional):** Net cash, interest cover 40 times against a peer median of 9. Result: Pass. Net debt of 6 years of owner earnings against a peer median of 2.5: step 2. Result: Fail.
+
+### Test 6: Predictability
+
+**Question:** Can the company's earnings 10 years from now be estimated conservatively with reasonable confidence?
+
+**Source:** Berkshire acquisition criteria ("demonstrated consistent earning power… nor are 'turnaround' situations" of interest); 1996 letter (earnings "materially higher" in 5, 10 and 20 years).
+
+**Evidence to read:** script figures for 10 years of revenue and operating income for the company and peers; Item 1A risk factors.
+
+**Pass if:** the company had positive operating income in at least as many of the last 10 years as the peer 75th percentile, **and** its worst revenue fall from a previous peak was no deeper than the peer median's, **and** the industry is not undergoing rapid change described in the risk factors.
+
+**Fail if:** the company is a turnaround (losses in 2 of the 3 years before its latest profitable year, script), a spin-off registered within 5 years (fact), dependent on one product for over half of revenue with patent expiry within 5 years (fact from Item 1), or its profits swing with commodity or interest-rate cycles it does not control.
+
+**Decision steps:** (1) Is the company a turnaround, a spin-off under 5 years old, or reliant on one product near patent expiry? If yes, Fail. (2) Are its profitable years at or above the peer 75th percentile (script)? (3) Is its worst revenue fall no deeper than the peer median's (script)? (4) Do the risk factors describe rapid industry change or profits tied to commodity or interest-rate cycles the company does not control? If yes, Fail.
+
+**Rubric anchors:** Step 4 "yes" needs the company's own Item 1A to say that a commodity price, interest rates or a technology shift can materially change its results, **and** the script shows the peer median operating income turned negative in at least one of the 10 years.
+
+**Worked example (fictional):** A pest-control service company, operating income positive all 10 years (peer 75th percentile: 9), worst revenue fall 6% (peer median 15%). Result: Pass. A steel producer with losses in 3 of 10 years: step 2. Result: Fail.
+
+### Test 7: Valuation and margin of safety (decided by the script)
+
+**Question:** Is the price on the draw date well below a conservative estimate of the business's value?
+
+**Source:** 1977 letter ("available at a very attractive price"); 1986 letter (owner earnings); 1992 letter (value is the discounted cash a business will produce); margin of safety (Graham, adopted by Buffett).
+
+**Calculate (script):**
+
+1. Base owner earnings = the average of the last 5 years (not the best year).
+2. Growth for the next 10 years = the lower of the company's own 10-year owner-earnings growth rate and the peer median growth rate; no growth after year 10. Taking the lower of the two and assuming no growth after that keeps the estimate conservative.
+3. Discount rate = the 10-year U.S. Treasury yield on the judging date, the yardstick Buffett has described using.
+4. Conservative value per share = discounted owner earnings ÷ diluted shares outstanding.
+5. Price multiple = share price ÷ owner earnings per share, for the company and each peer.
+
+**Pass if:** the given price is at or below the conservative value per share, **and** the company's price multiple is at or below the peer 25th percentile. Together these give the margin of safety: the company must be cheap against its own cash flows and among the cheapest quarter of comparable businesses.
+
+**Fail if:** either condition is not met, or owner earnings cannot be calculated, or the result depends on an assumption the researcher cannot support from the filings.
+
+**Decision steps:** (1) Do script figures for base owner earnings, growth, discount rate, value per share and peer multiples exist? If not, Fail, or use section 1c. (2) Is the price at or below the conservative value (script)? (3) Is the price multiple at or below the peer 25th percentile (script)? (4) Did Test 3 step 5 find a one-off gain inside the 5-year average? If yes, the script recalculates without it before steps 2 and 3. The researcher never sees the price.
+
+**Worked example (fictional):** Conservative value $80, price $62, multiple 11 times owner earnings against a peer 25th percentile of 13. Result: Pass. Same company at $70: below value, but a multiple of 14 is above the peer 25th percentile: step 3. Result: Fail. Price movements after the judging date never change this result.
+
+### The 1977 four filters (cross-check)
+
+The overall result must agree with the four filters: understandable (Test 1), favourable long-term prospects (Tests 2, 3, 6), honest and competent management (Test 4), very attractive price (Test 7). If any group fails, the overall result is Fail.
+
+## 3. Reviews of companies already held
+
+At each review (after a new 10-K or a material 8-K), run Tests 1 to 6 again with a fresh point-in-time snapshot and a fresh peer set. **Test 7 is not used to sell:** price alone is never a reason to sell (1988 letter, "our favorite holding period is forever"). Map failures to exit rules:
+
+- Test 1, 2, 3 or 6 now fails, or the original Pass reasoning no longer holds: X1 or X2
+- Test 4 now fails: X3
+- Test 5 now fails: X4
+- Otherwise the result is Hold.
+
+## 4. Output format (JSON, schema version 1.3)
+
+One JSON per run. The combined verdict adds a `votes` list (each run's result per test) and `disagreements`.
+
+```json
+{
+  "schema_version": "1.3",
+  "protocol_version": "1.3",
+  "kind": "entry",
+  "company": {"cik": "0000000000", "name": "", "ticker": "", "exchange": "", "sic": ""},
+  "judged_at": {"date": "YYYY-MM-DD", "price": 0.0, "price_source": ""},
+  "researcher": {"type": "ai", "provider": "", "model": "", "run_at": "YYYY-MM-DDThh:mm:ssZ"},
+  "inputs": [
+    {"doc": "10-K", "period": "FY2025", "accession": "", "url": "", "sha256": ""}
+  ],
+  "peer_set": {
+    "sic_level": 4, "sic_code": "", "revenue_band": [0, 0],
+    "members": [{"cik": "", "name": "", "revenue": 0}],
+    "enough_peers": true
+  },
+  "tests": [
+    {
+      "id": 3,
+      "name": "Business economics",
+      "result": "pass",
+      "reasoning": "Verdict sentence first, then at least 150 words…",
+      "one_liner": "Under 20 words, House style.",
+      "figures": [{
+        "metric": "roe_10y_avg", "value": 0.22,
+        "peer_median": 0.12, "peer_p25": 0.08, "peer_p75": 0.17, "company_percentile": 88,
+        "rule": "value >= peer_p75", "met": true,
+        "basis": "peer", "calculation": ""
+      }],
+      "judgement": null,
+      "method_answers": {"C1": "…", "C2": "…"},
+      "evidence": [{"claim": "", "doc": "10-K FY2025", "location": "Item 8, p. 52", "quote": ""}],
+      "missing": []
+    }
+  ],
+  "overall": {"result": "fail", "failed_tests": [7], "summary": "Two to four sentences."}
+}
+```
+
+Rules: `kind` is `entry` or `review`. For a review, `overall.result` is `hold` or `exit` and an `exit_rule` field (X1 to X4) is added. `result` values are lower case. `tests` has exactly seven entries for an entry and six for a review. Every `pass` must have at least one `evidence` item; every `fail` must have either evidence or a non-empty `missing` list. `basis` is `peer`, `fact` (a rule that needs no comparison, such as debt due within 2 years) or `judgement`; a `judgement` figure must have a filled `judgement` object with `compared_with`, `why_fair` and `conclusion`. Every test must have a `one_liner` of under 20 words. Tests 1, 2 and 4 must include `method_answers` with every question of Methods A, B and C answered. `overall.result` is `pass` only if all seven tests are `pass`.
+
+## 4b. Calibration and staying the same when models change
+
+- **No model-specific features.** The protocol is plain text. The researcher needs no tools, browsing or plug-ins: every input is supplied as text, and every number comes from the script.
+- **Calibration set.** 12 past cases, fixed before launch and stored with their point-in-time inputs: at least 4 expected Pass, 6 expected Fail (at least one failing each of the seven tests) and 2 borderline cases. The expected results are agreed by the owner and stored, timestamped, before any model is tested on them.
+- **When it runs.** Every time the model, the provider or the protocol version changes, and once a year anyway. Results are published.
+- **Drift rule.** A new model or protocol version goes live only if it matches the expected overall verdict on all 12 cases and the expected result on at least 95% of individual tests. Any mismatch is listed with both reasonings; the owner either fixes the protocol wording (new version) or rejects the model.
+- **Agreement statistics.** The site publishes how often the independent runs agreed, per test, so readers can see where the protocol is least objective.
+
+## 4c. What cannot be made fully objective
+
+These remain matters of judgement, even with every rule above. Each is shown on the site so readers know where judgement enters.
+
+1. **The rules themselves.** This protocol is one reading of Buffett and Munger. They never wrote a checklist, and the peer comparisons and cut-offs are the experiment's choices, fixed in advance.
+2. **Reading questions:** whether the business is understandable (Test 1), whether an advantage is real and lasting (Test 2), and whether management is candid (Test 4, step 9). Methods A, B and C (section 1d) narrow these to written, cited answers judged by fixed rules, but deciding whether an answer is convincing still takes judgement.
+3. **Risk-factor judgements:** whether a named threat is serious enough to matter (Tests 2 and 6).
+4. **Peer comparisons:** industry codes are imperfect, so a peer set can include companies that are not truly comparable.
+5. **AI reading errors:** a model can misread a filing. Multiple runs, citations and calibration reduce this, but cannot rule it out.
+6. **Imperfect blinding:** filings often reveal which company it is, through products, places or history.
+7. **Owner overrides:** these are judgement by design. They are kept separate, counted and published.
+8. **The future:** every test estimates something that has not happened yet. An objective process can still reach a wrong answer.
+
+## 5. Changing this protocol
+
+The protocol and schema are never edited in place. A change creates a new version (x.1 for wording, a new major number for a changed test or rule), is hashed and timestamped before use, and is recorded with a `config_change` event and a one-line reason. Every verdict records the version it used, so old verdicts keep their meaning forever.

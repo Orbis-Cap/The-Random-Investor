@@ -1,0 +1,48 @@
+name: Monthly archive and mirrors
+on:
+  schedule:
+    - cron: "0 6 1 * *"   # first day of each month
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    env:
+      IA_ACCESS: ${{ secrets.IA_ACCESS_KEY }}
+      IA_SECRET: ${{ secrets.IA_SECRET_KEY }}
+      CB_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+      CB_REPO: ${{ vars.CODEBERG_REPO }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Offline copy of the whole site (opens from index.html, no server needed)
+        run: |
+          python3 tools/tri.py verify && python3 tools/tri.py build
+          M=$(date -u +%Y-%m); mkdir -p dist
+          (cd site && zip -qr ../dist/tri-site-$M.zip .)
+          zip -qr dist/tri-ledger-$M.zip events config data research/PROTOCOL.md
+          sha256sum dist/*.zip > dist/SHA256SUMS
+          echo "M=$M" >> $GITHUB_ENV
+      - name: Seal the previous year (January only)
+        if: endsWith(env.M, '-01')
+        run: |
+          Y=$(( $(date -u +%Y) - 1 ))
+          [ -f events/$Y.jsonl ] && python3 tools/tri.py add seal "{\"year\": $Y, \"head\": \"$(tail -1 events/$Y.jsonl | python3 -c 'import sys,json;print(json.load(sys.stdin)["hash"])')\"}" || true
+      - name: Commit the seal
+        run: |
+          git config user.name "tri-bot"; git config user.email "tri-bot@users.noreply.github.com"
+          git add events; git diff --cached --quiet || (git commit -m "Seal ${M} [skip ci]" && git push)
+      - name: GitHub release with the archive
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: gh release create "archive-${M}" dist/* --title "Archive ${M}" --notes "Monthly offline copy of the site and the full ledger."
+      - name: Internet Archive copy
+        if: env.IA_ACCESS != ''
+        run: |
+          pip install -q internetarchive
+          ia configure --access-key "$IA_ACCESS" --secret-key "$IA_SECRET" >/dev/null
+          ia upload "the-random-investor-${M}" dist/* --metadata="title:The Random Investor archive ${M}" --metadata="mediatype:data"
+      - name: Codeberg mirror
+        if: env.CB_TOKEN != ''
+        run: git push --mirror "https://oauth2:${CB_TOKEN}@codeberg.org/${CB_REPO}.git"

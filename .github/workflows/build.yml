@@ -1,0 +1,41 @@
+name: Verify and build
+# Every change to the record rebuilds the site. Vercel deploys the new commit automatically.
+on:
+  push:
+    branches: [main]
+    paths: ["events/**", "data/**", "config/**", "tools/**", "inbox/**", "site/**", "!site/data/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: ledger, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Append-only check (no line of the log may change)
+        run: |
+          for f in events/*.jsonl; do
+            git show HEAD~1:"$f" > /tmp/old 2>/dev/null || : > /tmp/old
+            python3 tools/tri.py verify --base /tmp/old "$f"
+          done
+      - name: Owner entries from the admin page
+        run: python3 tools/tri.py inbox
+      - name: Verify the chain
+        run: python3 tools/tri.py verify
+      - name: Tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build
+        run: python3 tools/tri.py build
+      - name: Timestamp the log head (OpenTimestamps, Bitcoin)
+        run: |
+          pip install -q opentimestamps-client
+          for f in events/[0-9]*.jsonl; do [ -f "$f" ] && ots stamp "$f" 2>/dev/null && mkdir -p proofs && mv "$f.ots" "proofs/$(basename $f).$(git rev-parse --short HEAD).ots"; done || true
+      - name: Commit
+        run: |
+          git config user.name "tri-bot"; git config user.email "tri-bot@users.noreply.github.com"
+          git add -A site/data site/feed.xml events inbox proofs 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "Build site from ledger [skip ci]" && git push

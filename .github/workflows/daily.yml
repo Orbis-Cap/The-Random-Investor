@@ -1,0 +1,30 @@
+name: Daily record
+on:
+  schedule:
+    - cron: "45 21 * * 1-5"   # weekdays after the U.S. close
+  workflow_dispatch:
+permissions: { contents: write, issues: write }
+concurrency: { group: ledger, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Closing prices, dividends, splits, T-bill, Random buys
+        run: python3 jobs/prices.py
+      - name: Random yearly reviews (drand)
+        run: python3 jobs/random_review.py
+      - name: SEC EDGAR watch (opens review issues)
+        run: python3 jobs/edgar.py
+      - run: python3 tools/tri.py verify && python3 tools/tri.py build
+      - name: Commit
+        run: |
+          git config user.name "tri-bot"; git config user.email "tri-bot@users.noreply.github.com"
+          git add -A events data site/data site/feed.xml
+          git diff --cached --quiet || (git commit -m "Daily record $(date -u +%F) [skip ci]" && git push)

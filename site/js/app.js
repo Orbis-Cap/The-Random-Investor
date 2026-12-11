@@ -1,0 +1,546 @@
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2200); };
+
+/* ---------------- Data ---------------- */
+const LEDGER = window.TRI_DATA;
+const PICKS = LEDGER.picks.slice().sort((a, b) => a.date.localeCompare(b.date));
+const IS_SAMPLE = !!LEDGER.meta?.sample;
+const CRITERIA = [
+  ["understand","Understandability","Can I explain how the company makes money in plain language?"],
+  ["moat","Durable advantage","Is there a moat that is likely to persist?"],
+  ["economics","Business economics","Are returns on capital, margins and cash generation attractive and consistent?"],
+  ["management","Management","Does management behave like a sensible owner with shareholders’ money?"],
+  ["balance","Balance sheet","Can the business survive difficult periods without friendly capital markets?"],
+  ["predict","Predictability","Can I make a conservative assessment of its future economics?"],
+  ["valuation","Valuation","Is the price below a conservative estimate of intrinsic value, with a margin of safety?"]
+];
+const DECISION = {pass:"Pass", fail:"Fail"};
+const chip = d => `<span class="chip ${esc(d)}">${esc(DECISION[d] || d)}</span>`;
+const fmtUSD = n => n == null ? "—" : n.toLocaleString("en-US", {style:"currency", currency:"USD"});
+const parseISO = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const longDate = d => d.toLocaleDateString("en-US", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+const shortDate = s => parseISO(s).toLocaleDateString("en-US", {day:"numeric", month:"short", year:"numeric"});
+/* Random yearly reviews come from the event log (built by tools/tri.py). */
+const RANDOM_REVIEWS = {}, RANDOM_EXITS = {};
+for (const p of LEDGER.picks) { RANDOM_REVIEWS[p.id] = p.randomReviews || []; const x = RANDOM_REVIEWS[p.id].find(r => r.result === "exit"); if (x) RANDOM_EXITS[p.id] = {...x, rule: "RW1"}; }
+const EVENTS = p => [...(p.reviews || []), ...(p.corporate || []).map(c => ({...c, result: c.exit ? "exit" : "hold"})),
+  ...(RANDOM_REVIEWS[p.id] || []).map(r => ({date: r.date, type: "Random yearly review", result: r.result, rule: "RW1", note: r.result === "exit" ? `Random draw: Sell. The Random Portfolio position closed at ${fmtUSD(r.price)}.` : "Random draw: Hold. The Random Portfolio keeps the position for another year."}))];
+const REVIEWS_BY_DATE = PICKS.flatMap(p => EVENTS(p).map(r => ({p, r}))).reduce((m, x) => ((m[x.r.date] ||= []).push(x), m), {});
+const byDate = PICKS.reduce((m, p) => ((m[p.date] ||= []).push(p), m), {});
+
+/* ---------------- Tabs + routing ---------------- */
+const TABS = ["experiment","calendar","portfolios","discussion","companies"];
+let current = null;
+function show(tab, {push = true, focus = false} = {}) {
+  if (!TABS.includes(tab)) tab = "experiment";
+  if (tab === current) return;
+  current = tab;
+  $$(".nav [role=tab]").forEach(b => { const on = b.dataset.tab === tab; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+  $$(".panel").forEach(p => {
+    const on = p.id === tab;
+    p.hidden = !on;
+    if (on) { p.scrollTop = 0; p.classList.remove("entering"); void p.offsetWidth; p.classList.add("entering"); p.querySelectorAll("img[loading=lazy]").forEach(i => i.loading = "eager"); }
+  });
+  if (tab !== "experiment") $("#story").hidden = true;
+  const bgi = $("#" + tab).querySelector(".tab-bg img, .hero-img img"); if (bgi) $("#backdrop").style.backgroundImage = `url("${bgi.src}")`;
+  if (push && location.hash !== "#" + tab) history.pushState(null, "", "#" + tab);
+  document.title = (tab === "experiment" ? "" : $(`#tab-${tab}`).textContent + " · ") + "The Random Investor";
+  if (focus) $("#" + tab).focus({preventScroll:true});
+  updateChrome();
+}
+$$(".nav [role=tab]").forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
+$(".nav").addEventListener("keydown", e => {
+  const i = TABS.indexOf(current); let n = null;
+  if (e.key === "ArrowRight") n = (i + 1) % TABS.length;
+  if (e.key === "ArrowLeft") n = (i - 1 + TABS.length) % TABS.length;
+  if (e.key === "Home") n = 0; if (e.key === "End") n = TABS.length - 1;
+  if (n !== null) { e.preventDefault(); show(TABS[n]); $(`#tab-${TABS[n]}`).focus(); }
+});
+$(".brand").addEventListener("click", e => { e.preventDefault(); show("experiment"); });
+$$("[data-goto]").forEach(b => b.addEventListener("click", () => show(b.dataset.goto)));
+$$("[data-scroll]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); $("#" + a.dataset.scroll).scrollIntoView({behavior:"smooth"}); }));
+addEventListener("popstate", () => show(location.hash.slice(1), {push:false}));
+
+/* ---------------- Scroll dock + nav background ---------------- */
+const sheet = $("#story");
+const panel = () => {
+  if (!current) return null;
+  if (current === "experiment") return sheet.hidden ? null : sheet.querySelector(".scroller");
+  const pnl = $("#" + current);
+  return pnl.querySelector(".pane:not([hidden])") || pnl.querySelector("[data-main]") || pnl.querySelector(".scroller");
+};
+function openSheet() { if (current !== "experiment") show("experiment"); sheet.hidden = false; sheet.querySelector(".scroller").scrollTop = 0; updateChrome(); }
+function closeSheet() { sheet.hidden = true; updateChrome(); }
+$$("[data-sheet]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); openSheet(); }));
+$("[data-close-sheet]").addEventListener("click", closeSheet);
+addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden && !document.querySelector("dialog[open]")) closeSheet(); });
+$$(".seg [data-pane]").forEach(b => b.addEventListener("click", () => {
+  $$(".seg [data-pane]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  $$("[data-pane-body]").forEach(x => x.hidden = x.dataset.paneBody !== b.dataset.pane);
+  updateChrome();
+}));
+function updateChrome() {
+  const p = panel();
+  if (!p) { $("#dockBar").style.width = "0%"; $("#upBtn").disabled = true; $("#downBtn").disabled = current !== "experiment"; return; }
+  const max = p.scrollHeight - p.clientHeight;
+  $("#dockBar").style.width = (max > 0 ? p.scrollTop / max * 100 : 100) + "%";
+  $("#upBtn").disabled = p.scrollTop <= 4;
+  $("#downBtn").disabled = p.scrollTop >= max - 4;
+}
+document.addEventListener("scroll", updateChrome, {capture:true, passive:true});
+addEventListener("resize", updateChrome);
+const step = () => Math.max(200, (panel()?.clientHeight || 400) * .8);
+$("#upBtn").addEventListener("click", () => panel()?.scrollBy({top:-step(), behavior:"smooth"}));
+$("#downBtn").addEventListener("click", () => { const p = panel(); if (!p) return openSheet(); p.scrollBy({top:step(), behavior:"smooth"}); });
+
+/* ---------------- Dialogs ---------------- */
+function openDialog(d) { if (!d.open) d.showModal(); }
+$$("dialog").forEach(d => {
+  d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+});
+$("#previewBadge").addEventListener("click", () => openDialog($("#aboutDialog")));
+
+/* ---------------- Experiment: criteria ---------------- */
+$("#criteriaList").innerHTML = CRITERIA.map(([, t, q], i) => `<div class="criterion"><b><span>${i+1}</span>${esc(t)}</b><p>${esc(q)}</p></div>`).join("");
+
+/* ---------------- Calendar ---------------- */
+const today = new Date(); today.setHours(0,0,0,0);
+const minDate = new Date(today.getFullYear() - 2, today.getMonth(), today.getDate());
+const maxDate = new Date(today.getFullYear() + 100, today.getMonth(), today.getDate());
+// Open on the most recent pick if there is one, otherwise today.
+const lastPick = PICKS.length ? parseISO(PICKS[PICKS.length - 1].date) : today;
+let selected = lastPick > today ? today : lastPick;
+if (selected < minDate) selected = today;
+let vy = selected.getFullYear(), vm = selected.getMonth();
+const picker = $("#datePicker");
+picker.min = iso(minDate); picker.max = iso(maxDate);
+$("#rangeNote").textContent = `The calendar covers ${shortDate(iso(minDate))} to ${shortDate(iso(maxDate))}. ` + (IS_SAMPLE ? "The entries are fictional samples." : "");
+
+function renderCalendar(focusSel = false) {
+  const g = $("#calGrid");
+  const first = new Date(vy, vm, 1), days = new Date(vy, vm + 1, 0).getDate();
+  $("#monthLabel").textContent = first.toLocaleDateString("en-US", {month:"long", year:"numeric"});
+  $("#prevMonth").disabled = new Date(vy, vm, 0) < minDate;
+  $("#nextMonth").disabled = new Date(vy, vm + 1, 1) > maxDate;
+  let h = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<div class="dow" role="columnheader">${d}</div>`).join("");
+  for (let i = 0; i < first.getDay(); i++) h += `<div aria-hidden="true"></div>`;
+  const selKey = iso(selected), tKey = iso(today);
+  for (let n = 1; n <= days; n++) {
+    const d = new Date(vy, vm, n), k = iso(d), recs = byDate[k] || [], wk = d.getDay() % 6 === 0;
+    const out = d < minDate || d > maxDate;
+    const cls = ["day", wk && "weekend", recs.length && "has", k === tKey && "today", k === selKey && "selected", out && "out"].filter(Boolean).join(" ");
+    const label = `${longDate(d)}${recs.length ? ", " + recs.map(r => r.ticker + " " + DECISION[r.decision]).join(", ") : ", no pick"}`;
+    h += `<button type="button" class="${cls}" data-d="${k}" role="gridcell" aria-label="${esc(label)}" aria-selected="${k === selKey}" tabindex="${k === selKey ? 0 : -1}" ${out ? "disabled" : ""}>${n}${recs.map(r => `<span class="tk ${r.decision}">${esc(r.ticker)}</span>`).join("")}${(e => e.length ? `<span class="tk rev">${e.length > 1 ? e.length + " events" : e[0].r.result === "exit" ? "Exit" : "Review"}</span>` : "")(REVIEWS_BY_DATE[k] || [])}</button>`;
+  }
+  g.innerHTML = h;
+  picker.value = selKey;
+  renderEntry();
+  if (focusSel) g.querySelector(".day.selected")?.focus();
+}
+function renderEntry() {
+  const k = iso(selected), recs = byDate[k] || [], wk = selected.getDay() % 6 === 0, future = selected > today;
+  let h = `<div class="eyebrow">${k === iso(today) ? "Today" : future ? "Upcoming" : "Ledger entry"}</div><h3>${esc(longDate(selected))}</h3>`;
+  if (recs.length) {
+    h += recs.map(r => `<div class="entry-item"><div class="row"><span class="tick">${esc(r.ticker)}</span>${chip(r.decision)}</div>
+      <div style="font-weight:700;margin-top:4px">${esc(r.name)}</div>
+      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${fmtUSD(r.entry?.price)} <span class="note">(${esc(r.entry?.source)})</span></dd><dt>Portfolios</dt><dd>Random${RANDOM_EXITS[r.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[r.id].date)) + ")" : ""}${r.decision === "pass" ? (r.exit ? " (Warren–Charlie until " + esc(shortDate(r.exit.date)) + ")" : " + Warren–Charlie") : " only"}</dd></dl>
+      <button class="btn btn-plain btn-small" type="button" data-open="${esc(r.id)}">Company record →</button></div>`).join("");
+  }
+  const evs = REVIEWS_BY_DATE[k] || [];
+  h += evs.map(({p, r}) => `<div class="entry-item"><div class="row"><span class="tick">${esc(p.ticker)}</span><span class="chip ${r.result}">${r.result === "exit" ? "Exit" : "Hold"}</span></div><div style="font-weight:700;margin-top:4px">${esc(r.type)}</div><p class="note" style="margin:6px 0 10px">${esc(r.note)}</p><button class="btn btn-plain btn-small" type="button" data-open="${esc(p.id)}">Company record →</button></div>`).join("");
+  if (!recs.length && !evs.length) {
+    h += `<div class="entry-empty">${future ? "I haven’t drawn a pick for this date yet." : wk ? "I don’t draw on weekends, when U.S. markets are closed." : "I added no company to the ledger on this date."}</div>`;
+  }
+  const inMonth = PICKS.filter(p => { const d = parseISO(p.date); return d.getFullYear() === vy && d.getMonth() === vm; });
+  h += `<div class="month-list"><h4>${inMonth.length} pick${inMonth.length === 1 ? "" : "s"} this month</h4>${inMonth.map(p => `<button type="button" data-jump="${p.date}"><span><b>${esc(p.ticker)}</b> · ${esc(shortDate(p.date))}</span>${chip(p.decision)}</button>`).join("") || `<p class="note">I recorded nothing this month.</p>`}</div>`;
+  const recent = PICKS.flatMap(p => (p.history || []).map(h => ({p, h}))).sort((a, b) => b.h.date.localeCompare(a.h.date)).slice(0, 8);
+  h += `<div class="month-list"><h4>Latest in the ledger</h4>${recent.map(({p, h: e}) => `<button type="button" data-jump="${e.date}"><span><b>${esc(p.ticker)}</b> · ${esc(e.event)}</span><span class="note" style="white-space:nowrap;margin-left:10px">${esc(shortDate(e.date))}</span></button>`).join("")}</div>`;
+  $("#entry").innerHTML = h;
+}
+function selectDate(d, focus = false) {
+  if (d < minDate) d = new Date(minDate); if (d > maxDate) d = new Date(maxDate);
+  selected = d; vy = d.getFullYear(); vm = d.getMonth(); renderCalendar(focus);
+}
+function shiftMonth(delta) { const d = new Date(vy, vm + delta, 1); vy = d.getFullYear(); vm = d.getMonth(); renderCalendar(); }
+$("#prevMonth").addEventListener("click", () => shiftMonth(-1));
+$("#nextMonth").addEventListener("click", () => shiftMonth(1));
+$("#todayBtn").addEventListener("click", () => selectDate(new Date(today)));
+picker.addEventListener("change", () => { if (picker.value) selectDate(parseISO(picker.value)); });
+$("#calGrid").addEventListener("click", e => { const b = e.target.closest(".day"); if (b) selectDate(parseISO(b.dataset.d), true); });
+$("#calGrid").addEventListener("keydown", e => {
+  const m = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[e.key];
+  if (m == null && e.key !== "PageUp" && e.key !== "PageDown") return;
+  e.preventDefault();
+  const d = new Date(selected);
+  if (m != null) d.setDate(d.getDate() + m); else d.setMonth(d.getMonth() + (e.key === "PageUp" ? -1 : 1));
+  selectDate(d, true);
+});
+$("#entry").addEventListener("click", e => {
+  const j = e.target.closest("[data-jump]"); if (j) selectDate(parseISO(j.dataset.jump));
+});
+renderCalendar();
+
+/* ---------------- Portfolios: one at a time, vs S&P 500 TR ---------------- */
+const BENCH = LEDGER.benchmark || {levels:{}};
+const AS_OF = LEDGER.meta?.asOf || iso(today);
+const dnum = s => parseISO(s).getTime();
+// Linear interpolation over dated points; null before the first point.
+function seriesAt(points, t) {
+  let prev = null, next = null;
+  for (const [d, v] of points) { if (d <= t) prev = [d, v]; else { next = [d, v]; break; } }
+  if (!prev) return null;
+  if (!next) return prev[1];
+  const f = (dnum(t) - dnum(prev[0])) / (dnum(next[0]) - dnum(prev[0]));
+  return prev[1] + (next[1] - prev[1]) * f;
+}
+const benchPts = Object.entries(BENCH.levels).sort();
+const priceInfo = p => [[p.date, p.entry.price], ...Object.entries(p.prices || {})].sort();
+const pctFmt = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + "%";
+const ppFmt = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + " pts";
+const RULE_NAMES = {RW1:"yearly random draw", X1:"thesis wrong", X2:"moat or economics eroded", X3:"management", X4:"balance sheet", RW2:"cash takeover", RW3:"stock merger", RW4:"delisting or bankruptcy"};
+
+const PF = LEDGER.portfolios;
+let LIVE = null; // live/snapshot.json, refreshed every 10 minutes when served over http(s)
+function perf(pf) {
+  const P = PF[pf];
+  const pos = P.positions.map(x => {
+    const p = PICKS.find(q => q.id === x.id) || {id: x.id, ticker: x.ticker, name: x.name, date: x.date};
+    const q = !x.exit && LIVE?.quotes?.[x.ticker];
+    const last = q ? q.p : x.last, value = q ? x.shares * q.p : x.value;
+    return {...x, p, last, value, live: !!q, ret: x.invested ? (value + x.dividends) / x.invested - 1 : null};
+  });
+  const value = P.cash + pos.filter(x => !x.exit).reduce((s, x) => s + x.value, 0);
+  const live = pos.some(x => x.live);
+  return {...P, pos, value: live ? value : P.value, ret: P.deposits ? (live ? value : P.value) / P.deposits - 1 : null, dep: P.deposits, live};
+}
+
+const C_PF = "#00806a", C_BM = "#b07a2a", C_EW = "#5a64a8";
+function drawChart(el, rows, pfName) {
+  if (rows.length < 2) { el.innerHTML = `<div class="empty">The chart starts once a second price point is recorded.</div>`; return; }
+  const P = document.documentElement.classList.contains("portrait");
+  const W = P ? 400 : 900, H = P ? 240 : 300, m = P ? {l:44, r:84, t:14, b:26} : {l:58, r:120, t:16, b:30};
+  const xs = rows.map(r => dnum(r.d)), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const ymax = Math.max(...rows.flatMap(r => [r.v, r.b, r.r || 0])) * 1.08;
+  const X = t => m.l + (t - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  const path = k => rows.map((r, i) => `${i ? "L" : "M"}${X(dnum(r.d)).toFixed(1)},${Y(r[k]).toFixed(1)}`).join("");
+  const step = Math.pow(10, Math.floor(Math.log10(ymax / 4))), nice = [1, 2, 2.5, 5, 10].map(s => s * step).find(s => ymax / s <= 5);
+  let grid = "";
+  for (let v = 0; v <= ymax; v += nice) grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">$${v >= 1000 ? (v / 1000) + "k" : v}</text>`;
+  const ticks = []; const s = new Date(x0); s.setDate(1);
+  for (let d = new Date(s.getFullYear(), s.getMonth() + 1, 1); d.getTime() <= x1; d.setMonth(d.getMonth() + 1)) ticks.push(new Date(d));
+  const every = Math.ceil(ticks.length / 7);
+  const xt = ticks.filter((_, i) => i % every === 0).map(d => `<text x="${X(d.getTime())}" y="${H - 8}" text-anchor="middle" class="ax">${d.toLocaleDateString("en-US", {month:"short", year:"2-digit"})}</text>`).join("");
+  const L = rows[rows.length - 1], ly1 = Y(L.v), ly2 = Y(L.b), sep = Math.abs(ly1 - ly2) < 16 ? (ly1 < ly2 ? -8 : 8) : 0;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pfName)} value compared with the same dollars in the S&P 500 and the equal-weight S&P 500">
+    ${grid}${xt}
+    <path d="${path("dep")}" class="dep"/>
+    <path d="${path("r")}" fill="none" stroke="${C_EW}" stroke-width="2" stroke-dasharray="2 4"/>
+    <path d="${path("b")}" fill="none" stroke="${C_BM}" stroke-width="2" stroke-dasharray="6 4"/>
+    <path d="${path("v")}" fill="none" stroke="${C_PF}" stroke-width="2.25"/>
+    <circle cx="${X(dnum(L.d))}" cy="${ly1}" r="4" fill="${C_PF}" stroke="#fff" stroke-width="2"/>
+    <circle cx="${X(dnum(L.d))}" cy="${ly2}" r="4" fill="${C_BM}" stroke="#fff" stroke-width="2"/>
+    <text x="${X(dnum(L.d)) + 10}" y="${ly1 + 4 + sep}" class="lbl">Portfolio</text>
+    <text x="${X(dnum(L.d)) + 10}" y="${ly2 + 4 - sep}" class="lbl">S&amp;P 500</text>
+    <line class="xh" y1="${m.t}" y2="${H - m.b}" x1="-10" x2="-10"/>
+    <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" class="hit"/>
+  </svg>
+  <div class="legend chart-legend"><span><i class="sw" style="background:${C_PF}"></i>Portfolio value</span><span><i class="sw dash" style="border-color:${C_BM}"></i>Same dollars in the S&amp;P 500 (SPY)</span><span><i class="sw dash" style="border-color:${C_EW};border-top-style:dotted"></i>Equal-weight S&amp;P (RSP)</span><span><i class="sw dep-sw"></i>Capital in</span></div>
+  <div class="tip" hidden></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xh");
+  const move = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    let best = rows[0]; rows.forEach(row => { if (Math.abs(X(dnum(row.d)) - px) < Math.abs(X(dnum(best.d)) - px)) best = row; });
+    const bx = X(dnum(best.d)); xh.setAttribute("x1", bx); xh.setAttribute("x2", bx);
+    tip.hidden = false;
+    tip.innerHTML = `<b>${esc(shortDate(best.d))}</b><span><i class="sw" style="background:${C_PF}"></i>Portfolio ${fmtUSD(best.v)} (${pctFmt(best.v / best.dep - 1)})</span><span><i class="sw dash" style="border-color:${C_BM}"></i>S&amp;P 500 ${fmtUSD(best.b)} (${pctFmt(best.b / best.dep - 1)})</span><span><i class="sw dash" style="border-color:${C_EW}"></i>Equal-weight ${fmtUSD(best.r)} (${pctFmt(best.r / best.dep - 1)})</span><span class="note">Cash ${fmtUSD(best.cash)} · capital in ${fmtUSD(best.dep)}</span>`;
+    const left = bx / W * r.width; tip.style.left = Math.min(Math.max(left + 12, 0), r.width - 230) + "px";
+  };
+  svg.querySelector(".hit").addEventListener("pointermove", move);
+  svg.querySelector(".hit").addEventListener("pointerleave", () => { tip.hidden = true; xh.setAttribute("x1", -10); xh.setAttribute("x2", -10); });
+}
+
+let pfSel = "random";
+const PF_META = {
+  random: {title:"The Random Portfolio", desc:"Every draw is bought at the next close. Once a year an unweighted random draw decides Hold or Sell for each holding, whatever its size or result. Sale proceeds and dividends wait in Cash, earning the T-bill rate."},
+  wc: {title:"The Warren–Charlie Portfolio", desc:"Only companies that pass all seven of Buffett and Munger’s tests are entered. Each is looked at again when a new annual report or material news arrives. A business that still passes, at a price that still passes Test 7, gets topped up from Cash. Sales happen only under their exit rules X1 to X4."}
+};
+function renderPortfolios() {
+  const R = perf("random"), WC = perf("wc");
+  $("#pfSubRandom").textContent = `${R.pos.filter(x => !x.exit).length} held · ${pctFmt(R.ret)} vs S&P ${pctFmt(R.bret)}`;
+  $("#pfSubWc").textContent = `${WC.pos.filter(x => !x.exit).length} held · ${pctFmt(WC.ret)} vs S&P ${pctFmt(WC.bret)}`;
+  $$(".pf-switch [role=tab]").forEach(b => { const on = b.dataset.pf === pfSel; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+  $("#pfPanel").setAttribute("aria-labelledby", "pf-" + pfSel);
+  const P = pfSel === "random" ? R : WC, meta = PF_META[pfSel];
+  $("#pfTitle").textContent = meta.title; $("#pfDesc").textContent = meta.desc;
+  const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held, diff = P.ret - P.bret;
+  const T = P.totals;
+  $("#pfKpis").innerHTML = `
+    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value · " + esc(LIVE.label) : "Value on " + esc(shortDate(AS_OF))} · ${fmtUSD(P.dep).replace(".00","")} in</span></div>
+    <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Total return</span></div>
+    <div class="kpi"><b>${pctFmt(P.bret)}</b><span>S&amp;P 500, same dollars and dates</span></div>
+    <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
+    <div class="kpi"><b>${pctFmt(P.rret)}</b><span>Equal-weight S&amp;P (RSP)</span></div>
+    <div class="kpi"><b>${held}${exited ? ` <small>+ ${exited} closed</small>` : ""}</b><span>Positions held</span></div>
+    <div class="kpi"><b>${fmtUSD(P.cash)}</b><span>Cash (${pctFmt(P.cash / P.value).replace("+","")} of value)</span></div>
+    <div class="kpi"><b>${pctFmt(P.mdd)}</b><span>Maximum drawdown</span></div>`;
+  drawChart($("#pfChart"), P.rows, meta.title);
+  $("#chartCap").textContent = `Every new position brings $1,000 of fresh money, and the same dollars buy the S&P 500 and the equal-weight S&P on the same day; the benchmarks are never sold. Steps up mark new money. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
+  $("#posTable").innerHTML = P.pos.slice().reverse().map(x => {
+    const d = x.ret - x.bret, rule = x.exit?.rule;
+    const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(rule)} · ${esc(RULE_NAMES[rule] || "")}</div>` : `<span class="chip pass">Held</span>${x.lots.length > 1 ? `<div class="note">${x.lots.length - 1} top-up${x.lots.length > 2 ? "s" : ""}</div>` : ""}`;
+    return `<tr data-open="${esc(x.p.id)}" tabindex="0"><td><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${esc(shortDate(x.date))}</td>
+      <td class="num">${fmtUSD(x.entry)}</td><td class="num">${fmtUSD(x.last)}${x.live ? ' <span class="live-dot" title="Live price">live</span>' : ""}</td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
+      <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>`;
+  }).join("") + `<tr class="cash-row"><td><b>CASH</b></td><td>Sale proceeds, dividends and interest, earning the 3-month T-bill rate</td><td></td><td></td><td></td><td></td><td class="num">${fmtUSD(P.cash)}</td><td></td><td></td><td></td><td></td><td><span class="chip">${pctFmt(P.cash / P.value).replace("+","")}</span></td></tr>
+    <tr class="total-row"><td><b>TOTAL</b></td><td>Capital in ${fmtUSD(P.dep)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${fmtUSD(P.value)}</b></td><td class="num"><b>${pctFmt(P.ret)}</b></td><td class="num">${pctFmt(P.bret)}</td><td class="num ${diff >= 0 ? "pos" : "neg"}">${ppFmt(diff)}</td><td class="num">${fmtUSD(T.fees)}</td><td></td></tr>`;
+  $("#costNote").innerHTML = `Costs paid: spread ${fmtUSD(T.spread)}, SEC Section 31 fee ${fmtUSD(T.sec)}, FINRA TAF ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
+}
+$(".pf-switch").addEventListener("click", e => { const b = e.target.closest("[data-pf]"); if (b) { pfSel = b.dataset.pf; renderPortfolios(); } });
+$(".pf-switch").addEventListener("keydown", e => { if (["ArrowLeft","ArrowRight"].includes(e.key)) { pfSel = pfSel === "random" ? "wc" : "random"; renderPortfolios(); $("#pf-" + pfSel).focus(); } });
+renderPortfolios();
+
+/* ---------------- Discussion threads ---------------- */
+$("#threads").innerHTML = `<h4 class="sub-h" style="margin-bottom:6px">Threads waiting to open</h4>` +
+  PICKS.slice().reverse().map(p => `<div class="thread"><span><b>${esc(p.ticker)}</b> · ${esc(p.name)}</span><span class="note">0 comments</span></div>`).join("");
+
+/* ---------------- Companies archive ---------------- */
+const FILTERS = [["all","All"],["pass","Pass"],["fail","Fail"]];
+let filter = "all";
+$("#filters").innerHTML = FILTERS.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${k === filter}">${t} <span class="note" style="color:inherit;opacity:.7">${k === "all" ? PICKS.length : PICKS.filter(p => p.decision === k).length}</span></button>`).join("");
+$("#filters").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; filter = b.dataset.f; $$("#filters button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderArchive(); });
+$("#search").addEventListener("input", renderArchive);
+function renderArchive() {
+  const q = $("#search").value.trim().toLowerCase();
+  const list = PICKS.slice().reverse().filter(p => (filter === "all" || p.decision === filter) && (!q || [p.ticker, p.name, p.sector].join(" ").toLowerCase().includes(q)));
+  $("#coCount").textContent = `${list.length} of ${PICKS.length} companies` + (IS_SAMPLE ? " · fictional samples" : "");
+  $("#coList").innerHTML = list.map(p => `<button type="button" class="co" data-open="${esc(p.id)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}</span></span><span class="dt">${esc(shortDate(p.date))}</span>${chip(p.decision)}</button>`).join("")
+    || `<div class="empty">No companies in the record match${q ? ` “${esc(q)}”` : " this filter"}.</div>`;
+}
+renderArchive();
+
+/* ---------------- Company record dialog ---------------- */
+function openCompany(id) {
+  const p = PICKS.find(x => x.id === id); if (!p) return;
+  $("#coEyebrow").textContent = `${p.ticker} · ${p.exchange}${IS_SAMPLE ? " · sample record" : ""}`;
+  $("#coTitle").textContent = p.name;
+  const crit = CRITERIA.map(([k, t]) => { const c = p.criteria?.[k]; return c ? `<div class="sc-row"><b>${esc(t)}</b>${chip(c[0])}<p>${esc(c[1])}</p></div>` : ""; }).join("");
+  $("#coBody").innerHTML = `
+    <div class="facts">
+      <div><span>Selected</span><b>${esc(shortDate(p.date))}</b></div>
+      <div><span>Entry price</span><b>${fmtUSD(p.entry?.price)}</b></div>
+      <div><span>Price source</span><b>${esc(p.entry?.source)} · ${esc(p.entry?.asOf)}</b></div>
+      <div><span>Decision</span><b>${chip(p.decision)}</b></div>
+      <div><span>Portfolios</span><b>Random${RANDOM_EXITS[p.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[p.id].date)) + ")" : ""}${p.decision === "pass" ? (p.exit ? " · W–C exited " + esc(shortDate(p.exit.date)) : " + W–C") : ""}</b></div>
+    </div>
+    <h4 class="sub-h">Warren–Charlie scorecard</h4>
+    <div class="scorecard">${crit}</div>
+    ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${RANDOM_REVIEWS[p.id].map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell · RW1" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}<pre class="receipt" style="margin-top:10px">${esc(JSON.stringify({seed: x.seed, seedSha256: x.digest, rule: "last hex digit even = Hold, odd = Sell"}, null, 2))}</pre></div>`).join("")}</div>` : ""}
+    ${(p.corporate || []).length ? `<h4 class="sub-h">Corporate events</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed · " + esc(r.rule) : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
+    ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Exit" + (r.rule ? " · " + esc(r.rule) : "") : "Hold"}</span></div>${esc(r.note)}</div>`).join("") || `<p class="note">No review yet. The next annual report (10-K) brings the first one.</p>`}</div>` : ""}
+    <h4 class="sub-h">Record history (append-only)</h4>
+    <ol class="log">${(p.history || []).map(h => `<li><time>${esc(shortDate(h.date))}</time>${esc(h.event)}</li>`).join("")}</ol>
+    <p class="note" style="margin-top:14px">Entries are never deleted. A changed view is added as a new dated entry.</p>`;
+  openDialog($("#coDialog"));
+}
+document.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o) openCompany(o.dataset.open); });
+$("#posTable").addEventListener("keydown", e => { if (e.key === "Enter") { const r = e.target.closest("[data-open]"); if (r) openCompany(r.dataset.open); } });
+
+/* ---------------- Reproducible draw ---------------- */
+// Compact SHA-256 (works on file:// where crypto.subtle may be unavailable).
+function sha256(str) {
+  const K = [], H = []; let n = 2, c = 0;
+  const frac = x => (x - Math.floor(x)) * 4294967296 | 0;
+  while (c < 64) { let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break; } if (p) { if (c < 8) H[c] = frac(Math.pow(n, 1/2)); K[c++] = frac(Math.pow(n, 1/3)); } n++; }
+  const bytes = new TextEncoder().encode(str), l = bytes.length, words = [];
+  for (let i = 0; i < l; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);
+  words[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+  const total = ((l + 8 >> 6) + 1) * 16; for (let i = words.length; i < total; i++) words[i] = words[i] | 0;
+  words[total - 1] = l * 8; words[total - 2] = Math.floor(l * 8 / 4294967296);
+  const r = (x, y) => x >>> y | x << (32 - y), h = H.slice(), w = [];
+  for (let j = 0; j < total; j += 16) {
+    let [a, b, cc, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i++) {
+      w[i] = i < 16 ? words[j + i] | 0 : (r(w[i-2],17) ^ r(w[i-2],19) ^ w[i-2] >>> 10) + w[i-7] + (r(w[i-15],7) ^ r(w[i-15],18) ^ w[i-15] >>> 3) + w[i-16] | 0;
+      const t1 = hh + (r(e,6) ^ r(e,11) ^ r(e,25)) + (e & f ^ ~e & g) + K[i] + w[i] | 0;
+      const t2 = (r(a,2) ^ r(a,13) ^ r(a,22)) + (a & b ^ a & cc ^ b & cc) | 0;
+      hh = g; g = f; f = e; e = d + t1 | 0; d = cc; cc = b; b = a; a = t1 + t2 | 0;
+    }
+    [a, b, cc, d, e, f, g, hh].forEach((v, i) => h[i] = h[i] + v | 0);
+  }
+  return h.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
+}
+// Illustrative sample universe until the real Nasdaq Trader files are loaded.
+const SAMPLE_UNIVERSE = "AAPL Apple Inc.|ADP Automatic Data Processing|AMZN Amazon.com|AXP American Express|BRK.B Berkshire Hathaway Class B|CAT Caterpillar|CL Colgate-Palmolive|COST Costco Wholesale|CVX Chevron|DE Deere & Company|DIS Walt Disney|ECL Ecolab|FAST Fastenal|GIS General Mills|GOOGL Alphabet Class A|HD Home Depot|HSY Hershey|IBM International Business Machines|JNJ Johnson & Johnson|JPM JPMorgan Chase|KO Coca-Cola|LOW Lowe's|MA Mastercard|MCD McDonald's|MCO Moody's|MKL Markel Group|MMM 3M|MSFT Microsoft|NKE Nike|NUE Nucor|ORLY O'Reilly Automotive|PEP PepsiCo|PG Procter & Gamble|ROL Rollins|SHW Sherwin-Williams|SPGI S&P Global|TXN Texas Instruments|UNP Union Pacific|V Visa|WMT Walmart"
+  .split("|").map(s => { const i = s.indexOf(" "); return {symbol: s.slice(0, i), name: s.slice(i + 1)}; });
+let universe = {list: SAMPLE_UNIVERSE, label: `Sample universe · ${SAMPLE_UNIVERSE.length} tickers (illustrative)`, source: "Built-in sample list (not the real U.S. universe)", created: "n/a", sample: true, flagged: 0};
+let rawFiles = null, lastReceipt = null;
+
+const EXCLUDE = /\b(warrants?|rights?|units?|preferred|pfd|depositary\s+shares?\s+each|notes?\s+due|notes\b|debentures?|% |trust\s+preferred|fund\b|etf\b|etn\b|exchange[- ]traded|when[- ]issued|subordinated|senior\s+notes|capital\s+securities|beneficial\s+interest|closed[- ]end|acquisition\s+corp)/i;
+const ADR = /\b(american\s+depositary|ads\b|adr\b|depositary\s+shares?)\b/i;
+function buildUniverse(files, includeADR) {
+  const out = new Map(); let created = [], skipped = 0;
+  for (const {text} of files) {
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    const head = lines[0].split("|").map(h => h.trim().toLowerCase());
+    const col = n => head.indexOf(n);
+    const sym = col("symbol") >= 0 ? col("symbol") : col("act symbol");
+    if (sym < 0 || col("security name") < 0) throw new Error("Not a Nasdaq Trader symbol directory file");
+    for (const line of lines.slice(1)) {
+      if (line.startsWith("File Creation Time")) { created.push(line.split(":").slice(1).join(":").replace(/\|+$/, "").trim()); continue; }
+      const f = line.split("|"), symbol = f[sym]?.trim(), name = f[col("security name")]?.trim() || "";
+      const yes = n => col(n) >= 0 && (f[col(n)] || "").trim() === "Y";
+      if (!symbol || yes("test issue") || yes("etf") || yes("nextshares") || /[\$\^]/.test(symbol) || EXCLUDE.test(name) || (!includeADR && ADR.test(name))) { skipped++; continue; }
+      out.set(symbol, {symbol, name});
+    }
+  }
+  const list = [...out.values()].sort((a, b) => a.symbol < b.symbol ? -1 : 1);
+  // Flag likely duplicate share classes (same name stem, different symbol) for manual review.
+  const stems = {}; list.forEach(x => { const s = x.name.replace(/\s*-?\s*(class\s+[a-z]|series\s+[a-z]).*$/i, "").replace(/\s+(common stock|ordinary shares).*$/i, "").trim().toLowerCase(); (stems[s] ||= []).push(x); });
+  const flagged = Object.values(stems).filter(a => a.length > 1).reduce((n, a) => n + a.length, 0);
+  return {list, skipped, flagged, created: [...new Set(created)].join(" / ") || "unknown"};
+}
+function setUniverseFromFiles() {
+  if (!rawFiles) return;
+  try {
+    const u = buildUniverse(rawFiles, $("#incADR").checked);
+    if (!u.list.length) throw new Error("No eligible securities found");
+    universe = {list: u.list, sample: false, flagged: u.flagged, created: u.created,
+      label: `Nasdaq Trader snapshot · ${u.list.length.toLocaleString()} eligible (${u.skipped.toLocaleString()} excluded)`,
+      source: `Nasdaq Trader symbol directory: ${rawFiles.map(f => f.name).join(" + ")}`};
+    $("#uniLabel").value = universe.label;
+    toast(`Loaded ${u.list.length.toLocaleString()} eligible securities`);
+  } catch (err) { toast("Those files could not be read: " + err.message); }
+}
+$("#uniFiles").addEventListener("change", async e => {
+  const fs = [...e.target.files]; if (!fs.length) return;
+  rawFiles = await Promise.all(fs.map(async f => ({name: f.name, text: await f.text()})));
+  setUniverseFromFiles();
+});
+$("#incADR").addEventListener("change", setUniverseFromFiles);
+
+function draw(dateStr) {
+  const symbols = universe.list.map(x => x.symbol);
+  const fingerprint = sha256(symbols.join("\n"));
+  const seed = `TRI|${dateStr}|${fingerprint}`;
+  const digest = sha256(seed);
+  const index = Number(BigInt("0x" + digest) % BigInt(symbols.length));
+  return {pick: universe.list[index], index, fingerprint, seed, digest};
+}
+function runDraw() {
+  const dateStr = $("#drawDate").value || iso(today);
+  const r = draw(dateStr);
+  const big = $("#drawTicker"); big.classList.add("rolling");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let ticks = reduce ? 0 : 14;
+  const spin = () => {
+    if (ticks-- > 0) { big.textContent = universe.list[Math.random() * universe.list.length | 0].symbol; setTimeout(spin, 45 + (14 - ticks) * 6); return; }
+    big.classList.remove("rolling");
+    big.textContent = r.pick.symbol;
+    $("#drawName").textContent = r.pick.name;
+    $("#drawMeta").textContent = `${universe.sample ? "Sample universe. " : ""}Preview only: not recorded in the ledger.`;
+    lastReceipt = {
+      method: "TRI reproducible draw v1: index = SHA-256(seed) mod N",
+      drawDate: dateStr, generatedAt: new Date().toISOString(),
+      universe: {source: universe.source, snapshotCreated: universe.created, size: universe.list.length, sha256OfSortedSymbols: r.fingerprint, sample: universe.sample, possibleDuplicateClassesFlagged: universe.flagged},
+      seed: r.seed, seedSha256: r.digest, index: r.index,
+      selected: {ticker: r.pick.symbol, name: r.pick.name},
+      entryPrice: "to be recorded from a public end-of-day source with retrieval date",
+      status: "PREVIEW, not recorded"
+    };
+    $("#receipt").textContent = JSON.stringify(lastReceipt, null, 2);
+    $("#copyReceipt").disabled = false;
+  };
+  spin();
+}
+$("#drawBtn").addEventListener("click", () => {
+  $("#drawDate").value ||= iso(today); $("#uniLabel").value = universe.label;
+  openDialog($("#drawDialog")); runDraw();
+});
+$("#runDraw").addEventListener("click", runDraw);
+$("#copyReceipt").addEventListener("click", async () => {
+  const txt = JSON.stringify(lastReceipt, null, 2);
+  try { await navigator.clipboard.writeText(txt); toast("Draw receipt copied"); }
+  catch { const r = document.createRange(); r.selectNodeContents($("#receipt")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Receipt selected for copying (Ctrl+C or ⌘C)"); }
+});
+
+/* Responsive canvas: the stage always fills the screen. Layout units grow with
+   the screen's own shape (no fixed ratio, no bars); the scale s keeps type fluid. */
+function fitStage() {
+  const W = innerWidth, H = innerHeight, portrait = W / H < 0.95 || W < 760;
+  document.documentElement.classList.toggle("portrait", portrait);
+  const minW = portrait ? 400 : 1280, minH = portrait ? 700 : 760;
+  const s = Math.min(W / minW, H / minH);
+  const st = $("#stage"); st.style.width = W / s + "px"; st.style.height = H / s + "px";
+  st.style.transform = `scale(${s})`;
+  document.documentElement.style.setProperty("--s", s.toFixed(4));
+  if (fitStage.p !== portrait) { fitStage.p = portrait; renderPortfolios(); }
+  updateChrome();
+}
+addEventListener("resize", fitStage); fitStage();
+
+/* Keep --nav-h equal to the real top bar height (it wraps on small screens). */
+const setNavH = () => document.documentElement.style.setProperty("--nav-h", $("#topbar").offsetHeight + "px");
+new ResizeObserver(setNavH).observe($("#topbar")); setNavH();
+
+/* ---------------- Start ---------------- */
+show(location.hash.slice(1) || "experiment", {push:false});
+window.TRI = {sha256, draw, buildUniverse, data: LEDGER}; // exposed for verification / testing
+
+/* ---------------- View controls (TODO 1.17, 1.18) ---------------- */
+const root = document.documentElement, store = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
+function setBgOnly(on) {
+  root.classList.toggle("bg-only", on); $("#viewBtn").setAttribute("aria-pressed", on);
+  $("#viewBtn").setAttribute("aria-label", on ? "Show the panels again" : "Show the background only"); store("tri.bgOnly", on ? "1" : "0");
+}
+function setOpacity(v) { root.style.setProperty("--ui-a", (v / 100).toFixed(2)); $("#opRange").value = v; store("tri.opacity", v); }
+$("#viewBtn").addEventListener("click", () => setBgOnly(!root.classList.contains("bg-only")));
+$("#opRange").addEventListener("input", e => setOpacity(+e.target.value));
+setOpacity(+(store("tri.opacity") || 100)); setBgOnly(store("tri.bgOnly") === "1");
+// Expand-to-focus: any panel that scrolls can open to (almost) the full screen.
+$$(".glass").forEach(g => {
+  if (!g.matches(".scroller") && !g.querySelector(".scroller, .table-wrap")) return;
+  const b = document.createElement("button"); b.type = "button"; b.className = "expand"; b.setAttribute("aria-label", "Expand this panel"); b.title = "Expand (F) · Esc to close";
+  b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+  b.addEventListener("click", () => toggleFocus(g)); g.prepend(b);
+});
+let focused = null;
+function toggleFocus(g) {
+  if (focused && focused !== g) toggleFocus(focused);
+  const on = !g.classList.contains("focused"); g.classList.toggle("focused", on); focused = on ? g : null;
+  root.classList.toggle("has-focus", on);
+  const b = g.querySelector(".expand"); b.setAttribute("aria-label", on ? "Shrink this panel" : "Expand this panel");
+  b.innerHTML = on ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+  if (current === "portfolios") renderPortfolios();
+}
+// Scrollable areas take keyboard focus, so arrow keys, Page Up/Down and Space scroll them.
+$$(".scroller, .table-wrap").forEach(el => { if (!el.hasAttribute("tabindex")) el.tabIndex = 0; });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea, select, dialog")) return;
+  if (e.key === "Escape" && focused) { toggleFocus(focused); e.preventDefault(); }
+  else if (e.key.toLowerCase() === "v" && !e.metaKey && !e.ctrlKey) setBgOnly(!root.classList.contains("bg-only"));
+  else if (e.key.toLowerCase() === "f" && !e.metaKey && !e.ctrlKey) { const g = (document.activeElement?.closest(".glass")) || $$(".panel:not([hidden]) .glass").find(x => x.querySelector(".expand")); if (g?.querySelector(".expand")) toggleFocus(g); }
+});
+$$(".nav [role=tab], .nav button").forEach(b => b.addEventListener("click", () => { if (focused) toggleFocus(focused); }));
+
+/* ---------------- Live prices (TODO 4.11–4.14) ---------------- */
+async function loadLive() {
+  if (location.protocol === "file:") return;
+  try {
+    let j = null;
+    for (const u of ["/api/live", "live/snapshot.json"]) {
+      try { const r = await fetch(u, {cache: "no-store"}); if (r.ok) { j = await r.json(); if (j.quotes && Object.keys(j.quotes).length) break; } } catch {}
+    }
+    if (!j) return; if (!j.quotes || !Object.keys(j.quotes).length) return;
+    const t = new Date(j.asOf); LIVE = {...j, label: t.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZoneName: "short"})};
+    renderPortfolios();
+  } catch {}
+}
+loadLive(); setInterval(loadLive, 10 * 60 * 1000);
+// Reload the built data at least every 15 minutes so new entries and exits appear without a manual refresh.
+setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]") && !focused) location.reload(); }, 15 * 60 * 1000);
+})();
