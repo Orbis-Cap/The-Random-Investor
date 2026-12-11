@@ -230,7 +230,39 @@ def combine(runs, pack, kind):
     return dict(tests=tests, overall=overall, disagreements=disagreements)
 
 
+def blind(pack):
+    """Protocol rule 6: the researcher sees no name, ticker, price or market data.
+    Names become "the Company" / "Peer n"; the price and the valuation inputs are removed and
+    only the script's Test 7 result is passed on. The full pack is kept on file for audit."""
+    import re
+    name, ticker = (pack["company"].get("name") or ""), (pack["company"].get("ticker") or "")
+    words = [w for w in {name, ticker, *[x for x in re.split(r"[\s,./&-]+", name) if len(x) > 3 and x.lower() not in
+             ("corp", "corporation", "company", "holdings", "group", "international", "incorporated", "limited", "class", "global",
+              "technologies", "systems", "industries", "brands")]} if w]
+    keys = set()
+    def walk(o):
+        if isinstance(o, dict):
+            for k, v in o.items(): keys.add(k.lower()); walk(v)
+        elif isinstance(o, list):
+            for v in o: walk(v)
+    walk(pack)
+    words = [w for w in words if not any(w.lower() in k for k in keys)]   # never rewrite the pack's own field names
+    b = json.loads(json.dumps(pack))
+    b["company"] = dict(label="the Company", sic=pack["company"].get("sic"), sic_description=pack["company"].get("sic_description"))
+    b.pop("price", None)
+    t7 = pack.get("test7") or {}
+    b["test7"] = dict(result=t7.get("result", "fail"), rule=t7.get("rule"), note="Decided by the script from the price; the price is withheld.")
+    ps = b.get("peer_set") or {}
+    ps["members"] = [dict(label=f"Peer {i + 1}", revenue=m.get("revenue")) for i, m in enumerate(ps.get("members") or [])]
+    b["filings"] = [dict(doc=f["doc"], date=f["date"]) for f in b.get("filings") or []]
+    text = json.dumps(b)
+    for w in sorted(words, key=len, reverse=True):
+        text = re.sub(re.escape(w), "the Company", text, flags=re.I) if len(w) > 2 else text
+    return json.loads(text)
+
+
 def build_prompt(pack, kind):
+    pack = blind(pack)
     return (PROTOCOL + "\n\n# Evidence pack (computed by the script; do not recalculate)\n```json\n" + json.dumps(pack) +
             f"\n```\n\nRun the protocol for kind = {kind}. Reply with the JSON object only.")
 
@@ -283,8 +315,9 @@ def main():
     outdir = os.path.join(ROOT, "research", a.id)
     os.makedirs(outdir, exist_ok=True)
     json.dump(pack, open(os.path.join(outdir, f"{a.date}-pack.json"), "w"), indent=1)
+    json.dump(blind(pack), open(os.path.join(outdir, f"{a.date}-pack-blinded.json"), "w"), indent=1)   # the one to paste into a chatbot
     if a.pack_only:
-        print("pack written; paste PROTOCOL.md + the pack into any chatbot (manual path)"); return
+        print("packs written; paste PROTOCOL.md + the BLINDED pack into any chatbot (manual path)"); return
     prompt = build_prompt(pack, a.kind)
     runs, used = run_models(prompt, a.kind, with_specs=True)
     if len(runs) < 3 and (len(runs) < 2 or len({u.split(':', 1)[1] for u in used}) < 2):
