@@ -511,7 +511,7 @@ class PlainWords(unittest.TestCase):
     def test_clean_text_passes(self):
         import plain
         t = ("Fail. The company had to correct accounts it had already published, twice in two years. "
-             "It also issued so many new shares that the count rose 160% in a year, so each owner's slice shrank. "
+             "It also printed so many new shares that the count rose 160% in a year. "
              "A landlord who keeps printing new deeds to the same house is not minding the tenants.")
         self.assertEqual(plain.problems(t, "fail", self.W), [])
 
@@ -521,6 +521,8 @@ class PlainWords(unittest.TestCase):
         self.assertTrue(any("numbers" in e for e in plain.problems("Fail. Shares rose 999% in a year. Not good.", "fail", self.W)))
         self.assertTrue(any("quotation" in e for e in plain.problems('Fail. The filing says "not effective" here. Not good.', "fail", self.W)))
         self.assertTrue(any("verdict" in e for e in plain.problems("Pass. A fine business. Truly fine.", "fail", self.W)))
+        stacked = "Fail. Equity, meaning owner money, fell, meaning it shrank. Not good at all."
+        self.assertTrue(any("meaning" in e for e in plain.problems(stacked, "fail", self.W)))
 
     def test_tags(self):
         import plain
