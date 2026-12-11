@@ -283,6 +283,22 @@ class Backfill(unittest.TestCase):
         self.assertEqual(eps, {2008: 1.03, 2010: 4.01})   # 2009: the two 10-Ks disagree; 2010: statements + five-year table
         self.assertTrue(any("2009" in n and "not used" in n for n in notes))
 
+    def test_visa_layouts_with_na_years(self):
+        import backfill as bf
+        def table(head, rows):
+            return "<p>(in millions, except per share data)</p><table><tr><td></td>" + "".join(f"<td>{h}</td>" for h in head) + "</tr>" + \
+                   "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>"
+        five = table(["2009", "2008", "2007(1)", "2006(1)", "2005(1)"], [
+            ("Net income (loss)", "2,353", "804", "(1,076)", "455", "360"), ("Total assets", "1", "2", "3", "4", "5"),
+            ("Basic net income per share—class A common stock(2)", "3.11", "0.96", "N/A", "N/A", "N/A"),
+            ("Diluted net income per share—class A common stock(2)", "3.10", "0.96", "N/A", "N/A", "N/A")])
+        stmt = table(["2009", "2008", "2007(1)"], [
+            ("Net income (loss)", "2,353", "804", "(1,076)"), ("Diluted net income per share (Note 16)(2)", "", "", ""),
+            ("Class A common stock", "$ 3.10", "$ 0.96", ""), ("Class C (series III and IV) common stock", "", "$ 0.96", "")])
+        r = bf.parse_doc(five + stmt)
+        self.assertEqual(r["eps_diluted"], {2009: 3.10, 2008: 0.96})
+        self.assertEqual(bf.TABLES_AGREEING[("eps_diluted", 2009, 3.10)], 2)   # five-year table and statements agree
+
     def test_class_a_diluted_eps_under_heading(self):
         import backfill as bf
         rows = [("Operating revenues", "8,065", "6,911", "6,263"), ("Net income", "2,966", "2,353", "804"),
