@@ -1,0 +1,120 @@
+"""Choose the most capable free AI models automatically, every run.
+
+Order of preference (the owner's rule): Google Gemini first, then OpenRouter's free models.
+- Gemini: lists the models this key can call (v1beta/models), keeps text models that support
+  generateContent, and ranks them by version, then tier (pro > flash > flash-lite), newest first.
+  Models that are not free for the key simply fail with a quota error and the next one is tried.
+- OpenRouter: lists every model, keeps the ones priced at zero with a context window big enough
+  for the protocol plus an evidence pack (64k tokens or more), and ranks them by a capability
+  score: known strong families first, then parameter count read from the name, then context.
+  "openrouter/free" (OpenRouter's own free router) is the last resort.
+The chosen list is written to research/models-in-use.json so every verdict records it, and the
+research job re-runs calibration when the top choice changes (protocol 4b drift rule).
+
+To pin models instead, set the repo variable TRI_MODELS to "pin:provider:model,provider:model".
+"""
+import json, os, re
+from common import ROOT, get
+
+MIN_CONTEXT = 64000
+# Rough capability order of open model families on OpenRouter's free list (higher = stronger).
+# Only used to break the tie between free models; reviewed with each calibration run.
+FAMILY = [(r"deepseek.*(r1|v3|v4|chat)", 90), (r"qwen3?.*(max|235b|480b|coder)", 88), (r"kimi|moonshot", 87),
+          (r"gpt-oss-120b", 86), (r"glm-4\.[5-9]|glm-5", 85), (r"llama-4.*maverick", 84), (r"gemini", 83),
+          (r"mistral.*(large|medium)", 80), (r"llama-3\.[13].*(405b|70b)", 78), (r"gpt-oss-20b", 70),
+          (r"gemma", 65), (r"llama", 60), (r"mistral|mixtral", 60), (r"qwen", 62)]
+
+
+def gemini_ranked():
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        return []
+    try:
+        data = get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", headers={"x-goog-api-key": key})
+    except Exception as e:
+        print("Gemini model list unavailable:", e)
+        return []
+    out = []
+    for m in data.get("models", []):
+        name = m["name"].split("/", 1)[1]
+        if "generateContent" not in m.get("supportedGenerationMethods", []) or not name.startswith("gemini"):
+            continue
+        if re.search(r"embed|tts|image|audio|live|vision|aqa|learnlm|robotics|computer", name):
+            continue
+        ver = re.search(r"gemini-(\d+(?:\.\d+)?)", name)
+        v = float(ver.group(1)) if ver else 0
+        tier = 3 if "pro" in name else 1 if "lite" in name else 2
+        preview = 1 if re.search(r"preview|exp", name) else 0
+        out.append(((v, tier, -preview, m.get("inputTokenLimit", 0)), f"gemini:{name}"))
+    return [n for _, n in sorted(out, reverse=True)]
+
+
+def score_openrouter(m):
+    mid = m["id"].lower()
+    fam = max((s for pat, s in FAMILY if re.search(pat, mid)), default=50)
+    size = max((float(x) for x in re.findall(r"(\d+(?:\.\d+)?)b\b", mid)), default=0)
+    return (fam, min(size, 1000), m.get("context_length") or 0)
+
+
+def openrouter_ranked():
+    if not os.environ.get("OPENROUTER_API_KEY"):
+        return []
+    try:
+        data = get("https://openrouter.ai/api/v1/models")["data"]
+    except Exception as e:
+        print("OpenRouter model list unavailable:", e)
+        return ["openrouter:openrouter/free"]
+    free = [m for m in data if str(m.get("pricing", {}).get("prompt")) in ("0", "0.0") and str(m.get("pricing", {}).get("completion")) in ("0", "0.0")
+            and (m.get("context_length") or 0) >= MIN_CONTEXT and m["id"] != "openrouter/free"
+            and "text" in (m.get("architecture", {}).get("output_modalities") or ["text"])]
+    ranked = sorted(free, key=score_openrouter, reverse=True)
+    return [f"openrouter:{m['id']}" for m in ranked[:6]] + ["openrouter:openrouter/free"]
+
+
+def choose():
+    pin = os.environ.get("TRI_MODELS", "")
+    if pin.startswith("pin:"):
+        chain = [x.strip() for x in pin[4:].split(",") if x.strip()]
+        source = "pinned"
+    else:
+        g, o = gemini_ranked()[:4], openrouter_ranked()
+        source = "auto"
+        prev = os.path.join(ROOT, "research", "models-in-use.json")
+        if os.path.exists(prev):  # a failed model list keeps the last good choice, so calibration does not flap
+            old = json.load(open(prev)).get("chain", [])
+            if not g and os.environ.get("GEMINI_API_KEY"):
+                g = [c for c in old if c.startswith("gemini:")]
+            if o == ["openrouter:openrouter/free"]:
+                o = [c for c in old if c.startswith("openrouter:")] or o
+        chain = g + o
+    if not chain:
+        chain = ["gemini:gemini-2.5-flash"]
+    info = dict(source=source, chain=chain, top_gemini=next((c for c in chain if c.startswith("gemini:")), None),
+                top_openrouter=next((c for c in chain if c.startswith("openrouter:") and not c.endswith("openrouter/free")), None))
+    os.makedirs(os.path.join(ROOT, "research"), exist_ok=True)
+    json.dump(info, open(os.path.join(ROOT, "research", "models-in-use.json"), "w"), indent=1)
+    return info
+
+
+def latest_calibration():
+    import glob
+    files = sorted(glob.glob(os.path.join(ROOT, "research", "calibration", "results-*.json")))
+    return json.load(open(files[-1])) if files else None
+
+
+def calibrated(info):
+    """True when the newest calibration passed the drift rule with the same top models."""
+    c = latest_calibration()
+    return bool(c and c.get("drift_rule_passed") and c.get("top_gemini") == info.get("top_gemini")
+                and c.get("top_openrouter") == info.get("top_openrouter"))
+
+
+if __name__ == "__main__":
+    import sys
+    info = choose()
+    if "--needs-calibration" in sys.argv:
+        c = latest_calibration()
+        same = c and c.get("top_gemini") == info["top_gemini"] and c.get("top_openrouter") == info["top_openrouter"]
+        print("no" if same else "yes")
+    else:
+        print(json.dumps(info, indent=1))
