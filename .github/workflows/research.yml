@@ -48,6 +48,9 @@ jobs:
         uses: peter-evans/create-pull-request@v6
         with:
           branch: research/${{ inputs.id }}-${{ github.run_id }}
+          add-paths: |
+            research/**
+            events/**
           title: "Research: ${{ inputs.id }} (${{ inputs.kind }})"
           body: "AI verdict under protocol 1.3. Review the memo, then record my decision on the admin page. Merging this PR records the AI verdict only."
           commit-message: "AI verdict for ${{ inputs.id }}"
