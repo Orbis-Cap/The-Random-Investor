@@ -13,6 +13,7 @@ permissions: { contents: write, actions: write }
 jobs:
   research:
     runs-on: ubuntu-latest
+    timeout-minutes: 100
     env:
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
