@@ -238,6 +238,19 @@ def cmd_go_live(args):
     if args.confirm != "GO LIVE":
         sys.exit("Type GO LIVE to confirm.")
     shutil.rmtree(os.path.join(ROOT, "events", "staging"), ignore_errors=True)
+    # Test-run leftovers must not carry into the permanent record: old timestamp proofs move to
+    # proofs/test-run/, and the jobs' memory of what they already sent or saw starts fresh.
+    pdir = os.path.join(ROOT, "proofs")
+    old = glob.glob(os.path.join(pdir, "*.ots"))
+    if old:
+        os.makedirs(os.path.join(pdir, "test-run"), exist_ok=True)
+        for f in old:
+            shutil.move(f, os.path.join(pdir, "test-run", os.path.basename(f)))
+    for f in ("notified.json", "alerts.json", "edgar-seen.json", "live-failures.txt"):
+        try:
+            os.remove(os.path.join(ROOT, "data", f))
+        except FileNotFoundError:
+            pass
     json.dump({"mode": "live", "since": dt.date.today().isoformat(), "note": "Live. events/YYYY.jsonl is permanent and append-only."},
               open(os.path.join(ROOT, "config", "mode.json"), "w"), indent=1)
     params = json.load(open(os.path.join(ROOT, "config", "params.json")))

@@ -12,13 +12,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 2 }
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Append-only check (no line of the log may change)
+      - name: Append-only check (no line of the log may change or vanish, across the whole push)
+        env: { BEFORE: "${{ github.event.before }}" }
         run: |
-          for f in events/*.jsonl; do
-            git show HEAD~1:"$f" > /tmp/old 2>/dev/null || : > /tmp/old
+          BASE="$BEFORE"; git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=$(git rev-parse HEAD~1 2>/dev/null || echo "")
+          [ -z "$BASE" ] && exit 0
+          # every permanent log file at the base must still exist and only grow (staging/ is the resettable test record)
+          for f in $(git ls-tree --name-only "$BASE" events/ | grep -E '^events/[0-9]{4}\.jsonl$'); do
+            [ -f "$f" ] || { echo "FAIL: $f was deleted. The log is permanent."; exit 1; }
+            git show "$BASE:$f" > /tmp/old
             python3 tools/tri.py verify --base /tmp/old "$f"
           done
       - name: Owner entries from the admin page
