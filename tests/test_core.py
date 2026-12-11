@@ -299,6 +299,18 @@ class Backfill(unittest.TestCase):
         self.assertEqual(r["eps_diluted"], {2009: 3.10, 2008: 0.96})
         self.assertEqual(bf.TABLES_AGREEING[("eps_diluted", 2009, 3.10)], 2)   # five-year table and statements agree
 
+    def test_implied_shares_skip_listing_year(self):
+        import evidence
+        ni = {2006: 455e6, 2007: -1076e6, 2008: 804e6, 2009: 2353e6, 2010: 2966e6}
+        eps = {2008: 0.96, 2009: 3.10, 2010: 4.01}
+        got, notes = evidence.implied_shares(ni, eps, sorted(ni))
+        self.assertEqual(sorted(got), [2009, 2010])            # FY2008 is Visa's IPO year
+        self.assertAlmostEqual(got[2010] / 1e6, 739.65, places=1)
+        self.assertTrue(any("listing year" in n for n in notes))
+        got, notes = evidence.implied_shares({2010: 100.0, 2011: 100.0}, {2010: 1.0, 2011: 1.5}, [2011], tagged={2010: 100})
+        self.assertEqual(got, {})                               # 67 vs 100 tagged next door: dropped
+        self.assertTrue(any("more than 10%" in n for n in notes))
+
     def test_class_a_diluted_eps_under_heading(self):
         import backfill as bf
         rows = [("Operating revenues", "8,065", "6,911", "6,263"), ("Net income", "2,966", "2,353", "804"),

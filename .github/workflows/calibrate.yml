@@ -15,6 +15,7 @@ jobs:
     env:
       TRI_CASES: ${{ inputs.cases }}
       TRI_PAUSE: "8"
+      TRI_RESEARCH_MINUTES: "25"   # per case, so a part run of 4 cases fits the job time
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
       SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
@@ -35,6 +36,9 @@ jobs:
       - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic; fi
       - run: python3 jobs/calibrate.py
         timeout-minutes: 315
+      - name: Join part runs into one result (drift rule decided once all 12 cases are in)
+        if: always()
+        run: python3 jobs/calibrate.py --summary
       - if: always()
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
