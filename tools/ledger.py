@@ -15,6 +15,7 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 REQUIRED = {
     "config_change": ["params"],
     "universe": ["file_sha256", "count", "source"],
+    "draw_request": ["requested_at", "round", "kind"],
     "draw": ["id", "ticker", "name", "seed"],
     "buy": ["portfolio", "id", "price"],
     "ai_verdict": ["id", "model", "protocol", "result", "tests"],
@@ -34,6 +35,7 @@ REQUIRED = {
     "seal": ["year", "head"],
 }
 ENUMS = {
+    ("draw_request", "kind"): {"owner", "weekly"},
     ("buy", "portfolio"): {"random", "wc"},
     ("review", "portfolio"): {"wc"},
     ("review", "kind"): {"annual", "event", "quarterly", "redraw"},
