@@ -741,6 +741,10 @@ def find_snippets(text, pattern, width=350, limit=4):
     out = []
     for m in re.finditer(pattern, text, flags=re.I):
         a, b = max(0, m.start() - width), min(len(text), m.end() + width)
+        while a > 0 and not text[a - 1].isspace() and m.start() - a < width + 40:   # start and end on whole words,
+            a -= 1                                                                  # so no half name survives blinding
+        while b < len(text) and not text[b].isspace() and b - m.end() < width + 40:
+            b += 1
         out.append(re.sub(r"\s+", " ", text[a:b]).strip())
         if len(out) >= limit:
             break
