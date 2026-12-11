@@ -1,0 +1,26 @@
+name: Site check
+# Reads the live site and prints what it is serving, so a deploy can be confirmed on the real
+# URL (the build container cannot reach it). Run by hand after a deploy.
+on:
+  workflow_dispatch:
+    inputs:
+      find: { description: "Text that must appear in the live js/app.js (blank = just print)", required: false, default: "" }
+      gone: { description: "Text that must NOT appear in the live js/app.js", required: false, default: "" }
+      path: { description: "Another path to print the start of, e.g. data/research/CIK0001512228-2026-12-11.js", required: false, default: "" }
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://the-random-investor.vercel.app' }}
+    steps:
+      - name: Read the live site
+        run: |
+          curl -fsS -D h.txt "$SITE_URL/js/app.js?nocache=$(date +%s)" -o app.js
+          grep -iE "^(age|cache-control|x-vercel-cache|x-vercel-id|last-modified|etag):" h.txt || true
+          echo "app.js: $(wc -c < app.js) bytes, sha256 $(sha256sum app.js | cut -c1-16)"
+          ok=0
+          if [ -n "${{ inputs.find }}" ]; then grep -qF -- "${{ inputs.find }}" app.js && echo "FOUND: ${{ inputs.find }}" || { echo "MISSING: ${{ inputs.find }}"; ok=1; }; fi
+          if [ -n "${{ inputs.gone }}" ]; then grep -qF -- "${{ inputs.gone }}" app.js && { echo "STILL THERE: ${{ inputs.gone }}"; ok=1; } || echo "GONE: ${{ inputs.gone }}"; fi
+          if [ -n "${{ inputs.path }}" ]; then echo "--- ${{ inputs.path }}"; curl -fsS "$SITE_URL/${{ inputs.path }}?nocache=$(date +%s)" | head -c 6000; echo; fi
+          exit $ok
