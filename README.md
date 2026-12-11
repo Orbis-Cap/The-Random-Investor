@@ -57,8 +57,8 @@ python3 -m unittest discover -s tests
    - `FINNHUB_API_KEY` – Finnhub (free) for company profiles
    - `GEMINI_API_KEY` (free tier) and optionally `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`
    - optional: `IA_ACCESS_KEY`/`IA_SECRET_KEY` (Internet Archive), `CODEBERG_TOKEN` + variable `CODEBERG_REPO`
-   - `OPENROUTER_API_KEY` (free) so OpenRouter's free models step in when Gemini is busy; optional variable `TRI_FALLBACK` (default `openrouter:openrouter/free`)
-   - variable `TRI_MODELS`, e.g. `gemini:gemini-4-hydrogen (add an OpenRouter free model as a second opinion when possible)`
+   - `OPENROUTER_API_KEY` (free) so OpenRouter's free models step in when Gemini is busy
+   - Models are chosen automatically: each run lists Gemini's and OpenRouter's free models and uses the most capable ones first (Gemini, then OpenRouter). The choice is saved in `research/models-in-use.json`, every verdict records the model that answered, and calibration re-runs by itself when the best model changes. To force a model, set variable `TRI_MODELS` to `pin:gemini:MODEL` (any other value is ignored).
    Vercel project → Settings → Environment Variables: `FINNHUB_API_KEY` (for live prices).
    Keys never go in the code or the browser.
 5. Set `site/config.js` → `repo: "YOU/REPO"` so the owner desk can save entries in one click.
@@ -120,5 +120,5 @@ deletes the inbox file and rebuilds. The same entry can be added with `tri.py ad
 ## Notes
 
 - `site/` is now the source for the page. `tools/frontend/port_v2.py` and `tools/convert_v2.py` record how v2 became v3.
-- Free-model names change; set `TRI_MODELS` rather than editing code.
+- Free-model names change; the automatic chooser follows them. `TRI_MODELS=pin:...` overrides it.
 - Personal use: the free data tiers fit. If the site ever goes commercial, check each provider's terms first.

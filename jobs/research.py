@@ -15,12 +15,11 @@ ollama (local), claude (paid, Anthropic SDK). Keys come only from environment se
 
   python3 jobs/research.py CIK0000320193 [--kind entry|review] [--date YYYY-MM-DD] [--pack-only]
 """
-import argparse, collections, datetime as dt, json, os, statistics, sys, time, urllib.request
+import argparse, collections, datetime as dt, json, os, statistics, sys, time, urllib.error, urllib.request
 from common import ROOT, get, add, events, company
 
 PROTOCOL = open(os.path.join(ROOT, "research", "PROTOCOL.md"), encoding="utf-8").read()
-DEFAULT_MODELS = "gemini:gemini-4-hydrogen"
-DEFAULT_FALLBACK = "openrouter:openrouter/free"   # OpenRouter picks an available free model
+DEFAULT_MODELS = "auto"   # see jobs/models.py
 LAST_MODEL = {}
 TEST_NAMES = ["Understandability", "Durable competitive advantage (moat)", "Business economics", "Management",
               "Balance sheet", "Predictability", "Valuation and margin of safety"]
@@ -141,8 +140,8 @@ def evidence_pack(cid, date, price, comp=None):
 
 # ---------------------------------------------------------------- providers
 def _post(url, body, headers, tries=None):
-    tries = tries or int(os.environ.get("TRI_BUSY_TRIES", "2"))
     """POST with polite back-off on busy or rate-limited services (429/500/502/503/504)."""
+    tries = tries or int(os.environ.get("TRI_BUSY_TRIES", "2"))
     import urllib.error
     for n in range(tries):
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
@@ -236,17 +235,23 @@ def build_prompt(pack, kind):
             f"\n```\n\nRun the protocol for kind = {kind}. Reply with the JSON object only.")
 
 
+DEAD = set()   # models that refused this job (quota, not found); skipped for the rest of the job
+
+
 def run_models(prompt, kind, with_specs=False):
+    """Three independent runs. Each walks the chain of free models, best first (Gemini, then
+    OpenRouter); run 3 starts with the best OpenRouter model so a second model gives its view."""
+    import models
+    chain = models.choose()["chain"]
+    second = next((i for i, c in enumerate(chain) if c.startswith("openrouter:")), 0)
     runs, used = [], []
-    specs = [x.strip() for x in (os.environ.get("TRI_MODELS") or DEFAULT_MODELS).split(",") if x.strip()]
-    while len(specs) < 3:          # the protocol wants 3 independent runs; repeat models if fewer are listed
-        specs.append(specs[len(specs) % len(specs)])
-    fallback = [x.strip() for x in (os.environ.get("TRI_FALLBACK") or DEFAULT_FALLBACK).split(",") if x.strip()]
-    for spec in specs:
-        # Gemini (or whatever TRI_MODELS lists) first; if it is busy or keeps failing, the fallback takes the run.
-        for try_spec in [spec] + [f for f in fallback if os.environ.get("OPENROUTER_API_KEY") or not f.startswith("openrouter")]:
-            prov, model = try_spec.split(":", 1)
-            done = False
+    for n in range(3):
+        order = chain if n < 2 else chain[second:] + chain[:second]
+        for spec in order:
+            if spec in DEAD:
+                continue
+            prov, model = spec.split(":", 1)
+            ok = False
             for attempt in range(2):
                 try:
                     time.sleep(float(os.environ.get("TRI_PAUSE", "4")))   # stay under free-tier requests-per-minute
@@ -255,12 +260,16 @@ def run_models(prompt, kind, with_specs=False):
                     if errs:
                         raise ValueError("; ".join(errs))
                     actual = LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
-                    runs.append(run); used.append(f"{prov}:{actual}"); done = True
-                    print(f"  run {len(runs)} by {prov}:{actual}", flush=True)
+                    runs.append(run); used.append(f"{prov}:{actual}"); ok = True
+                    print(f"  run {n + 1} answered by {prov}:{actual}", flush=True)
                     break
+                except urllib.error.HTTPError as e:
+                    print(f"  {spec}: HTTP {e.code}", flush=True)
+                    if e.code in (400, 401, 403, 404, 429):   # not available to this key / out of free quota
+                        DEAD.add(spec); break
                 except Exception as e:
-                    print(f"{try_spec} attempt {attempt + 1} failed: {e}", flush=True)
-            if done:
+                    print(f"  {spec} attempt {attempt + 1} failed: {e}", flush=True)
+            if ok:
                 break
     return (runs, used) if with_specs else runs
 
@@ -283,11 +292,13 @@ def main():
     if len({u.split(':', 1)[1] for u in used}) < 2:
         print("Note: all runs used one model. The protocol prefers two; add an OpenRouter free model to TRI_MODELS when possible.")
     combo = combine(runs, pack, a.kind)
-    rec = dict(schema_version="1.3", protocol_version="1.3", kind=a.kind, judged_at=dict(date=a.date, price=a.price),
+    import models
+    in_use = json.load(open(os.path.join(ROOT, "research", "models-in-use.json")))
+    rec = dict(models_chain=in_use, schema_version="1.3", protocol_version="1.3", kind=a.kind, judged_at=dict(date=a.date, price=a.price),
                models=used, runs=runs, combined=combo, pack_file=f"{a.date}-pack.json")
     fname = f"{a.date}-{a.kind}.json"
     json.dump(rec, open(os.path.join(outdir, fname), "w"), indent=1)
-    add(dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), protocol="1.3", kind=a.kind, result=combo["overall"],
+    add(dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use), protocol="1.3", kind=a.kind, result=combo["overall"],
              tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]},
              disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}"))
 
