@@ -178,6 +178,71 @@ class Evidence(unittest.TestCase):
         self.assertEqual(evidence.to_text("<p>A&amp;B</p><p>C</p>"), "A&B\nC")
 
 
+class Backfill(unittest.TestCase):
+    """The pre-XBRL 10-K table reader (jobs/backfill.py)."""
+    DOC = """<html><body><p>CONSOLIDATED STATEMENTS OF OPERATIONS (in millions, except per share amounts)</p>
+    <table><tr><td></td><td>2008</td><td></td><td>2007</td><td></td><td>2006</td></tr>
+    <tr><td>Net sales</td><td>$</td><td>1,200</td><td>$</td><td>1,000</td><td>$</td><td>900</td></tr>
+    <tr><td>Cost of sales</td><td></td><td>700</td><td></td><td>600</td><td></td><td>550</td></tr>
+    <tr><td>Gross profit</td><td></td><td>500</td><td></td><td>400</td><td></td><td>350</td></tr>
+    <tr><td>Net income (1)</td><td></td><td>150</td><td></td><td>(20)</td><td></td><td>90</td></tr>
+    <tr><td>Diluted</td><td></td><td>100</td><td></td><td>98</td><td></td><td>97</td></tr></table>
+    <p>Cash flows (in thousands)</p>
+    <table><tr><th>Year</th><th>2008</th><th>2007</th></tr>
+    <tr><td>Net cash provided by operating activities</td><td>210,000</td><td>180,000</td></tr>
+    <tr><td>Purchases of property and equipment</td><td>(40,000)</td><td>(35,000)</td></tr>
+    <tr><td>Depreciation and amortization</td><td>30,000</td><td>28,000</td></tr>
+    <tr><td>Other</td><td>1</td><td>2</td></tr></table>
+    <p>Percent of net sales (in millions)</p>
+    <table><tr><td></td><td>2008</td><td>2007</td></tr><tr><td>Net sales</td><td>100%</td><td>100%</td></tr>
+    <tr><td>Gross profit</td><td>41.7%</td><td>40.0%</td></tr><tr><td>x</td><td>1</td><td>1</td></tr></table>
+    <table><tr><td>2008</td><td>2007</td></tr><tr><td>Net sales</td><td>5</td><td>4</td></tr><tr><td>a</td><td>1</td><td>1</td></tr><tr><td>b</td><td>1</td><td>1</td></tr></table>
+    </body></html>"""
+
+    def setUp(self):
+        import backfill
+        self.bf = backfill
+
+    def test_parse_units_signs_and_noise(self):
+        d = self.bf.parse_doc(self.DOC)
+        self.assertEqual(d["revenue"], {2008: 1.2e9, 2007: 1.0e9, 2006: 9.0e8})
+        self.assertEqual(d["net_income"][2007], -2.0e7)                  # brackets are losses
+        self.assertEqual(d["op_cash"][2008], 2.1e8)                      # thousands applied
+        self.assertEqual(d["capex"][2008], 4.0e7)                        # outflow stored as a positive amount
+        self.assertEqual(d["da"][2007], 2.8e7)
+        self.assertEqual(d["gross_profit"][2008], 5.0e8)                 # the percent table is ignored
+        self.assertEqual(d["diluted_shares"][2008], 1.0e8)              # "in millions, except per share" covers share counts
+        # a table with no stated unit is never read (its "Net sales 5" must not appear)
+        self.assertNotIn(5.0, d["revenue"].values())
+
+    def test_merge_rules(self):
+        old = {"revenue": {2006: 900.0, 2007: 1000.0}, "net_income": {2006: 90.0}, "assets": {2007: 50.0}}
+        new = {"revenue": {2007: 1005.0, 2008: 1200.0}, "net_income": {2006: 95.0}, "assets": {2008: 70.0}}
+        xbrl = {"revenue": {2008: 1200.0}, "assets": {2008: 99.0}}
+        out, notes = self.bf.merge([("2009-02-01", new), ("2008-02-01", old)], xbrl)
+        self.assertEqual(out["revenue"], {2006: 900.0, 2007: 1000.0, 2008: 1200.0})   # proven against XBRL; first reported kept
+        self.assertNotIn("assets", out)                                  # disagrees with XBRL: figure not used
+        self.assertNotIn("net_income", out)                              # one filing each, disagreeing, no XBRL: not used
+        self.assertTrue(any("first reported" in n for n in notes))
+        self.assertTrue(any("disagree with SEC XBRL" in n for n in notes))
+
+    def test_merge_confirmation_and_shift(self):
+        a = {"equity": {2005: 10.0, 2006: 12.0}}
+        b = {"equity": {2006: 12.0, 2007: 15.0}}
+        out, _ = self.bf.merge([("2007-01-01", a), ("2008-01-01", b)], {})
+        self.assertEqual(out["equity"], {2006: 12.0})                    # only the year two filings agree on
+        # March year-end: columns headed one year later than the pipeline's labels
+        out, notes = self.bf.merge([("2010-06-01", {"revenue": {2009: 500.0, 2010: 600.0}})], {"revenue": {2009: 600.0}})
+        self.assertEqual(out["revenue"], {2008: 500.0, 2009: 600.0})
+        self.assertTrue(any("shifted" in n for n in notes))
+
+    def test_sanity_drops(self):
+        out, _ = self.bf.merge([("2009-01-01", {"equity": {2008: 500.0}, "net_income": {2008: 900.0}})],
+                               {"equity": {2008: 500.0}, "assets": {2008: 100.0}, "net_income": {2008: 900.0}, "revenue": {2008: 100.0}})
+        self.assertNotIn(2008, out.get("equity", {}))
+        self.assertNotIn(2008, out.get("net_income", {}))
+
+
 class Deadlines(unittest.TestCase):
     def test_window_alerts(self):
         import deadlines

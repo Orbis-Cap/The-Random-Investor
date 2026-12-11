@@ -140,8 +140,66 @@ def yearly(facts, name, asof):
     return dict(sorted(out.items())[-10:])
 
 
-def history(facts, asof):
+BACKFILL_FIGS = ("revenue", "cost_of_revenue", "gross_profit", "operating_income", "net_income", "da", "op_cash", "capex", "interest",
+                 "equity", "assets", "cash", "ltd_noncurrent")
+# Diluted shares are not back-filled: XBRL shares are on today's split basis, older tables on the basis of their day.
+
+
+def annual_docs(cik, f):
+    """The 10-K's main document plus any Exhibit 13 (annual report) that holds the statements."""
+    base = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{f['accessionNumber'].replace('-', '')}/"
+    urls = [base + f["primaryDocument"]] if f.get("primaryDocument") else []
+    try:
+        idx = sec(base + "index.json")["directory"]["item"]
+        urls += [base + i["name"] for i in idx if re.search(r"ex-?13|exhibit13|ex13", i["name"], re.I) and i["name"].lower().endswith((".htm", ".html", ".txt"))]
+    except Exception:
+        pass
+    return urls
+
+
+def backfill(cik, h, asof, max_docs=5):
+    """Fill years before XBRL from the 10-K tables themselves (jobs/backfill.py). Returns notes."""
+    import backfill as bf
+    have = set(h["revenue"]) | set(h["net_income"])
+    if len(have) >= 10:
+        return []
+    first_xbrl = min(have) if have else int(asof[:4])
+    try:
+        tenks = [f for f in all_filings(cik) if f["form"] in ("10-K", "10-K405") and f["filingDate"] <= asof]
+    except Exception:
+        return ["backfill: filing list unavailable"]
+    # the 10-Ks whose years are not in XBRL yet: filed up to about a year after the first XBRL year
+    old = [f for f in tenks if f["filingDate"][:4] <= str(first_xbrl + 1)][:max_docs]
+    docs = []
+    for f in old:
+        parsed = {}
+        for u in annual_docs(cik, f):
+            try:
+                raw = sec(u, raw=True).decode("utf-8", "replace")
+            except Exception:
+                continue
+            for fig, ys in bf.parse_doc(raw).items():
+                for y, v in ys.items():
+                    parsed.setdefault(fig, {}).setdefault(y, v)
+        if parsed:
+            docs.append((f["filingDate"], parsed))
+    if not docs:
+        return ["backfill: no readable tables in the older 10-Ks"]
+    vals, notes = bf.merge(docs, {k: h.get(k, {}) for k in BACKFILL_FIGS})
+    filled = 0
+    for fig, ys in vals.items():
+        for y, v in ys.items():
+            if y not in h[fig] and str(y) <= asof[:4]:
+                h[fig][y] = v; filled += 1
+                h.setdefault("_source", {}).setdefault(fig, {})[y] = "10-K table"
+    for fig in vals:
+        h[fig] = dict(sorted(h[fig].items())[-10:])
+    return [f"backfill: {filled} values from {len(docs)} older 10-K(s)"] + notes
+
+
+def history(facts, asof, cik=None):
     h = {k: yearly(facts, k, asof) for k in C}
+    h["backfill_notes"] = backfill(cik, h, asof, max_docs=5 if cik and cik == MAIN[0] else 3) if cik else []
     years = sorted(set(h["revenue"]) | set(h["net_income"]))[-10:]
     # Derived series -------------------------------------------------------
     gp = {}
@@ -178,6 +236,9 @@ def history(facts, asof):
     h["years"] = years
     h["diluted_shares_filed"] = FILED.get((id(facts), "diluted_shares"), {})
     return h
+
+
+MAIN = [None]   # the company being judged (gets more documents than peers)
 
 
 # ------------------------------------------------------------------ metrics
@@ -356,7 +417,7 @@ def peer_set(cik, sic, revenue, year, asof, own_metrics):
                 f = sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{c}.json")["facts"]
             except Exception:
                 continue
-            h = history(f, asof)
+            h = history(f, asof, cik=c)
             m = metrics(h)
             if m["years_of_history"] < 5:
                 continue
@@ -710,7 +771,8 @@ def build(cik, date, price=None, ticker=None):
     cik = str(cik).zfill(10)
     sub = submissions(cik)
     facts = sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
-    h = history(facts, date)
+    MAIN[0] = cik
+    h = history(facts, date, cik=cik)
     m = metrics(h)
     yrs = m["years"]
     last = yrs[-1] if yrs else int(date[:4]) - 1
@@ -815,7 +877,8 @@ def build(cik, date, price=None, ticker=None):
         history={k: h[k] for k in ("revenue", "gross_profit_calc", "operating_income", "net_income", "da", "capex", "owner_earnings", "op_cash",
                                    "equity", "assets", "cash_total", "debt", "interest", "diluted_shares", "buybacks", "dividends", "acquisitions",
                                    "goodwill_impairment")},
-        history_notes=dict(owner_earnings=h["owner_earnings_note"], debt_basis=h["debt_basis"],
+        history_notes=dict(owner_earnings=h["owner_earnings_note"], debt_basis=h["debt_basis"], backfill=h.get("backfill_notes"),
+                           sources_other_than_xbrl=h.get("_source", {}),
                            first_reported="each figure is the value first reported in an annual report filed on or before as_of"),
         metrics={k: v for k, v in m.items() if not k.endswith("_by_year") and k != "years"},
         peer_set=dict(rule="1b", sic_level=level, sic_code=sic, revenue_band=[0.25 * (rev or 0), 4 * (rev or 0)], members=members,
