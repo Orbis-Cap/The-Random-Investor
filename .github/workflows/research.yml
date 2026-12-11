@@ -6,7 +6,7 @@ on:
     inputs:
       id: { description: "Company id, e.g. CIK0000320193", required: true }
       kind: { description: "entry or review", required: true, default: "entry" }
-      price: { description: "Close on the research date (for Test 7)", required: true }
+      price: { description: "Close on the research date for Test 7 (blank = last close, fetched)", required: false, default: "" }
       models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x,openrouter:y (blank = best free models automatically)", required: false }
 permissions: { contents: write, pull-requests: write, actions: write }
 jobs:
@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
