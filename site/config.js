@@ -1,7 +1,6 @@
 // Set once after the GitHub repository exists, e.g. "yourname/the-random-investor".
-// Used only by the private admin page to open GitHub's "new file" screen. No keys here, ever.
+// Used only for links to the repository. No keys here, ever. Comments switch on by themselves
+// once GITHUB_TOKEN is set in Vercel (see api/comments.js).
 window.TRI_CONFIG = {
-  repo: "Orbis-Cap/the-random-investor",
-  // Comments via Giscus (GitHub Discussions). Fill these from giscus.app to switch comments on.
-  giscus: { repo: "", repoId: "", category: "Comments", categoryId: "" }
+  repo: "Orbis-Cap/the-random-investor"
 };

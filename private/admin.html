@@ -54,7 +54,8 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
   <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
 </header><main>
 <h1>Owner desk</h1>
-<p class="note">This desk holds no keys and can't write a thing on its own. It fills in the paperwork; GitHub files it in <code>inbox/</code>, where a robot checks it, adds it to the sealed record and rebuilds the site. I sign, the clerk files.</p>
+<p class="note">Signed in as the owner. Each button saves the entry straight into the record's inbox; a robot checks it against the rules, adds it to the sealed record and rebuilds the site, usually within two minutes. Visitors never see this page. <a href="/api/admin?action=logout">Sign out</a></p>
+<section><h2>Comments waiting for me</h2><p class="note">The AI moderator wasn't sure about these, so they wait for my say-so.</p><div id="held"><p class="note">Loading…</p></div></section>
 <section><h2>Verdicts waiting for my decision</h2><div id="pending"></div></section>
 <section id="form" hidden><h2 id="fTitle"></h2>
 <p class="note">My decision is final. The AI's verdict is advice; both are kept in the record, side by side, with a flag showing whether I agreed, changed a test, or overrode it.</p>
@@ -65,20 +66,20 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p><label>Reason for any change (required, 20+ characters, if I change the verdict or any test)<textarea id="fReason"></textarea></label></p>
 <p><label>My commentary (optional, shown on the company's record beside the AI's commentary)<textarea id="fComment" placeholder="Plain and short. Verdict first, no hype."></textarea></label></p>
 <p class="note">On a Pass, the nightly job buys for the Warren–Charlie Portfolio at today's close, after the script re-runs Test 7 at that price. If Test 7 fails at that close, there is no buy and a note records why.</p>
-<button id="make">Prepare entry</button>
+<button id="make">Save my decision</button>
 <pre id="out" hidden></pre><p id="links"></p></section>
 <section><h2>Verdict from any chatbot</h2>
 <p class="note">The do-it-by-hand route. Run the research job with "pack only", give any chatbot the research protocol and the pack with names hidden (<code>research/&lt;id&gt;/&lt;date&gt;-pack-blinded.json</code>), then paste its answer here. The answer is checked against the protocol's format. The numbers and the price test come from my script, never from the chatbot: a chatbot may opine, not count. Once saved, it waits above for my decision like any other verdict.</p>
 <p><label>Company <select id="cId"></select></label> <label>Chatbot and model <input id="cModel" placeholder="e.g. Gemini 3 Pro (web)"></label></p>
 <p><label>The chatbot's JSON<textarea id="cJson" style="min-height:160px"></textarea></label></p>
-<button id="cCheck">Check and prepare</button> <span id="cMsg" class="note"></span><pre id="cOut" hidden></pre><p id="cLinks"></p></section>
+<button id="cCheck">Check and save</button> <span id="cMsg" class="note"></span><pre id="cOut" hidden></pre><p id="cLinks"></p></section>
 <section><h2>Record a Warren–Charlie review</h2>
 <p><label>Company <select id="rId"></select></label> <label>Kind <select id="rKind"><option>annual</option><option>event</option><option>quarterly</option><option>redraw</option></select></label>
 <label>Result <select id="rRes"><option value="hold">Hold</option><option value="exit">Exit</option></select></label>
 <label>Exit rule <select id="rRule"><option></option><option>X1</option><option>X2</option><option>X3</option><option>X4</option></select></label></p>
 <p><label>Test 7 at today's price <select id="rT7"><option value="pass">pass</option><option value="fail">fail</option></select></label> <label>Margin of safety <input id="rMos" type="number" step="0.01" placeholder="0.30"></label> <label>Close <input id="rPx" type="number" step="0.01"></label></p>
 <p><label>Note (verdict first, plain words, no hype)<textarea id="rNote"></textarea></label></p>
-<button id="rMake">Prepare review</button><pre id="rOut" hidden></pre><p id="rLinks"></p></section>
+<button id="rMake">Save review</button><pre id="rOut" hidden></pre><p id="rLinks"></p></section>
 <section><h2>Record a corporate event or ticker change</h2>
 <p class="note">For when the robot opens an issue called "Corporate event check" or "No prices for …": the company was bought, split, spun off or vanished. It applies to both portfolios.</p>
 <p><label>Company <select id="kId"></select></label> <label>What happened <select id="kAct">
@@ -93,7 +94,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <label>Acquirer's close on the effective date (needed with cash) <input id="kNewPx" type="number" step="0.0001" min="0"></label>
 <label>Spin-off: share of the parent's cost, from the company's Form 8937 (for example 0.18) <input id="kCs" type="number" step="0.0001" min="0" max="1"></label></p>
 <p><label>Note (plain, one or two sentences, with the source)<textarea id="kNote"></textarea></label></p>
-<button id="kMake">Prepare entry</button> <span id="kMsg" class="note"></span><pre id="kOut" hidden></pre><p id="kLinks"></p></section>
+<button id="kMake">Save entry</button> <span id="kMsg" class="note"></span><pre id="kOut" hidden></pre><p id="kLinks"></p></section>
 <script src="config.js"></script><script src="data/site.js"></script>
 <script>
 const D = window.TRI_DATA, C = window.TRI_CONFIG || {}, $ = s => document.querySelector(s);
@@ -131,11 +132,39 @@ function flagNow() {
 }
 function showFlag() { $("#fFlag").textContent = flagNow()[1]; }
 document.addEventListener("change", e => { if (cur && (e.target.matches("[data-k]") || e.target.id === "fOverall")) showFlag(); });
-function offer(obj, outEl, linkEl, name) {
-  const txt = JSON.stringify(obj, null, 2); outEl.hidden = false; outEl.textContent = txt;
-  const cmd = `python3 tools/tri.py add ${obj.type} '${JSON.stringify(obj).replace(/'/g, "'\\''")}'`;
-  linkEl.innerHTML = (C.repo ? `<a target="_blank" rel="noopener" href="https://github.com/${C.repo}/new/main/inbox?filename=${encodeURIComponent(name)}&value=${encodeURIComponent(txt)}">Save to GitHub inbox →</a><br>` : '<span class="note">Set the repo in config.js to get a one-click GitHub link.</span><br>') + `<span class="note">Or run:</span><pre>${cmd.replace(/</g,"&lt;")}</pre>`;
+// Saves the entry through the signed-in server function; the build job checks it fully.
+async function offer(obj, outEl, linkEl, name) {
+  const txt = JSON.stringify(obj, null, 2);
+  linkEl.innerHTML = '<span class="note">Saving…</span>';
+  try {
+    const r = await fetch("/api/admin?action=save", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({entry: obj, name})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ("status " + r.status));
+    linkEl.innerHTML = `<b>Saved.</b> <span class="note">It shows on the site once the robot has checked it, usually within two minutes.</span>`;
+    outEl.hidden = true;
+  } catch (e) {
+    outEl.hidden = false; outEl.textContent = txt;
+    const cmd = `python3 tools/tri.py add ${obj.type} '${JSON.stringify(obj).replace(/'/g, "'\\''")}'`;
+    linkEl.innerHTML = `<b>Not saved:</b> ${String(e.message).replace(/</g, "&lt;")}<br><span class="note">The entry is shown above. As a fallback, run:</span><pre>${cmd.replace(/</g, "&lt;")}</pre>`;
+  }
 }
+// Held comments: approve or reject, one click each.
+async function loadHeld() {
+  const box = $("#held");
+  try {
+    const r = await fetch("/api/admin?action=held", {credentials: "same-origin"}); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    const e = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+    box.innerHTML = j.comments.length ? j.comments.map(c => `<div class="held" style="border-top:1px solid #e3dccb;padding:10px 0"><p><b>${e(c.name)}</b> <span class="note">on ${e(c.thread)} · ${e(c.at.slice(0, 10))} · moderator: ${e(c.why)}</span></p><p style="white-space:pre-wrap">${e(c.body)}</p><button data-mod="approve" data-t="${e(c.thread)}" data-c="${e(c.id)}">Approve</button> <button data-mod="reject" data-t="${e(c.thread)}" data-c="${e(c.id)}" style="background:#7a2a20">Reject</button> <span class="note" data-res="${e(c.id)}"></span></div>`).join("") : '<p class="note">None right now.</p>';
+  } catch (err) { box.innerHTML = `<p class="note">Couldn't load them (${String(err.message).replace(/</g, "&lt;")}).</p>`; }
+}
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-mod]"); if (!b) return;
+  const out = document.querySelector(`[data-res="${b.dataset.c}"]`), fake = {hidden: true};
+  const span = document.createElement("span"); out.replaceChildren(span);
+  await offer({type: "comment_moderation", date: today, thread: b.dataset.t, comment: b.dataset.c, decision: b.dataset.mod}, fake, span, `comment-${b.dataset.c}.json`);
+});
+loadHeld();
 $("#make").onclick = () => {
   const mine = Object.fromEntries([...document.querySelectorAll("[data-k]")].map(s => [s.dataset.k, s.value]));
   const changed = KEYS.filter(k => (cur.criteria[k]||[])[0] !== mine[k]);
