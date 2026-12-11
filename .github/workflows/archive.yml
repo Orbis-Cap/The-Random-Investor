@@ -36,6 +36,13 @@ jobs:
           (cd dist && sha256sum *.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
           unzip -l dist/tri-site-$M.zip | grep -E ' (index.html|data/)' | head -5
           ls -la dist
+      - name: Rehearsal of the timestamp step on the test record (proofs kept as a run artifact, not committed)
+        if: env.REHEARSE == '1'
+        run: |
+          pip install -q opentimestamps-client
+          python3 tools/stamp.py stamp --test && cp -r proofs/test-run dist/proofs-test-run
+          ls dist/proofs-test-run | grep -E '\.txt(\.ots)?$'
+          for p in dist/proofs-test-run/*.txt.ots; do ots info "$p" | head -12; done
       - name: Keep the rehearsal files for 7 days
         if: env.REHEARSE == '1'
         uses: actions/upload-artifact@v4

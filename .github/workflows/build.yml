@@ -36,10 +36,11 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Build
         run: python3 tools/tri.py build
-      - name: Timestamp the log head (OpenTimestamps, Bitcoin)
+      - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
         run: |
           pip install -q opentimestamps-client
-          for f in events/[0-9]*.jsonl; do [ -f "$f" ] && ots stamp "$f" 2>/dev/null && mkdir -p proofs && mv "$f.ots" "proofs/$(basename $f).$(git rev-parse --short HEAD).ots"; done || true
+          python3 tools/stamp.py stamp; python3 tools/stamp.py upgrade
+          python3 tools/tri.py build
       - name: Commit
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
