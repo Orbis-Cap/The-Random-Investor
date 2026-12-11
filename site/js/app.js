@@ -569,16 +569,11 @@ function fillResearch(p, r) {
     `<p class="ai-head">${esc(PS.headline)}</p><ul class="ai-points">${(PS.points || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>${PS.closer ? `<p class="ai-closer">${esc(PS.closer)}</p>` : ""}`;
   const allSrc = [], srcKey = x => [x.url, x.where, x.page].join("|");
   for (const t of Object.values(r.tests || {})) for (const x of t.sources || []) if (!allSrc.some(y => srcKey(y) === srcKey(x))) allSrc.push(x);
-  // One line per document: the link once, then each place in it ("Item 1A (Risk factors), p. 9, 11").
-  const srcGroups = list => { const g = new Map();
-    for (const x of list) { const k = x.url || x.label; if (!g.has(k)) g.set(k, {x, at: new Map()});
-      const w = g.get(k).at;
-      (x.where || "").split(/, (?=Item )/).forEach((part, i) => {       // "Item 1 (...), Item 7 (...)": the page goes with the first
-        if (!w.has(part)) w.set(part, []); if (i === 0 && x.page && !w.get(part).includes(x.page)) w.get(part).push(x.page); }); }
-    const itemNo = s => { const m = /^Item (\d+)([A-Z]?)/.exec(s); return m ? +m[1] + (m[2] ? (m[2].charCodeAt(0) - 64) / 100 : 0) : 999; };
-    for (const v of g.values()) v.at = new Map([...v.at].sort((a, b) => itemNo(a[0]) - itemNo(b[0])));
-    return [...g.values()].map(({x, at}) => `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}`
-      + ([...at].filter(([w]) => w).length ? ": " + [...at].filter(([w]) => w).map(([w, pg]) => esc(w) + (pg.length ? `, p. ${pg.sort((a, b) => a - b).map(esc).join(", ")}` : "")).join("; ") : "")); };
+  // Every source keeps its own footnote: the link, the place in the document, and the page(s). Nothing merged or dropped.
+  const srcGroups = list => list.map(x => {
+    const pg = (x.pages && x.pages.length ? x.pages : x.page ? [x.page] : []);
+    return `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}`
+      + (x.where ? `: ${esc(x.where)}` : "") + (pg.length ? `, p. ${pg.map(esc).join(", ")}` : ""); });
   box.querySelector(".ai-sum").innerHTML = (plainSum || '<p class="note">The plain-words write-up is on its way.</p>')
     + (allSrc.length ? `<p class="src-h">Where the facts come from</p><ol class="src">${srcGroups(allSrc).map(x => `<li>${x}</li>`).join("")}</ol>` : "");
   for (const [k, t] of Object.entries(r.tests || {})) {

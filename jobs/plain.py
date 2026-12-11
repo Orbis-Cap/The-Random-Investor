@@ -352,6 +352,115 @@ def _page_of(text, quote, start=0, end=None, with_pos=False):
     return (None, None) if with_pos else None
 
 
+# Which reported figures each test's calculations use (evidence.C names), and how a visitor would say them.
+TEST_FIGURES = {
+    2: ["revenue", "cost_of_revenue", "gross_profit", "operating_income"],
+    3: ["net_income", "equity", "da", "capex"],
+    4: ["acquisitions", "goodwill_impairment", "diluted_shares"],
+    5: ["ltd_noncurrent", "ltd_total", "ltd_current", "debt_current", "st_borrowings", "cash", "st_investments",
+        "operating_income", "interest", "net_income", "da", "capex", "diluted_shares"],
+    6: ["operating_income", "revenue"],
+    7: ["net_income", "da", "capex", "diluted_shares"],
+}
+FIGURE_NAMES = {"revenue": "sales", "cost_of_revenue": "cost of sales", "gross_profit": "gross profit", "operating_income": "operating profit",
+                "net_income": "profit or loss", "da": "depreciation", "capex": "spending on property and equipment", "equity": "owners' equity",
+                "acquisitions": "money spent buying businesses", "goodwill_impairment": "write-downs of past purchases",
+                "diluted_shares": "share count", "ltd_noncurrent": "debt", "ltd_total": "debt", "ltd_current": "debt",
+                "debt_current": "debt", "st_borrowings": "debt", "cash": "cash", "st_investments": "short-term investments",
+                "interest": "interest paid"}
+STATEMENT = {"income": ("revenue", "cost_of_revenue", "gross_profit", "operating_income", "net_income", "interest", "diluted_shares"),
+             "cash flow": ("da", "capex", "acquisitions"),
+             "balance sheet": ("equity", "cash", "st_investments", "ltd_noncurrent", "ltd_total", "ltd_current", "debt_current", "st_borrowings",
+                               "goodwill_impairment")}
+HEADINGS = {"income": r"consolidated statements? of (operations|income|loss|comprehensive (loss|income))",
+            "cash flow": r"consolidated statements? of cash flows?",
+            "balance sheet": r"consolidated (balance sheets?|statements? of financial position)"}
+_FACTS = {}
+
+
+def _years(ys):
+    """[2022, 2023, 2024, 2026] -> '2022 to 2024, 2026'"""
+    ys, out, i = sorted(set(ys)), [], 0
+    while i < len(ys):
+        j = i
+        while j + 1 < len(ys) and ys[j + 1] == ys[j] + 1:
+            j += 1
+        out.append(str(ys[i]) if j == i else f"{ys[i]} and {ys[j]}" if j == i + 1 else f"{ys[i]} to {ys[j]}")
+        i = j + 1
+    return ", ".join(out)
+
+
+def _statement_page(t, kind):
+    """The printed page of a financial statement in a filing's text: the page break after the
+    statement's own heading (not its mention in the contents or in the auditor's letter)."""
+    import evidence
+    if evidence.PAGE_MARK not in t:
+        return None
+    best = None
+    for m in re.finditer(HEADINGS[kind], t, re.I):
+        line_start = t.rfind("\n", 0, m.start()) + 1
+        line = t[line_start:t.find("\n", m.end()) if t.find("\n", m.end()) >= 0 else len(t)].strip()
+        if len(line) > len(m.group(0)) + 40 or re.search(r"\.{4,}|\d\s*$", line):
+            continue                       # a sentence or a contents line, not the statement's heading
+        brk = t.find(evidence.PAGE_MARK, m.end())
+        if brk < 0:
+            continue
+        nums = re.findall(r"(?m)^\s*(?:page\s*)?(?:F-)?(\d{1,3})\s*$", t[max(m.end(), brk - 400):brk])
+        if nums:
+            best = int(nums[-1])
+            break
+    return best
+
+
+def figure_sources(test_id, cik, pack, find, text):
+    """One footnote per filing that supplied a figure this test's calculations use: each year's
+    figure is the latest one filed on or before the judging date, so this names that filing."""
+    import evidence
+    names = TEST_FIGURES.get(test_id) or []
+    asof = pack.get("as_of")
+    if not names or not asof:
+        return []
+    if cik not in _FACTS:
+        try:
+            _FACTS[cik] = evidence.sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
+        except Exception as e:
+            print(f"  figure sources: {e}", flush=True); _FACTS[cik] = None
+    facts = _FACTS[cik]
+    if not facts:
+        return []
+    by_filing = {}                                 # filed date -> {plain name: [years]}
+    for n in names:
+        vals = evidence.yearly(facts, n, asof)
+        filed = evidence.FILED.get((id(facts), n), {})
+        for y in vals:
+            f = filed.get(y)
+            if f:
+                by_filing.setdefault(f, {}).setdefault(n, []).append(y)
+    refs = []
+    for f, got in sorted(by_filing.items(), reverse=True):
+        doc = find("10-K", f) or find("20-F", f) or find("40-F", f)
+        if not doc:
+            continue
+        kinds = [k for k, members in STATEMENT.items() if any(n in members for n in got)]
+        pages = []
+        try:
+            t = text(doc)
+            for kd in kinds:
+                pg = _statement_page(t, kd)
+                if pg and pg not in pages:
+                    pages.append(pg)
+        except Exception:
+            pass
+        plain = {}
+        for n, ys in got.items():
+            plain.setdefault(FIGURE_NAMES.get(n, n), set()).update(ys)
+        what = "; ".join(f"{name} for {_years(ys)}" for name, ys in plain.items())
+        label = f"Annual report ({doc['form']}) filed {f}"
+        refs.append(dict(label=label, where=f"Financial statements: {what}", page=min(pages) if pages else None,
+                         pages=sorted(pages), url=evidence.doc_url(cik, doc)))
+    return refs
+
+
 def sources(path):
     """Per test: the filings the full working relied on, with a link and, where the quoted text
     can be found, the printed page. Figures computed by the script point to the annual report's
@@ -422,7 +531,8 @@ def sources(path):
             key = (ref["url"], ref["where"], ref["page"])
             if key not in seen:
                 seen.add(key); refs.append(ref)
-        out[k] = refs[:6]
+        refs += figure_sources(int(t["id"]), cik, pack, find, text)   # each reported figure: the filing it came from
+        out[k] = refs
     pages = sum(1 for v in out.values() for x in v if x.get("page"))
     print(f"  sources: {sum(len(v) for v in out.values())} links, {pages} with a page number; text read: " +
           ", ".join(f"{u.rsplit('/', 1)[-1]} {len(t):,} chars" for u, t in texts.items()), flush=True)
