@@ -36,13 +36,19 @@
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 1 (Business), Item 7 (Management's discussion)",
-    "page": null,
+    "page": 44,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    },
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 1A (Risk factors)",
-    "page": null,
+    "page": 9,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 1A (Risk factors)",
+    "page": 11,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    }
   ],
@@ -50,19 +56,19 @@
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 7 (Management's discussion)",
-    "page": null,
+    "page": 44,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    },
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 1 (Business)",
-    "page": null,
+    "page": 4,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    },
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 1A (Risk factors)",
-    "page": null,
+    "page": 11,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    }
   ],
@@ -70,7 +76,7 @@
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 7 (Management's discussion)",
-    "page": null,
+    "page": 11,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    },
    {
@@ -96,7 +102,7 @@
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 9A (Controls and procedures)",
-    "page": null,
+    "page": 14,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    },
    {
@@ -125,6 +131,12 @@
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 1A (Risk factors)",
     "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 1A (Risk factors)",
+    "page": 18,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    }
   ],
