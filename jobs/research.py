@@ -237,7 +237,8 @@ def blind(pack):
         b["filings"] = [dict(doc=f["doc"], date=f["date"]) for f in b.get("filings") or []]
     text = json.dumps(b, ensure_ascii=False)
     for w in sorted(phrases, key=len, reverse=True):
-        text = re.sub(r"(?<![\w])" + re.escape(w) + r"(?![\w])", "the Company", text, flags=re.I)
+        tail = "" if len(w) >= 5 else r"(?![\w])"      # long names also hide brand prefixes ("AppleCare")
+        text = re.sub(r"(?<![\w])" + re.escape(w) + tail, "the Company", text, flags=re.I)
     for t in sorted(tickers, key=len, reverse=True):
         text = re.sub(r"(?<![\w$])" + re.escape(t) + r"(?![\w])", "the Company", text)
     return json.loads(text)
