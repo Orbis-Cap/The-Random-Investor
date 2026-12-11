@@ -18,6 +18,7 @@ jobs:
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       TRI_MODELS: ${{ vars.TRI_MODELS }}
     steps:
       - uses: actions/checkout@v4

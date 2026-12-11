@@ -290,6 +290,9 @@ def sources(path):
             if key not in seen:
                 seen.add(key); refs.append(ref)
         out[k] = refs[:6]
+    pages = sum(1 for v in out.values() for x in v if x.get("page"))
+    print(f"  sources: {sum(len(v) for v in out.values())} links, {pages} with a page number; text read: " +
+          ", ".join(f"{u.rsplit('/', 1)[-1]} {len(t):,} chars" for u, t in texts.items()), flush=True)
     return out
 
 
