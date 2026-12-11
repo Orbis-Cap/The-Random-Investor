@@ -137,6 +137,47 @@ class Blinding(unittest.TestCase):
         self.assertIn("roe_avg", t)
 
 
+class Evidence(unittest.TestCase):
+    def facts(self):
+        def d(y, v, filed, fy_end="09-30"):
+            return dict(start=f"{y - 1}-10-01", end=f"{y}-{fy_end}", val=v, form="10-K", filed=filed, fy=y, fp="FY")
+        rev = [d(2013, 100, "2013-11-01"), d(2014, 110, "2014-11-01"), d(2013, 95, "2014-11-01"),   # 2013 restated later: keep 100
+               d(2015, 120, "2015-11-01"), d(2016, 130, "2016-11-01"), d(2017, 999, "2017-11-01")]  # 2017 filed after as_of
+        q = dict(start="2015-07-01", end="2015-09-30", val=30, form="10-K", filed="2015-11-01")       # a quarter inside a 10-K: ignored
+        sh = [d(2014, 10, "2014-11-01"), d(2014, 70, "2015-11-01"), d(2015, 69, "2015-11-01"), d(2016, 68, "2016-11-01")]  # 7:1 split
+        inst = lambda y, v, filed: dict(end=f"{y}-09-30", val=v, form="10-K", filed=filed)
+        return {"us-gaap": {
+            "Revenues": {"units": {"USD": rev + [q]}},
+            "NetIncomeLoss": {"units": {"USD": [d(y, 20 + y - 2013, f"{y}-11-01") for y in range(2013, 2017)]}},
+            "PaymentsToAcquirePropertyPlantAndEquipment": {"units": {"USD": [d(y, 5, f"{y}-11-01") for y in range(2013, 2017)]}},
+            "DepreciationDepletionAndAmortization": {"units": {"USD": [d(y, 3, f"{y}-11-01") for y in range(2013, 2017)]}},
+            "StockholdersEquity": {"units": {"USD": [inst(y, 100, f"{y}-11-01") for y in range(2013, 2017)]}},
+            "WeightedAverageNumberOfDilutedSharesOutstanding": {"units": {"shares": sh}},
+            "CashAndCashEquivalentsAtCarryingValue": {"units": {"USD": [inst(2016, 50, "2016-11-01")]}},
+        }}
+
+    def test_history_point_in_time(self):
+        import evidence
+        h = evidence.history(self.facts(), "2017-05-01")
+        self.assertEqual(h["revenue"], {2013: 100, 2014: 110, 2015: 120, 2016: 130})
+        self.assertEqual(h["diluted_shares"][2014], 70)            # split-restated
+        self.assertEqual(h["owner_earnings"][2016], 23 + 3 - 5)
+        self.assertEqual(h["debt"][2016], 0)                        # no debt reported anywhere
+        m = evidence.metrics(h)
+        self.assertEqual(m["years_of_history"], 4); self.assertTrue(m["net_cash"])
+        self.assertIsNone(m["diluted_share_change_3y"])           # needs 4 years
+
+    def test_value_and_sections(self):
+        import evidence
+        v = evidence.value_per_share(100, 0.0, 0.05, 10)
+        self.assertAlmostEqual(v, 200.0, places=6)                 # no growth: perpetuity 100/0.05/10
+        doc = "Table of contents Item 1. Business 3 Item 1A. Risk Factors 9\n" + "Item 1. Business\n" + "We sell widgets. " * 50 + \
+              "\nItem 1A. Risk Factors\n" + "Risky. " * 40 + "\nItem 1B. Unresolved Staff Comments\nNone."
+        self.assertTrue(evidence.section(doc, "1").startswith("Item 1. Business\nWe sell"))
+        self.assertIn("Risky.", evidence.section(doc, "1a"))
+        self.assertEqual(evidence.to_text("<p>A&amp;B</p><p>C</p>"), "A&B\nC")
+
+
 class Deadlines(unittest.TestCase):
     def test_window_alerts(self):
         import deadlines

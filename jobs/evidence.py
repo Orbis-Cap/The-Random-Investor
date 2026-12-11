@@ -1,0 +1,716 @@
+"""Evidence pack (RESEARCH-PROTOCOL v1.3, sections 1, 1b and each test's "Calculate (script)").
+
+The script gathers and calculates; the model only reads and judges. Point in time: only filings
+filed on or before the judging date are used, and each yearly figure is taken as FIRST reported.
+
+  python3 jobs/evidence.py 0000320193 2016-05-16 [--price 90.52] [--out pack.json]
+
+What the pack holds
+  company          CIK, name, tickers, SIC (blinded before the model sees it)
+  history          up to 10 fiscal years of every figure the tests use (XBRL company facts)
+  peers            the peer set by rule 1b (same SIC, 0.25x-4x revenue, 5+ years of data,
+                   widen 4 -> 3 -> 2 digits until 8, keep the 20 closest) and their figures
+  figures          one row per metric: value, peer median/p25/p75, company percentile, rule, met
+  test7            decided here: 5-year average owner earnings, growth = lower of own and peer
+                   median growth for 10 years, then none; discounted at the 10-year Treasury yield;
+                   Pass if price <= value per share AND price multiple <= peer 25th percentile
+  filings          10-K sections (Items 1, 1A, 3, 7, 9A, segment note), proxy excerpts
+                   (related-party transactions, summary compensation), 8-K items for 10 years,
+                   10-Qs since the last 10-K, and fact flags (Item 4.02, going concern, covenants)
+"""
+import datetime as dt, html, json, math, os, re, statistics, sys, time
+from html.parser import HTMLParser
+from common import get
+
+ANNUAL = ("10-K", "10-K405", "10-KT", "20-F", "40-F")
+_cache, _last = {}, [0.0]
+
+
+def sec(url, raw=False):
+    """SEC fair access: under 10 requests a second, with a declared User-Agent (common.get)."""
+    if url in _cache:
+        return _cache[url]
+    wait = 0.12 - (time.time() - _last[0])
+    if wait > 0:
+        time.sleep(wait)
+    for i in range(3):
+        try:
+            body = get(url, raw=raw, timeout=90)
+            break
+        except Exception as e:
+            if "404" in str(e) or i == 2:
+                raise
+            time.sleep(2 + 3 * i)
+    _last[0] = time.time()
+    if len(_cache) < 400:
+        _cache[url] = body
+    return body
+
+
+# ------------------------------------------------------------------ XBRL concepts
+D, I = "duration", "instant"
+C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
+    "revenue": (D, [("us-gaap", c, "USD") for c in ("Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                    "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueGoodsNet",
+                    "SalesRevenueServicesNet", "RevenuesNetOfInterestExpense")] + [("ifrs-full", "Revenue", "USD")]),
+    "cost_of_revenue": (D, [("us-gaap", c, "USD") for c in ("CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold",
+                            "CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization")]),
+    "gross_profit": (D, [("us-gaap", "GrossProfit", "USD"), ("ifrs-full", "GrossProfit", "USD")]),
+    "operating_income": (D, [("us-gaap", "OperatingIncomeLoss", "USD"), ("ifrs-full", "ProfitLossFromOperatingActivities", "USD")]),
+    "net_income": (D, [("us-gaap", c, "USD") for c in ("NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLoss")]
+                   + [("ifrs-full", "ProfitLossAttributableToOwnersOfParent", "USD")]),
+    "da": (D, [("us-gaap", c, "USD") for c in ("DepreciationDepletionAndAmortization", "DepreciationAndAmortization",
+               "DepreciationAmortizationAndAccretionNet", "Depreciation")] + [("ifrs-full", "DepreciationAndAmortisationExpense", "USD")]),
+    "op_cash": (D, [("us-gaap", "NetCashProvidedByUsedInOperatingActivities", "USD"),
+                    ("us-gaap", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations", "USD"),
+                    ("ifrs-full", "CashFlowsFromUsedInOperatingActivities", "USD")]),
+    "capex": (D, [("us-gaap", c, "USD") for c in ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets",
+                  "PaymentsForCapitalImprovements")] + [("ifrs-full", "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", "USD")]),
+    "interest": (D, [("us-gaap", c, "USD") for c in ("InterestExpense", "InterestExpenseDebt", "InterestPaidNet", "InterestPaid")]),
+    "buybacks": (D, [("us-gaap", "PaymentsForRepurchaseOfCommonStock", "USD")]),
+    "dividends": (D, [("us-gaap", c, "USD") for c in ("PaymentsOfDividends", "PaymentsOfDividendsCommonStock")]),
+    "acquisitions": (D, [("us-gaap", "PaymentsToAcquireBusinessesNetOfCashAcquired", "USD")]),
+    "goodwill_impairment": (D, [("us-gaap", "GoodwillImpairmentLoss", "USD")]),
+    "diluted_shares": (D, [("us-gaap", "WeightedAverageNumberOfDilutedSharesOutstanding", "shares"),
+                           ("ifrs-full", "AdjustedWeightedAverageShares", "shares")]),
+    "equity": (I, [("us-gaap", "StockholdersEquity", "USD"),
+                   ("us-gaap", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "USD"),
+                   ("ifrs-full", "EquityAttributableToOwnersOfParent", "USD")]),
+    "assets": (I, [("us-gaap", "Assets", "USD"), ("ifrs-full", "Assets", "USD")]),
+    "cash": (I, [("us-gaap", c, "USD") for c in ("CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+                 "CashAndDueFromBanks", "Cash")] + [("ifrs-full", "CashAndCashEquivalents", "USD")]),
+    "st_investments": (I, [("us-gaap", c, "USD") for c in ("ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesCurrent",
+                           "AvailableForSaleSecuritiesDebtSecuritiesCurrent")]),
+    "ltd_total": (I, [("us-gaap", c, "USD") for c in ("LongTermDebt", "DebtLongtermAndShorttermCombinedAmount", "DebtInstrumentCarryingAmount")]),
+    "ltd_noncurrent": (I, [("us-gaap", c, "USD") for c in ("LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations", "LongTermNotesPayable",
+                           "SeniorNotes", "ConvertibleNotesPayable")] + [("ifrs-full", "NoncurrentPortionOfNoncurrentBorrowings", "USD")]),
+    "ltd_current": (I, [("us-gaap", c, "USD") for c in ("LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent")]),
+    "debt_current": (I, [("us-gaap", "DebtCurrent", "USD"), ("ifrs-full", "CurrentBorrowings", "USD")]),
+    "st_borrowings": (I, [("us-gaap", c, "USD") for c in ("ShortTermBorrowings", "CommercialPaper", "OtherShortTermBorrowings")]),
+    "due_1y": (I, [("us-gaap", "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths", "USD")]),
+    "due_2y": (I, [("us-gaap", "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo", "USD")]),
+}
+
+
+def fiscal_label(end):
+    """Fiscal year label from the period end (a year ending Jan 2016 is fiscal 2015)."""
+    return (dt.date.fromisoformat(end) - dt.timedelta(days=92)).year
+
+
+LATEST = {"diluted_shares"}   # share counts: latest restated value, so stock splits don't look like issuance
+
+
+def yearly(facts, name, asof):
+    """{fiscal_year: value} for up to 10 years, each value as FIRST reported in an annual
+    report filed on or before `asof` (share counts: as last restated, for splits).
+    Concepts are merged in priority order per year."""
+    kind, specs = C[name]
+    latest = name in LATEST
+    out = {}
+    for tax, concept, unit in specs:
+        rows = facts.get(tax, {}).get(concept, {}).get("units", {}).get(unit, [])
+        best = {}
+        for r in rows:
+            form = r.get("form", "")
+            if form not in ANNUAL or r.get("filed", "9999") > asof:
+                continue
+            end = r.get("end")
+            if not end or end > asof:
+                continue
+            if kind == D:
+                if not r.get("start"):
+                    continue
+                days = (dt.date.fromisoformat(end) - dt.date.fromisoformat(r["start"])).days
+                if not 340 <= days <= 390:
+                    continue
+            y = fiscal_label(end)
+            if y not in best or (r["filed"] > best[y][0] if latest else r["filed"] < best[y][0]):
+                best[y] = (r["filed"], r["val"])
+        for y, (_, v) in best.items():
+            out.setdefault(y, v)
+    return dict(sorted(out.items())[-10:])
+
+
+def history(facts, asof):
+    h = {k: yearly(facts, k, asof) for k in C}
+    years = sorted(set(h["revenue"]) | set(h["net_income"]))[-10:]
+    # Derived series -------------------------------------------------------
+    gp = {}
+    for y in years:
+        if y in h["gross_profit"]:
+            gp[y] = h["gross_profit"][y]
+        elif y in h["revenue"] and y in h["cost_of_revenue"]:
+            gp[y] = h["revenue"][y] - h["cost_of_revenue"][y]
+    h["gross_profit_calc"] = gp
+    debt, debt_basis = {}, {}
+    for y in sorted(set(years) | set(h["equity"])):
+        g = lambda k: h[k].get(y)
+        noncur = g("ltd_noncurrent")
+        if noncur is None and g("ltd_total") is not None:
+            noncur = g("ltd_total") - (g("ltd_current") or 0)
+        cur = g("debt_current")
+        if cur is None:
+            cur = (g("ltd_current") or 0) + (g("st_borrowings") or 0)
+        if noncur is None and not cur:
+            if any(h[k] for k in ("ltd_total", "ltd_noncurrent", "ltd_current", "debt_current", "st_borrowings")):
+                continue          # company reports debt in other years: leave this year unknown
+            debt[y], debt_basis[y] = 0, "no debt reported in any filing"
+        else:
+            debt[y], debt_basis[y] = (noncur or 0) + (cur or 0), "reported"
+    h["debt"], h["debt_basis"] = debt, debt_basis
+    h["cash_total"] = {y: v + (h["st_investments"].get(y) or 0) for y, v in h["cash"].items()}
+    oe = {}
+    for y in years:
+        ni, da, cx = h["net_income"].get(y), h["da"].get(y), h["capex"].get(y)
+        if ni is not None and cx is not None:
+            oe[y] = ni + (da or 0) - cx
+    h["owner_earnings"] = oe
+    h["owner_earnings_note"] = "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)"
+    h["years"] = years
+    return h
+
+
+# ------------------------------------------------------------------ metrics
+def _div(a, b):
+    return a / b if a is not None and b not in (None, 0) else None
+
+
+def _cagr(series):
+    ys = sorted(series)
+    if len(ys) < 3:
+        return None
+    a, b, n = series[ys[0]], series[ys[-1]], ys[-1] - ys[0]
+    if a is None or b is None or a <= 0 or b <= 0 or n <= 0:
+        return None
+    return (b / a) ** (1 / n) - 1
+
+
+def metrics(h):
+    yrs = h["years"]
+    roe = {y: _div(h["net_income"].get(y), h["equity"].get(y)) for y in yrs}
+    roe = {y: v for y, v in roe.items() if v is not None and h["equity"].get(y, 0) > 0}
+    gm = {y: _div(h["gross_profit_calc"].get(y), h["revenue"].get(y)) for y in yrs}
+    gm = {y: v for y, v in gm.items() if v is not None}
+    om = {y: _div(h["operating_income"].get(y), h["revenue"].get(y)) for y in yrs}
+    om = {y: v for y, v in om.items() if v is not None}
+    oe = h["owner_earnings"]
+    last = yrs[-1] if yrs else None
+    oe5 = [oe[y] for y in sorted(oe)[-5:]]
+    avg_oe5 = statistics.mean(oe5) if len(oe5) >= 3 else None
+    # worst fall in revenue from a previous peak
+    peak, worst = None, 0.0
+    for y in yrs:
+        r = h["revenue"].get(y)
+        if r is None:
+            continue
+        peak = r if peak is None else max(peak, r)
+        if peak > 0:
+            worst = max(worst, 1 - r / peak)
+    ni = [h["net_income"].get(y) for y in yrs]
+    prof = [i for i, v in enumerate(ni) if v is not None and v > 0]
+    turnaround = False
+    if prof:
+        k = prof[-1]
+        prior = [v for v in ni[max(0, k - 3):k] if v is not None]
+        turnaround = sum(1 for v in prior if v < 0) >= 2
+    debt_last, cash_last = h["debt"].get(last), h["cash_total"].get(last)
+    net_debt = debt_last - (cash_last or 0) if debt_last is not None else None
+    due2 = None
+    if h["due_1y"].get(last) is not None or h["due_2y"].get(last) is not None:
+        due2 = (h["due_1y"].get(last) or 0) + (h["due_2y"].get(last) or 0)
+    elif last in h["debt"]:
+        due2 = h["debt_current"].get(last, (h["ltd_current"].get(last) or 0) + (h["st_borrowings"].get(last) or 0))
+    sh = h["diluted_shares"]
+    shy = sorted(sh)
+    share_change_3y = (sh[shy[-1]] / sh[shy[-4]] - 1) if len(shy) >= 4 and sh[shy[-4]] else None
+    acq5 = sum(h["acquisitions"].get(y) or 0 for y in yrs[-6:-1]) if yrs else 0
+    gwi = max([h["goodwill_impairment"].get(y) or 0 for y in yrs[-5:]] or [0])
+    big_acq = bool(last and h["assets"].get(last) and acq5 > 0.10 * h["assets"][last])
+    return dict(
+        years=yrs, years_of_history=len([y for y in yrs if y in h["revenue"] and y in h["net_income"]]),
+        roe_by_year=roe, roe_10y_avg=statistics.mean(roe.values()) if len(roe) >= 3 else None,
+        gross_margin_by_year=gm, gross_margin_10y_avg=statistics.mean(gm.values()) if len(gm) >= 3 else None,
+        gross_margin_fall=(statistics.mean(gm.values()) - gm[max(gm)]) if len(gm) >= 3 else None,
+        operating_margin_10y_avg=statistics.mean(om.values()) if len(om) >= 3 else None,
+        owner_earnings_by_year=oe, owner_earnings_positive_years=sum(1 for v in oe.values() if v > 0),
+        owner_earnings_5y_avg=avg_oe5, owner_earnings_growth_10y=_cagr(oe),
+        operating_income_positive_years=sum(1 for v in h["operating_income"].values() if v > 0),
+        operating_income_by_year=h["operating_income"],
+        worst_revenue_fall=round(worst, 4), turnaround=turnaround,
+        net_debt=net_debt, net_debt_in_years_of_owner_earnings=(_div(net_debt, avg_oe5) if net_debt is not None and net_debt > 0 and avg_oe5 and avg_oe5 > 0
+                                                               else (0 if net_debt is not None and net_debt <= 0 else None)),
+        net_cash=net_debt is not None and net_debt <= 0,
+        interest_cover=_div(h["operating_income"].get(last), h["interest"].get(last)) if h["interest"].get(last) else
+                       (math.inf if debt_last == 0 and h["operating_income"].get(last, 0) > 0 else None),
+        debt_due_2y=due2, cash_plus_1y_oe_covers_2y_debt=(None if due2 is None or oe.get(last) is None
+                                                          else (cash_last or 0) + max(oe.get(last), 0) >= due2),
+        diluted_share_change_3y=share_change_3y,
+        acquisitions_5y=acq5, goodwill_impairment_5y_max=gwi,
+        acquisition_written_down=bool(big_acq and gwi > 0.25 * acq5),
+    )
+
+
+def pct(values, q):
+    v = sorted(values)
+    if not v:
+        return None
+    k = (len(v) - 1) * q
+    f, c = math.floor(k), math.ceil(k)
+    return v[f] + (v[c] - v[f]) * (k - f)
+
+
+def stats(values, x):
+    v = [a for a in values if a is not None and not (isinstance(a, float) and math.isinf(a))]
+    if len(v) < 5:
+        return dict(peer_n=len(v), enough_peers=False)
+    xs = x if x is not None and not (isinstance(x, float) and math.isinf(x)) else None
+    return dict(peer_median=round(pct(v, .5), 4), peer_p25=round(pct(v, .25), 4), peer_p75=round(pct(v, .75), 4),
+                company_percentile=(round(100 * sum(1 for a in v if a <= xs) / len(v)) if xs is not None else (100 if x == math.inf else None)),
+                peer_n=len(v), enough_peers=True)
+
+
+# ------------------------------------------------------------------ peers (rule 1b)
+def submissions(cik):
+    return sec(f"https://data.sec.gov/submissions/CIK{cik}.json")
+
+
+def all_filings(cik, sub=None):
+    sub = sub or submissions(cik)
+    rows = []
+    def take(block):
+        keys = ("form", "filingDate", "accessionNumber", "primaryDocument", "items", "reportDate")
+        n = len(block.get("form", []))
+        for i in range(n):
+            rows.append({k: (block.get(k) or [""] * n)[i] for k in keys})
+    take(sub.get("filings", {}).get("recent", {}))
+    for f in sub.get("filings", {}).get("files", []):
+        try:
+            take(sec(f"https://data.sec.gov/submissions/{f['name']}"))
+        except Exception:
+            pass
+    return sorted(rows, key=lambda r: r["filingDate"], reverse=True)
+
+
+REV_FRAMES = ("Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet")
+
+
+def revenue_frame(year):
+    out = {}
+    for c in REV_FRAMES:
+        try:
+            for r in sec(f"https://data.sec.gov/api/xbrl/frames/us-gaap/{c}/USD/CY{year}.json")["data"]:
+                out.setdefault(str(r["cik"]).zfill(10), r["val"])
+        except Exception:
+            pass
+    return out
+
+
+def sic_members(prefix):
+    """CIKs whose SIC code (as EDGAR shows it today) starts with `prefix` (EDGAR company browse)."""
+    codes = [prefix] if len(prefix) == 4 else [prefix + f"{i:0{4 - len(prefix)}d}" for i in range(10 ** (4 - len(prefix)))]
+    out = set()
+    for code in codes:
+        for start in range(0, 5000, 100):
+            try:
+                page = sec(f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&SIC={code}&owner=include&count=100&start={start}",
+                           raw=True).decode("utf-8", "replace")
+            except Exception:
+                break
+            ciks = set(re.findall(r"CIK=(\d{4,10})", page))
+            out.update(c.zfill(10) for c in ciks)
+            if len(ciks) < 100:
+                break
+    return out
+
+
+def peer_set(cik, sic, revenue, year, asof, own_metrics):
+    """Rule 1b. Returns (members, level, figures-per-peer)."""
+    if not (sic and revenue and revenue > 0):
+        return [], None, {}
+    frame = {}
+    for y in (year, year - 1):
+        for k, v in revenue_frame(y).items():
+            frame.setdefault(k, v)
+    tried, members, mets = set(), [], {}
+    for level in (4, 3, 2):
+        pool = sic_members(str(sic)[:level])
+        cands = sorted((c for c in pool if c in frame and c != cik and c not in tried and 0.25 * revenue <= frame[c] <= 4 * revenue),
+                       key=lambda c: abs(math.log(frame[c] / revenue)))
+        for c in cands[:60]:
+            tried.add(c)
+            try:
+                f = sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{c}.json")["facts"]
+            except Exception:
+                continue
+            h = history(f, asof)
+            m = metrics(h)
+            if m["years_of_history"] < 5:
+                continue
+            s = submissions(c)
+            members.append(dict(cik=c, name=s.get("name"), tickers=s.get("tickers") or [], revenue=frame[c], sic=s.get("sic")))
+            mets[c] = (h, m)
+            if len(members) >= 20 and level == 4:
+                break
+        if len(members) >= 8:
+            break
+    members.sort(key=lambda p: abs(math.log(p["revenue"] / revenue)))
+    members = members[:20]
+    return members, level, {p["cik"]: mets[p["cik"]] for p in members}
+
+
+# ------------------------------------------------------------------ Test 7
+def treasury_10y(date):
+    try:
+        txt = get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10", raw=True).decode()
+    except Exception:
+        return None
+    best = None
+    for line in txt.splitlines()[1:]:
+        d, _, v = line.partition(",")
+        if d <= date and v.strip() not in ("", "."):
+            best = float(v) / 100
+    return best
+
+
+def close_price(ticker, date):
+    key = os.environ.get("PRICE_API_KEY")
+    if not (key and ticker):
+        return None
+    start = (dt.date.fromisoformat(date) - dt.timedelta(days=7)).isoformat()
+    try:
+        rows = get(f"https://api.tiingo.com/tiingo/daily/{ticker.lower().replace('.', '-')}/prices?startDate={start}&endDate={date}&token={key}")
+        return rows[-1]["close"] if rows else None
+    except Exception:
+        return None
+
+
+def value_per_share(base_oe, growth, rate, shares):
+    if None in (base_oe, growth, rate, shares) or base_oe <= 0 or shares <= 0 or rate <= 0:
+        return None
+    total, oe = 0.0, base_oe
+    for t in range(1, 11):
+        oe *= 1 + growth
+        total += oe / (1 + rate) ** t
+    total += (oe / rate) / (1 + rate) ** 10          # no growth after year 10
+    return total / shares
+
+
+def test7(m, h, price, date, peer_mets, peer_members):
+    """Section 2, Test 7, exactly as written. The price never reaches the model."""
+    out = dict(rule="Pass if price <= conservative value per share AND price multiple <= peer 25th percentile")
+    shares = h["diluted_shares"].get(m["years"][-1]) if m["years"] else None
+    base = m["owner_earnings_5y_avg"]
+    own_g = m["owner_earnings_growth_10y"]
+    peer_g = [pm["owner_earnings_growth_10y"] for _, pm in peer_mets.values() if pm["owner_earnings_growth_10y"] is not None]
+    peer_g_med = pct(peer_g, .5) if len(peer_g) >= 5 else None
+    if own_g is None and peer_g_med is None:
+        g, g_note = None, "growth cannot be computed for the company or 5+ peers"
+    elif own_g is None:
+        g, g_note = min(0.0, peer_g_med), "company growth not computable (a negative or missing start year); lower of zero and the peer median used"
+    elif peer_g_med is None:
+        g, g_note = min(0.0, own_g), "fewer than 5 peers with a growth rate; lower of zero and the company's own growth used"
+    else:
+        g, g_note = min(own_g, peer_g_med), "lower of the company's and the peer median growth"
+    rate = treasury_10y(date)
+    vps = value_per_share(base, g, rate, shares)
+    oeps = base / shares if base and shares else None
+    multiple = price / oeps if price and oeps and oeps > 0 else None
+    peer_mult = []
+    for p in peer_members:
+        _, pm = peer_mets[p["cik"]]
+        ph = peer_mets[p["cik"]][0]
+        psh = ph["diluted_shares"].get(pm["years"][-1]) if pm["years"] else None
+        pb = pm["owner_earnings_5y_avg"]
+        pp = close_price((p.get("tickers") or [None])[0], date)
+        if pp and psh and pb and pb > 0:
+            peer_mult.append(pp / (pb / psh))
+    p25 = pct(peer_mult, .25) if len(peer_mult) >= 5 else None
+    below_value = (price <= vps) if price and vps else None
+    cheap_vs_peers = (multiple <= p25) if multiple and p25 else None
+    missing = [k for k, v in (("price", price), ("5-year owner earnings", base), ("growth", g), ("10-year Treasury yield", rate),
+                              ("diluted shares", shares), ("peer multiples (5+ needed)", p25)) if v is None]
+    result = "pass" if below_value and cheap_vs_peers else "fail"
+    out.update(base_owner_earnings=base, growth_company=own_g, growth_peer_median=peer_g_med, growth_used=g, growth_note=g_note,
+               discount_rate=rate, diluted_shares=shares, conservative_value_per_share=round(vps, 2) if vps else None, price=price,
+               price_multiple=round(multiple, 2) if multiple else None, peer_multiple_p25=round(p25, 2) if p25 else None,
+               peer_multiples_n=len(peer_mult), price_at_or_below_value=below_value, multiple_at_or_below_peer_p25=cheap_vs_peers,
+               missing=missing, result=result,
+               margin_of_safety=round(1 - price / vps, 3) if price and vps else None)
+    if m["years_of_history"] < 5:
+        out.update(result="fail", reason="fewer than 5 years of financial history (section 1)")
+    return out
+
+
+# ------------------------------------------------------------------ filing text
+class _Text(HTMLParser):
+    BLOCK = {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "section"}
+    def __init__(self):
+        super().__init__(convert_charrefs=True); self.parts, self.skip = [], 0
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style") or (tag == "div" and any(k == "style" and "display:none" in (v or "").replace(" ", "") for k, v in attrs)):
+            self.skip += 1
+        if tag in self.BLOCK:
+            self.parts.append("\n")
+    def handle_endtag(self, tag):
+        if tag in ("script", "style") and self.skip:
+            self.skip -= 1
+        if tag in ("td", "th"):
+            self.parts.append(" | ")
+        if tag in self.BLOCK:
+            self.parts.append("\n")
+    def handle_data(self, d):
+        if not self.skip:
+            self.parts.append(d)
+
+
+def to_text(raw):
+    s = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    s = re.sub(r"(?is)<ix:header>.*?</ix:header>", " ", s)
+    if "<" in s[:2000] or "<html" in s.lower()[:5000]:
+        p = _Text(); p.feed(s); s = "".join(p.parts)
+    s = html.unescape(s).replace("\xa0", " ")
+    s = re.sub(r"[ \t\r\f\v]+", " ", s)
+    s = re.sub(r"\n\s*\n+", "\n", s)
+    return s.strip()
+
+
+ITEM_RE = {
+    "1": r"item\s*1\s*[\.\:\-–—]?\s*(and\s*2\s*[\.\:\-–—]?\s*)?business",
+    "1a": r"item\s*1a\s*[\.\:\-–—]?\s*risk\s*factors",
+    "1b": r"item\s*1b\s*[\.\:\-–—]?\s*unresolved",
+    "1c": r"item\s*1c\s*[\.\:\-–—]?\s*cybersecurity",
+    "2": r"item\s*2\s*[\.\:\-–—]?\s*(description\s*of\s*)?propert",
+    "3": r"item\s*3\s*[\.\:\-–—]?\s*legal\s*proceedings",
+    "4": r"item\s*4\s*[\.\:\-–—]?\s*(mine\s*safety|submission|\(?removed|reserved)",
+    "5": r"item\s*5\s*[\.\:\-–—]?\s*market",
+    "7": r"item\s*7\s*[\.\:\-–—]?\s*management.{0,3}s\s*discussion",
+    "7a": r"item\s*7a\s*[\.\:\-–—]?\s*quantitative",
+    "8": r"item\s*8\s*[\.\:\-–—]?\s*financial\s*statements",
+    "9": r"item\s*9\s*[\.\:\-–—]?\s*changes\s*in",
+    "9a": r"item\s*9a\s*[\.\:\-–—]?\s*(\(t\)\s*)?controls",
+    "9b": r"item\s*9b\s*[\.\:\-–—]?\s*other",
+}
+NEXT = {"1": ["1a", "1b", "2"], "1a": ["1b", "1c", "2"], "3": ["4", "5"], "7": ["7a", "8"], "9a": ["9b", "9"], "8": ["9", "9a"]}
+
+
+def section(text, item):
+    """The longest span from an Item heading to the next Item heading (skips the table of contents)."""
+    low = text.lower()
+    starts = [m.start() for m in re.finditer(ITEM_RE[item], low)]
+    ends = sorted(m.start() for n in NEXT.get(item, []) for m in re.finditer(ITEM_RE[n], low))
+    best = ""
+    for s in starts:
+        e = next((x for x in ends if x > s + 5), None)
+        chunk = text[s:e] if e else text[s:s + 60000]
+        if len(chunk) > len(best):
+            best = chunk
+    return best
+
+
+def clip(s, n):
+    s = s.strip()
+    return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + f" […cut at {n:,} characters of {len(s):,}]"
+
+
+def find_snippets(text, pattern, width=350, limit=4):
+    out = []
+    for m in re.finditer(pattern, text, flags=re.I):
+        a, b = max(0, m.start() - width), min(len(text), m.end() + width)
+        out.append(re.sub(r"\s+", " ", text[a:b]).strip())
+        if len(out) >= limit:
+            break
+    return out
+
+
+def doc_url(cik, f):
+    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{f['accessionNumber'].replace('-', '')}/{f['primaryDocument']}"
+
+
+def filing_text(cik, f):
+    try:
+        return to_text(sec(doc_url(cik, f), raw=True))
+    except Exception as e:
+        return ""
+
+
+def ten_k_sections(cik, f):
+    t = filing_text(cik, f)
+    secs = {k: section(t, k) for k in ("1", "1a", "3", "7", "8", "9a")}
+    item8 = secs.pop("8")
+    seg = ""
+    for m in re.finditer(r"(?i)\n[^\n]{0,40}segment (information|reporting|data)[^\n]{0,60}\n", item8 or t):
+        seg = (item8 or t)[m.start():m.start() + 7000]
+    flags = dict(
+        going_concern=find_snippets(t, r"substantial doubt[^.]{0,120}going concern|going concern[^.]{0,120}substantial doubt"),
+        covenant_breach_or_waiver=find_snippets(t, r"(not in compliance|breach(ed)?|waiver)[^.]{0,80}covenant|covenant[^.]{0,80}(waiver|breach|not in compliance)"),
+        customer_concentration=find_snippets(t, r"(\d{1,2}(\.\d)?%|ten percent)[^.]{0,120}(of (our |its |the company.s )?(total |net |consolidated )?(revenue|sales|net sales))[^.]{0,80}customer"
+                                             r"|customer[^.]{0,120}(\d{1,2}(\.\d)?%|ten percent)[^.]{0,60}(revenue|sales)", limit=5),
+        material_weakness=find_snippets(secs["9a"] or t, r"material weakness", limit=3),
+        non_gaap_adjusted=find_snippets(secs["7"] or "", r"(adjusted|non-gaap|non gaap)\s+(net income|earnings|ebitda|operating income|eps)", width=200, limit=4),
+    )
+    budget = {"1": 18000, "1a": 16000, "3": 4000, "7": 26000, "9a": 4000}
+    return dict(doc="10-K", filed=f["filingDate"], period=f.get("reportDate"), length=len(t),
+                sections={("item_" + k): clip(v, budget[k]) for k, v in secs.items()},
+                segment_note=clip(seg, 6000), fact_flags=flags,
+                found={k: bool(v) for k, v in secs.items()})
+
+
+def proxy_sections(cik, f):
+    t = filing_text(cik, f)
+    def grab(pattern, n):
+        best = ""
+        for m in re.finditer(pattern, t, flags=re.I):
+            chunk = t[m.start():m.start() + n]
+            if len(chunk) > len(best) and not re.search(r"\.{5,}|\s\d{1,3}\s*\n", chunk[:200]):
+                best = chunk
+        return clip(best, n)
+    return dict(doc="DEF 14A", filed=f["filingDate"],
+                related_party=grab(r"(certain relationships and related|related[- ]person transactions|related[- ]party transactions|transactions with related persons)", 6000),
+                summary_compensation=grab(r"summary compensation table", 6000),
+                ownership=grab(r"(security ownership of certain beneficial owners|beneficial ownership of)", 3000))
+
+
+def clean(o):
+    if isinstance(o, float) and math.isinf(o):
+        return "infinite (no interest expense)"
+    if isinstance(o, dict):
+        return {str(k): clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [clean(v) for v in o]
+    return o
+
+
+# ------------------------------------------------------------------ the pack
+def build(cik, date, price=None, ticker=None):
+    cik = str(cik).zfill(10)
+    sub = submissions(cik)
+    facts = sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
+    h = history(facts, date)
+    m = metrics(h)
+    yrs = m["years"]
+    last = yrs[-1] if yrs else int(date[:4]) - 1
+    rev = h["revenue"].get(last)
+    members, level, peer_mets = peer_set(cik, sub.get("sic"), rev, last, date, m)
+    ticker = ticker or (sub.get("tickers") or [None])[0]
+    if price is None:
+        price = close_price(ticker, date)
+
+    def ps(key, x):
+        return stats([pm[key] for _, pm in peer_mets.values()], x)
+
+    # yearly peer medians for ROE and operating income (Tests 3 and 6)
+    roe_med = {}
+    for y in yrs:
+        v = [pm["roe_by_year"].get(y) for _, pm in peer_mets.values() if pm["roe_by_year"].get(y) is not None]
+        if len(v) >= 5:
+            roe_med[y] = pct(v, .5)
+    below = sum(1 for y, r in m["roe_by_year"].items() if y in roe_med and r < roe_med[y])
+    opinc_med_negative = any(
+        pct([pm["operating_income_by_year"].get(y) for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None], .5) < 0
+        for y in yrs if len([1 for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None]) >= 5)
+    t7 = test7(m, h, price, date, peer_mets, members)
+
+    def row(test, metric, value, rule, met, peer=None, basis="peer", calc=""):
+        r = dict(test=test, metric=metric, value=(round(value, 4) if isinstance(value, float) and not math.isinf(value) else
+                                                  ("no interest expense" if value == math.inf else value)),
+                 rule=rule, met=met, basis=basis, calculation=calc)
+        if peer:
+            r.update(peer)
+        return r
+
+    def ge(x, p, k):
+        return None if x is None or not p.get("enough_peers") else x >= p[k]
+
+    def le(x, p, k):
+        return None if x is None or not p.get("enough_peers") else x <= p[k]
+
+    s_gm, s_gmf = ps("gross_margin_10y_avg", m["gross_margin_10y_avg"]), ps("gross_margin_fall", m["gross_margin_fall"])
+    s_roe, s_oep = ps("roe_10y_avg", m["roe_10y_avg"]), ps("owner_earnings_positive_years", m["owner_earnings_positive_years"])
+    s_nd = ps("net_debt_in_years_of_owner_earnings", m["net_debt_in_years_of_owner_earnings"])
+    s_ic = ps("interest_cover", m["interest_cover"])
+    s_opy, s_wf = ps("operating_income_positive_years", m["operating_income_positive_years"]), ps("worst_revenue_fall", m["worst_revenue_fall"])
+    s_om = ps("operating_margin_10y_avg", m["operating_margin_10y_avg"])
+    figures = [
+        row(2, "gross_margin_10y_avg", m["gross_margin_10y_avg"], "value >= peer_median", ge(m["gross_margin_10y_avg"], s_gm, "peer_median"), s_gm,
+            calc="gross profit / revenue, average of up to 10 years"),
+        row(2, "gross_margin_fall_from_10y_avg", m["gross_margin_fall"], "value <= peer_median (fell no more than peers)",
+            le(m["gross_margin_fall"], s_gmf, "peer_median"), s_gmf, calc="10-year average gross margin minus latest year (positive = fallen)"),
+        row(2, "operating_margin_10y_avg (context; use under section 1c if gross margin is not reported)", m["operating_margin_10y_avg"],
+            "context only", None, s_om),
+        row(3, "roe_10y_avg", m["roe_10y_avg"], "value >= peer_p75", ge(m["roe_10y_avg"], s_roe, "peer_p75"), s_roe,
+            calc="net income / year-end equity; years with negative equity excluded"),
+        row(3, "roe_years_below_peer_median", below, "value <= 2", below <= 2 if roe_med else None, dict(years_compared=len(roe_med)), basis="peer"),
+        row(3, "owner_earnings_positive_years", m["owner_earnings_positive_years"], "value >= peer_median",
+            ge(m["owner_earnings_positive_years"], s_oep, "peer_median"), s_oep, calc=h["owner_earnings_note"]),
+        row(4, "acquisition_over_10pct_assets_written_down_25pct", m["acquisition_written_down"], "value == false",
+            not m["acquisition_written_down"], basis="fact",
+            calc="acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"),
+        row(4, "ceo_pay_vs_roe", None, "not computable from XBRL before 2023; read the proxy's summary compensation table", None, basis="fact"),
+        row(5, "net_debt_in_years_of_owner_earnings", m["net_debt_in_years_of_owner_earnings"], "net cash, or value <= peer_median",
+            True if m["net_cash"] else le(m["net_debt_in_years_of_owner_earnings"], s_nd, "peer_median"), s_nd,
+            calc="(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash"),
+        row(5, "interest_cover", m["interest_cover"], "value >= peer_median", True if m["interest_cover"] == math.inf else ge(m["interest_cover"], s_ic, "peer_median"),
+            s_ic, calc="operating income / interest expense, latest year"),
+        row(5, "cash_plus_1y_owner_earnings_covers_debt_due_2y", m["cash_plus_1y_oe_covers_2y_debt"], "value == true",
+            m["cash_plus_1y_oe_covers_2y_debt"], dict(debt_due_2y=m["debt_due_2y"]), basis="fact"),
+        row(5, "diluted_shares_change_3y", m["diluted_share_change_3y"], "value <= 0.10 unless an acquisition explains it",
+            None if m["diluted_share_change_3y"] is None else m["diluted_share_change_3y"] <= 0.10, basis="fact"),
+        row(6, "operating_income_positive_years", m["operating_income_positive_years"], "value >= peer_p75",
+            ge(m["operating_income_positive_years"], s_opy, "peer_p75"), s_opy),
+        row(6, "worst_revenue_fall_from_peak", m["worst_revenue_fall"], "value <= peer_median", le(m["worst_revenue_fall"], s_wf, "peer_median"), s_wf),
+        row(6, "turnaround", m["turnaround"], "value == false (losses in 2 of the 3 years before the latest profitable year)", not m["turnaround"], basis="fact"),
+        row(6, "peer_median_operating_income_negative_in_any_year", opinc_med_negative, "context for step 4 rubric", None, basis="peer"),
+    ]
+    filings = all_filings(cik, sub)
+    before = [f for f in filings if f["filingDate"] <= date]
+    tenks = [f for f in before if f["form"] in ANNUAL]
+    tenk = tenks[0] if tenks else None
+    proxy = next((f for f in before if f["form"] == "DEF 14A"), None)
+    ten_years = (dt.date.fromisoformat(date) - dt.timedelta(days=3653)).isoformat()
+    eightks = [dict(date=f["filingDate"], items=f.get("items", "")) for f in before if f["form"] == "8-K" and f["filingDate"] >= ten_years]
+    tenqs = [dict(date=f["filingDate"], period=f.get("reportDate")) for f in before if f["form"] == "10-Q" and tenk and f["filingDate"] > tenk["filingDate"]]
+    spin_off = next((f["filingDate"] for f in reversed(filings) if f["form"] in ("10-12B", "10-12G")), None)
+    docs = dict(
+        annual_report=ten_k_sections(cik, tenk) if tenk else None,
+        proxy=proxy_sections(cik, proxy) if proxy else None,
+        eight_k_items_10y=eightks[:400],
+        item_4_02_restatements_10y=[e for e in eightks if "4.02" in (e["items"] or "")],
+        ten_qs_since_annual=tenqs,
+        form_10_registration=spin_off, spin_off_within_5y=bool(spin_off and spin_off >= (dt.date.fromisoformat(date) - dt.timedelta(days=1826)).isoformat()),
+        not_collected=["shareholder letters (read MD&A instead; letters inside the 10-K or proxy are included when present)",
+                       "SEC litigation releases (read Item 3 Legal Proceedings; an action disclosed there counts)"],
+    )
+    sic = str(sub.get("sic") or "")
+    bank = sic[:2] in ("60", "61", "62", "63") or sic == "6411"
+    return clean(dict(
+        pack_version="2.0", protocol_version="1.3", as_of=date,
+        company=dict(cik=cik, name=sub.get("name"), former_names=[x.get("name") for x in sub.get("formerNames", [])], ticker=ticker,
+                     tickers=sub.get("tickers"), sic=sic, sic_description=sub.get("sicDescription"), bank_or_insurer=bank),
+        price=price, years_of_history=m["years_of_history"],
+        history={k: h[k] for k in ("revenue", "gross_profit_calc", "operating_income", "net_income", "da", "capex", "owner_earnings", "op_cash",
+                                   "equity", "assets", "cash_total", "debt", "interest", "diluted_shares", "buybacks", "dividends", "acquisitions",
+                                   "goodwill_impairment")},
+        history_notes=dict(owner_earnings=h["owner_earnings_note"], debt_basis=h["debt_basis"],
+                           first_reported="each figure is the value first reported in an annual report filed on or before as_of"),
+        metrics={k: v for k, v in m.items() if not k.endswith("_by_year") and k != "years"},
+        peer_set=dict(rule="1b", sic_level=level, sic_code=sic, revenue_band=[0.25 * (rev or 0), 4 * (rev or 0)], members=members,
+                      enough_peers=len(members) >= 5, sic_note="SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"),
+        figures=figures, test7=t7, documents=docs,
+        note="All figures computed by the script from SEC filings filed on or before as_of. The model judges; it does not recalculate.",
+    ))
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cik"); ap.add_argument("date"); ap.add_argument("--price", type=float); ap.add_argument("--out")
+    a = ap.parse_args()
+    t0 = time.time()
+    p = build(a.cik, a.date, a.price)
+    js = json.dumps(p, indent=1, default=str)
+    if a.out:
+        open(a.out, "w").write(js)
+    t = p["test7"]
+    print(f"{p['company']['name']}: {p['years_of_history']} years, {len(p['peer_set']['members'])} peers (SIC level {p['peer_set']['sic_level']}), "
+          f"Test 7 {t['result']} (value/share {t.get('conservative_value_per_share')}, price {t.get('price')}, multiple {t.get('price_multiple')}, "
+          f"peer p25 {t.get('peer_multiple_p25')}, missing {t.get('missing')}); {len(js):,} chars; {time.time() - t0:.0f}s")
