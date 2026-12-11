@@ -24,6 +24,10 @@ def add(ev):
     return e
 
 
+def staging():
+    return ledger.mode(ROOT) == "staging"
+
+
 def today():
     return dt.date.today().isoformat()
 
