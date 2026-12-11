@@ -11,7 +11,7 @@ permissions: { contents: write }
 jobs:
   calibrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 210
+    timeout-minutes: 330
     env:
       TRI_CASES: ${{ inputs.cases }}
       TRI_PAUSE: "8"
@@ -25,10 +25,24 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Price history cache (Tiingo free plan allows about 50 requests an hour)
+        uses: actions/cache/restore@v4
+        with:
+          path: research/cache/tiingo
+          key: tiingo-${{ github.run_id }}
+          restore-keys: tiingo-
       - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic; fi
       - run: python3 jobs/calibrate.py
-        timeout-minutes: 195
+        timeout-minutes: 315
       - if: always()
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           git add research/calibration; git diff --cached --quiet || (git commit -m "Calibration results [skip ci]" && git pull --rebase -q && git push)
+      - if: always()
+        run: mkdir -p research/cache/tiingo && touch research/cache/tiingo/.keep
+      - name: Save the price history cache (even if a step failed)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: research/cache/tiingo
+          key: tiingo-${{ github.run_id }}
