@@ -657,3 +657,10 @@ details.yr{margin-bottom:8px}details.yr>summary{cursor:pointer;padding:8px 4px;f
 /* Easier to grab: a larger slider hit area without a larger look. */
 .dock .op input{height:22px;margin:0 4px;touch-action:none}
 .scroller,.table-wrap{touch-action:pan-y pan-x}
+
+/* ---------- v3.3 · frontend pass ---------- */
+[hidden]{display:none!important}
+/* Tab headings stay readable over busy parts of the art (the calendar's notebook rings, faces) */
+.tab-head{position:relative}
+.tab-head::before{content:"";position:absolute;z-index:-1;inset:-14px -40px -10px -30px;background:radial-gradient(ellipse at 30% 50%,rgba(250,246,238,.78),rgba(250,246,238,.45) 55%,rgba(250,246,238,0) 75%);pointer-events:none}
+.bg-only .tab-head::before{opacity:0}

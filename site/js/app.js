@@ -138,8 +138,10 @@ $("#criteriaList").innerHTML = CRITERIA.map(([, t, q], i) => `<div class="criter
 
 /* ---------------- Calendar ---------------- */
 const today = new Date(); today.setHours(0,0,0,0);
-const minDate = new Date(today.getFullYear() - 2, today.getMonth(), today.getDate());
-const maxDate = new Date(today.getFullYear() + 100, today.getMonth(), today.getDate());
+// From the first day on the record (or the first sample pick) to the end of next year.
+const START = (LEDGER.meta && LEDGER.meta.start) || (PICKS[0] && PICKS[0].date) || iso(today);
+const minDate = (() => { const s = parseISO(START), p0 = PICKS[0] ? parseISO(PICKS[0].date) : s; return new Date(Math.min(s, p0, today)); })();
+const maxDate = new Date(today.getFullYear() + 1, 11, 31);
 // Open on the most recent pick if there is one, otherwise today.
 const lastPick = PICKS.length ? parseISO(PICKS[PICKS.length - 1].date) : today;
 let selected = lastPick > today ? today : lastPick;
@@ -147,7 +149,7 @@ if (selected < minDate) selected = today;
 let vy = selected.getFullYear(), vm = selected.getMonth();
 const picker = $("#datePicker");
 picker.min = iso(minDate); picker.max = iso(maxDate);
-$("#rangeNote").textContent = `The calendar covers ${shortDate(iso(minDate))} to ${shortDate(iso(maxDate))}. ` + (IS_SAMPLE ? "The entries are fictional samples." : "");
+$("#rangeNote").textContent = `The record starts on ${shortDate(iso(minDate))}. ` + (IS_SAMPLE ? "The entries are fictional samples." : "");
 
 function renderCalendar(focusSel = false) {
   const g = $("#calGrid");
@@ -187,7 +189,7 @@ function renderEntry() {
   const inMonth = PICKS.filter(p => { const d = parseISO(p.date); return d.getFullYear() === vy && d.getMonth() === vm; });
   h += `<div class="month-list"><h4>${inMonth.length} pick${inMonth.length === 1 ? "" : "s"} this month</h4>${inMonth.map(p => `<button type="button" data-jump="${p.date}"><span><b>${esc(p.ticker)}</b> · ${esc(shortDate(p.date))}</span>${chip(p.decision)}</button>`).join("") || `<p class="note">I recorded nothing this month.</p>`}</div>`;
   const recent = PICKS.flatMap(p => (p.history || []).map(h => ({p, h}))).sort((a, b) => b.h.date.localeCompare(a.h.date)).slice(0, 8);
-  h += `<div class="month-list"><h4>Latest in the ledger</h4>${recent.map(({p, h: e}) => `<button type="button" data-jump="${e.date}"><span><b>${esc(p.ticker)}</b> · ${esc(e.event)}</span><span class="note" style="white-space:nowrap;margin-left:10px">${esc(shortDate(e.date))}</span></button>`).join("")}</div>`;
+  h += `<div class="month-list"><h4>Latest in the ledger</h4>${recent.map(({p, h: e}) => `<button type="button" data-jump="${e.date}"><span><b>${esc(p.ticker)}</b> · ${esc(e.event)}</span><span class="note" style="white-space:nowrap;margin-left:10px">${esc(shortDate(e.date))}</span></button>`).join("") || `<p class="note">Nothing yet. The first draw starts it.</p>`}</div>`;
   $("#entry").innerHTML = h;
 }
 function selectDate(d, focus = false) {
@@ -420,7 +422,7 @@ function fillYear(det, rows) {
 function renderArchive() {
   const list = archiveList(), q = $("#search").value.trim();
   $("#coCount").textContent = `${list.length} of ${PICKS.length} companies` + (IS_SAMPLE ? " · fictional samples" : "");
-  if (!list.length) { $("#coList").innerHTML = `<div class="empty">No companies in the record match${q ? ` “${esc(q)}”` : " this filter"}.</div>`; $("#scrubWrap").hidden = true; return; }
+  if (!list.length) { $("#coList").innerHTML = `<div class="empty">${PICKS.length ? `No companies in the record match${q ? ` “${esc(q)}”` : " this filter"}.` : "No company has been drawn yet. The first draw adds one here, and every one after it stays."}</div>`; $("#scrubWrap").hidden = true; return; }
   const byYear = list.reduce((m, p) => ((m[p.date.slice(0, 4)] ||= []).push(p), m), {});
   const years = Object.keys(byYear).sort().reverse();
   if (!YEARS_OPEN.size || q) { YEARS_OPEN.clear(); YEARS_OPEN.add(years[0]); if (q) years.forEach(y => YEARS_OPEN.add(y)); }

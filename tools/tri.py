@@ -99,7 +99,7 @@ def to_site(res, evs, sample, as_of, head, data):
         title = next((l.lstrip("# ").strip() for l in txt.splitlines() if l.startswith("#")), os.path.basename(f))
         letters.append(dict(year=os.path.basename(f)[:4], title=title, text=txt, draft="DRAFT" in txt[:200]))
     return dict(stats=stats, letters=letters, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-                          events=len(evs), head=head, note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
+                          events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
                 picks=picks, portfolios=res["portfolios"])
 
