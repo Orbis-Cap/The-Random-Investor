@@ -231,6 +231,16 @@ def make_stats(picks, evs, res):
                 mistakes=sorted(mistakes, key=lambda m: m["date"], reverse=True), got_away=got_away)
 
 
+def comment_files():
+    """Approved comments from the "comments" branch (origin/comments, fetched by the jobs), or from a
+    local comments/ folder when the branch isn't in this clone (Vercel's clone, local runs)."""
+    git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True)
+    names = git("ls-tree", "--name-only", "origin/comments", "comments/").stdout.split()
+    if names:
+        return [(os.path.basename(n)[:-6], git("show", f"origin/comments:{n}").stdout) for n in names if n.endswith(".jsonl")]
+    return [(os.path.basename(f)[:-6], open(f, encoding="utf-8").read()) for f in sorted(glob.glob(os.path.join(ROOT, "comments", "*.jsonl")))]
+
+
 def cmd_build(args):
     sample = use_sample(args)
     evs = ledger.load(ROOT, sample)
@@ -306,9 +316,9 @@ def cmd_build(args):
     # for newer ones. Only name, text and time: the hashed address and moderator notes stay out.
     comments = {}
     if not sample:
-        for f in sorted(glob.glob(os.path.join(ROOT, "comments", "*.jsonl"))):
-            rows = [json.loads(l) for l in open(f, encoding="utf-8") if l.strip()]
-            comments[os.path.basename(f)[:-6]] = [{k: c.get(k) for k in ("id", "name", "body", "at")} for c in rows]
+        for name, text in comment_files():
+            rows = [json.loads(l) for l in text.splitlines() if l.strip()]
+            comments[name] = [{k: c.get(k) for k in ("id", "name", "body", "at")} for c in rows]
     open(os.path.join(out, "comments.js"), "w", encoding="utf-8").write("window.TRI_COMMENTS=" + json.dumps(comments, ensure_ascii=False) + ";\n")
     for k in ("random", "wc"):
         p = res["portfolios"][k]
@@ -406,34 +416,6 @@ def chatbot_verdict(item):
                 tests={research.TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]})
 
 
-def moderate_comment(ev):
-    """Owner's call on a held comment: approve moves it to comments/<thread>.jsonl, reject removes it.
-    Comments are not ledger events; they live in comments/ (see comments/README.md)."""
-    thread, cid, dec = str(ev.get("thread", "")), str(ev.get("comment", "")), ev.get("decision")
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", thread) or dec not in ("approve", "reject"):
-        sys.exit(f"comment_moderation: bad thread or decision {thread!r} {dec!r}")
-    held = os.path.join(ROOT, "comments", "held", thread + ".jsonl")
-    rows = [l for l in open(held, encoding="utf-8").read().splitlines() if l.strip()] if os.path.exists(held) else []
-    keep, hit = [], None
-    for l in rows:
-        c = json.loads(l)
-        if c.get("id") == cid:
-            hit = c
-        else:
-            keep.append(l)
-    if not hit:
-        return f"comment {cid} on {thread}: no longer held (already handled)"
-    if dec == "approve":
-        hit["mod"] = dict(hit.get("mod") or {}, owner="approve", owner_at=ev.get("date"))
-        with open(os.path.join(ROOT, "comments", thread + ".jsonl"), "a", encoding="utf-8") as f:
-            f.write(json.dumps(hit, ensure_ascii=False) + "\n")
-    if keep:
-        open(held, "w", encoding="utf-8").write("\n".join(keep) + "\n")
-    else:
-        os.remove(held)
-    return f"comment {cid} on {thread}: " + ("approved" if dec == "approve" else "rejected")
-
-
 def cmd_inbox(args):
     """Append owner entries dropped into inbox/ (from the admin page) and remove them."""
     files = sorted(glob.glob(os.path.join(ROOT, "inbox", "*.json")))
@@ -445,8 +427,6 @@ def cmd_inbox(args):
         except Exception:
             arrived = None
         for ev in items if isinstance(items, list) else [items]:
-            if ev.get("type") == "comment_moderation":
-                print(moderate_comment(ev)); continue
             ev = stamp_decision(ev, arrived)
             if ev.get("type") == "chatbot_verdict":
                 ev = chatbot_verdict(ev)
