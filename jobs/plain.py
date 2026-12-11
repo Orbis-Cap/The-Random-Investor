@@ -210,11 +210,13 @@ ITEM_NAMES = {"1": "Business", "1a": "Risk factors", "3": "Legal proceedings", "
 
 
 def _page_of(text, quote):
-    """The printed page number for a quotation: filings print it at the foot of each page, so the
-    first line after the quote that holds only a number (or 'Page n') is its page. The AI's quotes
-    may skip words ("...") or say "the Company" for the name, so any run of six words in a row from
-    the quote is enough to place it. None if not found."""
-    if not text or not quote:
+    """The printed page number for a quotation. Filings print it at the foot of each page, just
+    before the page break (kept in the text as evidence.PAGE_MARK), so the page is the number
+    on its own line closest above the first break after the quote. With no break marks, nothing
+    is guessed: a bare number elsewhere could be a footnote or a table cell. The AI's quotes may
+    skip words ("...") or say "the Company", so six words in a row from the quote are enough."""
+    import evidence
+    if not text or not quote or evidence.PAGE_MARK not in text:
         return None
     for part in re.split(r"\.{3}|…|\[[^\]]*\]", quote):
         words = re.findall(r"[A-Za-z0-9$%]+", part)
@@ -224,8 +226,11 @@ def _page_of(text, quote):
                 continue
             m = re.search(r"\W+".join(re.escape(w) for w in win), text, re.I)
             if m:
-                f = re.search(r"\n\s*(?:page\s*)?(\d{1,3})\s*\n", text[m.end():m.end() + 15000], re.I)
-                return int(f.group(1)) if f else None
+                brk = text.find(evidence.PAGE_MARK, m.end())
+                if brk < 0:
+                    return None
+                foot = re.findall(r"(?m)^\s*(?:page\s*)?(\d{1,3})\s*$", text[max(m.end(), brk - 400):brk])
+                return int(foot[-1]) if foot else None
     return None
 
 
@@ -250,7 +255,7 @@ def sources(path):
     def text(f):
         u = evidence.doc_url(cik, f)
         if u not in texts:
-            texts[u] = evidence.filing_text(cik, f)
+            texts[u] = evidence.filing_text(cik, f, pages=True)
         return texts[u]
     year = (ar.get("period") or ar.get("filed") or "")[:4]
     out = {}
@@ -325,9 +330,16 @@ def main():
     ap.add_argument("--missing", action="store_true")
     ap.add_argument("--id", help="with --missing: only this company")
     ap.add_argument("--redo", action="store_true", help="with --missing: rewrite even where plain words exist")
+    ap.add_argument("--sources-only", action="store_true", help="refresh only the filing links and page numbers; the words stay")
     a = ap.parse_args()
-    paths = [p for p in missing(a.redo) if not a.id or os.path.basename(os.path.dirname(p)) == a.id] if a.missing else [os.path.abspath(a.path)]
+    paths = [p for p in missing(a.redo or a.sources_only) if not a.id or os.path.basename(os.path.dirname(p)) == a.id] if a.missing else [os.path.abspath(a.path)]
     for p in paths:
+        if a.sources_only:
+            out = re.sub(r"\.json$", "-plain.json", p)
+            if os.path.exists(out):
+                d = json.load(open(out)); d["sources"] = sources(p)
+                json.dump(d, open(out, "w"), indent=1, ensure_ascii=False); print("sources refreshed:", os.path.relpath(out, ROOT))
+            continue
         write(p, a.name or company_name(p))
 
 
