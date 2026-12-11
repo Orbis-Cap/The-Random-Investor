@@ -46,6 +46,10 @@ def main():
              sector=prof.get("finnhubIndustry"), exchange=prof.get("exchange"),
              market_cap=(prof.get("marketCapitalization") or 0) * 1e6 or None,
              seed=dict(method="drand", **beacon, universe_seq=u["seq"], digest=digest, index=int(digest, 16) % len(symbols), n=len(symbols))))
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:   # tells the workflow that this run added a draw (research starts only then)
+        open(out, "a").write(f"drawn={cid}\n")
+
 
 
 if __name__ == "__main__":

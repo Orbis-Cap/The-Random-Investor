@@ -85,7 +85,7 @@ def to_site(res, evs, sample, as_of, head, data):
         in_w = any(x["id"] == cid for x in res["portfolios"]["wc"]["positions"])
         picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), old_tickers=old_t, held=dict(random=held_r, wc=held_w), in_wc=in_w, name=c.get("name"), sector=c.get("sector"), exchange=c.get("exchange"),
                           cik=c.get("cik"), market_cap=c.get("market_cap"), seed=e.get("seed"),
-                          entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="Sample" if sample else "Daily close file"),
+                          entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="sample price" if sample else "the next close after the draw"),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=ver.get("model"), protocol=ver.get("protocol"), result=ver.get("result")) if ver else None,
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,

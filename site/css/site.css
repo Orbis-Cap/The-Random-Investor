@@ -660,9 +660,11 @@ details.yr{margin-bottom:8px}details.yr>summary{cursor:pointer;padding:8px 4px;f
 
 /* ---------- v3.3 · frontend pass ---------- */
 [hidden]{display:none!important}
-/* Tab headings stay readable over busy parts of the art (the calendar's notebook rings, faces) */
-.tab-head{position:relative}
-.tab-head::before{content:"";position:absolute;z-index:-1;inset:-14px -40px -10px -30px;background:radial-gradient(ellipse at 30% 50%,rgba(250,246,238,.78),rgba(250,246,238,.45) 55%,rgba(250,246,238,0) 75%);pointer-events:none}
-.bg-only .tab-head::before{opacity:0}
+/* Tab headings stay readable over busy parts of the art: a soft dark glow, no box */
+.tab-head h2{text-shadow:0 2px 4px rgba(0,0,0,.35),0 0 18px rgba(0,0,0,.45),0 0 40px rgba(0,0,0,.25)}
+.tab-head p{text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 14px rgba(0,0,0,.45)}
+/* Calendar: the ticker stays readable on the selected day and fits narrow cells */
+.day.selected .tk{background:#fff!important;color:var(--sea)!important}
+.day .tk{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:clip;box-sizing:border-box}
 /* Keyboard focus is always visible, including on scrolling panels */
 .scroller:focus-visible,.table-wrap:focus-visible{outline:3px solid var(--gold-soft,#e3b860);outline-offset:-3px}
