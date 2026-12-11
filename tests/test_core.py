@@ -44,6 +44,20 @@ class Chain(unittest.TestCase):
             chain([dict(type="owner_decision", date="2026-01-02", id="A", decision="pass", accepts_ai=False, reason="no")])
 
 
+class Context(unittest.TestCase):
+    def test_wc_buy_needs_owner_pass_once(self):
+        d = [dict(type="draw", date="2026-01-05", id="A", ticker="A", name="A", seed={})]
+        buy = dict(type="buy", date="2026-01-07", portfolio="wc", id="A", price=10.0)
+        with self.assertRaises(ValueError):
+            chain(d + [buy])                                              # no owner decision
+        ok = d + [dict(type="owner_decision", date="2026-01-06", id="A", decision="pass", accepts_ai=True, reason="agrees"), buy]
+        self.assertEqual(len(chain(ok)), 3)
+        with self.assertRaises(ValueError):
+            chain(ok + [dict(buy, date="2026-01-08")])                    # already held / decision used
+        with self.assertRaises(ValueError):
+            chain([dict(type="buy", date="2026-01-07", portfolio="random", id="Z", price=1.0)])   # no draw
+
+
 class Mechanics(unittest.TestCase):
     def run_engine(self, evs, prices, as_of="2026-03-31", **kw):
         return engine.run(chain(evs), data(prices, **kw), PARAMS, as_of)["portfolios"]
@@ -75,6 +89,7 @@ class Mechanics(unittest.TestCase):
 
     def test_wc_topup_from_cash_largest_margin_first(self):
         evs = [dict(type="draw", date="2026-01-05", id=x, ticker=x, name=x, seed={}, market_cap=5e10) for x in "ABC"] + \
+              [dict(type="owner_decision", date="2026-01-06", id=x, decision="pass", accepts_ai=True, reason="agrees") for x in "ABC"] + \
               [dict(type="buy", date="2026-01-06", portfolio="wc", id=x, price=10.0) for x in "ABC"] + \
               [dict(type="review", date="2026-02-02", portfolio="wc", id="A", kind="event", result="exit", rule="X2"),
                dict(type="review", date="2026-02-02", portfolio="wc", id="B", kind="annual", result="hold", test7="pass", margin_of_safety=0.2),

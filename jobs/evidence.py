@@ -641,6 +641,20 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None):
     return out
 
 
+def retest7(t7, price):
+    """Test 7 re-run at a new price (protocol 3.14: the decision-day close), from the stored
+    value per share, owner earnings, shares and comparison multiple. Nothing else changes."""
+    vps, base, shares, p25 = (t7 or {}).get("conservative_value_per_share"), (t7 or {}).get("base_owner_earnings"), \
+        (t7 or {}).get("diluted_shares"), (t7 or {}).get("peer_multiple_p25")
+    oeps = base / shares if base and shares else None
+    multiple = price / oeps if price and oeps and oeps > 0 else None
+    below = bool(price and vps and price <= vps)
+    cheap = bool(multiple and p25 and multiple <= p25)
+    return dict(result="pass" if below and cheap else "fail", price=price, conservative_value_per_share=vps,
+                price_multiple=round(multiple, 2) if multiple else None, peer_multiple_p25=p25,
+                margin_of_safety=round(1 - price / vps, 3) if price and vps else None)
+
+
 # ------------------------------------------------------------------ filing text
 class _Text(HTMLParser):
     BLOCK = {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "section"}

@@ -50,6 +50,16 @@ def main():
     pending = [e for e in evs if e["type"] == "draw" and (e["id"] not in bought or e.get("redraw")) and
                not any(b["type"] == "buy" and b["portfolio"] == "random" and b["id"] == e["id"] and b["date"] > e["date"] for b in evs)]
     ids |= {e["id"] for e in pending}
+    # Warren–Charlie entries: the owner's Pass decision buys at that day's close, after Test 7 is
+    # re-run by the script at that price (M2). A Test 7 fail at that close means no buy, noted.
+    wc_pending = []
+    for dcs in [e for e in evs if e["type"] == "owner_decision" and e["decision"] == "pass"]:
+        cid = dcs["id"]
+        done = any(e.get("id") == cid and e["date"] >= dcs["date"] and (
+            (e["type"] == "buy" and e["portfolio"] == "wc") or (e["type"] == "note" and e.get("topic") == "test7_recheck")) for e in evs)
+        if not done and cid not in held(evs, "wc"):
+            wc_pending.append(dcs)
+    ids |= {e["id"] for e in wc_pending}
     seen_div = {(e["id"], e["date"]) for e in evs if e["type"] == "dividend"}
     seen_split = {(e["id"], e["date"]) for e in evs if e["type"] == "split"}
     new_events = []
@@ -80,6 +90,23 @@ def main():
                 if nxt:
                     new_events.append(dict(type="buy", date=nxt["date"][:10], portfolio="random", id=cid, price=nxt["close"],
                                            kind="redraw" if e.get("redraw") else "entry", source="Tiingo close, next trading day after the draw"))
+        for dcs in wc_pending:
+            if dcs["id"] != cid:
+                continue
+            row = next((r for r in data if r["date"][:10] >= dcs["date"]), None)
+            if not row:
+                continue
+            import evidence
+            av = [e for e in evs if e["type"] == "ai_verdict" and e["id"] == cid and e["date"] <= dcs["date"]]
+            t7 = evidence.retest7(av[-1].get("test7") if av else None, row["close"])
+            d7 = row["date"][:10]
+            if t7["result"] == "pass":
+                new_events.append(dict(type="buy", date=d7, portfolio="wc", id=cid, price=row["close"], kind="entry", test7="pass",
+                                       margin_of_safety=t7["margin_of_safety"], source="Tiingo close on the decision day; Test 7 re-run at that price"))
+            else:
+                new_events.append(dict(type="note", date=d7, id=cid, topic="test7_recheck",
+                                       text=f"No Warren–Charlie buy: at the decision-day close of {row['close']} Test 7 no longer passes "
+                                            f"(value per share {t7['conservative_value_per_share']}, multiple {t7['price_multiple']} vs {t7['peer_multiple_p25']}).", test7=t7))
     for e in sorted(new_events, key=lambda e: e["date"]):
         add(e)
     # 3-month T-bill
