@@ -594,7 +594,7 @@ function fillResearch(p, r) {
       row.querySelector(".vs-plain").innerHTML = `<p><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`;
     }
     const runs = row.querySelector(".vs-runs"); if ((t.votes || []).length) { runs.hidden = false; runs.innerHTML = votesHtml(t.votes); }
-    const long = (t.long || []).length ? `<ul class="long">${t.long.map(x => `<li><b>${esc(x.point)}</b> ${esc(x.detail)}</li>`).join("")}</ul>`
+    const long = (t.long || []).length ? `<ul class="long">${t.long.map(x => `<li><b>${esc(String(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(x.detail)}</li>`).join("")}</ul>`
       : t.reasoning ? `<ul class="long">${cleanBullets(t.reasoning).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
     if (long) {
       const w = row.querySelector(".vs-why"); w.hidden = false;
