@@ -136,6 +136,9 @@ def append(root, ev, sample=False):
     ok, probs, _ = verify(events)
     if not ok:
         raise SystemExit("Refusing to append: the existing log fails verification:\n" + "\n".join(probs[:20]))
+    sealed = {int(e["year"]) for e in events if e.get("type") == "seal"}
+    if ev.get("type") != "seal" and sealed and int(str(ev.get("date", "0"))[:4]) <= max(sealed):
+        raise SystemExit(f"Refusing to append: {max(sealed)} is sealed. Date the entry in the current year (use a correction event).")
     new = make_event([{k: v for k, v in e.items() if not k.startswith("_")} for e in events], ev)
     path = files(root, sample)[0] if sample else os.path.join(root, "events", new["date"][:4] + ".jsonl")
     with open(path, "a", encoding="utf-8") as fh:

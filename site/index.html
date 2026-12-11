@@ -105,7 +105,7 @@
   <footer class="site-foot">
     <span>The Random Investor · a lifelong experiment</span>
     <span>Virtual money only. Nothing here is investment advice. Sources: SEC filings and free public data.</span>
-    <span>Made as a tribute to Warren Buffett and Charlie Munger. <a href="tribute.html">Why →</a></span>
+    <span>Made as a tribute to Warren Buffett and Charlie Munger. <a href="tribute.html">Why →</a> · <a href="verify.html">How the record can be checked</a></span>
   </footer>
     </div>
   </div>
@@ -239,6 +239,17 @@
           </ul>
         </div>
         <div class="rule-card">
+          <h4>What can’t be made fully objective</h4>
+          <ul>
+            <li>The rules themselves: one reading of Buffett and Munger, who never wrote a checklist.</li>
+            <li>Reading questions: whether a business is understandable, whether its advantage lasts, whether management is candid.</li>
+            <li>How serious a named risk is, and whether a peer group is truly comparable.</li>
+            <li>AI reading errors and imperfect blinding. Several runs, citations and calibration reduce them; nothing removes them.</li>
+            <li>My overrides, which are judgement by design. Each is counted and published with its reason.</li>
+            <li>The future. A fair process can still be wrong, and the record will say so.</li>
+          </ul>
+        </div>
+        <div class="rule-card">
           <h4>Measurement</h4>
           <ul>
             <li>Each $1,000 of new money also buys the S&amp;P 500 (SPY) and the equal-weight S&amp;P 500 (RSP) on the same date, dividends included.</li>
@@ -262,6 +273,8 @@
     <div class="tab-head"><div class="tab-tag">The discussion table</div><h2>Good questions welcome.</h2><p>I’m interested in evidence, not volume. Disagreement with my reasoning is welcome when it comes with something better than a hunch.</p></div>
     <div class="disc">
       <div class="glass pad scroller">
+        <div id="giscusBox" hidden><label class="mini">Thread <select id="thread"></select></label><div class="giscus"></div></div>
+        <div id="discOff">
         <blockquote>“I have nothing to add.”</blockquote>
         <p>I’ll open comments once each company has a public, moderated thread. Until then, the comment box is taking an unpaid holiday.</p>
         <form onsubmit="return false" aria-label="Comment form (disabled in preview)">
@@ -269,6 +282,7 @@
           <label class="sr-only" for="cBody">Comment</label><textarea class="field" id="cBody" placeholder="A considered observation, with a source…" disabled></textarea>
           <div><button class="btn btn-primary btn-small" disabled>Post comment</button> <span class="note">&nbsp;Commenting is turned off in this preview.</span></div>
         </form>
+        </div>
       </div>
       <div class="glass pad scroller" data-main>
         <div class="eyebrow">House rules (planned)</div>
@@ -295,7 +309,10 @@
       <div class="arch-tools">
         <label class="search"><span class="sr-only">Search companies</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="search" type="search" placeholder="Company, ticker or sector…" autocomplete="off"></label>
         <div class="filters" id="filters" role="group" aria-label="Filter by decision"></div>
+        <label class="mini">Status <select id="fStatus"><option value="all">All</option><option value="held">Still held</option><option value="closed">Closed</option></select></label>
+        <label class="mini">Portfolio <select id="fPf"><option value="all">Either</option><option value="random">Random</option><option value="wc">Warren–Charlie</option></select></label>
       </div>
+      <div class="scrub" id="scrubWrap" hidden><label for="scrub" class="mini">Jump to</label><input type="range" id="scrub" min="0" max="0" value="0" step="1"><output id="scrubOut"></output></div>
       <p class="count" id="coCount" aria-live="polite"></p>
       <div class="co-list scroller" id="coList" data-main></div>
       </div>
@@ -374,6 +391,7 @@
      A changed decision is a NEW history event, not an edit.
      decision: "pass" | "fail"   (criteria: each "pass" or "fail" with a one-line reason)
      ========================================================================== -->
+<script src="config.js"></script>
 <script src="data/site.js"></script>
 <script src="js/app.js"></script>
 </body>

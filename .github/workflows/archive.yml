@@ -25,15 +25,27 @@ jobs:
           zip -qr dist/tri-ledger-$M.zip events config data research/PROTOCOL.md
           sha256sum dist/*.zip > dist/SHA256SUMS
           echo "M=$M" >> $GITHUB_ENV
+          SHA=$(sha256sum dist/tri-site-$M.zip | cut -c1-64)
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/archive-$M/tri-site-$M.zip"
+          python3 - "$M" "$SHA" "$URL" <<'PY'
+          import json, os, sys
+          m, sha, url = sys.argv[1:]
+          f = "data/archives.json"
+          a = json.load(open(f)) if os.path.exists(f) else []
+          a.append({"month": m, "file": f"tri-site-{m}.zip", "sha256": sha, "url": url, "ia": f"https://archive.org/details/the-random-investor-{m}"})
+          json.dump(a, open(f, "w"), indent=1)
+          PY
+          python3 tools/tri.py add archive "{\"file\": \"tri-site-$M.zip\", \"sha256\": \"$SHA\", \"url\": \"$URL\"}"
+          python3 tools/tri.py build
       - name: Seal the previous year (January only)
         if: endsWith(env.M, '-01')
         run: |
           Y=$(( $(date -u +%Y) - 1 ))
           [ -f events/$Y.jsonl ] && python3 tools/tri.py add seal "{\"year\": $Y, \"head\": \"$(tail -1 events/$Y.jsonl | python3 -c 'import sys,json;print(json.load(sys.stdin)["hash"])')\"}" || true
-      - name: Commit the seal
+      - name: Commit the archive entry (and seal)
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          git add events; git diff --cached --quiet || (git commit -m "Seal ${M} [skip ci]" && git pull --rebase -q && git push)
+          git add events data/archives.json site/data; git diff --cached --quiet || (git commit -m "Archive and seal ${M} [skip ci]" && git pull --rebase -q && git push)
       - name: GitHub release with the archive
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: gh release create "archive-${M}" dist/* --title "Archive ${M}" --notes "Monthly offline copy of the site and the full ledger."
