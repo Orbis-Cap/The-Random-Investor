@@ -81,7 +81,7 @@ lines in `.github/workflows/`. Bot pushes carry `[skip ci]` so they don't loop.
 | Monday 14:15 UTC | draw | `draw` event seeded by drand; CIK is the permanent id |
 | Weekdays 21:45 UTC | daily | closes, dividends, splits, T-bill; Random `buy` at next close; yearly `random_review`; EDGAR issues for reviews |
 | On demand | research | evidence pack (script) → 3 AI runs on 2+ models → `ai_verdict` in a pull request |
-| Owner | admin page | `owner_decision` (accept or override with a written reason) and W–C `buy` at decision-day close; W–C `review` events |
+| Owner | owner desk | `owner_decision` (accept or override with a written reason); the nightly daily job then makes the W–C `buy` at the first close after the decision; W–C `review` events; held comments |
 | Monthly | archive | offline site zip + ledger zip (GitHub release, Internet Archive), Codeberg mirror, yearly seal |
 | Live | api/live.js | quotes for held tickers, cached 10 minutes; display only, never in the ledger |
 
@@ -109,9 +109,31 @@ Comments use [Giscus](https://giscus.app): each company gets its own thread, sto
 
 ## Owner desk
 
-`/admin` (not linked, not indexed, no keys). It prepares a JSON entry and opens GitHub's
-"new file" screen in `inbox/`. The build workflow checks it, appends it to the chain,
-deletes the inbox file and rebuilds. The same entry can be added with `tri.py add`.
+There is no `/admin` and no link to the desk anywhere. Every path that matches no file goes to
+`api/admin.js`, which answers with the site's own 404 page unless the path is the secret
+`ADMIN_PATH`. There the owner signs in with a password and a 6-digit authenticator code; the desk
+page (`private/admin.html`) is sent only after that. Saving writes a JSON entry into `inbox/` through
+the GitHub API; the build workflow checks it, appends it to the chain, deletes the inbox file and
+rebuilds. The same entry can be added with `tri.py add`.
+
+Set up once in Vercel → Settings → Environment Variables (Production), then redeploy:
+
+| Variable | What |
+|---|---|
+| `GITHUB_TOKEN` | fine-grained token, this repo only: Contents and Issues, read and write |
+| `ADMIN_PATH` | the secret address: 24+ letters, digits, `-` or `_` |
+| `ADMIN_PASSWORD` | 16+ characters |
+| `ADMIN_TOTP_SECRET` | authenticator key; open `/<ADMIN_PATH>?setup=1` to make one |
+| `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | the comment moderator |
+
+Change any of them in Vercel and redeploy; a new password or key signs every session out.
+
+## Comments
+
+`api/comments.js`: a free AI moderator reads every comment first (approve, hold for the owner,
+or reject). Comments live on the `comments` branch, which Vercel never deploys (see
+`comments/README.md`). Honeypot field, 4-second minimum, one a minute and ten a day per hashed
+address across all threads, 300 a day in total.
 
 ## Integrity
 

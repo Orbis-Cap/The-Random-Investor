@@ -9,7 +9,7 @@
 //
 // Vercel env vars (server only):
 //   ADMIN_PATH          the secret address, at least 24 letters and digits (the desk is at /<ADMIN_PATH>)
-//   ADMIN_PASSWORD      the owner's password (long; a passphrase is best)
+//   ADMIN_PASSWORD      the owner's password, 16 characters or more (a passphrase is best)
 //   ADMIN_TOTP_SECRET   authenticator secret, base32. /<ADMIN_PATH>?setup=1 makes a fresh one while it is
 //                       unset, or any time while signed in (to change phones). Change any of the three in
 //                       Vercel and redeploy; changing the password or secret signs every session out.
@@ -47,10 +47,11 @@ export function valid(tok, now = Date.now()) {
 }
 const cookie = req => Object.fromEntries(String(req.headers.cookie || "").split(";").map(x => x.trim().split("=")).filter(x => x[0]));
 const signedIn = req => configured() && valid(cookie(req).tri_admin);
-const configured = () => Boolean(process.env.ADMIN_PASSWORD && process.env.ADMIN_TOTP_SECRET);
+// A cold start forgets the lockout counter, so the password must stand on its own: 16+ characters.
+const configured = () => String(process.env.ADMIN_PASSWORD || "").length >= 16 && Boolean(process.env.ADMIN_TOTP_SECRET);
 const secretPath = () => { const k = process.env.ADMIN_PATH || ""; return /^[A-Za-z0-9_-]{24,}$/.test(k) ? k : null; };
 const atSecret = req => { const k = secretPath(); return Boolean(k) && same(String((req.query || {}).p || "").replace(/^\/+|\/+$/g, ""), k); };
-const sameOrigin = req => { const o = req.headers.origin; return !o || new URL(o).host === req.headers.host; };
+const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
 
 // ---------------------------------------------------------------- pages
 const SHELL = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -132,7 +133,7 @@ export default async function handler(req, res) {
   if (req.method === "GET" && !action) {
     if (!atSecret(req)) return notFound(res);
     if (q.setup && (!configured() || signedIn(req))) return html(200, SETUP());
-    if (!configured()) return html(200, LOGIN("Sign-in isn't set up yet. Add ?setup=1 to this address for the steps."));
+    if (!configured()) return html(200, LOGIN("Sign-in isn't set up yet (the password needs 16+ characters). Add ?setup=1 to this address for the steps."));
     if (!signedIn(req)) return html(200, LOGIN(""));
     return html(200, await readFile(path.join(process.cwd(), "private", "admin.html"), "utf8"));
   }
