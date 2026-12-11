@@ -1,0 +1,1033 @@
+{
+ "pack_version": "2.0",
+ "protocol_version": "1.3",
+ "as_of": "2026-12-11",
+ "company": {
+  "cik": "0001512228",
+  "name": "NIOCORP DEVELOPMENTS LTD",
+  "former_names": [
+   "QUANTUM RARE EARTH DEVELOPMENTS CORP."
+  ],
+  "ticker": "NB",
+  "tickers": [
+   "NB",
+   "NIOBW"
+  ],
+  "sic": "1000",
+  "sic_description": "Metal Mining",
+  "bank_or_insurer": false
+ },
+ "price": 2.31,
+ "years_of_history": 0,
+ "history": {
+  "revenue": {},
+  "gross_profit_calc": {},
+  "operating_income": {},
+  "net_income": {
+   "2017": -14630000,
+   "2018": -8497000,
+   "2019": -7336000,
+   "2020": -4001000,
+   "2021": -4390000,
+   "2022": -9929000,
+   "2023": -40308000,
+   "2024": -11898000,
+   "2025": -17982000,
+   "2026": -48555000
+  },
+  "da": {
+   "2015": 10000,
+   "2016": 9000,
+   "2017": 9000,
+   "2018": 6000,
+   "2022": 3000,
+   "2023": 3000,
+   "2024": 2000,
+   "2025": 3000,
+   "2026": 359000
+  },
+  "capex": {
+   "2015": 27000,
+   "2016": 4000,
+   "2025": 5000,
+   "2026": 21257000
+  },
+  "owner_earnings": {
+   "2025": -17984000,
+   "2026": -69453000
+  },
+  "op_cash": {
+   "2017": -10671000,
+   "2018": -6095000,
+   "2019": -4355000,
+   "2020": -3049000,
+   "2021": -4726000,
+   "2022": -6150000,
+   "2023": -17295000,
+   "2024": -11732000,
+   "2025": -10660000,
+   "2026": -15898000
+  },
+  "equity": {
+   "2017": 2891000,
+   "2018": 3193000,
+   "2019": 4852000,
+   "2020": 2641000,
+   "2021": 13663000,
+   "2022": 19038000,
+   "2023": -10967000,
+   "2024": 1000000,
+   "2025": 28323000,
+   "2026": 431240000
+  },
+  "assets": {
+   "2017": 11351000,
+   "2018": 11229000,
+   "2019": 11085000,
+   "2020": 10997000,
+   "2021": 24470000,
+   "2022": 22756000,
+   "2023": 20930000,
+   "2024": 20070000,
+   "2025": 43819000,
+   "2026": 466900000
+  },
+  "cash_total": {
+   "2017": 238000,
+   "2018": 73000,
+   "2019": 357000,
+   "2020": 307000,
+   "2021": 8626000,
+   "2022": 5280000,
+   "2023": 2341000,
+   "2024": 2012000,
+   "2025": 25554000,
+   "2026": 415004000
+  },
+  "debt": {
+   "2017": 5012000,
+   "2018": 6382000,
+   "2019": 3526000,
+   "2020": 344000
+  },
+  "interest": {
+   "2017": 286000,
+   "2018": 375000,
+   "2019": 266000,
+   "2020": 354000,
+   "2021": 1113000,
+   "2022": 1906000,
+   "2023": 2336000,
+   "2024": 4490000,
+   "2025": 4000,
+   "2026": 0
+  },
+  "diluted_shares": {
+   "2015": 136045244,
+   "2016": 164038509,
+   "2017": 187810774,
+   "2018": 207255111,
+   "2019": 223160189,
+   "2020": 234610126,
+   "2021": 241967116,
+   "2024": 38380645,
+   "2025": 45072895,
+   "2026": 117214449
+  },
+  "buybacks": {},
+  "dividends": {},
+  "acquisitions": {
+   "2025": 0,
+   "2026": 8400000
+  },
+  "goodwill_impairment": {
+   "2025": 0,
+   "2026": 0
+  }
+ },
+ "history_notes": {
+  "owner_earnings": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)",
+  "debt_basis": {
+   "2017": "reported",
+   "2018": "reported",
+   "2019": "reported",
+   "2020": "reported"
+  },
+  "backfill": [
+   "diluted shares for [2024] dropped: far from the usual count (tagging error)",
+   "diluted shares implied as net income / diluted EPS for [2024] (share counts are tagged by class only)"
+  ],
+  "sources_other_than_xbrl": {},
+  "first_reported": "each figure is the value first reported in an annual report filed on or before as_of"
+ },
+ "metrics": {
+  "years_of_history": 0,
+  "roe_10y_avg": -2.692989176203694,
+  "gross_margin_10y_avg": null,
+  "gross_margin_fall": null,
+  "operating_margin_10y_avg": null,
+  "owner_earnings_positive_years": 0,
+  "owner_earnings_5y_avg": null,
+  "owner_earnings_growth_10y": null,
+  "operating_income_positive_years": 0,
+  "worst_revenue_fall": 0.0,
+  "turnaround": false,
+  "net_debt": null,
+  "net_debt_in_years_of_owner_earnings": null,
+  "net_cash": false,
+  "interest_cover": null,
+  "debt_due_2y": null,
+  "cash_plus_1y_oe_covers_2y_debt": null,
+  "diluted_share_change_3y": null,
+  "acquisitions_5y": 0,
+  "goodwill_impairment_5y_max": 0,
+  "acquisition_written_down": false
+ },
+ "peer_set": {
+  "rule": "1b",
+  "sic_level": null,
+  "sic_code": "1000",
+  "revenue_band": [
+   0.0,
+   0
+  ],
+  "members": [],
+  "enough_peers": false,
+  "sic_note": "SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"
+ },
+ "figures": [
+  {
+   "test": 2,
+   "metric": "gross_margin_10y_avg",
+   "value": null,
+   "rule": "value >= peer_median",
+   "met": null,
+   "basis": "peer",
+   "calculation": "gross profit / revenue, average of up to 10 years",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 2,
+   "metric": "gross_margin_fall_from_10y_avg",
+   "value": null,
+   "rule": "value <= peer_median (fell no more than peers)",
+   "met": null,
+   "basis": "peer",
+   "calculation": "10-year average gross margin minus latest year (positive = fallen)",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 2,
+   "metric": "operating_margin_10y_avg (context; use under section 1c if gross margin is not reported)",
+   "value": null,
+   "rule": "context only",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 3,
+   "metric": "roe_10y_avg",
+   "value": -2.693,
+   "rule": "value >= peer_p75",
+   "met": null,
+   "basis": "peer",
+   "calculation": "net income / year-end equity; years with negative equity excluded",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 3,
+   "metric": "roe_years_below_peer_median",
+   "value": 0,
+   "rule": "value <= 2",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "years_compared": 0
+  },
+  {
+   "test": 3,
+   "metric": "owner_earnings_positive_years",
+   "value": 0,
+   "rule": "value >= peer_median",
+   "met": null,
+   "basis": "peer",
+   "calculation": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 4,
+   "metric": "acquisition_over_10pct_assets_written_down_25pct",
+   "value": false,
+   "rule": "value == false",
+   "met": true,
+   "basis": "fact",
+   "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+  },
+  {
+   "test": 4,
+   "metric": "ceo_pay_vs_roe",
+   "value": null,
+   "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+   "met": null,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 5,
+   "metric": "net_debt_in_years_of_owner_earnings",
+   "value": null,
+   "rule": "net cash, or value <= peer_median",
+   "met": null,
+   "basis": "peer",
+   "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 5,
+   "metric": "interest_cover",
+   "value": null,
+   "rule": "value >= peer_median",
+   "met": null,
+   "basis": "peer",
+   "calculation": "operating income / interest expense, latest year",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 5,
+   "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+   "value": null,
+   "rule": "value == true",
+   "met": null,
+   "basis": "fact",
+   "calculation": "",
+   "debt_due_2y": null
+  },
+  {
+   "test": 5,
+   "metric": "diluted_shares_change_3y",
+   "value": null,
+   "rule": "value <= 0.10 unless an acquisition explains it",
+   "met": null,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "operating_income_positive_years",
+   "value": 0,
+   "rule": "value >= peer_p75",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 6,
+   "metric": "worst_revenue_fall_from_peak",
+   "value": 0.0,
+   "rule": "value <= peer_median",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 6,
+   "metric": "turnaround",
+   "value": false,
+   "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+   "met": true,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "peer_median_operating_income_negative_in_any_year",
+   "value": false,
+   "rule": "context for step 4 rubric",
+   "met": null,
+   "basis": "peer",
+   "calculation": ""
+  }
+ ],
+ "test7": {
+  "rule": "Pass if price <= conservative value per share AND price multiple <= peer 25th percentile",
+  "base_owner_earnings": null,
+  "growth_company": null,
+  "growth_peer_median": null,
+  "growth_used": null,
+  "growth_note": "growth cannot be computed for the company or 5+ peers",
+  "discount_rate": 0.0492,
+  "diluted_shares": 117214449.0,
+  "conservative_value_per_share": null,
+  "price": 2.31,
+  "price_multiple": null,
+  "peer_multiple_p25": null,
+  "peer_multiples_n": 0,
+  "own_history_multiples_n": 0,
+  "multiple_comparison_basis": null,
+  "price_at_or_below_value": null,
+  "multiple_at_or_below_peer_p25": null,
+  "missing": [
+   "5-year owner earnings",
+   "growth",
+   "price-multiple comparison (5+ peers, or 5+ years of own history)"
+  ],
+  "result": "fail",
+  "margin_of_safety": null,
+  "reason": "fewer than 5 years of financial history (section 1)"
+ },
+ "documents": {
+  "annual_report": {
+   "doc": "10-K",
+   "filed": "2026-09-25",
+   "period": "2026-06-30",
+   "length": 511396,
+   "sections": {
+    "item_1": "ITEM 1. BUSINESS\nIntroduction\nNioCorp Developments Ltd. (\u201cNioCorp,\u201d \u201cwe,\u201d \u201cus,\u201d \u201cour,\u201d or the \u201cCompany\u201d) was incorporated under the laws of the Province of British Columbia under the Business Corporations Act (British Columbia) on February 27, 1987, under the name \u201cIPC International Prospector Corp.\u201d On May 22, 1991, we changed our name to \u201cKingston Resources Ltd.\u201d On June 29, 2001, we changed our name to \u201cButler Developments Corp.\u201d On February 12, 2009, we changed our name to \u201cButler Resource Corp.\u201d On March 4, 2010, we changed our name to \u201cQuantum Rare Earth Developments Corp.\u201d On March 4, 2013, we changed our name to \u201cNioCorp Developments Ltd.\u201d\nNioCorp is a United States Securities and Exchange Commission (\u201cSEC\u201d) reporting company, and we are also a Canadian reporting issuer in British Columbia, Alberta, Saskatchewan, Ontario, and New Brunswick. Our registered and records office is located at 1133 Melville Street, Suite 3500, Vancouver, British Columbia V6E 4E5 (ATTN: Blake, Cassels & Graydon LLP). Our principal executive office is located at 7000 South Yosemite Street, Suite 115, Centennial, Colorado 80112.\nBusiness Operations\nNioCorp, through ECRC (as defined below), is developing a critical minerals project that, if and when developed, will produce niobium, scandium, titanium and several rare earth products, including neodymium-praseodymium oxide, dysprosium oxide, terbium oxide, samarium-europium-gadolinium (\u201cSEG\u201d) carbonate, and heavy rare earth carbonate. Known as the \u201cElk Creek Project,\u201d it is located near Elk Creek, Nebraska, in the southeast portion of the state.\n\u2022\nNiobium is used to produce various superalloys that are extensively used in high performance aircraft and jet turbines. It also is used in high-strength, low-alloy steel, a stronger steel used in automobiles, bridges, structural systems, buildings, pipelines, and other applications that generally enables those applications to be stronger and lighter in mass. This \u201clightweighting\u201d benefit often results in environmental benefits, including reduced fuel consumption and material usage, which can result in fewer air emissions.\n\u2022\nScandium can be combined with aluminum to make super-high-performance alloys with increased strength and improved corrosion resistance. Scandium also is a critical component of advanced solid oxide fuel cells, which are increasingly being deployed to provide reliable, on-site power for energy-intensive artificial intelligence data centers.\n\u2022\nTitanium is a component of various superalloys and other applications that are used for aerospace applications, weapons systems, protective armor, medical implants and many others. It also is used in pigments for paper, paint, and plastics.\n\u2022\nRare earth elements are critical minerals that are needed in virtually all U.S. defense systems and across the electronics, manufacturing, high-technology, transportation, and energy sectors. Magnetic rare earths, such as neodymium, praseodymium, terbium, and dysprosium are critical to the making of neodymium-iron-boron magnets, which are used in critical defense systems, electric vehicles, advanced automation, and robotics. \nOur primary business strategy is to advance our Elk Creek Project to commercial production. We are focused on securing project financing sufficient to cover initial capital costs and other related expenses necessary for the commencement and completion of construction, and carrying out our near-term planned work programs necessary to complete detailed design, development, and construction of the Elk Creek Project, as well as the commencement of early elements of project construction.\n1\nCorporate Structure\nThe Company\u2019s business operations are conducted primarily through ECRC. The table below provides an overview of the Company\u2019s current subsidiaries and their activities:\n | \n | \n | \n | \n | \n | \n | \nName\n | \n | \nState/Province of Formation\n | \n | \nOwnership\n | \n | \nBusiness\n | \n0896800 B.C. Ltd. (\u201c0896800\u201d)\n | \n | \nBritish Columbia\n | \n | \n100%\n | \n | \nThe only business of 0896800 is to hold the shares of Class A common stock of ECRC\n | \nElk Creek Resources Corp. (\u201cECRC\u201d)\n | \n | \nDelaware\n | \n | \n81.33%(1)\n | \n | \nThe business of ECRC is the development of the Elk Creek Project\n | \nNioCorp Advanced Metals and Alloys, LLC (\"NAMA\")\n | \n | \nDelaware\n | \n | \n100%\n | \n | \nThe business of NAMA is the production of scandium-containing aluminum master alloys\n | \nNioCorp Technologies Limited\n | \n | \nUnited Kingdom\n | \n | \n100%\n | \n | \nThe business of NioCorp Technologies Limited is the research and development of aluminum-scandium alloys and other business opportunities\n | \n(1)\nRepresents 100% of Class A common stock owned by 0896800, and 3,516,140 Vested Shares and 3,391,596 Earnout Shares (each as defined below) held by third parties, and outstanding as of June 30, 2026.\nHistorical Development of the Business\nThe acquisition of the carbonatite property located in Southeast Nebraska, USA (the \u201cElk Creek Property\u201d) was closed in December 2010 and involved the purchase by NioCorp of all of the issued and outstanding common shares of a private British Columbia company, which in turn held 100% of the issued and outstanding shares of Elk Creek Resources Corp., a Nebraska corporation. \nBetween 2011 and 2020, the Company advanced the Elk Creek Project through the completion of field exploration programs, feasibility study development and reporting, updates to underground mine designs and supporting infrastructure, and the receipt of required permits from the State of Nebraska. \nDuring fiscal year 2021, we obtained funding which allowed us to purchase land and mineral rights at the Elk Creek Property and continue early project execution activities. During fiscal year 2022, we focused efforts towards refining our Elk Creek Project mineral resource and mineral reserve estimates with respect to REEs. This work included additional assays of historical drill core to fill data gaps in the existing resource database and re-modeling. Based on this re-interpretation of the geologic data, an update to the mine plan was also completed. Based on this work, we issued a NI 43-101 technical report on June 28, 2022, and filed the 2022 S-K 1300 Elk Creek Technical Report Summary as an exhibit to our Annual Report on Form 10-K for the year ended June 30, 2022.\nOn March 17, 2023 (the \u201cClosing Date\u201d), the Company closed a series of transactions (the \u201cGXII Transaction\u201d) pursuant to the Business Combination Agreement, dated September 25, 2022 (the \u201cBusiness Combination Agreement\u201d), among the Company, GX Acquisition Corp. II (\u201cGXII\u201d), and Big Red Merger Sub Ltd (the \u201cClosing\u201d). \nAs a result of the GXII Transaction, among other matters, GXII became an indirect, majority-owned subsidiary of NioCorp and changed its name to \u201cElk Creek Resources Corp.\u201d, which we refer to as \u201cECRC,\u201d and the Common Shares and the Warrants that were assumed by NioCorp from GXII (the \u201cNioCorp Assumed Warrants\u201d) were listed for trading on Nasdaq under the symbols \u201cNB\u201d and \u201cNIOBW,\u201d respectively.\nPursuant to the Business Combination Agreement, the Sponsor Support Agreement, dated September 25, 2022, among GX Sponsor II LLC (the \u201cSponsor\u201d), GXII, the Company and the other persons party thereto, and the Exchange Agreement, dated as of March 17, 2023, by and among NioCorp, ECRC and the Sponsor (the \u201cExchange Agreement\u201d), after the Closing, the shares of Class B common stock of ECRC are exchangeable into Common Shares on a one-for-one basis, subject to certain equitable adjustments, under certain conditions. Of the issued and outstanding shares of Class B common stock of ECRC, 4,565,808 shares (the \u201cVested Shares\u201d)\u2009were vested as of the Closing Date and are exchangeable at any time, and from time to time, until the tenth anniversary of the Closing Date and 3,391,596 shares (the \u201cEarnout Shares\u201d) are exchangeable until the tenth anniversary of the Closing Date, subject to certain vesting conditions. See Note 8 to the consolidated financial statements included in Part II, Item 8 hereof for additional information regarding the Class B common stock of ECRC. \nIn addition, during fiscal year 2026, the Company completed the acquisition of an additional 447.43 acres of land pursuant to existing option to purchase agreements (\"OTPs\"). As a result of these transactions, the Company now holds full ownership of all surface rights within the one-square-mile section in which it plans to construct both the underground critical minerals \n2\nmine and integrated surface processing facility associated with the Elk Creek Project. These acquisitions also include 1.6 acres of land adjacent to Highway 50 and County Road 721 that will be used for improvements to both roadways in order to establish the entrance to the project site on the north side of the Company\u2019s owned lands.\nOn December 4, 2025, the Company, through its newly-formed subsidiary, NAMA, completed the acquisition of the manufacturing assets and intellectual property of FEA Materials LLC for $8.4 million in cash. The acquired assets include equipment and proprietary technology used to produce aluminum-scandium (\"Al-Sc\") master alloy through an innovative process that converts scandium oxide directly into Al-Sc master alloy, eliminating the need to first manufacture scandium metal. This technology is expected to meaningfully reduce processing complexity and cost relative to traditional methods. The acquisition strengthens the Company\u2019s downstream commercialization strategy by potentially enabling the future production of Al-Sc master alloy in the United States, subject to completion and financing of the Elk Creek Project.\nOn February 26, 2026, the Company announced that construction of the main access to the underground portion (the \"Portal Project\") of the Elk Creek Project had commenced. The construction of the Elk Creek Project mine\u2019s main entrance, known as a \u201cportal,\u201d will serve as the primary access point for personnel, equipment, and materials, as well as to deliver ore from the underground mine to the surface production plant. The Company also filed a formal \u201cNotice of Commencement\u201d with the Mine Safety and Health Administration (\"MSHA\") in conjunction with this effort. The Portal Project has an overall budget of $44.6 million, and through June 30, 2026, the Company has incurred approximately $5.6 million in construction costs. \nDuring fiscal year 2025, the Company initiated a drilling program at the Elk Creek Project to support the conversion of a portion of its current indicated resources into measured resources and the subsequent conversion of a portion of its current probable mineral reserves into proven mineral reserves. This drilling program and related assay work were completed in fiscal year 2026, and formed the basis of the updated 2026 Elk Creek Study, which is summarized in the 2026 S-K 1300 Elk Creek Technical Report Summary filed as Exhibit 96.1 to this Annual Report on Form 10-K and as more fully described below under Item 2. \u201cProperties.\u201d\nRecent Corporate Events \nEXIM Bank Financing Process\nAs previously disclosed, on March 6, 2023, the Company announced the receipt of a Letter of Interest from the Export-Import Bank of the United States (\u201cEXIM\u201d) for potential debt financing, which may include a loan or loan guarantee, through EXIM\u2019s \u201cMake More in America\u201d initiative to fund a portion of the project costs of the Elk Creek Project (the \u201cEXIM Financing\u201d). \nNioCorp submitted a formal application to EXIM under EXIM\u2019s \u201cMake More in America\u201d initiative on June 6, 2023. The Company was informed that its application received approval by the first of three reviews by the EXIM Transaction Review Committee on October 2, 2023. EXIM deployed additional resources to the processing of the Company\u2019s application during the quarter ended December 31, 2023, and has retained financial and legal consultants to support EXIM\u2019s due diligence on the Elk Creek Project. On April 15, 2024, the Company received a Preliminary Project Letter (the \u201cPPL\u201d) from EXIM. The PPL is a summary of EXIM\u2019s initial due diligence findings and also includes a preliminary Indicative Term Sheet. The PPL identified additional project activities to be undertaken by the Company in conjunction with the EXIM evaluation process. These include an updated mine plan and updated Elk Creek Project capital costs on a final or close-to-final basis reflecting updated process flows. \nNioCorp continues to work with EXIM to advance the Elk Creek Project through EXIM\u2019s due diligence and loan application process. The completion of the 2026 Elk Creek Study satisfies a key EXIM due diligence requirement reflected in the PPL, and the Company now expects to advance to the next steps of the process relating to detailed engineering, procurement and construction contracting. The PPL included an indicative term sheet, which left open the total estimated amount of the EXIM Financing and provided that the amount of the EXIM Financing that could be made available for the Elk Creek Project will be scaled based on the number of U.S. jobs supported, both during construction and over the life of EXIM\u2019s financing, subject to certain expectations regarding the ratio of debt-to-equity financing for the Elk Creek Project. The Company believes that the updated 2026 Elk Creek Study, with its updated economic analysis, mineral resource and mineral reserve estimates, and increased job creation projections, demonstrates that the Elk Creek Project satisfies the criteria for increased financing as contemplated by the PPL. However, NioCorp is currently unable to estimate the total amount of the EXIM Financing, if any, as well as how long the application process, including additional project activities identified by EXIM, may take, and there can be no assurances that NioCorp will be able to successfully negotiate a final commitment for the EXIM Financing, on acceptable terms, or at all. \nDuring the fiscal year ended June 30, 2026, the Company raised approximately $467.2 million in net proceeds from equity financing transactions, which involved the issuance and sale of Common Shares, and pre-funded warrants to purchase Common Shares, in a series of registered offerings. For further discussion, see Part II, Item 7, \u201cManagement\u2019s Discussion and Analysis of Financial Condition and Results of Operations\u2014Liquidity and Capital Resources.\u201d\n3\nDoW Agreement\nOn August 4, 2025, ECRC entered into a Project Sub-Agreement (the \u201cDoW Agreement\u201d) with Advanced Technology International, an entity acting on behalf of the Defense Industrial Base Consortium under the authority of the U.S. Department of War (\u201cDoW\u201d). Subject to the terms and conditions of the DoW Agreement, ECRC is entitled to receive up to an aggregate of approximately $10.0 million of reimbursement payments from the DoW upon the achievement of certain project milestones related to engineering and additional reserve drilling, as well as preparing updated cost estimates, for the Elk Creek Project. As of June 30, 2026, NioCorp has received approximately $8.1 million of reimbursement payments under the DoW Agreement.\nShareholder Rights Plan Agreement\nOn November 21, 2025, the Company adopted a limited-duration shareholder rights plan (the \"Rights Plan\") pursuant to a Shareholder Rights Plan Agreement dated November 21, 2025 (the \"Original Rights Plan Agreement\"), between the Company and Computershare Investor Services Inc., as rights agent (the \"Rights Agent\"). One right (a \"Right\") was issued for each Common Share outstanding as of December 4, 2025, and a Right automatically attaches to each Common Share subsequently issued until the expiration of the Rights Plan. The Rights generally become exercisable only if a person or group acquires, or announces the current intention of commencing a take-over bid to acquire, beneficial ownership of 20% or more of the Company's outstanding Common Shares, other than through a permitted bid made in compliance with applicable Canadian take-over bid rules. If the Rights become exercisable, each holder of a Right, other than the acquiring person, would be entitled to purchase additional Common Shares at a discount to the then-current market price. The Rights Plan was not adopted in response to any specific take-over proposal. On April 6, 2026, following approval by the Company's shareholders at the Company's annual general meeting held on April 6, 2026, the Company and the Rights Agent entered into an Amended and Restated Shareholder Rights Plan Agreement (the \"Amended Rights Plan Agreement\"), which amended and restated the Original Rights Plan Agreement in its entirety. Under the Original Rights Plan Agreement, the Rights Plan would have expired on May 21, 2026. Under the Amended Rights Plan Agreement, the Rights Plan now expires at 5:00 p.m. (Toronto time) on the date of the Company's next annual general meeting.\nCompetitive Business Conditions\nThere is significant competition within the minerals industry to discover, acquire, and obtain project financing for, mineral properties considered to have commercial potential. We compete with others in efforts to obtain project financing and resources to advance the Elk Creek Project to construction and commercial operation, acquire and utilize mining and processing equipment, and hire qualified personnel. These other companies may be better capitalized than us and we may have difficulty in obtaining the financing and resources necessary to advance the Elk Creek Project to construction and commercial operation. There is currently a significant focus on domestic critical mineral supply among potential producers, processors and the U.S. Government. This includes recent government financing and policy support announced for other potential sources of critical minerals, which may alter the strategic importance of the Elk Creek Project and impact our ability to access funding or potential future government support. In addition, in competing for [\u2026cut at 18,000 characters of 46,018]",
+    "item_1a": "ITEM 1A. RISK FACTORS\nOur business activities are subject to significant risks, including those described below. You should carefully consider these risks. If any of the described risks occur, our business, financial position, and results of operations could be materially adversely affected. Such risks are not the only ones we face, and additional risks and uncertainties not presently known to us or that we currently deem immaterial may also affect our business. This report contains forward-looking statements that involve risks and uncertainties. Our actual results could differ materially from those anticipated in the forward-looking statements as a result of a number of factors, including the risks described below. See \u201cForward-Looking Statements\u201d under Item 1., \u201cBusiness.\u201d\nRisks Related to Our Business \nWe will require significant additional capital to fund our business plan.\nWe will be required to make substantial capital expenditures to advance the Elk Creek Project to construction and commercial operation. We will also require funds for our ongoing capital needs and will be required to raise additional capital. \nWe expect that the Company will operate at a loss for the foreseeable future. The Company\u2019s current planned cash needs are approximately $65 million to $75 million for the next twelve months. In addition to outstanding accounts payable and short-term liabilities, our planned expenditures over the next twelve months are expected to consist of expenditures relating to the advancement of the Elk Creek Project by NioCorp\u2019s majority owned subsidiary, ECRC, corporate overhead costs, and estimated costs related to securing financing necessary for advancement of the Elk Creek Project. \nWe expect to use our cash balance as of June 30, 2026, as well as the proceeds from Warrant and options to purchase Common Shares (\"Options\") exercise issuances, and the reimbursement payments pursuant to the DoW Agreement, to fund our planned expenditures for the next twelve months. However, additional work is required in order to advance the Elk Creek Project, which will require additional financing. If the Company were able to obtain additional funding, the Company would be able to accelerate planned expenditures ahead of its current schedule. In addition, to the extent that EXIM requests further project activities to be undertaken in connection with the diligence process, the Company would require additional funding to complete such activities. The Company\u2019s ability to continue operations and fund our current work plan is dependent on management\u2019s ability to secure additional financing. \nWe have not yet commenced commercial production at any of our properties and, as such, have not generated positive cash flows to date and have no reasonable prospects of doing so unless successful commercial production can be achieved at our Elk Creek Project. We expect to continue to incur negative investing and operating cash flows until such time as we enter into successful commercial production. This will require us to deploy our working capital to fund such negative cash flow and to seek additional sources of financing. There is no assurance that any such financing sources will be available or sufficient to meet our requirements. There is no assurance that we will be able to continue to raise equity capital or to secure additional debt financing, or that we will not continue to incur losses.\nThe 2026 S-K 1300 Elk Creek Technical Report Summary includes an estimated total upfront capital expenditure for the Elk Creek Project of approximately $1,849 million. The actual amount of capital expenditure required to successfully achieve commercial production at the Elk Creek Project is subject to, among other factors, the timing and actual cost of further exploration, preparing feasibility studies, permitting, engineering, and the construction of infrastructure, mining and processing \n9\nfacilities. We anticipate financing the estimated total upfront capital expenditure for the Elk Creek Project with debt financing (including the potential EXIM Financing) and additional equity financing.\nThe potential EXIM Financing is subject to, among other matters, the satisfactory completion of due diligence, including the additional project activities identified in the PPL, the negotiation and settlement of final terms, and the negotiation of definitive documentation. The PPL included an indicative term sheet, which left open the total estimated amount of the EXIM Financing and provided that the amount of the EXIM Financing that could be made available for the Elk Creek Project will be scaled based on the number of U.S. jobs supported, both during construction and over the life of EXIM\u2019s financing, subject to certain expectations regarding the ratio of debt-to-equity financing for the Elk Creek Project. However, NioCorp is currently unable to estimate the total amount of the EXIM Financing, if any, as well as how long the application process, including additional project activities identified by EXIM, may take, and there can be no assurances that NioCorp will be able to successfully negotiate a final commitment for the EXIM Financing, on acceptable terms, or at all.\nAgreements we enter into may contain restrictions on our ability to raise additional financing on reasonable terms or at all. For example, pursuant to the Exchange Agreement, NioCorp is restricted from issuing equity or equity-linked securities (other than Common Shares) or any preferred equity or non-voting equity if such issuance would adversely impact the rights of the holders of the shares of Class B common stock of ECRC, without the consent of the holders of a majority of the shares of Class B common stock of ECRC. Additionally, sales of substantial amounts of securities may have a highly dilutive effect on our ownership or share structure. Sales of a large number of Common Shares in the public markets, or the potential for such sales, could decrease the trading price of the Common Shares and could impair our ability to raise capital through future sales of Common Shares. There is significant uncertainty that we will be able to secure any additional financing in the current equity or debt markets. \nOur ability to obtain necessary funding depends upon a number of factors, including, without limitation, the status of the national and worldwide economy, including international trade restrictions and policies, the demand for and the price of the products we intend to produce and our ability to negotiate satisfactory offtake arrangements for the products we intend to produce at the Elk Creek Project. We are actively pursuing additional sources of debt and equity financing, and while we have been successful in doing so in the past, there can be no assurance we will be able to obtain any such additional financing on acceptable terms, if at all. Our inability to access sufficient capital for our operations and the Elk Creek Project could have a material adverse effect on our financial condition, results of operations, or prospects.\nWe have a limited operating history on which to base an evaluation of our business and prospects.\nSince our inception, we have had no revenue from operations. We have no history of producing products from any of our properties, and our assumptions related to the risks we may face in the future related to the Elk Creek Project may change. Our Elk Creek Project is a development stage property. Advancing our Elk Creek Project from a development stage property to a production stage property will require significant capital and time, and successful commercial production from the Elk Creek Property will be subject to permitting and construction of the mine, processing plants, roads, and other related works and infrastructure. As a result, we are subject to all of the risks associated with developing and establishing new mining operations and business enterprises including:\n\u2022\nthe timing and cost, which can be considerable, of further exploration, preparing feasibility studies, permitting, engineering and construction of infrastructure, mining, and processing facilities;\n\u2022\nthe availability and costs of drilling equipment, exploration personnel, skilled labor, and mining and processing equipment, if required;\n\u2022\nthe availability and cost of appropriate smelting and/or refining arrangements, if required;\n\u2022\ncompliance with environmental and other governmental approval and permit requirements;\n\u2022\nthe availability of funds to finance exploration, development, permitting, and construction activities, as warranted;\n\u2022\npotential opposition from non-governmental organizations, local groups, or local residents that may delay or prevent development activities;\n\u2022\npotential increases in exploration, construction, and operating costs due to changes in the cost of fuel, power, materials, supplies or the encountering of unexpected conditions; and\n\u2022\npotential shortages of mining, mineral processing, hydrometallurgical, pyrometallurgical, construction, and other facilities-related supplies.\nThe costs, timing, and complexities of exploration, development, engineering, and construction activities may be increased by the location of our properties and competition from other mineral exploration and mining companies. It is common for \n10\nexploration companies to experience unexpected problems and delays during development, if commenced, including engineering, procurement, construction, commissioning, and ramp-up delays. Accordingly, our activities may not result in profitable operations and we may not succeed in establishing operations or profitably producing products at any of our current or future properties, including our Elk Creek Project.\nWe have a history of losses and expect to continue to incur losses in the future.\nWe have incurred losses since inception, have negative cash flow from operating activities, and expect to continue to incur losses in the future. We incurred a net loss attributable to the Company of $48.6 million for the year ended June 30, 2026, and $17.4 million for the year ended June 30, 2025.\nWe expect to continue to incur losses unless and until such time as one of our properties enters into commercial production and generates sufficient revenues to fund continuing operations. We recognize that if we are unable to generate significant revenues from operations and dispositions of our properties, we will not be able to earn profits or continue operations. At this early stage of our operation, we also expect to face the risks, uncertainties, expenses, and difficulties frequently encountered by companies at the start-up stage of their business development. We cannot be sure that we will be successful in addressing these risks and uncertainties and our failure to do so could have a materially adverse effect on our financial condition.\nIncreased costs could affect our financial condition.\nWe anticipate that costs at our projects that we may explore or develop, including the Elk Creek Project, will frequently be subject to variation from one year to the next due to a number of factors, such as changing ore grade, metallurgical performance, and revisions to mine plans, if any, in response to the physical shape and location of the ore body. In addition, costs are affected by the price of commodities such as fuel, steel, aluminum, iron, chemicals, natural gas, fresh water, and electricity, as well as by government actions such as tariffs. Such commodities are at times subject to volatile price movements, including increases that could make production at certain operations less profitable or not profitable at all. For example, the 2026 S-K 1300 Elk Creek Technical Report Summary includes an estimated total upfront capital expenditure for the Elk Creek Project of approximately $1,849 million, including a contingency of 14%, which is an increase of approximately $708 million compared to the estimated total upfront capital expenditure for the Elk Creek Project of approximately $1,141.0 million that was included in the 2022 S-K 1300 Elk Creek Technical Report Summary. The increase in estimated total upfront capital expenditure for the Elk Creek Project is primarily driven by a substantially redesigned processing plan and mining operation producing eight critical minerals and significant inflationary impacts since the 2022 S-K 1300 Elk Creek Technical Report Summary. The actual amount of capital expenditure required to successfully achieve commercial production at the Elk Creek Project is subject to, among other factors, the timing and actual cost of further exploration, preparing feasibility studies, permitting, engineering and the construction of infrastructure, mining, and processing facilities. A material increase in costs at any significant location could have a significant effect on our profitability.\nWe may be unable to successfully negotiate final, definitive offtake agreements, which could have a material adverse effect on our ability to secure project financing and establish the commercial viability of the Elk Creek Project.\nWe have entered into offtake agreements related to our Elk Creek Project, that cover the sale of 75% of our planned ferroniobium production for the first ten years of commercial operation. We expect that we will need to enter into additional offtake agreements to obtain sufficient project financing to cover initial capital costs and other related expenses, and to establish the commercial viability of the Elk Creek Project. We have entered into non-binding memoranda of understanding and non-binding term sheets related to the offtake of the remainder of the ferroniobium, as well as portions of our expected production of scandium and 100% of our titanium and rare earth production, that we expect to produce from the Elk Creek Project for the first ten years of commercial operation. We may be unable to negotiate final terms and agreements with these or other companies in a timely manner, or at all, and there is no guarantee that the terms of any final agreement will be the same or similar to those currently contemplated. Final terms may include less favorable pricing structures or volume commitments, reduced contract durations and other adverse changes. Delays in negotiating final agreements could slow our initial commercialization, and failure to agree to definitive terms for sales of sufficient volumes of our products could prevent us from growing our business. To the extent that terms in our initial purchase and offtake agreements may influence negotiations regarding future contracts, the failure to negotiate favorable final terms in respect of our current negotiations could have a material negative impact on our growth and profitability. Further, our prospective counterparties may cancel or delay entering into definitive agreements for a variety of reasons, some of which may be outside of our control. Any failure to enter into such definitive agreements on a timely basis, on favorable terms, or at all, could have a material adverse effect on our ability to secure project financing and establish the commercial viability of the Elk Creek Project.\n11\nAny failure of our counterparties to meet their obligations to us or to third parties with respect to our offtake agreements, supply agreements or other commercial agreements could have a material adverse effect on our ability to secure project financing and establish the commercial viability of the Elk Creek Project.\nWe have entered into offtake agreements, and may enter into joint ventures or partnership arrangements, including additional offtake agreements, with other parties in relation to the exploration, development, and production of certain of the properties in which we have an interest. In addition, we expect to enter into other agreements, including Engineering, Procurement, and Construction (\u201cEPC\u201d) agreements, as well as agreements related to the supply of natural gas and electricity [\u2026cut at 16,000 characters of 87,401]",
+    "item_3": "ITEM 3. LEGAL PROCEEDINGS \nAs of September 25, 2026, we are not a party to any legal proceedings that could have a material adverse effect on the Company\u2019s business, financial condition, or operating results. Further, to the Company\u2019s knowledge, no such proceedings have been threatened against the Company.",
+    "item_7": "ITEM 7. MANAGEMENT\u2019S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS \nThe following Management\u2019s Discussion and Analysis (\u201cMD&A\u201d) provides information that management believes is relevant to an assessment and understanding of the consolidated financial condition and results of operations of NioCorp and subsidiaries. This item should be read in conjunction with our consolidated financial statements and the notes thereto included in this Annual Report on Form 10-K. \nSummary of Consolidated Financial and Operating Performance \nThe Company had no revenues from mining operations during the fiscal years presented below. Operating expenses incurred related primarily to performing exploration and feasibility study related activities, as well as the activities necessary to support corporate and shareholder duties.\n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \nFor the year ended June 30,\n | \n | \n | \n | \n2026\n | \n | \n | \n2025\n | \n | \n | \n | \n($000)\n | \n | \nOperating expenses\n | \n | \n$\n | \n38,309\n | \n | \n | \n$\n | \n11,958\n | \n | \nNet loss attributable to the Company\n | \n | \n | \n(48,555\n | \n)\n | \n | \n | \n(17,405\n | \n)\n | \nNet loss per share (basic and diluted)\n | \n | \n | \n(0.41\n | \n)\n | \n | \n | \n(0.36\n | \n)\n | \nThe net loss attributable to the Company increased to $48.6 million for fiscal year 2026 from $17.4 million for fiscal year 2025. This is primarily due to spending on the 2026 Elk Creek Study, the recognition of non-cash expenses related to share-based compensation and the valuation of the Earnout Shares and Warrant liabilities, and increased compensation expenses, partially offset by interest income. Net loss per share increased due to an increase in net loss, offset by an increase in weighted average Common Shares outstanding since June 30, 2025. \nResults of Operations \nThe Company had no revenues from mining operations during the fiscal years presented below. Operating expenses incurred related primarily to performing exploration and study related activities, and the activities necessary to support corporate and shareholder duties, as detailed in the following table:\n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \nFor the year ended June 30,\n | \n | \n | \n | \n2026\n | \n | \n | \n2025\n | \n | \n | \n | \n($000)\n | \n | \nOperating expenses:\n | \n | \n | \n | \n | \n | \n | \nExploration expenditures\n | \n | \n$\n | \n16,076\n | \n | \n | \n$\n | \n4,135\n | \n | \nGeneral and administrative expenditures\n | \n | \n | \n22,233\n | \n | \n | \n | \n7,823\n | \n | \nTotal operating expenses\n | \n | \n | \n38,309\n | \n | \n | \n | \n11,958\n | \n | \nChange in fair value of earnout shares liability\n | \n | \n | \n8,571\n | \n | \n | \n | \n2,063\n | \n | \nChange in fair value of warrant liabilities\n | \n | \n | \n13,034\n | \n | \n | \n | \n4,093\n | \n | \nChange in fair value of convertible notes\n | \n | \n | \n\u2014\n | \n | \n | \n | \n40\n | \n | \nInterest expense\n | \n | \n | \n\u2014\n | \n | \n | \n | \n48\n | \n | \nInterest income\n | \n | \n | \n(9,146\n | \n)\n | \n | \n | \n(94\n | \n)\n | \nOther non-operating expense (income)\n | \n | \n | \n13\n | \n | \n | \n | \n(126\n | \n)\n | \nIncome tax benefit\n | \n | \n | \n\u2014\n | \n | \n | \n | \n\u2014\n | \n | \nLess: Net loss attributable to redeemable noncontrolling interest\n | \n | \n | \n(2,226\n | \n)\n | \n | \n | \n(577\n | \n)\n | \nNet loss attributable to the Company\n | \n | \n$\n | \n(48,555\n | \n)\n | \n | \n$\n | \n(17,405\n | \n)\n | \nFiscal Year 2026 as Compared to Fiscal Year 2025 \nSignificant items affecting operating expenses are noted below:\nExploration expenditures increased for fiscal year 2026 as compared to fiscal year 2025 primarily due to field-based costs associated with the 2025 Drilling Program, which was substantially completed by September 30, 2025, as well as expenses related to the Company\u2019s ongoing efforts to prepare the 2026 Elk Creek Study.\n44\nGeneral and administrative expenditures increased in fiscal year 2026 as compared to fiscal year 2025, reflecting an overall increase in corporate compliance, governance, financing, and other Elk Creek Project advancement activities. This includes increased expenses related to share-based compensation and employee compensation costs, legal fees to support financing initiatives and Elk Creek Project advancement, and costs associated with the advancement of scandium product initiatives. \nOther significant items impacting the change in the Company\u2019s net loss are noted below:\nChange in fair value of earnout shares liability represents the impact of changes in fair value related to valuation of the Earnout Shares. The increase in fair value for fiscal year 2026 as compared to fiscal year 2025 primarily reflects the increase in the Company\u2019s Common Share price in the financial modeling used to determine the period end fair value. \nChange in fair value of warrant liabilities represents the impact of changes in fair value of Warrants recorded as liabilities in the consolidated balance sheet. The increase in fair value for fiscal year 2026 as compared to fiscal year 2025 primarily reflects the increase in the Company\u2019s Common Share price used in the Black-Scholes valuation of outstanding Warrant liabilities.\nInterest income represents earnings from the investment of excess cash balances in a commercial money market account. The increase for fiscal year 2026 as compared to fiscal year 2025 is attributable to our higher cash balance resulting from our financing efforts during fiscal year 2026. \nLoss attributable to noncontrolling interest represents the portion of net loss in ECRC attributable to the Vested Shares, which are not owned by the Company. The increase in loss for fiscal year 2026 as compared to fiscal year 2025 is related to the increased consolidated net loss, as noted above, incurred by ECRC.\nLiquidity and Capital Resources\nOverview\nAs of June 30, 2026, the Company had cash of $415.0 million and working capital of $402.3 million, compared to cash of $25.6 million and working capital of $24.8 million as of June 30, 2025. This increase reflects net proceeds of approximately $375.1 million from five equity offerings completed between July 2025 and February 2026, together with approximately $23.3 million of proceeds from the exercise of Warrants and Options and approximately $38.7 million of proceeds from advances under the Standby Equity Purchase Agreement, dated January 26, 2023 (the \u201cYorkville Equity Facility Financing Agreement\u201d) between the Company and YA II PN, Ltd., an investment fund managed by Yorkville Advisors Global, LP. The Company has no outstanding long-term debt. For additional details on the equity transactions that occurred during the year-ended June 30, 2026, see Note 9 to the consolidated financial statements included in this Annual Report on Form 10-K. \nDuring fiscal year 2026 and the period through the date of this Annual Report on Form 10-K, the Company completed the 2025 Drilling Program that supported updated mineral resource and mineral reserve estimates for the Elk Creek Project, commenced excavation of the mine portal at the Elk Creek Project in February 2026, and completed the 2026 Elk Creek Study. The Company is now focused on securing project financing sufficient to cover initial capital costs and other related expenses necessary for the commencement and completion of construction, and carrying out our near-term planned work programs necessary to complete detailed design, development and construction of the Elk Creek Project, as well as the commencement of early elements of project construction. The Company does not intend to commence full construction of the Elk Creek Project until sufficient project financing is in place to cover initial capital costs and other related expenses necessary for the commencement and completion of construction of the Elk Creek Project.\nShort-Term Liquidity and Planned Expenditures\nWe expect that the Company will operate at a loss for the foreseeable future. The Company\u2019s current planned cash outflows are approximately $65 million to $75 million for the next twelve months. In addition to the settlement of outstanding accounts payable and other short-term liabilities, our planned cash outflows over the next twelve months are expected to consist of expenditures relating to the advancement of the Elk Creek Project by NioCorp\u2019s majority-owned subsidiary, ECRC, corporate overhead costs, and estimated costs related to securing the financing necessary for construction of the Elk Creek Project. \nWe expect our cash balance as of June 30, 2026, together with the proceeds from the exercise of Warrants and Options, if any, and the reimbursement payments to which ECRC is entitled pursuant to the DoW Agreement, to be sufficient to fund our planned cash outflows for at least the next twelve months from the date of this Annual Report on Form 10-K. That expectation relates to the activities described above and does not extend to the capital required to construct the Elk Creek Project and achieve commercial production, which the Company must finance separately as described under \u201cLong-Term Liquidity \n45\nRequirements\u201d below. If project financing is delayed, the Company has the ability to defer or reduce a substantial portion of its planned expenditures until such financing is in place.\nThe planned expenditures relating to the advancement of the Elk Creek Project over the next twelve months include, but are not limited to, continued construction of the mine portal at the Elk Creek Project, which the Company\u2019s Board of Directors approved in December 2025 and for which the current remaining estimated capital cost is approximately $38.7 million; detailed engineering; procurement and construction contracting activities; planning and deposits for long-lead equipment; metallurgical test work; environmental and permitting activities; community and stakeholder engagement programs; and advisory costs relating to securing project financing. The planned corporate overhead costs over the next twelve months are approximately $19 million, including Elk Creek property lease commitments, and the settlement of outstanding accounts payable as of June 30, 2026.\nLong-Term Liquidity Requirements\nOur long-term liquidity requirements consist principally of the capital required to construct the Elk Creek Project and to fund the Company\u2019s operations through the commencement of commercial production. On August 10, 2026, the Company announced the results of the 2026 Elk Creek Study, which is summarized in the 2026 S-K 1300 Elk Creek Technical Report Summary. The 2026 S-K 1300 Elk Creek Technical Report Summary includes an estimated total upfront capital expenditure for the Elk Creek Project of approximately $1,849 million, including a contingency of 14%, which is an increase of approximately $708 million compared to the estimated total upfront capital expenditure for the Elk Creek Project of approximately $1,141.0 million that was included in the 2022 S-K 1300 Elk Creek Technical Report Summary. The increase reflects, among other things, a substantially redesigned processing plant and mining operation that is intended to produce eight critical mineral products, from the previous plan to produce three critical mineral products, as well as significant inflationary impacts since the previous feasibility study.\nThe total amount of financing the Company will require is greater than the estimated total upfront capital expenditure for the Elk Creek Project, because the Company must also fund costs that are not included in that estimate. These include financing fees and transaction costs; interest accruing during the development period; working capital required at start-up; reclamation and other financial assurance obligations; corporate overhead costs through the commencement of commercial production; and any cost escalation or cost overruns in excess of the contingency included in the 2026 S-K 1300 Elk Creek Technical Report Summary. The Company would therefore require additional financing to fund that estimated capital expenditure alone, before giving effect to the additional costs described above. The Company does not expect to fund it from any single source. Management currently anticipates that it would be provided by a combination of sources of financing, in the targeted proportions and from the categories of sources described below.\nThe actual amount of capital expenditure required to successfully achieve commercial production at the Elk Creek Project is subject to, among other factors, the timing and actual cost of detailed engineering, procurement, construction contracting, permitting and the construction of infrastructure, mining and processing facilities, as well as prevailing interest rates and the terms on which financing is available to the Company. In addition, to the extent that EXIM or any other prospective lender requests further project activities to be undertaken in connection with its diligence process, the Company would require additional funding to complete such activities. The Company\u2019s ability to construct and operate the Elk Creek Project is dependent on management\u2019s ability to secure such financing.\nManagement currently anticipates that it will fund the upfront capital expenditure amount for the Elk Creek Project through a combination of debt and equity financing, with approximately 65% of such amount being funded from the net proceeds of debt financing, including the amount of debt that would be represented by the EXIM Financing, if any. The balance, representing approximately 35% of such amount, is expected to be funded from the net proceeds of equity financing or other funding available to the Company. The debt component contemplated by this funding mix may exceed the EXIM Financing, as described under \u201cProposed Project Financing from EXIM\u201d below. In addition to the EXIM Financing, the Company may also seek to fund a portion of the debt component from other export credit agencies and from commercial lenders. The ultimate composition of the debt component has not been determined and may or may not include lenders other than EXIM. The Company has not obtained a commitment for any portion of the debt financing required to construct the Elk Creek Project, and there can be no assurance that debt financing will be available in the amount, or on the terms, that management currently anticipates, or at all. Management is actively pursuing additional sources of debt and equity financing to meet its long-term funding requirements, and while it has been successful in doing so in the past, there is no assurance that we will be able to obtain any such additional financing on acceptable terms, if at all. See Item 1A., Risk Factors \u2013 We expect to incur substantial debt in connection with the Elk Creek Project, which will require a significant amount of cash to service, require us to comply with certain covenants and restrictions, and could impair our ability to obtain additional financing.\nBecause the funding mix that management currently anticipates contemplates that approximately 35% of the upfront capital expenditure for the Elk Creek Project would be funded with equity or other funding available to the Company, and because the \n46\nCompany\u2019s cash on hand as of June 30, 2026 represents less than 35% of the estimated total upfront capital expenditure for the Elk Creek Project, the Company expects that it may be required to raise additional equity capital in order to fund this portion of the Elk Creek Project\u2019s upfront capitalization. The amount of equity capital the Company will be required to raise will depend on, among other things, the final upfront capital cost of the Elk Creek Project, the amount and terms of the debt financing the Company is able to obtain, and the minimum equity contribution, leverage limitations and coverage ratios that prospective lenders require. See Item 1A., Risk Factors \u2013We will require significant additional capital to fund our business plan.\nProposed Project Financing from EXIM\nThe estimated financing costs associated with the Elk Creek Project over the next twelve months include, but are not limited to, costs relating to the EXIM application process, the scope of which remains under discussion with EXIM. On June 6, 2023, the Company announced that it had submitted an application to EXIM for debt financing, which may include a loan or loan guarantee, to fund the project costs for the Elk Creek Project, under EXIM\u2019s \u201cMake More in America\u201d initiative. The Company was informed that its application received approval by the first of three reviews by the EXIM Transaction Review Committee (\"TRC\") on October 2, 2023. In April 2024, EXIM provided the Company with a PPL, which also conveyed EXIM\u2019s initial due diligence findings on the Company\u2019s application. The PPL did not state a total amount of the EXIM Financing. Instead, the PPL provided that the amount of the EXIM Financing that could be made available for the Elk Creek Project will be scaled based on the number of U.S. jobs supported, both during construction and over the life of EXIM\u2019s financing, and subject to certain expectations regarding the ratio of debt-to-equity financing for the Elk Creek Project. PPL also identified additional project activities to be undertaken by the Company as part of EXIM\u2019s due diligence process, including, among other things, an updated mine plan and updated Elk Creek Project capital costs on a final or close-to-final basis reflecting updated process flows. On February 4, 2025, EXIM advanced the Company\u2019s application to the next stage of the TRC\u2019s reviews and selected RPMGlobal USA, Inc. whose mining advisory business has since been acquired by SLR Consulting, to conduct an independent technical review of the Elk Creek Project, and in October 2025 the Company executed a professional services agreement with SLR Consulting to conduct an independent environmental and social review as part of EXIM\u2019s ongoing due diligence. The Company\u2019s application remains at the next stage of the TRC\u2019s review process. If the application is approved and supported by EXIM staff, it would be subject to a final decision by EXIM\u2019s Board of Directors.\nThe amount of the EXIM Financing, if any, will be determined by EXIM. As described above, the PPL provided that the amount of the EXIM Financing that could be made available for the Elk Creek Project will be scaled based on the number of U.S. jobs supported, both during construction and over the life of EXIM\u2019s financing, subject to certain expectations regarding the ratio of debt-to-equity financing for the Elk Creek Project. That determination will be made by EXIM on the basis of its own analysis and its own application of its underwriting criteria and internal policies. The Company does not control that analysis, is not able to predict its outcome, and accordingly is unable to estimate the amount of the EXIM Financing that may ultimately be made available to it, if any.\nThe Company believes that the completion of the 2026 Elk Creek Study satisfies a key EXIM due diligence requirement reflected in the PPL, and the Company expects to advance to the next steps of the process relating to detailed engineering, procurement and construction contracting. The Company further believes that the 2026 Elk Creek Study, with its updated economic model, mineral resource and mineral reserve estimates and increased job creation projections, demonstrates that the Elk Creek Project satisfies the criteria for increased financing as contemplated by the PPL.\nThe EXIM Financing remains subject to, among other matters, the satisfactory completion of EXIM\u2019s due diligence, the completion of EXIM\u2019s internal review and approval process, the negotiation and settlement of final terms, and the negotiation and execution of definitive documentation. Neither the letter of interest the Company received from EXIM in March 2023 nor the PPL represents a financing commitment from EXIM. Certain of these conditions, including the timing and sequencing of EXIM\u2019s internal review and approval process, are outside the Company\u2019s control, and the conditions to which any commitment would be subject are customary for financings of a similar nature by U.S. Government or other public lending institutions. The Company continues to meet with EXIM, to respond to requests for additional information from EXIM and from the consultants conducting due diligence on the Company\u2019s application on behalf of EXIM, and to take steps to complete the additional project activities identified by the PPL. There can be no assurance as to what further project activities or matters EXIM may request in connection with the application process. Accordingly, the Company is currently unable to estimate the total amount of the EXIM Financing, if any, or how long the application process may take, and there can be no assurances that the Company will be able to successfully negotiate a final commitment of debt financing from EXIM, on acceptable terms, or at all.\nOther Government and Export Credit Support\nIn addition to the EXIM Financing, the Company has pursued other government-supported sources of capital for the Elk Creek Project. For example, on August 4, 2025, ECRC entered into the DoW Agreement, a Project Sub-Agreement with Advanced Technology International, an entity acting on behalf of the Defense Industrial Base Consortium under the authority of the DoW, pursuant to which ECRC is entitled to receive up to an aggregate of approximately $10.0 million of reimbursement \n47\npayments from the DoW upon the achievement of certain project milestones. The DoW Agreement has an initial term through December 30, 2028. As of June 30, 2026, approximately $8.1 million of such reimbursement payments had been received and approximately $1.9 million remained available upon the achievement of the remaining milestones. In addition, we are seeking other alternative sources of debt financing, which may include loans or loan guarantees from commercial or government-supported sources. The Company can provide no assurance as to the timing or outcome of any additional debt financing arrangements, or that any other loans or loan guarantees will ultimately be obtained. See Item 1A., \"Risk Factors \u2013 Changes in geopolitical conditions and U.S. critical minerals policy could reduce the strategic importance of our planned products and adversely affect our business.\"\nIn March 2015, the Company obtained in-principle eligibility approval for a loan guarantee to be provided by the Federal Republic of Germany under its untied loan guarantee program, which supports financing for projects that contribute to securing supplies of strategic raw materials in the economic interest of Germany. That approval was based on the Company\u2019s offtake agreement with ThyssenKrupp Metallurgical Products GmbH for the purchase of approximately 50% of planned ferroniobium production from the Elk Creek Project, and constituted the first of the approvals required under the program. The Company received a reiteration of in-principle eligibility in 2017 following completion of the then-current feasibility study for the Elk Creek Project, and received a further reiteration of in-principle eligibility in June 2026. No subsequent approvals under the program have been obtained, and the amount of loan guarantees, if any, that may be made available has not been determined. Any such guarantee would be coordinated with the EXIM Financing and with any other debt financing obtained for the Elk Creek Project. The Company can provide no assurance as to the timing or outcome of any further review under the program, or that any loan guarantee will ultimately be provided.\nOn May 16, 2025, UK Export Finance issued to the Company an expression of interest with respect to a potential debt guarantee of up to $200 million in support of the Elk Creek Project, which is non-binding and is conditioned upon, among other things, the execution of an offtake agreement for one or more of NioCorp\u2019s planned products with UK-based companies that in turn can be shown to support UK exports. A debt guarantee issued by UK Export Finance, if any, would be coordinated with the EXIM Financing and with any loan guarantee provided under the German program described above.\nThe DoW Agreement does not provide funding for the construction of the Elk Creek Project, and neither the UK Export Finance expression of interest nor the in-principle eligibility approval from the Federal Republic of Germany represent a financing commitment.\nFinancing and Strategic Alternatives\nThe Company remains open to financing and strategic opportunities that support its overall financing and development objectives for the Elk Creek Project, which may include the issuance of additional equity; corporate or project-level debt; government and export credit agency financing; offtake, prepayment, royalty or streaming arrangements; and joint venture, strategic investment or other strategic transactions. In evaluating any such opportunity, management intends to consider, among other factors, the total cost of capital, the certainty and timing of funding, the effect on the Company\u2019s ability to construct and operate the Elk Creek Project on its anticipated schedule, and the value delivered to the Company\u2019s shareholders.\nCapital Resources and Restrictions on Financing\nThe Yorkville Equity Facility Financing Agreement expired by its terms on April 1, 2026, and, as of the date of this Annual Report on Form 10-K, the Company has not entered into a replacement equity facility. On October 10, 2025, the Company filed an automatic shelf registration statement on Form S-3ASR, which became effective upon filing and under which the Company may offer and sell securities from time to time.\nExcept for the potential funding from the exercise of Options and Warrants and the reimbursement payments available to ECRC under the DoW Agreement, we currently have no further funding commitments or arrangements for additional financing as of the date of this Annual Report on Form 10-K. Pursuant to the [\u2026cut at 26,000 characters of 41,801]",
+    "item_9a": "ITEM 9A. CONTROLS AND PROCEDURES\nEvaluation of Disclosure Controls and Procedures\nThe management of NioCorp Developments Ltd. has evaluated, under the supervision and with the participation of our Chief Executive Officer (\u201cCEO\u201d) and Chief Financial Officer (\u201cCFO\u201d), the effectiveness of our disclosure controls and procedures (as defined in Rules 13a-15(e) and 15d-15(e) under the Exchange Act) as of June 30, 2026. Based on that evaluation, the CEO and the CFO have concluded that, as of June 30, 2026, our disclosure controls and procedures were not effective due to a material weakness in internal control over financial reporting described below.\nNotwithstanding the material weakness in our internal control over financial reporting, our CEO and CFO have concluded that the audited consolidated financial statements included in this Annual Report on Form 10-K fairly present, in all material respects, our financial position, results of operations and cash flows for the periods presented in conformity with U.S. GAAP.\nThe Company\u2019s disclosure controls and procedures have been designed to ensure that: (i) information required to be disclosed by us in reports that we file or submit to the SEC under the Exchange Act is recorded, processed, summarized, and reported within the time periods specified in applicable rules and forms and (ii) material information required to be disclosed in our reports filed under the Exchange Act is accumulated and communicated to management, including the CEO and the CFO, as appropriate, to allow for accurate and timely decisions regarding required disclosures.\nManagement does not expect that our disclosure controls and procedures will prevent all errors and all fraud. The effectiveness of our or any system of disclosure controls and procedures, however well designed and operated, can provide only reasonable assurance that the objectives of the system will be met and is subject to certain limitations, including the exercise of judgment in designing, implementing, and evaluating controls and procedures and the assumptions used in identifying the likelihood of future events.\nManagement\u2019s Report on Internal Control over Financial Reporting\nThe management of NioCorp Developments Ltd. is responsible for establishing and maintaining adequate internal control over financial reporting as defined in Rules 13a-15(f) and 15d-15(f) of the Exchange Act for the Company. Management assessed the effectiveness of our internal control over financial reporting as of June 30, 2026. In making this assessment, our management used the criteria set forth in the Internal Control - Integrated Framework (2013) issued by the Committee of Sponsoring Organizations of the Treadway Commission (the \u201cCOSO Framework\u201d). Based on that evaluation, the CEO and the CFO have concluded that, as of June 30, 2026, our internal control over financial reporting was not effective due to the material weakness in internal control over financial reporting described below. For a discussion of the previously reported material weaknesses that management has concluded were remediated during fiscal year 2026, see \u201cRemediation of Previously Reported Material Weaknesses\u201d below.\nRemaining Material Weakness\nA material weakness is a deficiency, or a combination of deficiencies, in internal control over financial reporting, such that there is a reasonable possibility that a material misstatement of our annual or interim consolidated financial statements will not be prevented or detected on a timely basis.\nManagement concluded that, of the material weaknesses disclosed in the Company\u2019s Annual Report on Form 10-K for the fiscal year ended June 30, 2025, one material weakness continued to exist as of June 30, 2026. That material weakness relates to a deficiency in the principles associated with the control activities component of internal control, based on the criteria established by the COSO Framework:\n\u2022\nControl Activities: Management did not maintain effective controls [\u2026cut at 4,000 characters of 9,633]"
+   },
+   "segment_note": "SEGMENT INFORMATION \nThe Company has one reportable segment: the United States. The United States segment conducts exploration, development, and care and maintenance activities at the Elk Creek Project. This segment holds substantially all of the Company\u2019s non-current assets and does not presently report any revenues from operations. Through this segment, the Company seeks to position the Elk Creek Project as a development opportunity in the strategic minerals sector. The Company\u2019s Chief Operating Decision Maker (\"CODM\") is the Chief Executive Officer. \n81\nNioCorp Developments Ltd.\nNotes to the Consolidated Financial Statements \nJune 30, 2026\n(expressed in thousands of U.S. dollars, except share and per share data or as otherwise stated)\nFinancial information and annual operating plans and forecasts are prepared and reviewed by the CODM at a consolidated level. The CODM assesses performance for the single operating segment and decides how to better allocate resources based on total operating expenses, net loss, changes in cash and cash equivalents, and cash and cash-equivalent balances that are reported on the Consolidated Statement of Operations and Consolidated Statement of Cash Flows. The Company's objective in making resource allocation decisions is to optimize the Company\u2019s ability to develop and operate the Elk Creek Project. In addition, the CODM reviews the segment\u2019s assets based on total assets reported on the consolidated balance sheet, and the accounting policies of our single operating segment are the same as those described in the Summary of Significant Accounting Policies herein. For additional reportable single operating segment level financial information, see the Consolidated Financial Statements. \n82",
+   "fact_flags": {
+    "going_concern": [],
+    "covenant_breach_or_waiver": [],
+    "customer_concentration": [],
+    "material_weakness": [
+     "nts Ltd. has evaluated, under the supervision and with the participation of our Chief Executive Officer (\u201cCEO\u201d) and Chief Financial Officer (\u201cCFO\u201d), the effectiveness of our disclosure controls and procedures (as defined in Rules 13a-15(e) and 15d-15(e) under the Exchange Act) as of June 30, 2026. Based on that evaluation, the CEO and the CFO have concluded that, as of June 30, 2026, our disclosure controls and procedures were not effective due to a material weakness in internal control over financial reporting described below. Notwithstanding the material weakness in our internal control over financial reporting, our CEO and CFO have concluded that the audited consolidated financial statements included in this Annual Report on Form 10-K fairly present, in all material respects, our financial position, results",
+     "s of our internal control over financial reporting as of June 30, 2026. In making this assessment, our management used the criteria set forth in the Internal Control - Integrated Framework (2013) issued by the Committee of Sponsoring Organizations of the Treadway Commission (the \u201cCOSO Framework\u201d). Based on that evaluation, the CEO and the CFO have concluded that, as of June 30, 2026, our internal control over financial reporting was not effective due to the material weakness in internal control over financial reporting described below. For a discussion of the previously reported material weaknesses that management has concluded were remediated during fiscal year 2026, see \u201cRemediation of Previously Reported Material Weaknesses\u201d below. Remaining Material Weakness A material weakness is a deficiency, or a combination of",
+     "soring Organizations of the Treadway Commission (the \u201cCOSO Framework\u201d). Based on that evaluation, the CEO and the CFO have concluded that, as of June 30, 2026, our internal control over financial reporting was not effective due to the material weakness in internal control over financial reporting described below. For a discussion of the previously reported material weaknesses that management has concluded were remediated during fiscal year 2026, see \u201cRemediation of Previously Reported Material Weaknesses\u201d below. Remaining Material Weakness A material weakness is a deficiency, or a combination of deficiencies, in internal control over financial reporting, such that there is a reasonable possibility that a material misst"
+    ],
+    "non_gaap_adjusted": []
+   },
+   "found": {
+    "1": true,
+    "1a": true,
+    "3": true,
+    "7": true,
+    "9a": true
+   }
+  },
+  "proxy": {
+   "doc": "DEF 14A",
+   "filed": "2026-02-25",
+   "related_party": "CERTAIN RELATIONSHIPS AND RELATED PERSON TRANSACTIONS | \n 61 | \n Related Person Transactions | \n 61 | \n Review, Approval or Ratification of Related Person Transactions | \n 62 | \n DELINQUENT SECTION 16(A) REPORTS | \n 63 | \n SHAREHOLDER PROPOSALS | \n 63 | \n DISSENTERS\u2019 RIGHTS OF APPRAISAL | \n 64 | \n MULTIPLE SHAREHOLDERS SHARING THE SAME ADDRESS | \n 64 | \n ADDITIONAL INFORMATION | \n 64 | \n OTHER MATERIAL FACTS | \n 65 | \n6\nNIOCORP DEVELOPMENTS LTD.\n7000 South Yosemite Street, Suite 115\nCentennial, CO 80112\nMANAGEMENT INFORMATION AND PROXY CIRCULAR\nMANAGEMENT SOLICITATION OF PROXIES\nThis Management Information and Proxy\nCircular (\u201cInformation Circular\u201d) is furnished to you, as a holder of common shares in the capital of the Company (\u201cCommon\nShares\u201d), in connection with the solicitation of proxies by management and the Board of Directors (the \u201cBoard\u201d)\nof NioCorp Developments Ltd. (\u201cwe,\u201d \u201cus,\u201d \u201cour,\u201d \u201cNioCorp\u201d or the \u201cCompany\u201d)\nfor use at the Annual General Meeting of Shareholders of the Company (the \u201cMeeting\u201d) to be held on Monday, April 6,\n2026, at 10:00 a.m. Mountain Daylight Time (\u201cMDT\u201d) at 7000 S. Yosemite Street, Lower Level Conference Room, Centennial,\nColorado, 80112 and at any adjournment of the Meeting for the following purposes:\n | 1. | to receive and consider the audited financial statements of the Company for the year ended June 30, 2025, together with the\nauditor\u2019s report thereon; | \n | 2. | to set the number of directors for the ensuing year at six\n (the \u201cnumber of directors proposal\u201d); | \n | 3. | to elect six directors to hold office until the next annual general meeting; | \n | 4. | to appoint Deloitte & Touche LLP (\u201cDeloitte\u201d) as auditors of the Company to hold office until the next\nannual general meeting and to authorize the Board to fix their remuneration through the Audit Committee (the \u201cappointment\nof auditors proposal\u201d); | \n | 5. | to approve, on a nonbinding, advisory basis, the compensation of our named executive officers (the \u201csay-on-pay proposal\u201d); | \n | 6. | to approve the amendment and restatement of the NioCorp Developments Ltd. Long Term Incentive Plan, set out in Schedule B hereto,\nincluding amendments thereto and unallocated entitlements thereunder (the \u201cLTIP amendment and restatement proposal\u201d); | \n | 7. | to approve the amendment and extension of the Company\u2019s Shareholder Rights Plan until the Company\u2019s 2027 annual\ngeneral meeting of shareholders (the \u201cShareholder Rights Plan extension proposal\u201d); and | \n7\n | 8. | to transact such other business as may properly come before the Meeting or any adjournment or postponement thereof. | \nFor purposes of this Information\nCircular, management\u2019s solicitation of proxies on matters subject to the vote of the shareholders shall also be deemed to\nbe a solicitation by the Board.\nIt is anticipated that the Notice of Meeting,\nthis Information Circular, our Annual Report to Shareholders and the accompanying form of proxy (collectively, the \u201cMeeting\nMaterials\u201d) will be first made available to shareholders on or about February 25, 2026. Unless otherwise stated, the\ninformation contained in this Information Circular is given as of February 9, 2026.\nThe principal executive office of the Company\nis located at 7000 South Yosemite Street, Suite 115, Centennial, Colorado 80112. The registered and records office of the Company\nis located at 1133 Melville Street, Suite 3500, The Stack, Vancouver, British Columbia V6E 4E5 (ATTN: Blake, Cassels & Graydon\nLLP).\nAll references to currency in this Information Circular are\nin U.S. dollars, unless otherwise indicated.\nInformation regarding the proxies being\nsolicited in connection with the Meeting is set out in the section below under the heading \u201cInformation about Proxies.\u201d\nIMPORTANT NOTICE REGARDING THE\nAVAILABILITY OF PROXY MATERIALS FOR THE ANNUAL GENERAL MEETING OF SHAREHOLDERS TO BE HELD ON APRIL 6, 2026:\nFor this Meeting, the Company is utilizing\nthe notice-and-access method of delivery of materials to its registered shareholders and Canadian and U.S. beneficial shareholders\nas set out in National Instrument 54-101, Communication with Beneficial Owners of Securities of a Reporting Issuer (\u201cNI\n54-101\u201d) and National Instrument 51-102 Continuous Disclosure Obligations and Rule 14a-16 under the U.S. Securities\nExchange Act of 1934, as amended (the \u201cExchange Act\u201d). The Company is making the Meeting Materials available\nelectronically via the Internet. The Company is mailing to shareholders a notice containing instructions on how to access and review\nthe Meeting Materials and vote online (the \u201cNotice of Internet Availability of Meeting Materials\u201d). You will\nnot receive a printed copy of the Meeting Materials in the mail unless requested. If you would like a printed copy of the Meeting\nMaterials, follow the instructions for requesting them that are included in the Notice of Internet Availability of Meeting Materials.\nThe Company has elected not to use the procedure known as \u201cstratification\u201d in relation to its use of the notice-and-access\nrules. Stratification occurs when a reporting issuer using the notice-and-access rules provides a paper copy of proxy-related materials\nto some, but not all, of its shareholders.\nThere are two kinds of\nnon-registered, or beneficial, shareholders\u2013those who object to their name being made known to the issuers of\nsecurities which they own (called \u201cOBOs\u201d for Objecting Beneficial Owners) and those who do not object to\nthe issuers of the securities they own knowing who they are (called \u201cNOBOs\u201d for Non-Objecting Beneficial\nOwners). In accordance with NI 54-101, the Company has elected to send the Meeting Materials indirectly to the NOBOs and to\nthe OBOs through their intermediaries. The Company will pay for intermediaries to forward the Meeting Materials to OBOs. \nINFORMATION ABOUT PROXIES\nSolicitation of Proxies\nThe Company will conduct its solicitation\nof proxies and our officers, directors and employees may, without receiving special compensation, contact shareholde",
+   "summary_compensation": "Summary Compensation Table | \n 50 | \n Narrative Disclosure to Summary Compensation Table | \n 51 | \n Outstanding Equity Awards at 2025 Fiscal Year End | \n 54 | \n EQUITY COMPENSATION PLANS | \n 55 | \n Description of the 2017 Long-Term Incentive Plan | \n 56 | \n Exchange Controls | \n 56 | \n Certain Canadian Federal Income Tax Considerations for U.S. Residents | \n 56 | \n PAY VERSUS PERFORMANCE | \n 57 | \n PERFORMANCE GRAPH | \n 60 | \n INDEBTEDNESS OF DIRECTORS AND EXECUTIVE OFFICERS | \n 61 | \n INTEREST OF INFORMED PERSONS IN MATERIAL TRANSACTIONS | \n 61 | \n MANAGEMENT CONTRACTS | \n 61 | \n CERTAIN RELATIONSHIPS AND RELATED PERSON TRANSACTIONS | \n 61 | \n Related Person Transactions | \n 61 | \n Review, Approval or Ratification of Related Person Transactions | \n 62 | \n DELINQUENT SECTION 16(A) REPORTS | \n 63 | \n SHAREHOLDER PROPOSALS | \n 63 | \n DISSENTERS\u2019 RIGHTS OF APPRAISAL | \n 64 | \n MULTIPLE SHAREHOLDERS SHARING THE SAME ADDRESS | \n 64 | \n ADDITIONAL INFORMATION | \n 64 | \n OTHER MATERIAL FACTS | \n 65 | \n6\nNIOCORP DEVELOPMENTS LTD.\n7000 South Yosemite Street, Suite 115\nCentennial, CO 80112\nMANAGEMENT INFORMATION AND PROXY CIRCULAR\nMANAGEMENT SOLICITATION OF PROXIES\nThis Management Information and Proxy\nCircular (\u201cInformation Circular\u201d) is furnished to you, as a holder of common shares in the capital of the Company (\u201cCommon\nShares\u201d), in connection with the solicitation of proxies by management and the Board of Directors (the \u201cBoard\u201d)\nof NioCorp Developments Ltd. (\u201cwe,\u201d \u201cus,\u201d \u201cour,\u201d \u201cNioCorp\u201d or the \u201cCompany\u201d)\nfor use at the Annual General Meeting of Shareholders of the Company (the \u201cMeeting\u201d) to be held on Monday, April 6,\n2026, at 10:00 a.m. Mountain Daylight Time (\u201cMDT\u201d) at 7000 S. Yosemite Street, Lower Level Conference Room, Centennial,\nColorado, 80112 and at any adjournment of the Meeting for the following purposes:\n | 1. | to receive and consider the audited financial statements of the Company for the year ended June 30, 2025, together with the\nauditor\u2019s report thereon; | \n | 2. | to set the number of directors for the ensuing year at six\n (the \u201cnumber of directors proposal\u201d); | \n | 3. | to elect six directors to hold office until the next annual general meeting; | \n | 4. | to appoint Deloitte & Touche LLP (\u201cDeloitte\u201d) as auditors of the Company to hold office until the next\nannual general meeting and to authorize the Board to fix their remuneration through the Audit Committee (the \u201cappointment\nof auditors proposal\u201d); | \n | 5. | to approve, on a nonbinding, advisory basis, the compensation of our named executive officers (the \u201csay-on-pay proposal\u201d); | \n | 6. | to approve the amendment and restatement of the NioCorp Developments Ltd. Long Term Incentive Plan, set out in Schedule B hereto,\nincluding amendments thereto and unallocated entitlements thereunder (the \u201cLTIP amendment and restatement proposal\u201d); | \n | 7. | to approve the amendment and extension of the Company\u2019s Shareholder Rights Plan until the Company\u2019s 2027 annual\ngeneral meeting of shareholders (the \u201cShareholder Rights Plan extension proposal\u201d); and | \n7\n | 8. | to transact such other business as may properly come before the Meeting or any adjournment or postponement thereof. | \nFor purposes of this Information\nCircular, management\u2019s solicitation of proxies on matters subject to the vote of the shareholders shall also be deemed to\nbe a solicitation by the Board.\nIt is anticipated that the Notice of Meeting,\nthis Information Circular, our Annual Report to Shareholders and the accompanying form of proxy (collectively, the \u201cMeeting\nMaterials\u201d) will be first made available to shareholders on or about February 25, 2026. Unless otherwise stated, the\ninformation contained in this Information Circular is given as of February 9, 2026.\nThe principal executive office of the Company\nis located at 7000 South Yosemite Street, Suite 115, Centennial, Colorado 80112. The registered and records office of the Company\nis located at 1133 Melville Street, Suite 3500, The Stack, Vancouver, British Columbia V6E 4E5 (ATTN: Blake, Cassels & Graydon\nLLP).\nAll references to currency in this Information Circular are\nin U.S. dollars, unless otherwise indicated.\nInformation regarding the proxies being\nsolicited in connection with the Meeting is set out in the section below under the heading \u201cInformation about Proxies.\u201d\nIMPORTANT NOTICE REGARDING THE\nAVAILABILITY OF PROXY MATERIALS FOR THE ANNUAL GENERAL MEETING OF SHAREHOLDERS TO BE HELD ON APRIL 6, 2026:\nFor this Meeting, the Company is utilizing\nthe notice-and-access method of delivery of materials to its registered shareholders and Canadian and U.S. beneficial shareholders\nas set out in National Instrument 54-101, Communication with Beneficial Owners of Securities of a Reporting Issuer (\u201cNI\n54-101\u201d) and National Instrument 51-102 Continuous Disclosure Obligations and Rule 14a-16 under the U.S. Securities\nExchange Act of 1934, as amended (the \u201cExchange Act\u201d). The Company is making the Meeting Materials available\nelectronically via the Internet. The Company is mailing to shareholders a notice containing instructions on how to access and review\nthe Meeting Materials and vote online (the \u201cNotice of Internet Availability of Meeting Materials\u201d). You will\nnot receive a printed copy of the Meeting Materials in the mail unless requested. If you would like a printed copy of the Meeting\nMaterials, follow the instructions for requesting them that are included in the Notice of Internet Availability of Meeting Materials.\nThe Company has elected not to use the procedure known as \u201cstratification\u201d in relation to its use of the notice-and-access\nrules. Stratification occurs when a reporting issuer using the notice-and-access rules provides a paper copy of proxy-related materials\nto some, but not all, of its shareholders.\nThere are two kinds of\nnon-registered, or beneficial, shareholders\u2013those who object to their name being made known to the issuers of\nsecurities which they own (called \u201cOBOs\u201d for Objecting Beneficial Owners) an",
+   "ownership": "Security Ownership of Certain Beneficial Owners | \n 14 | \n No Hedging or Other Speculative Transactions by Employees, Officers and Directors | \n 14 | \n Change in Control Arrangements | \n 14 | \n FINANCIAL STATEMENTS | \n 14 | \n PARTICULARS OF MATTERS TO BE ACTED UPON | \n 14 | \n I AND II \u2013 NUMBER AND ELECTION OF DIRECTORS | \n 14 | \n Director Nominees | \n 15 | \n Arrangements between Officers and Directors | \n 17 | \n Family Relationships | \n 18 | \n Other Directorships | \n 18 | \n Legal Proceedings | \n 18 | \n Voting Procedures for the Election of Directors | \n 18 | \n III \u2013 APPOINTMENT OF AUDITORS | \n 19 | \n Principal Accountant Fees and Services | \n 21 | \n Pre-approval Policies | \n 21 | \n Voting Procedures for Appointment of Auditor | \n 21 | \n IV \u2013 ADVISORY VOTE TO APPROVE NAMED EXECUTIVE OFFICER COMPENSATION (\u201cSAY-ON-PAY PROPOSAL\u201d) | \n 22 | \n V \u2013 APPROVE AMENDMENT AND RESTATEMENT OF THE NIOCORP DEVELOPMENTS LTD. LONG TERM INCENTIVE PLAN | \n 22 | \n VI \u2013 APPROVE AMENDMENT AND EXTENSION OF COMPANY\u2019S SHAREHOLDER RIGHTS PLAN | \n 33 | \n Objectives and Background of the Rights Plan | \n 33 | \n Background | \n 33 | \n Summary of the Rights Plan | \n 33 | \n Effective Date and Term | \n 34 | \n Issue of Rights | \n 34 | \n Rights Exercise Privilege | \n 34 | \n Trading of Rights | \n 35 | \n5\n Permitted Lock-up Agreements | \n 35 | \n Permitted Bid Requirements | \n 36 | \n Waiver | \n 37 | \n Redemption | \n 37 | \n Amendment | \n 37 | \n Exception for Investment Advisors | \n 38 | \n Shareholder Approval | \n 38 | \n CORPORATE GOVERNANCE | \n 38 | \n Director Independence | \n 39 | \n Board Meetings | \n 39 | \n Corporate Governance Guidelines | \n 40 | \n Position Descriptions | \n 40 | \n Orientation and Continuing Education | \n 40 | \n Board Committees | \n 41 | \n Audit Committee and Audit Committee Financial Experts | \n 41 | \n Relevant Education and Experience of Audit Committee Members | \n 42 | \n Audit Committee Report | \n 43 | \n Compensation Committee | \n 43 | \n Safety and Sustainability Committee | \n 44 | \n Nominating and Corporate Governance Committee | \n 44 | \n Assessments | \n 46 | \n Board of Directors Tenure | \n 46 | \n Ethical Business Conduct | \n 46 | \n Insider Trading Policy | \n 47 | \n Code of Business Conduct and Ethics | \n 47 | \n Board Role in Risk Oversight | \n 47 | \n Board Leadership Structure | \n 47 | \n Fiscal 2025 Director Compensation | \n 48 | \n Communications with Directors | \n 48 | \n EXECUTIVE OFFICERS | \n 49 | \n EXECUTIVE COMPENSATION | \n 50 | \n Fiscal 2025 Summary Compensation Table | \n 50 | \n Narrative Disclosure to Summary Compensation Table | \n 51 | \n Outstanding Equity Awards at 2025 Fiscal Year End | \n 54 | \n EQUITY COMPENSATION PLANS | \n 55 | \n Description of the 2017 Long-Term Incentive Plan | \n 56 | \n Exchange Controls | \n 56 | \n Certain Canadian Federal Income Tax Considerations for U.S. Residents | \n 56 | \n PAY VERSUS PERFORMANCE | \n 57 | \n PERFORMANCE GRAPH | \n 60 | \n INDEBTEDNESS OF DIRECTORS AND EXECUTIVE OFFICERS | \n 61 | \n INTEREST OF INFORMED PERSONS IN MATER"
+  },
+  "eight_k_items_10y": [
+   {
+    "date": "2026-12-01",
+    "items": "5.02,7.01,9.01"
+   },
+   {
+    "date": "2026-10-16",
+    "items": "2.02,7.01,9.01"
+   },
+   {
+    "date": "2026-10-16",
+    "items": "1.01,1.02"
+   },
+   {
+    "date": "2026-07-08",
+    "items": "5.02"
+   },
+   {
+    "date": "2026-04-06",
+    "items": "1.01,3.03,5.02,5.07,9.01"
+   },
+   {
+    "date": "2026-02-25",
+    "items": "1.01,7.01,8.01,9.01"
+   },
+   {
+    "date": "2026-01-20",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2026-01-12",
+    "items": "2.02,7.01,9.01"
+   },
+   {
+    "date": "2025-12-04",
+    "items": "1.01,2.01,7.01,9.01"
+   },
+   {
+    "date": "2025-11-21",
+    "items": "1.01,3.03,7.01,9.01"
+   },
+   {
+    "date": "2025-10-15",
+    "items": "1.01,8.01,9.01"
+   },
+   {
+    "date": "2025-10-14",
+    "items": "2.02,7.01,9.01"
+   },
+   {
+    "date": "2025-10-06",
+    "items": "2.01,9.01"
+   },
+   {
+    "date": "2025-09-29",
+    "items": "1.01,7.01,8.01,9.01"
+   },
+   {
+    "date": "2025-09-19",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2025-08-12",
+    "items": "5.02"
+   },
+   {
+    "date": "2025-08-06",
+    "items": "1.01"
+   },
+   {
+    "date": "2025-08-04",
+    "items": "2.01"
+   },
+   {
+    "date": "2025-07-23",
+    "items": "3.01"
+   },
+   {
+    "date": "2025-07-18",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2025-07-16",
+    "items": "2.02,7.01,9.01"
+   },
+   {
+    "date": "2025-05-21",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-04-21",
+    "items": "1.01,7.01,8.01,9.01"
+   },
+   {
+    "date": "2025-04-11",
+    "items": "2.02,7.01,9.01"
+   },
+   {
+    "date": "2025-03-20",
+    "items": "5.07"
+   },
+   {
+    "date": "2025-02-19",
+    "items": "8.01"
+   },
+   {
+    "date": "2025-01-31",
+    "items": "1.01,7.01,8.01,9.01"
+   },
+   {
+    "date": "2025-01-13",
+    "items": "5.08,8.01"
+   },
+   {
+    "date": "2025-01-10",
+    "items": "2.02,7.01,9.01"
+   },
+   {
+    "date": "2025-01-06",
+    "items": "1.01,2.03"
+   },
+   {
+    "date": "2024-12-30",
+    "items": "5.08,8.01"
+   },
+   {
+    "date": "2024-11-08",
+    "items": "2.02,7.01,9.01"
+   },
+   {
+    "date": "2024-11-05",
+    "items": "1.01,7.01,8.01,9.01"
+   },
+   {
+    "date": "2024-10-03",
+    "items": "1.01,2.03"
+   },
+   {
+    "date": "2024-09-11",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2024-09-04",
+    "items": "1.01,2.03"
+   },
+   {
+    "date": "2024-08-27",
+    "items": "2.02,7.01,9.01"
+   },
+   {
+    "date": "2024-06-24",
+    "items": "1.01,3.02,8.01,9.01"
+   },
+   {
+    "date": "2024-05-03",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2024-04-17",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2024-04-12",
+    "items": "1.01,2.03,3.02,8.01,9.01"
+   },
+   {
+    "date": "2024-03-14",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2024-03-12",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2024-03-07",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2024-03-05",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2024-02-28",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2024-01-22",
+    "items": "5.02,5.07,9.01"
+   },
+   {
+    "date": "2023-12-20",
+    "items": "1.01,3.02,9.01"
+   },
+   {
+    "date": "2023-12-14",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-12-07",
+    "items": "4.01"
+   },
+   {
+    "date": "2023-12-01",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-11-28",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-11-27",
+    "items": "5.08,8.01"
+   },
+   {
+    "date": "2023-10-13",
+    "items": "4.01,9.01"
+   },
+   {
+    "date": "2023-09-18",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-09-13",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-09-12",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-09-07",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-09-06",
+    "items": "2.02,7.01,9.01"
+   },
+   {
+    "date": "2023-09-01",
+    "items": "1.01,3.02,8.01,9.01"
+   },
+   {
+    "date": "2023-06-09",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-06-06",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-05-24",
+    "items": "3.01,7.01,9.01"
+   },
+   {
+    "date": "2023-05-19",
+    "items": "4.02"
+   },
+   {
+    "date": "2023-05-16",
+    "items": "5.02"
+   },
+   {
+    "date": "2023-04-28",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-04-19",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-03-17",
+    "items": "1.01,2.01,3.01,3.02,3.03,5.02,7.01,8.01,9.01"
+   },
+   {
+    "date": "2023-03-14",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-03-10",
+    "items": "5.07,8.01,9.01"
+   },
+   {
+    "date": "2023-03-06",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-03-01",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-02-28",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2023-02-24",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2023-02-13",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2023-01-27",
+    "items": "1.01,2.03,3.02,7.01,9.01"
+   },
+   {
+    "date": "2022-12-15",
+    "items": "5.07"
+   },
+   {
+    "date": "2022-10-21",
+    "items": "4.02"
+   },
+   {
+    "date": "2022-10-07",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2022-09-29",
+    "items": "1.01,5.02,9.01"
+   },
+   {
+    "date": "2022-09-26",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2022-06-30",
+    "items": "1.01,2.03,3.02,9.01"
+   },
+   {
+    "date": "2022-06-13",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2022-05-25",
+    "items": "5.02"
+   },
+   {
+    "date": "2021-12-13",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2021-12-02",
+    "items": "5.07"
+   },
+   {
+    "date": "2021-05-12",
+    "items": "1.01,3.02,9.01"
+   },
+   {
+    "date": "2021-04-28",
+    "items": "1.01,2.01,9.01"
+   },
+   {
+    "date": "2021-04-19",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2021-02-17",
+    "items": "1.01,2.03,3.02,9.01"
+   },
+   {
+    "date": "2021-01-25",
+    "items": "5.02,9.01"
+   },
+   {
+    "date": "2020-12-18",
+    "items": "1.01,2.03,3.02,9.01"
+   },
+   {
+    "date": "2020-12-14",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2020-12-14",
+    "items": "5.02"
+   },
+   {
+    "date": "2020-11-06",
+    "items": "5.02,5.07,9.01"
+   },
+   {
+    "date": "2020-09-25",
+    "items": "5.02"
+   },
+   {
+    "date": "2020-07-02",
+    "items": "5.02"
+   },
+   {
+    "date": "2020-06-10",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2020-04-20",
+    "items": "1.01,2.03"
+   },
+   {
+    "date": "2020-04-03",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2020-01-17",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2019-11-08",
+    "items": "5.07"
+   },
+   {
+    "date": "2019-08-16",
+    "items": "2.03"
+   },
+   {
+    "date": "2019-06-05",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2019-05-30",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2019-05-14",
+    "items": "1.01,3.02,9.01"
+   },
+   {
+    "date": "2019-05-02",
+    "items": "1.01,3.02,9.01"
+   },
+   {
+    "date": "2019-03-22",
+    "items": "3.02"
+   },
+   {
+    "date": "2018-12-26",
+    "items": "3.02"
+   },
+   {
+    "date": "2018-12-07",
+    "items": "5.07"
+   },
+   {
+    "date": "2018-10-02",
+    "items": "1.01,3.02,9.01"
+   },
+   {
+    "date": "2018-09-18",
+    "items": "1.01,3.02,9.01"
+   },
+   {
+    "date": "2018-09-12",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2018-08-29",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2018-07-24",
+    "items": "3.02"
+   },
+   {
+    "date": "2018-07-09",
+    "items": "3.02"
+   },
+   {
+    "date": "2018-07-02",
+    "items": "1.01,2.03,3.02,9.01"
+   },
+   {
+    "date": "2018-05-24",
+    "items": "3.02"
+   },
+   {
+    "date": "2018-04-09",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2018-04-06",
+    "items": "3.02"
+   },
+   {
+    "date": "2018-04-02",
+    "items": "2.03,3.02"
+   },
+   {
+    "date": "2018-02-08",
+    "items": "2.03,3.02"
+   },
+   {
+    "date": "2018-02-02",
+    "items": "2.03,3.02"
+   },
+   {
+    "date": "2017-12-27",
+    "items": "3.02"
+   },
+   {
+    "date": "2017-11-13",
+    "items": "5.02,5.07,9.01"
+   },
+   {
+    "date": "2017-10-03",
+    "items": "3.02,5.02"
+   },
+   {
+    "date": "2017-08-16",
+    "items": "2.03,3.02,9.01"
+   },
+   {
+    "date": "2017-08-01",
+    "items": "1.01,3.02,9.01"
+   },
+   {
+    "date": "2017-06-07",
+    "items": "3.02"
+   },
+   {
+    "date": "2017-06-01",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2017-05-18",
+    "items": "3.02"
+   },
+   {
+    "date": "2017-05-12",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2017-05-11",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2017-04-05",
+    "items": "3.02,9.01"
+   },
+   {
+    "date": "2017-03-27",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2017-03-24",
+    "items": "1.01,2.03,3.03,9.01"
+   },
+   {
+    "date": "2017-03-06",
+    "items": "1.01,3.02,3.03,8.01,9.01"
+   },
+   {
+    "date": "2017-02-21",
+    "items": "1.01,2.03,3.02,3.03,8.01,9.01"
+   },
+   {
+    "date": "2017-02-14",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2017-02-03",
+    "items": "2.02,7.01,9.01"
+   },
+   {
+    "date": "2017-02-02",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2017-01-20",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2016-12-21",
+    "items": "8.01"
+   },
+   {
+    "date": "2016-12-15",
+    "items": "5.07"
+   }
+  ],
+  "item_4_02_restatements_10y": [
+   {
+    "date": "2023-05-19",
+    "items": "4.02"
+   },
+   {
+    "date": "2022-10-21",
+    "items": "4.02"
+   }
+  ],
+  "ten_qs_since_annual": [
+   {
+    "date": "2026-11-05",
+    "period": "2026-09-30"
+   }
+  ],
+  "form_10_registration": null,
+  "spin_off_within_5y": false,
+  "not_collected": [
+   "shareholder letters (read MD&A instead; letters inside the 10-K or proxy are included when present)",
+   "SEC litigation releases (read Item 3 Legal Proceedings; an action disclosed there counts)"
+  ]
+ },
+ "note": "All figures computed by the script from SEC filings filed on or before as_of. The model judges; it does not recalculate."
+}
