@@ -269,6 +269,105 @@
     "where": "Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
     "page": null,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-09-25",
+    "where": "Financial statements: profit or loss for 2025 and 2026; owners' equity for 2024 to 2026; depreciation for 2025 and 2026; spending on property and equipment for 2025 and 2026",
+    "page": 55,
+    "pages": [
+     55,
+     56,
+     57
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-09-11",
+    "where": "Financial statements: profit or loss for 2024; depreciation for 2024",
+    "page": 57,
+    "pages": [
+     57,
+     105
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949725002331/n2574_x280-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-09-23",
+    "where": "Financial statements: profit or loss for 2023; owners' equity for 2023; depreciation for 2023",
+    "page": 66,
+    "pages": [
+     66,
+     117
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949724001980/n2574_x219-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2023-10-06",
+    "where": "Financial statements: profit or loss for 2021 and 2022; owners' equity for 2022; depreciation for 2022",
+    "page": 64,
+    "pages": [
+     64,
+     65,
+     66
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949723001700/n2574_x163-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2022-09-06",
+    "where": "Financial statements: profit or loss for 2020; owners' equity for 2019 to 2021",
+    "page": 51,
+    "pages": [
+     51,
+     52
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949722001510/n2574_x36-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-09-08",
+    "where": "Financial statements: profit or loss for 2019; owners' equity for 2018",
+    "page": 52,
+    "pages": [
+     52,
+     53
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949721001306/n2574_x5-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-09-16",
+    "where": "Financial statements: profit or loss for 2018; owners' equity for 2017; depreciation for 2018",
+    "page": 50,
+    "pages": [
+     50,
+     51,
+     52
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000178598220000846/sf0013h_10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-09-04",
+    "where": "Financial statements: profit or loss for 2017; depreciation for 2017",
+    "page": 49,
+    "pages": [
+     49,
+     50
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000121390019017175/f10k2019_niocorpdevelop.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2018-08-31",
+    "where": "Financial statements: depreciation for 2016; spending on property and equipment for 2016",
+    "page": 48,
+    "pages": [
+     48
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000161577418009046/s112353_10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2017-08-29",
+    "where": "Financial statements: depreciation for 2015; spending on property and equipment for 2015",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000161577417004839/s107345_10k.htm"
    }
   ],
   "management": [
@@ -295,6 +394,69 @@
     "where": "Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
     "page": null,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-09-25",
+    "where": "Financial statements: money spent buying businesses for 2025 and 2026; write-downs of past purchases for 2025 and 2026; share count for 2025 and 2026",
+    "page": 55,
+    "pages": [
+     55,
+     56,
+     57
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-09-11",
+    "where": "Financial statements: share count for 2024",
+    "page": 57,
+    "pages": [
+     57
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949725002331/n2574_x280-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-09-08",
+    "where": "Financial statements: share count for 2019 to 2021",
+    "page": 53,
+    "pages": [
+     53
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949721001306/n2574_x5-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-09-16",
+    "where": "Financial statements: share count for 2018",
+    "page": 51,
+    "pages": [
+     51
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000178598220000846/sf0013h_10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-09-04",
+    "where": "Financial statements: share count for 2017",
+    "page": 49,
+    "pages": [
+     49
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000121390019017175/f10k2019_niocorpdevelop.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2018-08-31",
+    "where": "Financial statements: share count for 2016",
+    "page": 47,
+    "pages": [
+     47
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000161577418009046/s112353_10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2017-08-29",
+    "where": "Financial statements: share count for 2015",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000161577417004839/s107345_10k.htm"
    }
   ],
   "balance": [
@@ -303,6 +465,109 @@
     "where": "Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
     "page": null,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-09-25",
+    "where": "Financial statements: cash for 2025 and 2026; interest paid for 2025 and 2026; profit or loss for 2025 and 2026; depreciation for 2025 and 2026; spending on property and equipment for 2025 and 2026; share count for 2025 and 2026",
+    "page": 55,
+    "pages": [
+     55,
+     56,
+     57
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-09-11",
+    "where": "Financial statements: cash for 2024; profit or loss for 2024; depreciation for 2024; share count for 2024",
+    "page": 56,
+    "pages": [
+     56,
+     57,
+     105
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949725002331/n2574_x280-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-09-23",
+    "where": "Financial statements: cash for 2023; interest paid for 2023 and 2024; profit or loss for 2023; depreciation for 2023",
+    "page": 66,
+    "pages": [
+     66,
+     117
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949724001980/n2574_x219-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2023-10-06",
+    "where": "Financial statements: cash for 2022; interest paid for 2021 and 2022; profit or loss for 2021 and 2022; depreciation for 2022",
+    "page": 64,
+    "pages": [
+     64,
+     65,
+     66
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949723001700/n2574_x163-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2022-09-06",
+    "where": "Financial statements: cash for 2021; interest paid for 2020; profit or loss for 2020",
+    "page": 51,
+    "pages": [
+     51,
+     52
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949722001510/n2574_x36-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-09-08",
+    "where": "Financial statements: debt for 2020; cash for 2020; interest paid for 2019; profit or loss for 2019; share count for 2019 to 2021",
+    "page": 52,
+    "pages": [
+     52,
+     53
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949721001306/n2574_x5-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-09-16",
+    "where": "Financial statements: cash for 2019; interest paid for 2018; profit or loss for 2018; depreciation for 2018; share count for 2018",
+    "page": 50,
+    "pages": [
+     50,
+     51,
+     52
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000178598220000846/sf0013h_10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-09-04",
+    "where": "Financial statements: debt for 2019; cash for 2018; interest paid for 2017; profit or loss for 2017; depreciation for 2017; share count for 2017",
+    "page": 48,
+    "pages": [
+     48,
+     49,
+     50
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000121390019017175/f10k2019_niocorpdevelop.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2018-08-31",
+    "where": "Financial statements: debt for 2018; cash for 2017; depreciation for 2016; spending on property and equipment for 2016; share count for 2016",
+    "page": 46,
+    "pages": [
+     46,
+     47,
+     48
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000161577418009046/s112353_10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2017-08-29",
+    "where": "Financial statements: debt for 2017; depreciation for 2015; spending on property and equipment for 2015; share count for 2015",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000161577417004839/s107345_10k.htm"
    }
   ],
   "predict": [
@@ -331,6 +596,101 @@
     "where": "",
     "page": null,
     "url": null
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-09-25",
+    "where": "Financial statements: profit or loss for 2025 and 2026; depreciation for 2025 and 2026; spending on property and equipment for 2025 and 2026; share count for 2025 and 2026",
+    "page": 56,
+    "pages": [
+     56,
+     57
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-09-11",
+    "where": "Financial statements: profit or loss for 2024; depreciation for 2024; share count for 2024",
+    "page": 57,
+    "pages": [
+     57,
+     105
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949725002331/n2574_x280-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-09-23",
+    "where": "Financial statements: profit or loss for 2023; depreciation for 2023",
+    "page": 66,
+    "pages": [
+     66,
+     117
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949724001980/n2574_x219-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2023-10-06",
+    "where": "Financial statements: profit or loss for 2021 and 2022; depreciation for 2022",
+    "page": 65,
+    "pages": [
+     65,
+     66
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949723001700/n2574_x163-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2022-09-06",
+    "where": "Financial statements: profit or loss for 2020",
+    "page": 52,
+    "pages": [
+     52
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949722001510/n2574_x36-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-09-08",
+    "where": "Financial statements: profit or loss for 2019; share count for 2019 to 2021",
+    "page": 53,
+    "pages": [
+     53
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949721001306/n2574_x5-10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-09-16",
+    "where": "Financial statements: profit or loss for 2018; depreciation for 2018; share count for 2018",
+    "page": 51,
+    "pages": [
+     51,
+     52
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000178598220000846/sf0013h_10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-09-04",
+    "where": "Financial statements: profit or loss for 2017; depreciation for 2017; share count for 2017",
+    "page": 49,
+    "pages": [
+     49,
+     50
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000121390019017175/f10k2019_niocorpdevelop.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2018-08-31",
+    "where": "Financial statements: depreciation for 2016; spending on property and equipment for 2016; share count for 2016",
+    "page": 47,
+    "pages": [
+     47,
+     48
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000161577418009046/s112353_10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2017-08-29",
+    "where": "Financial statements: depreciation for 2015; spending on property and equipment for 2015; share count for 2015",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000161577417004839/s107345_10k.htm"
    }
   ]
  }
