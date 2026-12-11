@@ -23,7 +23,9 @@ body{background:transparent;min-height:100vh}
 .back:hover{background:rgba(11,50,43,.8)}
 .back .short{display:none}
 @media (max-width:480px){.back .long{display:none}.back .short{display:inline}.back{padding:7px 12px}}
-main{padding-top:88px!important}
+html,body{height:100%;overflow:hidden}
+/* Every page fits the screen: the content scrolls inside its own panel under the fixed top bar */
+main{position:fixed;inset:64px 0 0 0;overflow-y:auto;overscroll-behavior:contain;margin:0!important;max-width:none!important;padding:20px max(18px,calc((100vw - 900px)/2)) 60px!important;scrollbar-width:thin}
 main>h1,main>p,main>h2{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.45)}
 main>p a,main>p.note,main>p code{color:#fff}main>p.note{opacity:.92}
 section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgba(255,255,255,.6)!important;box-shadow:0 18px 50px rgba(0,0,0,.25)}

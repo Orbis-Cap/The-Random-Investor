@@ -329,9 +329,15 @@ def main():
                models=used, runs=runs, combined=combo, pack_file=f"{a.date}-pack.json")
     fname = f"{a.date}-{a.kind}.json"
     json.dump(rec, open(os.path.join(outdir, fname), "w"), indent=1)
-    add(dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use), protocol="1.3", kind=a.kind, result=combo["overall"],
+    ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use), protocol="1.3", kind=a.kind, result=combo["overall"],
              tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]},
-             disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}"))
+             disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}")
+    if os.environ.get("TRI_INBOX") == "1":   # CI: the workflow appends it after pulling the latest log (no chain conflicts)
+        os.makedirs(os.path.join(ROOT, "inbox"), exist_ok=True)
+        json.dump(ev, open(os.path.join(ROOT, "inbox", f"ai-{a.id}-{a.date}.json"), "w"), indent=1)
+        print("verdict saved to inbox/")
+    else:
+        add(ev)
 
 
 if __name__ == "__main__":

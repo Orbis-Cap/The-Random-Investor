@@ -65,6 +65,9 @@ class DecisionTiming(unittest.TestCase):
         self.assertEqual(first_session_after("2027-03-03T21:30:00Z"), "2027-03-04")   # after the close: next day
         self.assertEqual(first_session_after("2027-03-05T22:00:00Z"), "2027-03-08")   # Friday evening: Monday
         self.assertEqual(first_session_after("2027-03-06T12:00:00Z"), "2027-03-08")   # Saturday: Monday
+        self.assertEqual(first_session_after("2026-11-27T19:00:00Z"), "2026-11-30")   # 14:00 ET on the half day after Thanksgiving
+        self.assertEqual(first_session_after("2026-11-27T16:00:00Z"), "2026-11-27")   # 11:00 ET, before the 13:00 close
+        self.assertEqual(first_session_after("2025-07-03T18:30:00Z"), "2025-07-04")   # 3 July 2025 half day; 4 July has no close, so the 7th is used
 
     def test_retest7(self):
         import evidence
