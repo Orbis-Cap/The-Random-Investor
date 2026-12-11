@@ -365,7 +365,7 @@ These remain matters of judgement, even with every rule above. Each is shown on 
 3. **Risk-factor judgements:** whether a named threat is serious enough to matter (Tests 2 and 6).
 4. **Peer comparisons:** industry codes are imperfect, so a peer set can include companies that are not truly comparable.
 5. **AI reading errors:** a model can misread a filing. Multiple runs, citations and calibration reduce this, but cannot rule it out.
-6. **Imperfect blinding:** filings often reveal which company it is, through products, places or history.
+6. **Imperfect blinding:** filings often reveal which company it is, through products, places or history. The script hides names, tickers of any length, and the names the filings define or keep repeating for a project, mine, plant, product, partner or adviser (they become neutral labels such as "Project D"). Geography and the commodity or product category stay, because the business can't be understood without them.
 7. **Owner overrides:** these are judgement by design. They are kept separate, counted and published.
 8. **The future:** every test estimates something that has not happened yet. An objective process can still reach a wrong answer.
 

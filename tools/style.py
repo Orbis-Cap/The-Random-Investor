@@ -38,6 +38,32 @@ def check_text(name, s, errs, visitor=True):
             errs.append(f"{name}: addresses the visitor: …{ctx.strip()}…")
 
 
+def _norm(x):
+    return re.sub(r"\s+", " ", x.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')).strip().lower()
+
+
+def source_text(pack_path):
+    """What a research quotation may quote: the evidence pack it was given and the protocol."""
+    parts = []
+    for p in (pack_path, os.path.join(ROOT, "research", "PROTOCOL.md")):
+        if p and os.path.isfile(p):
+            raw = open(p, encoding="utf-8").read()
+            parts.append(json.dumps(json.loads(raw), ensure_ascii=False) if p.endswith(".json") else raw)
+    return _norm(" ".join(parts).replace("\\n", " "))
+
+
+def unsourced_quotes(t, corpus):
+    """Quotations in a test's reasoning that appear in none of its evidence quotes, the pack or the
+    protocol (no invented quotes, house style)."""
+    out = []
+    for q in re.findall(r"“([^”]{8,})”|\"([^\"]{8,})\"", t.get("reasoning", "") or ""):
+        quote = _norm(q[0] or q[1])
+        key = quote[:40]
+        if not (any(key in _norm(e.get("quote") or "") for e in t.get("evidence", []) if isinstance(e, dict)) or key in corpus):
+            out.append(q[0] or q[1])
+    return out
+
+
 def main():
     errs = []
     for page in ("index.html", "verify.html", "tribute.html"):   # every public page (the owner desk is private)
@@ -53,16 +79,15 @@ def main():
         check_text(os.path.relpath(f, ROOT), re.sub(r"“[^”]*”", " ", open(f, encoding="utf-8").read()), errs)
     for f in glob.glob(os.path.join(ROOT, "research", "*", "*-entry.json")) + glob.glob(os.path.join(ROOT, "research", "*", "*-review.json")):
         rec = json.load(open(f))
+        corpus = source_text(os.path.join(os.path.dirname(f), rec.get("pack_file", "")))
         for t in rec.get("combined", {}).get("tests", []):
             name = f"{os.path.relpath(f, ROOT)} test {t.get('id')}"
             ol = t.get("one_liner", "")
             if not ol or len(ol.split()) >= 20:
                 errs.append(f"{name}: one-liner must be under 20 words")
             check_text(name, ol + " " + t.get("reasoning", ""), errs, visitor=False)
-            for q in re.findall(r"“([^”]{8,})”|\"([^\"]{8,})\"", t.get("reasoning", "")):
-                quote = q[0] or q[1]
-                if not any(quote[:30] in (e.get("quote") or "") for e in t.get("evidence", [])):
-                    errs.append(f"{name}: quotation without a cited source: “{quote[:50]}”")
+            for quote in unsourced_quotes(t, corpus):
+                errs.append(f"{name}: quotation found in no source (evidence, pack or protocol): “{quote[:50]}”")
     for e in errs:
         print(e)
     print(f"style: {len(errs)} problem(s)")
