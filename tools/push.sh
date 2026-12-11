@@ -10,6 +10,9 @@ git add -A "$@" 2>/dev/null
 git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
 git commit -q -m "$msg"
 for t in 1 2 3 4 5; do
+  # Generated files left uncommitted (a build that wasn't part of this commit) must not block the
+  # rebase: drop them; they are rebuilt below from the caught-up log.
+  git checkout -q -- site/data site/feed.xml 2>/dev/null; git clean -fdq site/data 2>/dev/null
   if git pull --rebase -q origin main; then
     # A clean text rebase can still leave the hash chain wrong if two writers ever appended at once.
     if [ -f tools/tri.py ] && ! python3 tools/tri.py verify; then
