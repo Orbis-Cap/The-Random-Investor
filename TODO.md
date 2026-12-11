@@ -7,7 +7,7 @@ Standing rules, checked in every section:
 - The site speaks as the owner ("I"), never to the visitor.
 - Anything about the Warren–Charlie Portfolio is "their (Buffett and Munger's) rules and tests". The experiment's own mechanics sit in the separate "Experiment bookkeeping" card.
 - House style: witty, plain, no hype, no invented quotes.
-- Figures are point in time, as first reported. Research packs are blinded. Missing evidence counts as a Fail.
+- Figures are point in time: the latest values filed by the judging date, restated where restated (owner, 11 Dec). Research packs are blinded. Missing evidence counts as a Fail.
 - The approved look stays: beach art, Lora and Lato, palm logo, four-pillar strip, no page scroll, panels fill the screen.
 - The ledger stays a resettable test record until the owner says the site is finished (Go live needs the owner's word).
 
@@ -84,7 +84,7 @@ Open
 
 ## 4. Data analysis and validation (last)
 
-- ✓ Evidence pack 2.0: figures as first reported, peer rule, Test 7 as written, filing text, blinding.
+- ✓ Evidence pack 2.0: figures as restated by the judging date (owner switched from first reported, 11 Dec), peer rule, Test 7 as written, filing text, blinding.
 - ✓ SEC filing reader for years before XBRL. Mastercard 2011 now has 10 years. A year counts only if two tables agree, or if XBRL agrees.
 - ○ Visa 2011: 5 years so far, and no share count (it is tagged by share class).
 - ○ VeriSign 2012: the reader added no older years yet.
