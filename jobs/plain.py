@@ -68,6 +68,36 @@ def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers
     return errs + e2
 
 
+def long_problems(items, working):
+    """The long version: 3 to 6 bullets, each a short bold point and one plain sentence. Short
+    quotes (12 words or fewer) from the filing are allowed here; codes and step numbers are not."""
+    if not isinstance(items, list) or not 3 <= len(items) <= 6:
+        return [f"long: {len(items) if isinstance(items, list) else 0} bullets (want 3 to 6)"]
+    errs = []
+    for i, it in enumerate(items, 1):
+        if not isinstance(it, dict):
+            errs.append(f"long {i}: not an object"); continue
+        pt, de = str(it.get("point", "")).strip(), str(it.get("detail", "")).strip()
+        if not 1 <= len(pt.split()) <= 6:
+            errs.append(f"long {i}: point has {len(pt.split())} words (want 2 to 6)")
+        if not de or len(de.split()) > 30:
+            errs.append(f"long {i}: detail has {len(de.split())} words (want one sentence, at most 30)")
+        for q in re.findall(r"[\"“]([^\"”]+)[\"”]", de):
+            if len(q.split()) > 12:
+                errs.append(f"long {i}: quote of {len(q.split())} words (at most 12)")
+        both = pt + " " + de
+        for pat in JARGON:
+            m = re.search(pat, both, re.I)
+            if m:
+                errs.append(f"long {i}: jargon: {m.group(0)}")
+        new = sorted(n for n in numbers(both) - numbers(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
+        if new:
+            errs.append(f"long {i}: numbers not in the full working: {new}")
+        if "!" in both:
+            errs.append(f"long {i}: exclamation mark")
+    return errs
+
+
 def tag_problems(tag):
     t = (tag or "").strip()
     n = len(re.findall(r"[A-Za-z’']+", t))
@@ -100,12 +130,18 @@ A good example (fictional): "Fail. The company keeps printing new shares to pay 
 
 For each test also write a "tag": 3 or 4 sharp, witty words that sum up why it passed or failed, the way Buffett would quip in a letter, shown next to the test's heading. Examples of the tone (fictional): "Printing shares, not profits." "A toll bridge, untaxed." "Debt wearing a tuxedo." "Too hard pile." No numbers, no jargon, no names of people.
 
+For each test also write "long": the long version for a reader who wants more, as 3 to 5 bullets.
+Each bullet is an object {{"point": "2 to 5 words, shown in bold", "detail": "one plain sentence, at most 25 words"}}.
+Cover the deciding facts in the full working, most important first. Plain words, Buffett-and-Munger style, a little dry wit
+where it fits. A short quote from the filing (12 words or fewer, in quotation marks) is fine when it says it best.
+No method codes (B1, Method B), step numbers, item or form numbers, field names or long quotes.
+
 Also write "summary" for the whole company as an object, same rules:
   "headline": one short sentence with the overall verdict and the main reason;
   "points": 3 or 4 bullet points, each one short sentence (under 20 words) on one deciding fact;
   "closer": one witty line in Buffett's spirit that a reader could repeat to a friend.
 
-Return JSON only: {{"tests": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "tags": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "summary": {{"headline": "...", "points": ["...", "..."], "closer": "..."}}}}
+Return JSON only: {{"tests": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "tags": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "long": {{"understand": [{{"point": "...", "detail": "..."}}], "moat": [...], "economics": [...], "management": [...], "balance": [...], "predict": [...], "valuation": [...]}}, "summary": {{"headline": "...", "points": ["...", "..."], "closer": "..."}}}}
 
 {parts}
 
@@ -136,8 +172,14 @@ def write(path, name=None):
     working_all = " ".join(t["reasoning"] for t in tests) + " " + " ".join(summaries)
     best, used_by = None, set()
     def score(out):
-        got, errs, tags = {}, {}, {}
+        got, errs, tags, longs = {}, {}, {}, {}
         for t in tests:
+            lv = (out.get("long") or {}).get(t["key"])
+            le = long_problems(lv, t["reasoning"])
+            if not le:
+                longs[t["key"]] = [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv]
+            else:
+                errs.setdefault(t["key"] + " long", le)
             txt = str((out.get("tests") or {}).get(t["key"], "")).strip()
             e = problems(txt, t["result"], t["reasoning"])
             (errs.__setitem__(t["key"], e) if e else got.__setitem__(t["key"], txt))
@@ -154,7 +196,7 @@ def write(path, name=None):
             se += [f"point {i + 1}: {e}" for e in problems("Fail. " + x, "fail", working_all, max_words=24, sentences=(2, 2), max_numbers=2)]
         se += [f"closer: {e}" for e in problems(overall.capitalize() + ". " + closer, overall, working_all, max_words=26, sentences=(2, 2), max_numbers=1)]
         summ = dict(headline=head, points=pts, closer=closer)
-        return got, errs, tags, summ, se
+        return got, errs, tags, summ, se, longs
 
     for spec in models.choose()["chain"]:
         prov, model = spec.split(":", 1)
@@ -165,12 +207,15 @@ def write(path, name=None):
                 out = research.parse_json(research.ask(prov, model, ask_text))
             except Exception as e:
                 print(f"  {spec}: {e}", flush=True); break
-            got, errs, tags, summ, se = score(out)
+            got, errs, tags, summ, se, longs = score(out)
             actual = research.LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
             print(f"  {prov}:{actual} try {attempt}: {len(got)} of {len(tests)} tests clean, {len(tags)} tags" + (f"; summary: {se}" if se else ""), flush=True)
             for k, e in errs.items():
                 print(f"    {k}: {e}", flush=True)
-            best = best or dict(tests={}, tags={}, summary={})
+            best = best or dict(tests={}, tags={}, summary={}, long={})
+            for k, v in longs.items():
+                if k not in best["long"]:
+                    best["long"][k] = v; used_by.add(f"{prov}:{actual}")
             for k, v in got.items():                      # each part is checked on its own, so keep
                 if k not in best["tests"]:                # the first clean version of each, whichever
                     best["tests"][k] = v; used_by.add(f"{prov}:{actual}")      # model wrote it
@@ -179,16 +224,16 @@ def write(path, name=None):
                     best["tags"][k] = v; used_by.add(f"{prov}:{actual}")
             if not se and not best["summary"]:
                 best["summary"] = summ; used_by.add(f"{prov}:{actual}")
-            if len(best["tests"]) == len(tests) and len(best["tags"]) == len(tests) and best["summary"]:
+            if len(best["tests"]) == len(tests) and len(best["tags"]) == len(tests) and best["summary"] and len(best["long"]) == len(tests):
                 break
             got = {k: v for k, v in best["tests"].items()}
-            errs = {k: e for k, e in errs.items() if k not in best["tests"]}
+            errs = {k: e for k, e in errs.items() if (k[:-5] not in best["long"] if k.endswith(" long") else k not in best["tests"])}
             se = [] if best["summary"] else se
             tags = best["tags"]
             fixes = [f"{k}: {'; '.join(e)}" for k, e in errs.items()] + ([f"summary: {'; '.join(se)}"] if se else []) + \
                     [f"{t['key']} tag: needs 3 or 4 witty words" for t in tests if t["key"] not in tags]
             ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + "\n".join(fixes)
-        if best and len(best["tests"]) == len(tests) and len(best["tags"]) == len(tests) and best["summary"]:
+        if best and len(best["tests"]) == len(tests) and len(best["tags"]) == len(tests) and best["summary"] and len(best["long"]) == len(tests):
             break
     used = ", ".join(sorted(used_by))
     if not best or not best["tests"]:
