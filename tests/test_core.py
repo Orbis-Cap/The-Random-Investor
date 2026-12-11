@@ -726,3 +726,25 @@ class LongVersion(unittest.TestCase):
         self.assertEqual(plain.plain_gap("Prior shareholder letters for C1"), "Prior shareholder letters")
         self.assertTrue(plain.gap_problems(["Peer ROE data"], 1))
         self.assertEqual(plain.gap_problems(["Sales history", "How rivals price"], 2), [])
+
+
+class FigureSources(unittest.TestCase):
+    """Owner, 11 Dec: every figure keeps its own source. Each year's figure names the filing it
+    was taken from (the latest filed on or before the judging date), with the statement's page."""
+
+    def test_each_year_names_its_filing(self):
+        import plain, evidence
+        cik = "0000000001"
+        row = lambda y, v, filed: dict(start=f"{y}-01-01", end=f"{y}-12-31", val=v, form="10-K", filed=filed)
+        plain._FACTS[cik] = {"us-gaap": {"NetIncomeLoss": {"units": {"USD": [
+            row(2023, -4, "2024-03-01"), row(2024, -5, "2025-03-01"), row(2025, -7, "2026-03-01"), row(2024, -6, "2026-03-01"),
+            row(2026, -9, "2027-03-01")]}}}}
+        fil = [dict(form="10-K", filingDate=d, accessionNumber=f"0001-{d[2:4]}-1", primaryDocument="a.htm") for d in ("2026-03-01", "2025-03-01", "2024-03-01")]
+        find = lambda form, filed: next((f for f in fil if f["form"].startswith(form) and f["filingDate"] == filed), None)
+        text = lambda f: "CONSOLIDATED STATEMENTS OF OPERATIONS ....... 40\nConsolidated Statements of Operations\nx\n52\n" + evidence.PAGE_MARK
+        refs = plain.figure_sources(7, cik, {"as_of": "2026-12-11"}, find, text)
+        self.assertEqual([r["label"] for r in refs], ["Annual report (10-K) filed 2026-03-01", "Annual report (10-K) filed 2024-03-01"])
+        self.assertIn("2024 and 2025", refs[0]["where"])        # the restated 2024 comes from the later filing
+        self.assertEqual(refs[0]["page"], 52)                    # the statement's page, not the contents line
+        self.assertNotIn("2026", refs[0]["where"])               # filed after the judging date: never used
+        plain._FACTS.pop(cik)
