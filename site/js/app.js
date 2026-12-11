@@ -9,7 +9,15 @@ const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.a
 const LEDGER = window.TRI_DATA;
 const PICKS = LEDGER.picks.slice().sort((a, b) => a.date.localeCompare(b.date));
 const IS_SAMPLE = !!LEDGER.meta?.sample;
-if (!IS_SAMPLE) { $$(".preview-badge, .sample-flag").forEach(el => el.remove()); }
+const MODE = LEDGER.meta?.mode || (IS_SAMPLE ? "sample" : "live");
+const ABOUT = {
+  sample: ["Preview · sample data", `<p><b>Sample only:</b> every company, price and portfolio value here is a fictional example. None of it is a real pick, decision or price.</p><p><b>Working:</b> every tab, the calendar, the archive, company records, both portfolios with cash, costs, dividends and benchmarks, the Pass/Fail numbers and the verify page.</p>`],
+  staging: ["Test run · record will be reset", `<p><b>This is a test run.</b> The draws, prices and decisions shown are real data, but the record is a rehearsal: it will be wiped before the experiment officially starts, and nothing here is final.</p><p>On launch day the permanent, timestamped record begins from zero. Until then, entries can be reset while the site is finished.</p>`],
+  live: [null, ""]
+}[MODE];
+if (MODE === "live") $$(".preview-badge, .sample-flag").forEach(el => el.remove());
+else { $("#previewBadge span").textContent = ABOUT[0]; $$(".sample-flag").forEach(el => el.textContent = MODE === "staging" ? "Test run" : "Sample numbers"); }
+$("#aboutBody").innerHTML = ABOUT[1] + `<p class="note">Nothing on this site is investment advice. All portfolios are virtual.</p>`;
 const CRITERIA = [
   ["understand","Understandability","Can I explain how the company makes money in plain language?"],
   ["moat","Durable advantage","Is there a moat that is likely to persist?"],

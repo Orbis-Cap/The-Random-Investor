@@ -1,0 +1,21 @@
+name: Reset the test record
+# Test run only. Wipes events/staging/ so the rehearsal can start again. Refuses once the site is live.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm: { description: "Type RESET to confirm", required: true }
+permissions: { contents: write }
+concurrency: { group: ledger, cancel-in-progress: false }
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 tools/tri.py reset-staging "${{ inputs.confirm }}"
+      - run: python3 tools/tri.py build
+      - run: |
+          git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
+          git add -A events data site/data site/feed.xml
+          git diff --cached --quiet || (git commit -m "Reset the test record [skip ci]" && git pull --rebase -q && git push)

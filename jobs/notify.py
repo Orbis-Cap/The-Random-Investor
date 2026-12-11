@@ -3,7 +3,7 @@ new draws, decisions, buys, sales and reviews through Buttondown (free tier).
 Secret BUTTONDOWN_API_KEY; without it, nothing is sent (the RSS feed at /feed.xml
 also works with any RSS-to-email service). Remembers what it sent in data/notified.json."""
 import json, os, urllib.request
-from common import ROOT, events, company
+from common import ROOT, events, company, staging
 
 STATE = os.path.join(ROOT, "data", "notified.json")
 SHOW = {"draw", "owner_decision", "buy", "random_review", "review", "corporate", "letter"}
@@ -28,6 +28,9 @@ def main():
     evs = events()
     last = json.load(open(STATE))["seq"] if os.path.exists(STATE) else (evs[-1]["seq"] if evs else -1)
     new = [e for e in evs if e["seq"] > last and e["type"] in SHOW]
+    if staging():
+        print("test run: no emails are sent until the site goes live")
+        new = []
     if new and key:
         body = "\n".join("- " + line(e, evs) for e in new) + "\n\nThe full record: " + os.environ.get("SITE_URL", "")
         req = urllib.request.Request("https://api.buttondown.com/v1/emails", method="POST",

@@ -121,6 +121,17 @@ class Jobs(unittest.TestCase):
 
 
 class Extras(unittest.TestCase):
+    def test_staging_then_go_live(self):
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "events")); os.makedirs(os.path.join(d, "config"))
+        json.dump({"mode": "staging"}, open(os.path.join(d, "config", "mode.json"), "w"))
+        ledger.append(d, dict(type="note", date="2026-12-11", text="rehearsal"))
+        self.assertTrue(os.path.exists(os.path.join(d, "events", "staging", "2026.jsonl")))
+        self.assertFalse(os.path.exists(os.path.join(d, "events", "2026.jsonl")))
+        json.dump({"mode": "live"}, open(os.path.join(d, "config", "mode.json"), "w"))
+        self.assertEqual(ledger.load(d), [])          # the live record starts empty
+        ledger.append(d, dict(type="note", date="2026-12-12", text="day one"))
+        self.assertTrue(os.path.exists(os.path.join(d, "events", "2026.jsonl")))
+
     def test_sealed_year_refuses_entries(self):
         d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "events"))
         ledger.append(d, dict(type="note", date="2026-05-01", text="a"))

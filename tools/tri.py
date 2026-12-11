@@ -5,6 +5,8 @@
   python3 tools/tri.py add TYPE '{"date": "...", ...}' [--sample]
   python3 tools/tri.py build [--sample] [--as-of YYYY-MM-DD]
   python3 tools/tri.py inbox            (append entries saved by the admin page)
+  python3 tools/tri.py reset-staging RESET   (test run only: wipe the test record)
+  python3 tools/tri.py go-live "GO LIVE"     (declare the site final; the record becomes permanent)
 
 The build reads events/ + data/ and writes everything the site needs to
 site/data/ (site.js for file:// viewing, site.json, ledger.jsonl, CSVs).
@@ -96,7 +98,7 @@ def to_site(res, evs, sample, as_of, head, data):
         txt = open(f, encoding="utf-8").read()
         title = next((l.lstrip("# ").strip() for l in txt.splitlines() if l.startswith("#")), os.path.basename(f))
         letters.append(dict(year=os.path.basename(f)[:4], title=title, text=txt, draft="DRAFT" in txt[:200]))
-    return dict(stats=stats, letters=letters, meta=dict(sample=sample, asOf=as_of, built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+    return dict(stats=stats, letters=letters, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                           events=len(evs), head=head, note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
                 picks=picks, portfolios=res["portfolios"])
@@ -215,6 +217,38 @@ def cmd_build(args):
     print(f"built site/data from {len(evs)} {'sample ' if sample else ''}events, as of {as_of}")
 
 
+def cmd_reset_staging(args):
+    """Wipe the test record (staging only). The live record can never be reset."""
+    if ledger.mode(ROOT) != "staging":
+        sys.exit("The site is live: the record is permanent and cannot be reset.")
+    if args.confirm != "RESET":
+        sys.exit("Type RESET to confirm.")
+    for f in glob.glob(os.path.join(ROOT, "events", "staging", "*.jsonl")):
+        os.remove(f)
+    for f in ("data/edgar-seen.json", "data/notified.json"):
+        if os.path.exists(os.path.join(ROOT, f)):
+            os.remove(os.path.join(ROOT, f))
+    print("Test record cleared. Prices, universe files and research memos are kept.")
+
+
+def cmd_go_live(args):
+    """Declare the site final: the record starts fresh in events/YYYY.jsonl and is permanent from here."""
+    if ledger.mode(ROOT) == "live":
+        sys.exit("Already live.")
+    if args.confirm != "GO LIVE":
+        sys.exit("Type GO LIVE to confirm.")
+    shutil.rmtree(os.path.join(ROOT, "events", "staging"), ignore_errors=True)
+    json.dump({"mode": "live", "since": dt.date.today().isoformat(), "note": "Live. events/YYYY.jsonl is permanent and append-only."},
+              open(os.path.join(ROOT, "config", "mode.json"), "w"), indent=1)
+    params = json.load(open(os.path.join(ROOT, "config", "params.json")))
+    cal = os.path.join(ROOT, "research", "calibration", "cases.json")
+    import hashlib
+    first = ledger.append(ROOT, dict(type="config_change", date=dt.date.today().isoformat(), params=params,
+                                     note="Go live: the permanent record starts here. Everything before was a test run.",
+                                     calibration_sha256=hashlib.sha256(open(cal, "rb").read()).hexdigest() if os.path.exists(cal) else None))
+    print("Live from", first["date"], "- genesis hash", first["hash"])
+
+
 def cmd_inbox(args):
     """Append owner entries dropped into inbox/ (from the admin page) and remove them."""
     files = sorted(glob.glob(os.path.join(ROOT, "inbox", "*.json")))
@@ -235,8 +269,11 @@ def main():
     a = sub.add_parser("add"); a.add_argument("type"); a.add_argument("json"); a.add_argument("--sample", action="store_true")
     b = sub.add_parser("build"); b.add_argument("--sample", action="store_true"); b.add_argument("--as-of")
     sub.add_parser("inbox")
+    r = sub.add_parser("reset-staging"); r.add_argument("confirm")
+    g = sub.add_parser("go-live"); g.add_argument("confirm")
     args = ap.parse_args()
-    {"verify": cmd_verify, "add": cmd_add, "build": cmd_build, "inbox": cmd_inbox}[args.cmd](args)
+    {"verify": cmd_verify, "add": cmd_add, "build": cmd_build, "inbox": cmd_inbox,
+     "reset-staging": cmd_reset_staging, "go-live": cmd_go_live}[args.cmd](args)
 
 
 if __name__ == "__main__":

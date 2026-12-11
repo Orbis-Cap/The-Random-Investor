@@ -12,6 +12,10 @@ def pick(randomness, date, usha, symbols):
 
 def main():
     evs = events()
+    if not any(e["type"] == "universe" for e in evs):   # e.g. right after a reset or go-live
+        import universe
+        universe.main()
+        evs = events()
     u = [e for e in evs if e["type"] == "universe"][-1]
     lines = open(os.path.join(ROOT, u["file"])).read().splitlines()
     symbols = [l.split("|", 1) for l in lines]
