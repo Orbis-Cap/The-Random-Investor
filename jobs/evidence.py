@@ -101,6 +101,9 @@ def fiscal_label(end):
 LATEST = {"diluted_shares"}   # share counts: latest restated value, so stock splits don't look like issuance
 
 
+FILED = {}   # (id(facts), name) -> {year: filed date} for share counts
+
+
 def yearly(facts, name, asof):
     """{fiscal_year: value} for up to 10 years, each value as FIRST reported in an annual
     report filed on or before `asof` (share counts: as last restated, for splits).
@@ -108,6 +111,8 @@ def yearly(facts, name, asof):
     kind, specs = C[name]
     latest = name in LATEST
     out = {}
+    if latest:
+        FILED[(id(facts), name)] = {}
     for tax, concept, unit in specs:
         rows = facts.get(tax, {}).get(concept, {}).get("units", {}).get(unit, [])
         best = {}
@@ -127,8 +132,11 @@ def yearly(facts, name, asof):
             y = fiscal_label(end)
             if y not in best or (r["filed"] > best[y][0] if latest else r["filed"] < best[y][0]):
                 best[y] = (r["filed"], r["val"])
-        for y, (_, v) in best.items():
-            out.setdefault(y, v)
+        for y, (f, v) in best.items():
+            if y not in out:
+                out[y] = v
+                if latest:
+                    FILED[(id(facts), name)][y] = f
     return dict(sorted(out.items())[-10:])
 
 
@@ -168,6 +176,7 @@ def history(facts, asof):
     h["owner_earnings"] = oe
     h["owner_earnings_note"] = "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)"
     h["years"] = years
+    h["diluted_shares_filed"] = FILED.get((id(facts), "diluted_shares"), {})
     return h
 
 
@@ -224,6 +233,10 @@ def metrics(h):
     sh = h["diluted_shares"]
     shy = sorted(sh)
     share_change_3y = (sh[shy[-1]] / sh[shy[-4]] - 1) if len(shy) >= 4 and sh[shy[-4]] else None
+    if share_change_3y is not None:
+        ratio = 1 + share_change_3y
+        if any(abs(ratio / k - 1) < 0.08 for k in (1.5, 2, 3, 4, 5, 7, 10, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 10)):
+            share_change_3y = None    # looks like a stock split between filings, not issuance
     acq5 = sum(h["acquisitions"].get(y) or 0 for y in yrs[-6:-1]) if yrs else 0
     gwi = max([h["goodwill_impairment"].get(y) or 0 for y in yrs[-5:]] or [0])
     big_acq = bool(last and h["assets"].get(last) and acq5 > 0.10 * h["assets"][last])
@@ -386,6 +399,33 @@ def close_price(ticker, date):
         return None
 
 
+_tiingo = {}
+
+
+def tiingo_rows(ticker, start, end):
+    key = os.environ.get("PRICE_API_KEY")
+    if not (key and ticker):
+        return []
+    k = (ticker, start, end)
+    if k not in _tiingo:
+        try:
+            _tiingo[k] = get(f"https://api.tiingo.com/tiingo/daily/{ticker.lower().replace('.', '-')}/prices?startDate={start}&endDate={end}&token={key}")
+        except Exception:
+            _tiingo[k] = []
+    return _tiingo[k]
+
+
+def split_multiplier(ticker, after, upto):
+    """Product of stock splits with effective dates after `after` and up to `upto` (Tiingo)."""
+    if not after or after >= upto:
+        return 1.0
+    f = 1.0
+    for r in tiingo_rows(ticker, after, upto):
+        if r["date"][:10] > after and (r.get("splitFactor") or 1.0) != 1.0:
+            f *= r["splitFactor"]
+    return f
+
+
 def own_history_multiples(ticker, h, m, date):
     """Section 1c fallback for Test 7 step 3 when fewer than 5 peers have prices: the company's
     own price multiple at each past fiscal year end (price on the as-of share basis, using Tiingo's
@@ -411,7 +451,8 @@ def own_history_multiples(ticker, h, m, date):
             continue
         r = ends[0] if ends[0]["date"][:4] == str(y + 1) else ends[-1]
         px = r["close"] / factor[r["date"][:10]] if factor.get(r["date"][:10]) else None
-        oeps = h["owner_earnings"][y] / h["diluted_shares"][y]
+        sh_asof = h["diluted_shares"][y] * split_multiplier(ticker, h["diluted_shares_filed"].get(y), date)
+        oeps = h["owner_earnings"][y] / sh_asof
         if px and oeps > 0:
             out.append(px / oeps)
     return out
@@ -432,6 +473,8 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None):
     """Section 2, Test 7, exactly as written. The price never reaches the model."""
     out = dict(_ticker=ticker, rule="Pass if price <= conservative value per share AND price multiple <= peer 25th percentile")
     shares = h["diluted_shares"].get(m["years"][-1]) if m["years"] else None
+    if shares and ticker:   # a split after the last annual report would otherwise mismatch the price
+        shares *= split_multiplier(ticker, h["diluted_shares_filed"].get(m["years"][-1]), date)
     base = m["owner_earnings_5y_avg"]
     own_g = m["owner_earnings_growth_10y"]
     peer_g = [pm["owner_earnings_growth_10y"] for _, pm in peer_mets.values() if pm["owner_earnings_growth_10y"] is not None]
@@ -454,7 +497,10 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None):
         ph = peer_mets[p["cik"]][0]
         psh = ph["diluted_shares"].get(pm["years"][-1]) if pm["years"] else None
         pb = pm["owner_earnings_5y_avg"]
-        pp = close_price((p.get("tickers") or [None])[0], date)
+        ptk = (p.get("tickers") or [None])[0]
+        pp = close_price(ptk, date)
+        if psh and pp:
+            psh *= split_multiplier(ptk, ph["diluted_shares_filed"].get(pm["years"][-1]), date)
         if pp and psh and pb and pb > 0:
             peer_mult.append(pp / (pb / psh))
     p25, p25_basis = (pct(peer_mult, .25), "peer") if len(peer_mult) >= 5 else (None, None)
