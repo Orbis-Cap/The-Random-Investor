@@ -159,9 +159,17 @@ def research_detail(cid, ver):
                         votes=t.get("votes", []), missing=t.get("missing", []))
     summaries = [dict(model=(models[i] if i < len(models) else "") or "", text=(run.get("overall") or {}).get("summary", ""))
                  for i, run in enumerate(runs) if (run.get("overall") or {}).get("summary")]
+    pf = os.path.join(ROOT, re.sub(r"\.json$", "-plain.json", f))
+    plain = json.load(open(pf)) if os.path.exists(pf) else {}
+    for k, t in tests.items():
+        if (plain.get("tests") or {}).get(k):
+            t["plain"] = plain["tests"][k]
+        if (plain.get("tags") or {}).get(k):
+            t["tag"] = plain["tags"][k]
     name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + ver["date"] + ".js"
     RESEARCH_OUT[name] = dict(id=cid, date=ver["date"], file=f, models=[m for m in models if m], calibrated=ver.get("calibrated"),
-                              summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []))
+                              summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
+                              plain_summary=plain.get("summary", ""), plain_model=plain.get("model", ""))
     return name
 
 
