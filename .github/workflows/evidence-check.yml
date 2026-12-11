@@ -58,7 +58,7 @@ jobs:
           print("TEST7:", json.dumps(p["test7"], indent=0))
           print("SIMFIN (people only):", json.dumps(p.get("audit", {}).get("simfin"), indent=1)[:2500])
           try:
-              import simfin; print("SIMFIN raw head:", json.dumps(simfin.fetch(p["company"]["ticker"]))[:1200])
+              import simfin; r = simfin.fetch(p["company"]["ticker"]); st = r[0]["statements"][0]; print("SIMFIN columns with Net:", [c for c in st["columns"] if "Net" in c]); print("SIMFIN years:", sorted({row[1] for row in st["data"]})); print("SIMFIN parsed:", simfin.yearly(r))
           except Exception as ex:
               print("SIMFIN raw: error", ex)
           for f in p["figures"]: print("FIG", f)
