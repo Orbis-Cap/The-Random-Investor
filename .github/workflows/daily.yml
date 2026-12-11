@@ -3,7 +3,7 @@ on:
   schedule:
     - cron: "45 21 * * 1-5"   # weekdays after the U.S. close
   workflow_dispatch:
-permissions: { contents: write, issues: write }
+permissions: { contents: write, issues: write, actions: write }
 concurrency: { group: ledger, cancel-in-progress: false }
 jobs:
   run:
@@ -25,6 +25,16 @@ jobs:
       - name: Email alert (optional)
         env: { BUTTONDOWN_API_KEY: "${{ secrets.BUTTONDOWN_API_KEY }}", SITE_URL: "${{ vars.SITE_URL }}" }
         run: python3 jobs/notify.py
+      - name: Best free AI model changed? Then re-run calibration (protocol 4b)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TRI_MODELS: ${{ vars.TRI_MODELS }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$(python3 jobs/models.py --needs-calibration | tail -1)" = yes ] && ! gh run list --workflow calibrate.yml --status in_progress --json databaseId --jq '.[0]' | grep -q .; then
+            gh workflow run calibrate.yml && echo "calibration started"
+          fi
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
       - name: Commit
         run: |
