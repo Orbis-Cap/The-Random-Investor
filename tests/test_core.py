@@ -1,4 +1,4 @@
-import json, os, sys, tempfile, unittest
+import datetime as dt, json, os, sys, tempfile, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "jobs")]
 import importlib
@@ -307,6 +307,49 @@ class Watchdog(unittest.TestCase):
         self.assertEqual(w.last_slot(weekly, u("2026-12-13T10:00")), u("2026-12-11T22:30"))
         self.assertEqual(w.last_slot(arch, u("2027-01-01T10:00")), u("2027-01-01T06:00"))
         self.assertEqual(w.last_slot(arch, u("2027-01-01T08:00")), u("2026-12-01T06:00"))
+
+
+class Lineage(unittest.TestCase):
+    """Reviewer round 4: yearly Random reviews after mergers, spin-offs and re-buys."""
+    def setUp(self):
+        import random_review as rr
+        self.rr = rr
+
+    def evs(self, extra):
+        base = [dict(type="draw", date="2026-01-05", id=x, ticker=x, name=x, seed={}, market_cap=5e10) for x in "AB"] + \
+               [dict(type="buy", date="2026-01-06", portfolio="random", id="A", price=10.0)]
+        return chain(base + extra)
+
+    def test_merger_keeps_parent_date_and_its_review(self):
+        evs = self.evs([dict(type="random_review", date="2027-01-06", id="A", seed="s", digest="2", result="hold", price=10.0),
+                        dict(type="corporate", date="2027-03-01", id="A", action="stock_merger", new_id="N", new_ticker="N", ratio=1.0)])
+        self.assertEqual(self.rr.due_now(evs, "2027-03-02"), [])                       # A's January review counts for N
+        self.assertEqual(self.rr.due_now(evs, "2028-01-06"), [("N", dt.date(2028, 1, 6))])
+
+    def test_spinoff_own_review_after_spin(self):
+        evs = self.evs([dict(type="corporate", date="2026-06-01", id="A", action="spinoff", new_id="S", new_ticker="S", ratio=0.5, cost_share=0.2),
+                        dict(type="random_review", date="2027-01-06", id="A", seed="s", digest="2", result="hold", price=10.0)])
+        self.assertEqual(self.rr.due_now(evs, "2027-01-07"), [("S", dt.date(2027, 1, 6))])   # A's later review doesn't count for S
+
+    def test_rebuy_starts_new_date(self):
+        evs = self.evs([dict(type="random_review", date="2027-01-06", id="A", seed="s", digest="1", result="sell", price=10.0),
+                        dict(type="draw", date="2027-05-03", id="A", ticker="A", name="A", seed={}, redraw=True),
+                        dict(type="buy", date="2027-05-04", portfolio="random", id="A", price=12.0, kind="redraw")])
+        self.assertEqual(self.rr.due_now(evs, "2028-01-10"), [])
+        self.assertEqual(self.rr.due_now(evs, "2028-05-04"), [("A", dt.date(2028, 5, 4))])
+
+    def test_spinoff_cost_split_and_mixed_deal(self):
+        evs = self.evs([dict(type="corporate", date="2026-06-01", id="A", action="spinoff", new_id="S", new_ticker="S", ratio=0.5, cost_share=0.2),
+                        dict(type="corporate", date="2026-07-01", id="A", action="stock_merger", new_id="N", new_ticker="N", ratio=1.0, cash_per_share=5.0, new_price=5.0)])
+        r = engine.run(evs, data({x: {"2026-01-06": 10, "2026-12-31": 10} for x in "ASN"}), PARAMS, "2026-12-31")["portfolios"]["random"]
+        pos = {p["id"]: p for p in r["positions"] if not p["exit"]}
+        self.assertAlmostEqual(pos["S"]["invested"], 200.0, delta=0.5)          # 20% of the parent's $1,000
+        self.assertAlmostEqual(pos["N"]["invested"], 400.0, delta=0.5)          # 80% left, half cash, half stock
+        self.assertAlmostEqual(r["cash"], 1000 / 10.002 * 5, delta=1)           # the cash part went to Cash
+        with self.assertRaises(ValueError):
+            chain([dict(type="corporate", date="2026-06-01", id="A", action="spinoff", new_id="S", new_ticker="S", ratio=0.5)])
+        with self.assertRaises(ValueError):
+            chain([dict(type="corporate", date="2026-06-01", id="A", action="stock_merger", new_id="N", new_ticker="N", ratio=1.0, cash_per_share=5.0)])
 
 
 class Deadlines(unittest.TestCase):

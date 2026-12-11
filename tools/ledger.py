@@ -123,6 +123,13 @@ def corporate_errors(ev):
             errs.append(f"corporate: a {a.replace('_', ' ')} needs new_id and new_ticker for the new shares")
         if not (num("ratio") and ev["ratio"] > 0):
             errs.append(f"corporate: a {a.replace('_', ' ')} needs the ratio of new shares per old share")
+    if a == "spinoff" and not (num("cost_share") and 0 < ev["cost_share"] < 1):
+        errs.append("corporate: a spin-off needs cost_share, the fraction of the parent's cost that moves to it (issuer's Form 8937)")
+    if a == "stock_merger" and "cash_per_share" in ev:
+        if not (num("cash_per_share") and ev["cash_per_share"] > 0):
+            errs.append("corporate: cash_per_share must be above 0 (leave it out for an all-stock deal)")
+        if not (num("new_price") and ev["new_price"] > 0):
+            errs.append("corporate: a cash-and-stock deal needs new_price, the acquirer's close on the effective date, to split the cost")
     return errs
 
 
