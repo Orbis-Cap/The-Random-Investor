@@ -951,6 +951,9 @@ def build(cik, date, price=None, ticker=None):
         history_notes=dict(owner_earnings=h["owner_earnings_note"], debt_basis=h["debt_basis"], backfill=h.get("backfill_notes"),
                            sources_other_than_xbrl=h.get("_source", {}),
                            first_reported="each figure is the value first reported in an annual report filed on or before as_of"),
+        # For people only: SimFin's restated data, compared with the filings. Never a figure, never shown to the model
+        # (it is today's data, so it could carry hindsight); blind() removes it.
+        audit=dict(simfin=__import__("simfin").cross_check(ticker, {k: {y: v for y, v in h[k].items() if str(y) <= date[:4]} for k in ("revenue", "net_income")})),
         metrics={k: v for k, v in m.items() if not k.endswith("_by_year") and k != "years"},
         peer_set=dict(rule="1b", sic_level=level, sic_code=sic, revenue_band=[0.25 * (rev or 0), 4 * (rev or 0)], members=members,
                       enough_peers=len(members) >= 5, sic_note="SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"),
