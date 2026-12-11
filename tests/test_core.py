@@ -121,6 +121,14 @@ class Jobs(unittest.TestCase):
 
 
 class Extras(unittest.TestCase):
+    def test_sealed_year_refuses_entries(self):
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "events"))
+        ledger.append(d, dict(type="note", date="2026-05-01", text="a"))
+        ledger.append(d, dict(type="seal", date="2027-01-01", year=2026, head="x"))
+        with self.assertRaises(SystemExit):
+            ledger.append(d, dict(type="note", date="2026-12-31", text="late"))
+        ledger.append(d, dict(type="note", date="2027-01-02", text="fine"))
+
     def test_style_catches_problems(self):
         import style
         errs = []
