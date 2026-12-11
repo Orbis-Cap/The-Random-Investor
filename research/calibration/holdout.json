@@ -1,13 +1,13 @@
 {
- "status": "pre-registered 2026-12-11 15:40 UTC, before any calibration-driven change to the protocol or the code; scored only after those changes, never used to tune them. Owner to agree the cases.",
- "registered_at_commit": "6b05a93",
+ "status": "pre-registered 2026-12-11, before any calibration-driven change to the protocol or the code; scored only after those changes, never used to tune them. Revised once (15:45 UTC) on review, still before any change. Owner to agree the cases.",
+ "registered_at_commit": "1b87170",
  "cases": [
-  {"n": "H1", "cik": "0000320193", "name": "Apple", "date": "2017-02-27", "expected": "pass", "group": "pass",
-   "why": "Buffett's own buy: he said on CNBC on 27 Feb 2017 that Berkshire had bought about 133 million more shares in January 2017.",
-   "source": "https://www.macrumors.com/2017/02/27/berkshire-hathaway-133m-aapl-shares/"},
-  {"n": "H2", "cik": "0001564408", "name": "Snap", "date": "2017-03-03", "expected": "fail", "fails": ["economics", "predict"], "group": "fail",
-   "why": "Newly listed, large losses, no record of steady earnings."},
-  {"n": "H3", "cik": "0001543151", "name": "Uber Technologies", "date": "2019-05-13", "expected": "fail", "fails": ["economics", "predict"], "group": "fail",
-   "why": "Newly listed, years of large losses, earnings not yet predictable."}
+  {"n": "H1", "cik": "0000797468", "name": "Occidental Petroleum", "date": "2022-03-01", "expected": "pass", "group": "pass",
+   "why": "Buffett's own buy: Berkshire bought about $2.1bn of shares on 2-4 March 2022; he said at the 2022 annual meeting he read the 2021 annual report and bought all he could. Oil economics are cyclical, so this also tests the Test 6 commodity rule against his actual practice.",
+   "source": "https://blog.umd.edu/davidkass/?p=3679"},
+  {"n": "H2", "cik": "0000040545", "name": "General Electric", "date": "2017-06-01", "expected": "fail", "fails": ["economics", "balance"], "group": "fail",
+   "why": "Long record of filings; falling returns on capital, a large and opaque finance arm and pension and insurance liabilities; the dividend was cut later that year."},
+  {"n": "H3", "cik": "0001166126", "name": "J. C. Penney", "date": "2012-02-01", "expected": "fail", "fails": ["moat", "economics"], "group": "fail",
+   "why": "Long record of filings; a department store losing ground with thin margins and falling returns, priced on a turnaround plan."}
  ]
 }
