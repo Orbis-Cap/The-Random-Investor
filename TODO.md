@@ -33,9 +33,11 @@ Done
 
 Now and open
 - ○ Check every tab again with the empty test record once the first test buy lands. Inputs: mouse, touch and keyboard.
-- ○ House-style pass over all copy (old 4.18): the owner approves the wording.
+- ✓ House-style pass over all copy (old 4.18): every label rewritten plainly in the owner's voice; tools/style.py reports 0 problems (11 Dec).
 - ○ Tribute video file: the owner sends the .mp4 for `site/media/tribute.mp4`. The page plays it as soon as it exists.
-- ○ Comments: Owner, create the Giscus repo and IDs; then I switch the Discussion tab on.
+- ✓ Comments: self-hosted with AI moderation (owner chose, 11 Dec; Giscus dropped). Stored on the `comments` branch, which Vercel never deploys.
+- ✓ Owner desk: secret address + password + authenticator; every other address is a plain 404 (owner, 11 Dec).
+- ○ Owner: add the Vercel variables (GITHUB_TOKEN, ADMIN_PATH, ADMIN_PASSWORD, ADMIN_TOTP_SECRET, GEMINI_API_KEY, OPENROUTER_API_KEY), steps sent 11 Dec.
 
 ## 2. Backend (jobs, workflows, engine, build)
 
@@ -87,16 +89,16 @@ Open
 
 - ✓ Evidence pack 2.0: figures as restated by the judging date (owner switched from first reported, 11 Dec), peer rule, Test 7 as written, filing text, blinding.
 - ✓ SEC filing reader for years before XBRL. Mastercard 2011 now has 10 years. A year counts only if two tables agree, or if XBRL agrees.
-- ○ Visa 2011: 5 years so far, and no share count (it is tagged by share class).
-- ○ VeriSign 2012: the reader added no older years yet.
-- ○ SimFin cross-check: verification only, never the record. `SIMFIN_API_KEY` is set.
-- ○ Calibration on all 12 cases: per-case results, the models that answered, the drift rule.
-- ○ Tell the owner that Apple 2016-05-16 has an 8-K Item 4.02 dated 2006-08-04, which fails Test 4 under the protocol.
+- ✓ Visa 2011: shares from 10-K EPS with the two-table rule (A2).
+- ✓ VeriSign 2012: 9 years.
+- ✓ SimFin cross-check: verification only (pack.audit, people only), never the record.
+- ⏸ Calibration on all 12 cases: PAUSED BY OWNER (11 Dec) until site, design, pipeline and storage are finished. Then: per-case results, the models that answered, the drift rule, hold-outs, Test 7 / Combs–Weschler case labels.
+- ✓ Apple 2016-05-16 and its 2006 Item 4.02: settled by the owner's 5-year rule (11 Dec); a 2006 filing no longer counts in 2016.
 - ○ Trial on 10 past companies the owner knows well (old 3.18).
 
 ## Owner items (any time)
-- Giscus comments repo and IDs.
-- The tribute .mp4.
+- Vercel variables for comments and the desk (steps sent 11 Dec).
+- The tribute .mp4 (owner: last of all).
 - Succession letter and a named successor.
 - Launch post.
 - Optional custom domain.
