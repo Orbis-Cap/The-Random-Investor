@@ -645,3 +645,15 @@ details.yr{margin-bottom:8px}details.yr>summary{cursor:pointer;padding:8px 4px;f
 .portrait .seg{width:calc(100% - 42px)}
 .portrait .arch-seg{width:calc(100% - 42px)}
 .entry h3,.pf-top{padding-right:40px}
+
+/* ---------- v3.2 · B4: view mode and opacity never leave a blank, "stuck" panel ---------- */
+/* Background-only view hides every panel layer, including the Experiment sheet and an expanded panel. */
+.bg-only .sheet,.bg-only .glass.focused{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
+.bg-only #stage{cursor:zoom-out}
+/* The opacity slider now reaches every panel layer, not only the glass cards. */
+.sheet{background:rgba(250,246,238,calc(.985 * var(--ui-a)));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.glass.focused{--glass:rgba(250,246,238,calc(.97 * var(--ui-a)))}
+.principles{background:rgba(110,78,52,calc(.62 * var(--ui-a)))}
+/* Easier to grab: a larger slider hit area without a larger look. */
+.dock .op input{height:22px;margin:0 4px;touch-action:none}
+.scroller,.table-wrap{touch-action:pan-y pan-x}
