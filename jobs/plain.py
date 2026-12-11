@@ -209,7 +209,7 @@ ITEM_NAMES = {"1": "Business", "1a": "Risk factors", "3": "Legal proceedings", "
               "9a": "Controls and procedures"}
 
 
-def _page_of(text, quote):
+def _page_of(text, quote, start=0):
     """The printed page number for a quotation. Filings print it at the foot of each page, just
     before the page break (kept in the text as evidence.PAGE_MARK), so the page is the number
     on its own line closest above the first break after the quote. With no break marks, nothing
@@ -224,7 +224,8 @@ def _page_of(text, quote):
             win = words[i:i + 6]
             if len(win) < 6 or sum(w.lower() not in ("the", "company", "of", "and", "a", "to", "in") for w in win) < 3:
                 continue
-            m = re.search(r"\W+".join(re.escape(w) for w in win), text, re.I)
+            pat = re.compile(r"\W+".join(re.escape(w) for w in win), re.I)
+            m = pat.search(text, start) or pat.search(text)       # in the Item named first, else anywhere
             if m:
                 brk = text.find(evidence.PAGE_MARK, m.end())
                 if brk < 0:
@@ -270,7 +271,14 @@ def sources(path):
             if d.startswith("10-K") and tenk:
                 items = re.findall(r"item\s*(\d+[a-z]?)", loc, re.I)
                 where = ", ".join(f"Item {i.upper()} ({ITEM_NAMES.get(i.lower(), '')})".replace(" ()", "") for i in items) or loc
-                page = _page_of(text(tenk), q)
+                t10 = text(tenk)
+                page = None
+                for it in items or [None]:                 # the first Item named that holds the quote
+                    sec_txt = evidence.section(t10, it.lower()) if it and it.lower() in evidence.ITEM_RE else ""
+                    at = t10.find(sec_txt[:300]) if sec_txt else 0
+                    page = _page_of(t10, q, max(at, 0))
+                    if page:
+                        break
                 ref = dict(label=f"Annual report (10-K) for {year}, filed {tenk['filingDate']}", where=where, page=page, url=evidence.doc_url(cik, tenk))
             elif d.startswith(("DEF 14A", "proxy")) and proxy:
                 ref = dict(label=f"Proxy statement filed {proxy['filingDate']}", where=loc, page=_page_of(text(proxy), q), url=evidence.doc_url(cik, proxy))
