@@ -34,6 +34,7 @@ jobs:
           p = json.load(open("../pack.json")); b = research.blind(p)
           print("HISTORY years:", p["years_of_history"]); 
           for k, v in p["history"].items(): print(f"  {k}: {v}")
+          print("HISTORY NOTES:", json.dumps(p.get("history_notes", {}).get("backfill"), indent=1)); print("SOURCES:", json.dumps(p.get("history_notes", {}).get("sources_other_than_xbrl"))[:1500])
           print("METRICS:", json.dumps(p["metrics"], indent=0)[:3000])
           print("PEERS:", p["peer_set"]["sic_level"], [(m["name"], m["revenue"]) for m in p["peer_set"]["members"]])
           print("TEST7:", json.dumps(p["test7"], indent=0))
