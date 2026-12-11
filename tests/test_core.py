@@ -131,8 +131,11 @@ class Extras(unittest.TestCase):
         self.assertIn("theirs, not mine", kinds)
 
     def test_stats_from_sample(self):
-        d = json.load(open(os.path.join(ROOT, "site", "data", "site.json")))
-        s = d["stats"]
+        import tri
+        evs = [{k: v for k, v in e.items() if not k.startswith("_")} for e in ledger.load(ROOT, sample=True)]
+        data = tri.load_data(True)
+        res = engine.run(evs, data, PARAMS, "2026-12-09")
+        s = tri.to_site(res, evs, True, "2026-12-09", "x", data)["stats"]
         self.assertEqual(s["decided"], sum(v["pass"] + v["fail"] for v in s["sectors"].values()))
         self.assertTrue(any(m["kind"] == "exit" for m in s["mistakes"]))   # the sample X2 sale is listed
 
