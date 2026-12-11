@@ -9,6 +9,7 @@ import research
 from common import ROOT, get, PROTOCOL_VERSION
 
 CASES = os.path.join(ROOT, "research", "calibration", "cases.json")
+HOLDOUT = os.path.join(ROOT, "research", "calibration", "holdout.json")
 
 
 def close_on(ticker, date):
@@ -27,17 +28,18 @@ def wanted(spec, n):
 
 
 def main():
-    cfg = json.load(open(CASES))
+    holdout = os.environ.get("TRI_SET", "") == "holdout"   # the pre-registered hold-outs, scored only, never tuned on
+    cfg = json.load(open(HOLDOUT if holdout else CASES))
     only = os.environ.get("TRI_CASES", "")      # e.g. "1-4,10" to run part of the set
-    if not cfg.get("agreed_by_owner"):
+    if not holdout and not cfg.get("agreed_by_owner"):
         sys.exit("The owner has not agreed the expected results yet (cases.json: agreed_by_owner). Nothing run.")
     tickers = {str(v["cik_str"]).zfill(10): v["ticker"] for v in get("https://www.sec.gov/files/company_tickers.json").values()}
     results, overall_ok, test_hits, test_total = [], True, 0, 0
     import models
     info = models.choose()
-    out = dict(date=dt.date.today().isoformat(), models=info["chain"], top_gemini=info["top_gemini"], top_openrouter=info["top_openrouter"],
+    out = dict(set="holdout" if holdout else "calibration", owner_agreed=bool(cfg.get("agreed_by_owner")), date=dt.date.today().isoformat(), models=info["chain"], top_gemini=info["top_gemini"], top_openrouter=info["top_openrouter"],
                protocol=PROTOCOL_VERSION, code=models.code_version(), commit=os.environ.get("GITHUB_SHA", ""), results=results)
-    path = os.path.join(ROOT, "research", "calibration", f"results-{out['date']}" + (f"-cases-{only.replace(',', '_')}" if only else "") + ".json")
+    path = os.path.join(ROOT, "research", "calibration", ("holdout-" if holdout else "results-") + out["date"] + (f"-cases-{only.replace(',', '_')}" if only else "") + ".json")
     for c in cfg["cases"]:
         if not wanted(only, c["n"]):
             continue
@@ -80,6 +82,11 @@ def main():
         json.dump(out, open(path, "w"), indent=1)    # saved after every case, so nothing is lost
         print(f"{c['n']:>2} {c['name']:<26} expected {c['expected']:<10} got {got:<10} {'ok' if ok else 'not scored' if ok is None else 'MISMATCH'} ({time.time() - t0:.0f}s)", flush=True)
     test_rate = test_hits / test_total if test_total else 1
+    if holdout:                                  # hold-outs report a score; they never decide the drift rule
+        out.update(matched=sum(1 for r in results if r["ok"]), scored=sum(1 for r in results if r["ok"] is not None))
+        json.dump(out, open(path, "w"), indent=1)
+        print(f"hold-outs: {out['matched']} of {out['scored']} scored cases matched" + ("" if out["owner_agreed"] else " (the owner has not agreed the hold-out list yet)"))
+        return
     complete = all(r["ok"] is not None for r in results) and not only
     passed = complete and overall_ok and test_rate >= 0.95
     out.update(complete=complete, overall_ok=overall_ok, failing_test_match=round(test_rate, 3), drift_rule_passed=passed)
@@ -120,7 +127,7 @@ def summary(days=7):
     # Models certified: those that gave at least one valid run in every one of the 12 cases.
     per_case = [set(x.get("answered_by") or []) for x in res if x["got"] != "incomplete"]
     certified = sorted(set.intersection(*per_case)) if complete and per_case else []
-    out = dict(date=dt.date.today().isoformat(), joined=True, protocol=PROTOCOL_VERSION, code=code, top_gemini=tops[0], top_openrouter=tops[1],
+    out = dict(set="holdout" if holdout else "calibration", owner_agreed=bool(cfg.get("agreed_by_owner")), date=dt.date.today().isoformat(), joined=True, protocol=PROTOCOL_VERSION, code=code, top_gemini=tops[0], top_openrouter=tops[1],
                results=res, complete=complete, overall_ok=overall_ok, failing_test_match=round(rate, 3),
                drift_rule_passed=complete and overall_ok and rate >= 0.95 and bool(certified), calibrated_models=certified,
                part_files_left_out=skipped)
