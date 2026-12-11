@@ -3,6 +3,7 @@
 <meta name="robots" content="noindex,nofollow"><title>TRI · owner desk</title>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Lora:wght@600&display=swap" rel="stylesheet">
 <style>
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #c8963e; outline-offset: 2px; }
 body{font:16px/1.5 Lato,system-ui,sans-serif;margin:0;color:#1d2b28}
 main{max-width:900px;margin:0 auto;padding:30px 16px 60px}
 h1,h2{font-family:Lora,Georgia,serif}section{background:#fff;border:1px solid #e3dccb;border-radius:12px;padding:16px 20px;margin:16px 0}
@@ -53,7 +54,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
   <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
 </header><main>
 <h1>Owner desk</h1>
-<p class="note">Nothing here holds a key or writes anything by itself. It prepares a ledger entry; GitHub saves it into <code>inbox/</code>, and the inbox workflow checks it, appends it to the hash-chained log and rebuilds the site.</p>
+<p class="note">This desk holds no keys and can't write a thing on its own. It fills in the paperwork; GitHub files it in <code>inbox/</code>, where a robot checks it, adds it to the sealed record and rebuilds the site. I sign, the clerk files.</p>
 <section><h2>Verdicts waiting for my decision</h2><div id="pending"></div></section>
 <section id="form" hidden><h2 id="fTitle"></h2>
 <p class="note">My decision is final. The AI's verdict is advice; both are kept in the record, side by side, with a flag showing whether I agreed, changed a test, or overrode it.</p>
@@ -67,7 +68,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <button id="make">Prepare entry</button>
 <pre id="out" hidden></pre><p id="links"></p></section>
 <section><h2>Verdict from any chatbot</h2>
-<p class="note">The second path. Run the research workflow with "pack only", paste RESEARCH-PROTOCOL.md and the blinded pack (<code>research/&lt;id&gt;/&lt;date&gt;-pack-blinded.json</code>) into any chatbot, then paste its JSON here. It is checked against protocol section 4. Test 7 and every figure come from the script's pack, never from the chatbot. Once saved, it waits above for my decision like any other verdict.</p>
+<p class="note">The do-it-by-hand route. Run the research job with "pack only", give any chatbot the research protocol and the pack with names hidden (<code>research/&lt;id&gt;/&lt;date&gt;-pack-blinded.json</code>), then paste its answer here. The answer is checked against the protocol's format. The numbers and the price test come from my script, never from the chatbot: a chatbot may opine, not count. Once saved, it waits above for my decision like any other verdict.</p>
 <p><label>Company <select id="cId"></select></label> <label>Chatbot and model <input id="cModel" placeholder="e.g. Gemini 3 Pro (web)"></label></p>
 <p><label>The chatbot's JSON<textarea id="cJson" style="min-height:160px"></textarea></label></p>
 <button id="cCheck">Check and prepare</button> <span id="cMsg" class="note"></span><pre id="cOut" hidden></pre><p id="cLinks"></p></section>
@@ -76,10 +77,10 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <label>Result <select id="rRes"><option value="hold">Hold</option><option value="exit">Exit</option></select></label>
 <label>Exit rule <select id="rRule"><option></option><option>X1</option><option>X2</option><option>X3</option><option>X4</option></select></label></p>
 <p><label>Test 7 at today's price <select id="rT7"><option value="pass">pass</option><option value="fail">fail</option></select></label> <label>Margin of safety <input id="rMos" type="number" step="0.01" placeholder="0.30"></label> <label>Close <input id="rPx" type="number" step="0.01"></label></p>
-<p><label>Note (House style: verdict first, plain, no hype)<textarea id="rNote"></textarea></label></p>
+<p><label>Note (verdict first, plain words, no hype)<textarea id="rNote"></textarea></label></p>
 <button id="rMake">Prepare review</button><pre id="rOut" hidden></pre><p id="rLinks"></p></section>
 <section><h2>Record a corporate event or ticker change</h2>
-<p class="note">For an issue titled "Corporate event check" or "No prices for …". It applies to both portfolios (M7).</p>
+<p class="note">For when the robot opens an issue called "Corporate event check" or "No prices for …": the company was bought, split, spun off or vanished. It applies to both portfolios.</p>
 <p><label>Company <select id="kId"></select></label> <label>What happened <select id="kAct">
 <option value="cash_takeover">Cash takeover (RW2)</option><option value="stock_merger">Stock merger (RW3)</option><option value="spinoff">Spin-off</option>
 <option value="delisting">Delisting (RW4)</option><option value="bankruptcy">Bankruptcy, shares cancelled (RW4)</option><option value="ticker_change">Ticker change</option></select></label>
