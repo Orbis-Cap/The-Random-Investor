@@ -13,10 +13,10 @@ jobs:
   archive:
     runs-on: ubuntu-latest
     env:
-      IA_ACCESS: ${{ secrets.IA_ACCESS_KEY }}
-      IA_SECRET: ${{ secrets.IA_SECRET_KEY }}
-      CB_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
-      CB_REPO: ${{ vars.CODEBERG_REPO }}
+      # Owner, 11 Dec: archive copies only with well-funded hosts. GitHub (Microsoft) always; GitLab.com
+      # (a listed company) once GITLAB_TOKEN and GITLAB_PROJECT are set. Internet Archive and Codeberg dropped.
+      GL_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+      GL_PROJECT: ${{ vars.GITLAB_PROJECT }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -63,7 +63,7 @@ jobs:
           m, sha, url = sys.argv[1:]
           f = "data/archives.json"
           a = json.load(open(f)) if os.path.exists(f) else []
-          a.append({"month": m, "file": f"tri-site-{m}.zip", "sha256": sha, "url": url, "ia": f"https://archive.org/details/the-random-investor-{m}"})
+          a.append({"month": m, "file": f"tri-site-{m}.zip", "sha256": sha, "url": url})
           json.dump(a, open(f, "w"), indent=1)
           PY
           python3 tools/tri.py add archive "{\"file\": \"tri-site-$M.zip\", \"sha256\": \"$SHA\", \"url\": \"$URL\"}"
@@ -84,19 +84,17 @@ jobs:
         if: env.LIVE == '1'
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: gh release create "archive-${M}" dist/* --title "Archive ${M}" --notes "Monthly offline copy of the site and the full ledger."
-      - name: Internet Archive copy
-        if: env.LIVE == '1' && (env.IA_ACCESS != '')
+      - name: GitLab copy (the archive files, and the repository with its comments branch)
+        if: env.LIVE == '1' && (env.GL_TOKEN != '')
         run: |
-          pip install -q internetarchive
-          ia configure --access-key "$IA_ACCESS" --secret-key "$IA_SECRET" >/dev/null
-          ia upload "the-random-investor-${M}" dist/* --metadata="title:The Random Investor archive ${M}" --metadata="mediatype:data"
-      - name: Codeberg mirror
-        if: env.LIVE == '1' && (env.CB_TOKEN != '')
-        run: |
+          P=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['GL_PROJECT'], safe=''))")
+          for f in dist/*; do
+            curl -fsS --retry 3 -H "PRIVATE-TOKEN: $GL_TOKEN" --upload-file "$f" \
+              "https://gitlab.com/api/v4/projects/$P/packages/generic/tri-archive/${M}/$(basename "$f")" >/dev/null && echo "uploaded $(basename "$f")"
+          done
           git fetch --tags origin
           git fetch origin comments:refs/remotes/origin/comments || true
-          git push --force "https://oauth2:${CB_TOKEN}@codeberg.org/${CB_REPO}.git" HEAD:refs/heads/main 'refs/tags/*:refs/tags/*'
-          # visitors' comments live on their own branch; mirror it too, when it exists
+          git push --force "https://oauth2:${GL_TOKEN}@gitlab.com/${GL_PROJECT}.git" HEAD:refs/heads/main 'refs/tags/*:refs/tags/*'
           if git rev-parse -q --verify refs/remotes/origin/comments >/dev/null; then
-            git push --force "https://oauth2:${CB_TOKEN}@codeberg.org/${CB_REPO}.git" refs/remotes/origin/comments:refs/heads/comments
+            git push --force "https://oauth2:${GL_TOKEN}@gitlab.com/${GL_PROJECT}.git" refs/remotes/origin/comments:refs/heads/comments
           fi
