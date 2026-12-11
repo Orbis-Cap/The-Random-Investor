@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>TRI · owner desk</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:900px;margin:30px auto;padding:0 16px;color:#1d2b28;background:#f6f1e7}
+h1{font-family:Georgia,serif}section{background:#fff;border:1px solid #e3dccb;border-radius:12px;padding:16px 20px;margin:16px 0}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+select,textarea,input{font:inherit;padding:6px;border:1px solid #ccc;border-radius:8px}textarea{width:100%;min-height:80px}
+button{font:inherit;padding:10px 16px;border-radius:24px;border:0;background:#0f4a40;color:#fff;cursor:pointer}pre{background:#0f2e29;color:#e8f3ef;padding:12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
+.note{color:#5a6763;font-size:14px}
+</style></head><body>
+<h1>Owner desk</h1>
+<p class="note">Nothing here holds a key or writes anything by itself. It prepares a ledger entry; GitHub saves it into <code>inbox/</code>, and the inbox workflow checks it, appends it to the hash-chained log and rebuilds the site.</p>
+<section><h2>Verdicts waiting for my decision</h2><div id="pending"></div></section>
+<section id="form" hidden><h2 id="fTitle"></h2>
+<table id="fTests"></table>
+<p><label>Overall decision <select id="fOverall"><option value="pass">Pass</option><option value="fail">Fail</option></select></label></p>
+<p><label>Reason (required, 20+ characters if I override anything)<textarea id="fReason"></textarea></label></p>
+<p><label>Decision-day close (Warren–Charlie buys at this price if Pass) <input id="fPrice" type="number" step="0.01"></label></p>
+<button id="make">Prepare entry</button>
+<pre id="out" hidden></pre><p id="links"></p></section>
+<section><h2>Record a Warren–Charlie review</h2>
+<p><label>Company <select id="rId"></select></label> <label>Kind <select id="rKind"><option>annual</option><option>event</option><option>quarterly</option><option>redraw</option></select></label>
+<label>Result <select id="rRes"><option value="hold">Hold</option><option value="exit">Exit</option></select></label>
+<label>Exit rule <select id="rRule"><option></option><option>X1</option><option>X2</option><option>X3</option><option>X4</option></select></label></p>
+<p><label>Test 7 at today's price <select id="rT7"><option value="pass">pass</option><option value="fail">fail</option></select></label> <label>Margin of safety <input id="rMos" type="number" step="0.01" placeholder="0.30"></label> <label>Close <input id="rPx" type="number" step="0.01"></label></p>
+<p><label>Note (House style: verdict first, plain, no hype)<textarea id="rNote"></textarea></label></p>
+<button id="rMake">Prepare review</button><pre id="rOut" hidden></pre><p id="rLinks"></p></section>
+<script src="config.js"></script><script src="data/site.js"></script>
+<script>
+const D = window.TRI_DATA, C = window.TRI_CONFIG || {}, $ = s => document.querySelector(s);
+const KEYS = ["understand","moat","economics","management","balance","predict","valuation"];
+const today = new Date().toISOString().slice(0,10);
+const pend = D.picks.filter(p => p.ai && p.decision === "pending");
+$("#pending").innerHTML = pend.length ? pend.map(p => `<p><b>${p.ticker}</b> ${p.name} · AI says <b>${p.ai.result}</b> <button data-id="${p.id}">Decide</button></p>`).join("") : '<p class="note">None right now.</p>';
+let cur = null;
+document.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (!b) return; cur = D.picks.find(p => p.id === b.dataset.id); open(); });
+function open() {
+  $("#form").hidden = false; $("#fTitle").textContent = `${cur.ticker} · ${cur.name}`;
+  $("#fTests").innerHTML = "<tr><th>Test</th><th>AI</th><th>My call</th></tr>" + KEYS.map(k => { const c = cur.criteria[k] || ["fail", "missing"]; return `<tr><td>${k}<div class="note">${c[1]}</div></td><td>${c[0]}</td><td><select data-k="${k}"><option ${c[0]==="pass"?"selected":""}>pass</option><option ${c[0]==="fail"?"selected":""}>fail</option></select></td></tr>`; }).join("");
+  $("#fOverall").value = cur.ai.result;
+}
+function offer(obj, outEl, linkEl, name) {
+  const txt = JSON.stringify(obj, null, 2); outEl.hidden = false; outEl.textContent = txt;
+  const cmd = `python3 tools/tri.py add ${obj.type} '${JSON.stringify(obj).replace(/'/g, "'\\''")}'`;
+  linkEl.innerHTML = (C.repo ? `<a target="_blank" rel="noopener" href="https://github.com/${C.repo}/new/main/inbox?filename=${encodeURIComponent(name)}&value=${encodeURIComponent(txt)}">Save to GitHub inbox →</a><br>` : '<span class="note">Set the repo in config.js to get a one-click GitHub link.</span><br>') + `<span class="note">Or run:</span><pre>${cmd.replace(/</g,"&lt;")}</pre>`;
+}
+$("#make").onclick = () => {
+  const mine = Object.fromEntries([...document.querySelectorAll("[data-k]")].map(s => [s.dataset.k, s.value]));
+  const changed = KEYS.filter(k => (cur.criteria[k]||[])[0] !== mine[k]);
+  const decision = $("#fOverall").value, reason = $("#fReason").value.trim();
+  const accepts = !changed.length && decision === cur.ai.result;
+  if (!accepts && reason.length < 20) return alert("An override needs a written reason of at least 20 characters.");
+  if (decision === "pass" && KEYS.some(k => mine[k] !== "pass")) return alert("Pass needs all seven tests to pass. One fatal weakness is a Fail.");
+  const ev = [{type:"owner_decision", date:today, id:cur.id, decision, accepts_ai:accepts, reason: reason || "Agree with the verdict and every test.", tests_overridden: changed, tests: mine}];
+  if (decision === "pass") { const px = +$("#fPrice").value; if (!px) return alert("Enter the decision-day close."); ev.push({type:"buy", date:today, portfolio:"wc", id:cur.id, price:px, kind:"entry", test7:"pass", source:"decision-day close"}); }
+  offer(ev.length === 1 ? ev[0] : ev, $("#out"), $("#links"), `owner-${cur.id}-${today}.json`);
+};
+const held = D.portfolios.wc.positions.filter(p => !p.exit);
+$("#rId").innerHTML = held.map(p => `<option value="${p.id}">${p.ticker} · ${p.name}</option>`).join("");
+$("#rMake").onclick = () => {
+  const res = $("#rRes").value, rule = $("#rRule").value;
+  if (res === "exit" && !rule) return alert("An exit needs one of X1–X4. Price alone is never a reason to sell.");
+  const ev = {type:"review", date:today, portfolio:"wc", id:$("#rId").value, kind:$("#rKind").value, result:res, note:$("#rNote").value.trim()};
+  if (res === "exit") ev.rule = rule; else { ev.test7 = $("#rT7").value; ev.margin_of_safety = +$("#rMos").value || 0; }
+  if (+$("#rPx").value) ev.price = +$("#rPx").value;
+  offer(ev, $("#rOut"), $("#rLinks"), `review-${ev.id}-${today}.json`);
+};
+</script></body></html>

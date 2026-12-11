@@ -1,0 +1,90 @@
+# The Random Investor (TRI)
+
+A public, lifelong experiment. Chance picks one U.S.-listed company at a time.
+The **Random Portfolio** buys every pick. The **Warren–Charlie Portfolio** buys only
+companies that pass Buffett and Munger's seven tests. Outcomes are Pass or Fail, nothing else.
+
+Static site (no database), rebuilt from an append-only, hash-chained event log on every change.
+
+```
+events/           the record: YYYY.jsonl (real) and sample.jsonl (fictional demo); append-only
+config/params.json  stake, fees, spread tiers (changed only by a config_change event)
+data/             price, T-bill and universe files written by the jobs (data/sample = demo)
+tools/tri.py      verify | add | build | inbox     (Python standard library only)
+tools/engine.py   the portfolio engine (cash, fees, dividends, T-bills, top-ups, corporate events)
+jobs/             scheduled jobs: universe, draw, prices, random_review, edgar, research, live
+research/         PROTOCOL.md (v1.3) and every AI memo, kept forever
+site/             what Vercel serves: index.html, css/, js/, img/, data/ (built), admin.html
+api/live.js       Vercel function: live quotes (Finnhub key stays on the server)
+.github/workflows build, weekly, daily, research, archive, live (Pages fallback)
+```
+
+Until the first real event exists, the site shows the fictional sample, clearly labelled.
+
+## Run it locally
+
+```
+python3 tools/tri.py verify --sample
+python3 tools/tri.py build          # writes site/data/
+python3 -m http.server -d site 8000 # or just open site/index.html (works offline too)
+python3 -m unittest discover -s tests
+```
+
+## Put it online (GitHub + Vercel + your domain)
+
+1. **GitHub.** Create an empty repository, then push this folder:
+   `git init && git add -A && git commit -m "TRI v3" && git branch -M main && git remote add origin https://github.com/YOU/REPO.git && git push -u origin main`
+2. **Vercel.** vercel.com → Add New → Project → import the repository. Leave the settings
+   as they are: `vercel.json` already sets the output folder (`site`) and the build.
+   Framework preset: Other. Deploy.
+3. **Domain.** Vercel project → Settings → Domains → add `yourdomain.com` (and `www`).
+   At your registrar, set the DNS records Vercel shows (an A record for the apex and a
+   CNAME for `www`, or switch nameservers to Vercel). HTTPS is automatic.
+4. **Secrets.** GitHub repo → Settings → Secrets and variables → Actions:
+   - `SEC_CONTACT` – an email for the SEC's User-Agent rule (required by SEC fair access)
+   - `PRICE_API_KEY` – Tiingo (free) for closes, dividends, splits
+   - `FINNHUB_API_KEY` – Finnhub (free) for company profiles
+   - `GEMINI_API_KEY` (free tier) and optionally `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`
+   - optional: `IA_ACCESS_KEY`/`IA_SECRET_KEY` (Internet Archive), `CODEBERG_TOKEN` + variable `CODEBERG_REPO`
+   - variable `TRI_MODELS`, e.g. `gemini:gemini-2.5-flash,openrouter:<free model>,gemini:gemini-2.5-flash`
+   Vercel project → Settings → Environment Variables: `FINNHUB_API_KEY` (for live prices).
+   Keys never go in the code or the browser.
+5. Set `site/config.js` → `repo: "YOU/REPO"` so the owner desk can save entries in one click.
+6. Settings → Actions → General → Workflow permissions: **Read and write**.
+
+Every push to `main` that touches the record runs *Verify and build*, which commits the
+built `site/data`; Vercel deploys each commit, so the live site updates by itself.
+Pushes from the bot carry `[skip ci]` so they don't loop.
+
+## How the record runs
+
+| When | Job | What it writes |
+|---|---|---|
+| Friday 22:30 UTC | universe | frozen list of eligible common stocks + `universe` event |
+| Monday 14:15 UTC | draw | `draw` event seeded by drand; CIK is the permanent id |
+| Weekdays 21:45 UTC | daily | closes, dividends, splits, T-bill; Random `buy` at next close; yearly `random_review`; EDGAR issues for reviews |
+| On demand | research | evidence pack (script) → 3 AI runs on 2+ models → `ai_verdict` in a pull request |
+| Owner | admin page | `owner_decision` (accept or override with a written reason) and W–C `buy` at decision-day close; W–C `review` events |
+| Monthly | archive | offline site zip + ledger zip (GitHub release, Internet Archive), Codeberg mirror, yearly seal |
+| Live | api/live.js | quotes for held tickers, cached 10 minutes; display only, never in the ledger |
+
+The page reloads its data every 15 minutes and polls live quotes every 10.
+
+## Owner desk
+
+`/admin` (not linked, not indexed, no keys). It prepares a JSON entry and opens GitHub's
+"new file" screen in `inbox/`. The build workflow checks it, appends it to the chain,
+deletes the inbox file and rebuilds. The same entry can be added with `tri.py add`.
+
+## Integrity
+
+- Each event carries `prev` and `hash` (SHA-256 of its canonical JSON). Editing any line breaks the chain; `tri.py verify` finds it.
+- CI refuses any change to an existing line (append-only check). Mistakes are fixed with a `correction` event.
+- Each build stamps the log with OpenTimestamps (Bitcoin); proofs are kept in `proofs/`.
+- Monthly archives and mirrors keep copies outside GitHub.
+
+## Notes
+
+- `site/` is now the source for the page. `tools/frontend/port_v2.py` and `tools/convert_v2.py` record how v2 became v3.
+- Free-model names change; set `TRI_MODELS` rather than editing code.
+- Personal use: the free data tiers fit. If the site ever goes commercial, check each provider's terms first.

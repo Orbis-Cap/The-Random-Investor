@@ -1,0 +1,19 @@
+name: Live prices (GitHub Pages fallback)
+# Not needed on Vercel: api/live.js serves live quotes with a 10-minute cache.
+# Enable this only if hosting on GitHub Pages (set repo variable LIVE_VIA_ACTIONS=1).
+on:
+  schedule:
+    - cron: "*/10 13-21 * * 1-5"
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  live:
+    if: vars.LIVE_VIA_ACTIONS == '1'
+    runs-on: ubuntu-latest
+    env: { FINNHUB_API_KEY: "${{ secrets.FINNHUB_API_KEY }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 jobs/live.py
+      - run: |
+          git config user.name "tri-bot"; git config user.email "tri-bot@users.noreply.github.com"
+          git add site/live/snapshot.json; git diff --cached --quiet || (git commit -m "Live snapshot [skip ci]" && git push)
