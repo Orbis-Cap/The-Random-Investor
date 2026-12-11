@@ -44,4 +44,7 @@ jobs:
       - name: Commit
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
+          # Vercel builds site/data itself, and every commit to main costs one of its ~100 daily deploys,
+          # so a rebuild that changed nothing but generated files is not committed.
+          if [ -z "$(git status --porcelain events inbox proofs research)" ]; then echo "Only generated files changed: no commit (Vercel builds them)."; exit 0; fi
           tools/push.sh "Build site from ledger [skip ci]" site/data site/feed.xml events inbox proofs research
