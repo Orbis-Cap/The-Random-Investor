@@ -741,3 +741,13 @@ ul.long b{color:var(--ink)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 button.thread{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;color:inherit;font:inherit;font-size:14px}button.thread:hover b{text-decoration:underline}
 #thread{max-width:calc(100% - 120px)}
+
+/* Sources fold away: the heading and count stay, the list opens on a click or Enter */
+.src-d>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;padding:4px 0;min-height:32px}
+.src-d>summary::-webkit-details-marker{display:none}
+.src-d>summary::before{content:"▸";font-size:.85em;transition:transform .15s;display:inline-block}
+.src-d[open]>summary::before{transform:rotate(90deg)}
+.src-d>summary .src-h{margin:0!important;border:0;padding:0;display:inline}
+.ai-sum .src-d{border-top:1px solid #efe8da;margin-top:12px;padding-top:4px}
+.src-d .src-n{font-size:.8em;opacity:.7;font-weight:400;letter-spacing:0;text-transform:none}
+.src-d>summary:focus-visible{outline:2px solid #0f4a40;outline-offset:2px;border-radius:4px}

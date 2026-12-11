@@ -16,6 +16,7 @@ REQUIRED = {
     "config_change": ["params"],
     "universe": ["file_sha256", "count", "source"],
     "draw_request": ["requested_at", "round", "kind"],
+    "draw_void": ["request_seq", "reason"],
     "draw": ["id", "ticker", "name", "seed"],
     "buy": ["portfolio", "id", "price"],
     "ai_verdict": ["id", "model", "protocol", "result", "tests"],
