@@ -5,7 +5,7 @@ on:
     inputs:
       models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x (blank = best free models automatically)", required: false }
       cases: { description: "Cases to run, e.g. 1-4 (blank = all 12)", required: false }
-      set: { description: "calibration (the 12 cases) or holdout (the 3 pre-registered hold-outs, scored only)", required: false, default: "calibration" }
+      set: { description: "calibration (the 12 cases), holdout (the 3 pre-registered hold-outs) or trial (the owner's 10 companies); the last two are scored only", required: false, default: "calibration" }
   schedule:
     - cron: "0 12 15 1 *"
 permissions: { contents: write }
@@ -39,7 +39,7 @@ jobs:
       - run: python3 jobs/calibrate.py
         timeout-minutes: 315
       - name: Join part runs into one result (drift rule decided once all 12 cases are in)
-        if: always() && inputs.set != 'holdout'
+        if: always() && (inputs.set == 'calibration' || inputs.set == '')
         run: python3 jobs/calibrate.py --summary
       - if: always()
         run: |
