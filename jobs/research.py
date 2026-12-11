@@ -163,6 +163,8 @@ def parse_json(text):
 
 def check(run, kind):
     errs = []
+    if not isinstance(run, dict) or not isinstance(run.get("tests", []), list) or not all(isinstance(t, dict) for t in run.get("tests", [])):
+        return ["the reply is not the protocol's JSON shape (an object with a list of test objects)"]
     tests = run.get("tests", [])
     if len(tests) != (7 if kind == "entry" else 6):
         errs.append(f"expected {7 if kind == 'entry' else 6} tests, got {len(tests)}")
