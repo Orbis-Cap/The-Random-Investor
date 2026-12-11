@@ -94,4 +94,9 @@ jobs:
         if: env.LIVE == '1' && (env.CB_TOKEN != '')
         run: |
           git fetch --tags origin
+          git fetch origin comments:refs/remotes/origin/comments || true
           git push --force "https://oauth2:${CB_TOKEN}@codeberg.org/${CB_REPO}.git" HEAD:refs/heads/main 'refs/tags/*:refs/tags/*'
+          # visitors' comments live on their own branch; mirror it too, when it exists
+          if git rev-parse -q --verify refs/remotes/origin/comments >/dev/null; then
+            git push --force "https://oauth2:${CB_TOKEN}@codeberg.org/${CB_REPO}.git" refs/remotes/origin/comments:refs/heads/comments
+          fi

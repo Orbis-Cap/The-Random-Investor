@@ -26,6 +26,14 @@ TESTS = ["understand", "moat", "economics", "management", "balance", "predict", 
 NAMES = ["Understandability", "Durable advantage", "Business economics", "Management", "Balance sheet", "Predictability", "Valuation"]
 JARGON = [r"\bsteps? \d", r"\bitem \d", r"\b(8|10)-[kq]\b", r"\bmethod [abc]\b", r"\b[abc]\d\b", r"\bxbrl\b", r"\bpeer_\w+",
           r"\b\w+_\w+\b", r"\bsection \d", r"\bP\d\b", r"\btest \d", r"\bdef 14a\b", r"\bsic\b", r"\bcik\b"]
+# How the sausage is made never reaches a visitor: no scripts, packs, field names, JSON, protocol sections
+# or talk about the AI itself. The reader should meet the company, not the machinery.
+INTERNALS = [r"\bscripts?\b", r"\b(evidence )?packs?\b", r"\bjson\b", r"\bprotocol\b", r"\bschema\b", r"\bfield\b",
+             r"\bobject\b", r"\bnull\b", r"\bthe (ai|model|researcher|reviewer)\b", r"\bcalibrat\w*", r"\bworking threshold\b",
+             r"\brule \d", r"\bshown as (zero|0)\b", r"\bcount (is|was )?shown\b", r"[{}\[\]<>|=]", r"\w:\s*[\"“]", r"\b(result|reason|missing):",
+             r"\b(true|false)\b", r"\bdata (set|point)s?\b"]
+# The verdict sits beside the heading already; a bullet that says it again is filler.
+VERDICT_WORD = r"\b(fail|fails|failed|failing|pass|passes|passed)\b"
 
 
 def numbers(s):
@@ -40,7 +48,7 @@ def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers
         return ["empty"]
     if not re.match(rf"^\W*{verdict}\b", t, re.I):
         errs.append(f"does not open with the verdict ({verdict.capitalize()})")
-    for pat in JARGON:
+    for pat in JARGON + INTERNALS:
         m = re.search(pat, t, re.I)
         if m:
             errs.append(f"jargon: {m.group(0)}")
@@ -69,33 +77,75 @@ def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers
 
 
 def long_problems(items, working):
-    """The long version: 3 to 6 bullets, each a short bold point and one plain sentence. Short
-    quotes (12 words or fewer) from the filing are allowed here; codes and step numbers are not."""
-    if not isinstance(items, list) or not 3 <= len(items) <= 6:
-        return [f"long: {len(items) if isinstance(items, list) else 0} bullets (want 3 to 6)"]
-    errs = []
+    """The long version: 3 to 5 bullets, each a short bold point and one plain sentence that a curious
+    visitor can follow. Short quotes (12 words or fewer) from the filing are allowed; codes, step numbers,
+    the machinery (scripts, packs, field names, JSON), restated verdicts and stubby filler are not."""
+    if not isinstance(items, list) or not 3 <= len(items) <= 5:
+        return [f"long: {len(items) if isinstance(items, list) else 0} bullets (want 3 to 5)"]
+    errs, seen_pts, openers = [], set(), {}
+    import style
     for i, it in enumerate(items, 1):
         if not isinstance(it, dict):
             errs.append(f"long {i}: not an object"); continue
         pt, de = str(it.get("point", "")).strip(), str(it.get("detail", "")).strip()
-        if not 1 <= len(pt.split()) <= 6:
+        if not 2 <= len(pt.split()) <= 6:
             errs.append(f"long {i}: point has {len(pt.split())} words (want 2 to 6)")
-        if not de or len(de.split()) > 30:
-            errs.append(f"long {i}: detail has {len(de.split())} words (want one sentence, at most 30)")
+        nd = len(de.split())
+        if not 8 <= nd <= 30:
+            errs.append(f"long {i}: detail has {nd} words (want one full sentence of 8 to 30)")
+        if len(re.findall(r"[.!?](\s|$)", de)) > 1:
+            errs.append(f"long {i}: detail has more than one sentence")
         for q in re.findall(r"[\"“]([^\"”]+)[\"”]", de):
             if len(q.split()) > 12:
                 errs.append(f"long {i}: quote of {len(q.split())} words (at most 12)")
         both = pt + " " + de
-        for pat in JARGON:
-            m = re.search(pat, both, re.I)
+        unquoted = re.sub(r"[\"“][^\"”]*[\"”]", " ", both)
+        for pat in JARGON + INTERNALS:
+            m = re.search(pat, unquoted, re.I)
             if m:
                 errs.append(f"long {i}: jargon: {m.group(0)}")
+        m = re.search(VERDICT_WORD, unquoted, re.I)
+        if m:
+            errs.append(f"long {i}: restates the verdict ({m.group(0)})")
+        key = re.sub(r"\W+", " ", pt.lower()).strip()
+        if key in seen_pts:
+            errs.append(f"long {i}: same point twice")
+        seen_pts.add(key)
+        op = " ".join(re.findall(r"\w+", de.lower())[:2])
+        openers[op] = openers.get(op, 0) + 1
+        if openers[op] == 3:
+            errs.append(f"long: three details open with '{op}' (vary it)")
         new = sorted(n for n in numbers(both) - numbers(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
         if new:
             errs.append(f"long {i}: numbers not in the full working: {new}")
         if "!" in both:
             errs.append(f"long {i}: exclamation mark")
+        e2 = []
+        style.check_text(f"long {i}", unquoted, e2, visitor=True)
+        errs += e2
     return errs
+
+
+def gap_problems(items, n_missing):
+    if not isinstance(items, list) or not 1 <= len(items) <= min(5, max(1, n_missing)):
+        return [f"gaps: want 1 to {min(5, max(1, n_missing))} phrases"]
+    errs = []
+    for g in items:
+        g = str(g).strip()
+        if not 2 <= len(g.split()) <= 6:
+            errs.append(f"gap '{g}': 2 to 6 words")
+        for pat in JARGON + INTERNALS + [r"\bdata\b", r"\b[A-Z]{2,}\b", r"\bform\b", r"\([^)]*\)"]:
+            if re.search(pat, g, 0 if pat.startswith(r"\b[A-Z]") else re.I):
+                errs.append(f"gap '{g}': jargon"); break
+    return errs
+
+
+def plain_gap(m):
+    """A fallback when no model wrote clean gaps: the researcher's own phrase, tidied."""
+    g = re.sub(r"\s*\([^)]*\)", "", m)
+    g = re.sub(r"\s+(data|figures)\b|\s+for [A-Z]\d\b|\bproxy\s+", "", g, flags=re.I).strip()
+    g = re.sub(r"\bROE\b", "return on equity", g)
+    return g[:1].upper() + g[1:]
 
 
 def tag_problems(tag):
@@ -113,7 +163,8 @@ def tag_problems(tag):
 
 
 def prompt_for(name, tests, summaries):
-    parts = "\n\n".join(f"[{t['key']}] {t['name']}: the verdict was {t['result'].upper()}.\nFull working:\n{t['reasoning']}" for t in tests)
+    parts = "\n\n".join(f"[{t['key']}] {t['name']}: the verdict was {t['result'].upper()}.\nFull working:\n{t['reasoning']}"
+                          + (f"\nNot found in the filings: {'; '.join(t['missing'])}" if t.get("missing") else "") for t in tests)
     return f"""You write for The Random Investor, a public experiment that judges companies by Warren Buffett's and Charlie Munger's tests.
 Below is an AI researcher's full working on {name}. The verdicts are final; do not change them.
 
@@ -131,17 +182,28 @@ A good example (fictional): "Fail. The company keeps printing new shares to pay 
 For each test also write a "tag": 3 or 4 sharp, witty words that sum up why it passed or failed, the way Buffett would quip in a letter, shown next to the test's heading. Examples of the tone (fictional): "Printing shares, not profits." "A toll bridge, untaxed." "Debt wearing a tuxedo." "Too hard pile." No numbers, no jargon, no names of people.
 
 For each test also write "long": the long version for a reader who wants more, as 3 to 5 bullets.
-Each bullet is an object {{"point": "2 to 5 words, shown in bold", "detail": "one plain sentence, at most 25 words"}}.
-Cover the deciding facts in the full working, most important first. Plain words, Buffett-and-Munger style, a little dry wit
-where it fits. A short quote from the filing (12 words or fewer, in quotation marks) is fine when it says it best.
-No method codes (B1, Method B), step numbers, item or form numbers, field names or long quotes.
+Each bullet is an object {{"point": "2 to 5 words, shown in bold", "detail": "one full plain sentence, 10 to 25 words"}}.
+Write it as Buffett or Munger would explain it across the kitchen table: what the facts mean for an owner of the business,
+not a list of what was or wasn't computed. Most important first. Each bullet says something new; never repeat a fact,
+and never repeat the short version's joke. Make the last bullet the one a reader remembers: a dry, homespun line tied to
+this company's facts. A short quote from the filing (12 words or fewer, in quotation marks) is fine when it says it best.
+The full working above is the researcher's private notes. The reader must never see how it was made: never mention a
+script, an evidence pack, a protocol, sections, fields, data names written_like_this, JSON, brackets, true/false, the AI,
+the model or the researcher. Never write the verdict words (pass, fail) in the bullets; the verdict is already shown.
+No stubs like "Neither exists." or "Growth cannot be computed." Say instead what the gap means, e.g. "With only two
+years of red ink to go on, there is no earning power to put a price on."
+No method codes (B1, Method B), step numbers, item or form numbers, or long quotes.
+
+For each test that lists "Not found in the filings", also write "gaps": the same gaps as a list of short plain phrases
+(2 to 6 words each, at most 5), the way a visitor would say them: "Sales history", "How rivals price", "What insiders bought".
+No codes, form names, abbreviations like ROE, or the word data. Leave a test out of "gaps" if it lists nothing.
 
 Also write "summary" for the whole company as an object, same rules:
   "headline": one short sentence with the overall verdict and the main reason;
   "points": 3 or 4 bullet points, each one short sentence (under 20 words) on one deciding fact;
   "closer": one witty line in Buffett's spirit that a reader could repeat to a friend.
 
-Return JSON only: {{"tests": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "tags": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "long": {{"understand": [{{"point": "...", "detail": "..."}}], "moat": [...], "economics": [...], "management": [...], "balance": [...], "predict": [...], "valuation": [...]}}, "summary": {{"headline": "...", "points": ["...", "..."], "closer": "..."}}}}
+Return JSON only: {{"tests": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "tags": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "long": {{"understand": [{{"point": "...", "detail": "..."}}], "moat": [...], "economics": [...], "management": [...], "balance": [...], "predict": [...], "valuation": [...]}}, "gaps": {{"moat": ["...", "..."], ...}}, "summary": {{"headline": "...", "points": ["...", "..."], "closer": "..."}}}}
 
 {parts}
 
@@ -156,7 +218,8 @@ def load(path):
     tests = []
     for t in comb.get("tests", []):
         k = TESTS[int(t["id"]) - 1]
-        tests.append(dict(key=k, name=NAMES[int(t["id"]) - 1], result=t["result"], reasoning=t.get("reasoning", "") or ""))
+        tests.append(dict(key=k, name=NAMES[int(t["id"]) - 1], result=t["result"], reasoning=t.get("reasoning", "") or "",
+                          missing=[m for m in t.get("missing") or [] if not re.search(r"withheld", m, re.I)]))
     runs = r.get("runs") or ([r["run"]] if r.get("run") else [])
     summaries = [(run.get("overall") or {}).get("summary", "") for run in runs if (run.get("overall") or {}).get("summary")]
     return tests, summaries
@@ -173,7 +236,12 @@ def write(path, name=None):
     best, used_by = None, set()
     def score(out):
         got, errs, tags, longs = {}, {}, {}, {}
+        gaps = {}
         for t in tests:
+            if t.get("missing"):
+                gv = (out.get("gaps") or {}).get(t["key"])
+                if not gap_problems(gv, len(t["missing"])):
+                    gaps[t["key"]] = [str(g).strip() for g in gv]
             lv = (out.get("long") or {}).get(t["key"])
             le = long_problems(lv, t["reasoning"])
             if not le:
@@ -196,7 +264,7 @@ def write(path, name=None):
             se += [f"point {i + 1}: {e}" for e in problems("Fail. " + x, "fail", working_all, max_words=24, sentences=(2, 2), max_numbers=2)]
         se += [f"closer: {e}" for e in problems(overall.capitalize() + ". " + closer, overall, working_all, max_words=26, sentences=(2, 2), max_numbers=1)]
         summ = dict(headline=head, points=pts, closer=closer)
-        return got, errs, tags, summ, se, longs
+        return got, errs, tags, summ, se, longs, gaps
 
     for spec in models.choose()["chain"]:
         prov, model = spec.split(":", 1)
@@ -207,12 +275,14 @@ def write(path, name=None):
                 out = research.parse_json(research.ask(prov, model, ask_text))
             except Exception as e:
                 print(f"  {spec}: {e}", flush=True); break
-            got, errs, tags, summ, se, longs = score(out)
+            got, errs, tags, summ, se, longs, gaps = score(out)
             actual = research.LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
             print(f"  {prov}:{actual} try {attempt}: {len(got)} of {len(tests)} tests clean, {len(tags)} tags" + (f"; summary: {se}" if se else ""), flush=True)
             for k, e in errs.items():
                 print(f"    {k}: {e}", flush=True)
-            best = best or dict(tests={}, tags={}, summary={}, long={})
+            best = best or dict(tests={}, tags={}, summary={}, long={}, gaps={})
+            for k, v in gaps.items():
+                best["gaps"].setdefault(k, v)
             for k, v in longs.items():
                 if k not in best["long"]:
                     best["long"][k] = v; used_by.add(f"{prov}:{actual}")
@@ -238,6 +308,9 @@ def write(path, name=None):
     used = ", ".join(sorted(used_by))
     if not best or not best["tests"]:
         print(f"{path}: no clean plain words from any model; the site shows the full working"); return False
+    for t in tests:                                  # gaps no model wrote cleanly: the tidied originals
+        if t.get("missing") and t["key"] not in best["gaps"]:
+            best["gaps"][t["key"]] = [plain_gap(m) for m in t["missing"]][:5]
     try:
         best["sources"] = sources(path)
     except Exception as e:

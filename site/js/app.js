@@ -530,12 +530,16 @@ function verdictBlock(p) {
       <footer class="vs-srcs" hidden></footer>
     </article>`;
   }).join("");
-  const models = A ? [...new Set(String(A.model || "").split(",").map(m => m.replace(/^[a-z]+:/, "").replace(/:free$/, "")).filter(Boolean))] : [];
+  // "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free" -> "Nemotron 3 Ultra"
+  const niceModel = m => m.replace(/^[a-z]+:/, "").replace(/:free$/, "").split("/").pop().split("-")
+    .filter(w => !/^(a?\d+(\.\d+)?[bm]|reasoning|instruct|it|preview|latest|exp|\d{3,})$/i.test(w))
+    .map(w => /^\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(" ");
+  const models = A ? [...new Set(String(A.model || "").split(",").map(niceModel).filter(Boolean))] : [];
   const head = `<div class="verdict-head">
     <div class="vh-calls">${mini("AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${flag(p.agreement)}</div>
     <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
     <p class="note">${A ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}. ` : "Nothing is bought until I decide. "}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
-  const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">Models: ${esc(models.join(", "))}${A.calibrated === false ? " (not yet checked against the test cases)" : ""}. The short versions and tags are written by an AI from the long version; they never change a result.</p>` : "";
+  const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">Judged by ${esc(models.length > 1 ? models.slice(0, -1).join(", ") + " and " + models.at(-1) : models[0])}, free AI models${A.calibrated === false ? " still being tested on past companies" : ""}.</p>` : "";
   const changed = p.agreement === "overridden" || p.agreement === "tests_differ";
   const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}</p>` : ""}${changed ? `<p><b>Why I changed it:</b> ${esc(O.reason)}</p>` : ""}${!O.commentary && !changed ? `<p class="note">Nothing to add. The AI got it right.</p>` : ""}` : `<p class="note">Still thinking. Their rules say there is no hurry.</p>`;
   return `<section class="verdict"><h4 class="sub-h">The verdict: the AI and me</h4>${head}
@@ -557,14 +561,6 @@ function votesHtml(votes) {
   const ord = ["1st", "2nd", "3rd", "4th", "5th"], n = ["once", "twice", "three times", "four times", "five times"][votes.length - 1] || votes.length + " times";
   return `<span class="vs-runs-h">The AI was asked ${n}:</span> ` + votes.map((v, i) => `<span class="run ${v === "fail" ? "fail" : "pass"}">${ord[i]} ${v === "fail" ? "Fail" : "Pass"}</span>`).join("");
 }
-/* When no plain long version exists yet: the AI's own working, cut into short bullets, with codes and step lists removed. */
-function cleanBullets(text) {
-  const t = String(text || "")
-    .replace(/\bMethod [ABC]\b:?\s*/g, "").replace(/\b[ABC]\d\s*[—–-]\s*/g, "").replace(/\bSteps? [\d,\s and]+(fail|pass)(s|ed)?\.?/gi, "")
-    .replace(/\s*\(Items? [^)]*\)/g, "").replace(/\bItems? \d+[A-Z]?\b/g, "the annual report").replace(/"([^"]{90,})"/g, (m, q) => `"${q.split(/\s+/).slice(0, 12).join(" ")}…"`);
-  return t.split(/(?<=[.;])\s+(?=["“A-Za-z])/).map(x => x.replace(/^[;\s]+|[;\s]+$/g, "")).filter(x => x.length > 3 && !/^(Fail|Pass)\.?$/.test(x))
-    .map(x => x[0].toUpperCase() + x.slice(1)).slice(0, 10);
-}
 const verdictWord = txt => esc(txt).replace(/^(Fail|Pass)\b/, (m) => `<span class="vword ${m.toLowerCase()}">${m}</span>`);
 function fillResearch(p, r) {
   const box = $("#coBody"); if (!box || !box.querySelector(".vs")) return;
@@ -583,9 +579,8 @@ function fillResearch(p, r) {
     for (const v of g.values()) v.at = new Map([...v.at].sort((a, b) => itemNo(a[0]) - itemNo(b[0])));
     return [...g.values()].map(({x, at}) => `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}`
       + ([...at].filter(([w]) => w).length ? ": " + [...at].filter(([w]) => w).map(([w, pg]) => esc(w) + (pg.length ? `, p. ${pg.sort((a, b) => a - b).map(esc).join(", ")}` : "")).join("; ") : "")); };
-  const runs = (r.summaries || []).length ? `<details class="vs-why"><summary>In the AI's own words</summary><div class="vs-text">${r.summaries.map((x, i) => `<p><small class="note">${["First", "Second", "Third"][i] || "Next"} analysis</small><br>${esc(x.text)}</p>`).join("")}</div></details>` : "";
-  box.querySelector(".ai-sum").innerHTML = (plainSum || (r.summaries || []).slice(0, 1).map(x => `<p>${esc(x.text)}</p>`).join("") || '<p class="note">The AI had nothing to add.</p>')
-    + (allSrc.length ? `<p class="src-h">Where the facts come from</p><ol class="src">${srcGroups(allSrc).map(x => `<li>${x}</li>`).join("")}</ol>` : "") + runs;
+  box.querySelector(".ai-sum").innerHTML = (plainSum || '<p class="note">The plain-words write-up is on its way.</p>')
+    + (allSrc.length ? `<p class="src-h">Where the facts come from</p><ol class="src">${srcGroups(allSrc).map(x => `<li>${x}</li>`).join("")}</ol>` : "");
   for (const [k, t] of Object.entries(r.tests || {})) {
     const row = box.querySelector(`.vs-row[data-k="${k}"]`); if (!row) continue;
     if (t.tag) { const tg = row.querySelector(".vs-tag"); tg.hidden = false; tg.textContent = t.tag; }
@@ -594,12 +589,12 @@ function fillResearch(p, r) {
       row.querySelector(".vs-plain").innerHTML = `<p><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`;
     }
     const runs = row.querySelector(".vs-runs"); if ((t.votes || []).length) { runs.hidden = false; runs.innerHTML = votesHtml(t.votes); }
-    const long = (t.long || []).length ? `<ul class="long">${t.long.map(x => `<li><b>${esc(String(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(x.detail)}</li>`).join("")}</ul>`
-      : t.reasoning ? `<ul class="long">${cleanBullets(t.reasoning).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    // Only the checked plain bullets reach a visitor. The AI's raw working stays in the downloadable record.
+    const long = (t.long || []).length ? `<ul class="long">${t.long.map(x => `<li><b>${esc(String(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(x.detail)}</li>`).join("")}</ul>` : "";
     if (long) {
       const w = row.querySelector(".vs-why"); w.hidden = false;
       w.querySelector(".vs-text").innerHTML = long + ((t.missing || []).length ? `<p class="missing"><b>What the filings didn't show:</b> ${t.missing.map(esc).join(" · ")}</p>` : "")
-        + (t.reasoning && (t.long || []).length ? `<details class="raw"><summary>The AI's working, word for word</summary><p>${esc(t.reasoning)}</p></details>` : "");
+        ;
     }
     if ((t.sources || []).length) { const f = row.querySelector(".vs-srcs"); f.hidden = false;
       f.innerHTML = `<span class="src-h">${t.sources.length > 1 ? "Sources" : "Source"}</span><ol>${srcGroups(t.sources).map(x => `<li>${x}</li>`).join("")}</ol>`; }

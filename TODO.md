@@ -92,9 +92,9 @@ Open
 - ✓ Visa 2011: shares from 10-K EPS with the two-table rule (A2).
 - ✓ VeriSign 2012: 9 years.
 - ✓ SimFin cross-check: verification only (pack.audit, people only), never the record.
-- ⏸ Calibration on all 12 cases: PAUSED BY OWNER (11 Dec) until site, design, pipeline and storage are finished. Then: per-case results, the models that answered, the drift rule, hold-outs, Test 7 / Combs–Weschler case labels.
+- ▶ Calibration on all 12 cases: resumed 11 Dec 17:15 UTC on the owner's word (it had been paused while the site was finished). Runs in three parts, then: per-case results, the models that answered, the drift rule, hold-outs, Test 7 / Combs–Weschler case labels.
 - ✓ Apple 2016-05-16 and its 2006 Item 4.02: settled by the owner's 5-year rule (11 Dec); a 2006 filing no longer counts in 2016.
-- ○ Trial on 10 past companies the owner knows well (old 3.18).
+- ○ Trial on 10 past companies the owner knows well (old 3.18). Waiting for the owner's list.
 
 ## Owner items (any time)
 - Vercel variables for comments and the desk (steps sent 11 Dec).
