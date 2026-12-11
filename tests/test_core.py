@@ -504,6 +504,32 @@ class AiAndOwner(unittest.TestCase):
         self.assertIs(base, evs[0])
 
 
+class PlainWords(unittest.TestCase):
+    """The plain-words retelling: verdict first, no jargon, no new numbers, no quotes."""
+    W = "Fail. Two Item 4.02 restatements (2022-10-21 and 2023-05-19). Diluted shares rose from 45.1M to 117.2M (160%) in FY2026."
+
+    def test_clean_text_passes(self):
+        import plain
+        t = ("Fail. The company had to correct accounts it had already published, twice in two years. "
+             "It also issued so many new shares that the count rose 160% in a year, so each owner's slice shrank. "
+             "A landlord who keeps printing new deeds to the same house is not minding the tenants.")
+        self.assertEqual(plain.problems(t, "fail", self.W), [])
+
+    def test_rejects_jargon_new_numbers_quotes_and_wrong_verdict(self):
+        import plain
+        self.assertTrue(any("jargon" in e for e in plain.problems("Fail. Item 4.02 filings fail step 1. Bad.", "fail", self.W)))
+        self.assertTrue(any("numbers" in e for e in plain.problems("Fail. Shares rose 999% in a year. Not good.", "fail", self.W)))
+        self.assertTrue(any("quotation" in e for e in plain.problems('Fail. The filing says "not effective" here. Not good.', "fail", self.W)))
+        self.assertTrue(any("verdict" in e for e in plain.problems("Pass. A fine business. Truly fine.", "fail", self.W)))
+
+    def test_tags(self):
+        import plain
+        self.assertEqual(plain.tag_problems("Printing shares, not profits."), [])
+        self.assertTrue(plain.tag_problems("Bad."))
+        self.assertTrue(plain.tag_problems("Diluted shares rose 160 percent"))
+        self.assertTrue(plain.tag_problems("Fails step 1 badly"))
+
+
 class Watchdog(unittest.TestCase):
     def test_last_slot(self):
         import datetime as dt, watchdog as w
