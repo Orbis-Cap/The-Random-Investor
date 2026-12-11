@@ -706,3 +706,7 @@ details.yr{margin-bottom:8px}details.yr>summary{cursor:pointer;padding:8px 4px;f
 .vs-note b{font:700 13px var(--sans)}
 .vs-plain{grid-column:1/-1;font-size:15px;color:var(--ink)}.vs-plain p{margin:4px 0}.vs-plain .note{font-size:13px}
 .vs-tag{display:block;font:italic 600 14px var(--serif);color:#8a5a00;margin-top:2px}
+/* Commentary boxes stacked, AI first, mine below (owner, 11 Dec) */
+.comment-grid{grid-template-columns:1fr!important}
+.ai-sum{max-height:none;overflow:visible}
+.vs-foot{margin:-8px 0 22px;font-size:12px}
