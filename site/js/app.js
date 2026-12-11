@@ -463,6 +463,7 @@ renderArchive();
 /* ---------------- Company record dialog ---------------- */
 function openCompany(id) {
   const p = PICKS.find(x => x.id === id); if (!p) return;
+  $("#coDialog").classList.remove("wide");
   history.replaceState(null, "", "#co/" + encodeURIComponent(id));
   $("#coEyebrow").textContent = `${p.ticker} · ${p.exchange}${IS_SAMPLE ? " · sample record" : ""}`;
   $("#coTitle").textContent = p.name;
@@ -489,33 +490,32 @@ function openCompany(id) {
    full reasoning and commentary load from data/research/ when the record opens. */
 function verdictBlock(p) {
   const A = p.ai, O = p.owner;
-  if (!A && !O) return `<h4 class="sub-h">Warren–Charlie verdict</h4><p class="note" style="margin-bottom:22px">Research has not started yet. The AI's verdict and my decision will both appear here.</p>`;
+  if (!A && !O) return `<h4 class="sub-h">The verdict</h4><p class="note" style="margin-bottom:22px">No research yet. When it comes, the AI's verdict and mine will sit here side by side.</p>`;
   const notes = O?.test_notes || {};
+  const mini = (who, r) => `<span class="vs-v"><small>${who}</small>${r ? chip(r) : '<span class="chip wait">Waiting</span>'}</span>`;
   const rows = CRITERIA.map(([k, t]) => {
     const ai = A?.tests?.[k], mine = O ? (O.tests?.[k] || ai) : null, diff = O && ai && mine && ai !== mine;
     const one = (p.criteria?.[k] || [])[1] || "";
-    return `<div class="vs-row${diff ? " diff" : ""}" data-k="${k}"><b>${esc(t)}<span class="vs-tag" hidden></span></b>
-      <span class="vs-cell"><small>AI</small>${ai ? chip(ai) : "—"}</span>
-      <span class="vs-cell"><small>Mine</small>${mine ? chip(mine) : '<span class="chip">Awaiting</span>'}</span>
-      <span class="vs-mark" aria-label="${diff ? "Changed" : "Same"}">${diff ? "Changed" : O ? "Same" : ""}</span>
-      ${one ? `<p class="vs-one">${esc(one)}</p>` : ""}
+    return `<article class="vs-row${diff ? " diff" : ""}" data-k="${k}">
+      <header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5><span class="vs-tag" hidden></span></div>
+        <div class="vs-calls">${mini("AI", ai)}${mini("Me", mine)}${diff ? '<span class="vs-changed">I changed it</span>' : ""}</div></header>
+      <div class="vs-plain">${one ? `<p>${esc(one)}</p>` : ""}</div>
       ${notes[k] ? `<p class="vs-note"><b>My note:</b> ${esc(notes[k])}</p>` : ""}
-      <div class="vs-plain" hidden></div>
-      <details class="vs-why" hidden><summary>The AI's full working, for the record</summary><div class="vs-text"></div></details></div>`;
+      <footer class="vs-foot-row" hidden><span class="vs-votes"></span><span class="vs-srcs"></span><details class="vs-why" hidden><summary>The long version</summary><div class="vs-text"></div></details></footer>
+    </article>`;
   }).join("");
   const models = A ? [...new Set(String(A.model || "").split(",").map(m => m.replace(/^[a-z]+:/, "").replace(/:free$/, "")).filter(Boolean))] : [];
-  const head = `<div class="verdict-head">${flag(p.agreement)}
-    <span><small>AI verdict</small>${A ? chip(A.result) : "—"}</span>
-    <span><small>My decision (final)</small>${O ? chip(O.decision) : '<span class="chip">Awaiting</span>'}</span></div>
-    <p class="note">${esc(AGREE[p.agreement]?.[1] || "")}${A ? ` AI verdict of ${esc(shortDate(A.date))}.` : ""}${O ? ` My decision of ${esc(shortDate(O.date))}.` : ""}</p>`;
-  const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">AI models used: ${esc(models.join(", "))}${A.calibrated === false ? " (not yet calibrated against the test cases)" : ""}. The plain-words retelling and the short tags are written by an AI from the full working and never change a result.</p>` : "";
-  const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}</p>` : ""}${p.agreement === "overridden" || p.agreement === "tests_differ" ? `<p><b>Why I changed it:</b> ${esc(O.reason)}</p>` : ""}${!O.commentary && !(p.agreement === "overridden" || p.agreement === "tests_differ") ? `<p class="note">No commentary. I accepted the verdict as it stands.</p>` : ""}` : `<p class="note">Not decided yet.</p>`;
-  return `<h4 class="sub-h">Warren–Charlie verdict: the AI and me</h4>${head}
-    <div class="comment-grid">
-      <div class="comment ai-comment"><h5>The AI's commentary</h5><div class="ai-sum">${A?.research ? '<p class="note">Loading…</p>' : '<p class="note">Only the one-line notes below were kept for this verdict.</p>'}</div></div>
-      <div class="comment my-comment"><h5>My commentary</h5>${mineText}</div>
-    </div>
-    <div class="vs">${rows}</div>${foot}`;
+  const head = `<div class="verdict-head">
+    <div class="vh-calls">${mini("AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${flag(p.agreement)}</div>
+    <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
+    <p class="note">${A ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}. ` : "Nothing is bought until I decide. "}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
+  const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">Models: ${esc(models.join(", "))}${A.calibrated === false ? " (not yet checked against the test cases)" : ""}. The short versions and tags are written by an AI from the long version; they never change a result.</p>` : "";
+  const changed = p.agreement === "overridden" || p.agreement === "tests_differ";
+  const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}</p>` : ""}${changed ? `<p><b>Why I changed it:</b> ${esc(O.reason)}</p>` : ""}${!O.commentary && !changed ? `<p class="note">Nothing to add. The AI got it right.</p>` : ""}` : `<p class="note">Still thinking. Their rules say there is no hurry.</p>`;
+  return `<section class="verdict"><h4 class="sub-h">The verdict: the AI and me</h4>${head}
+    <div class="comment ai-comment"><h5>What the AI thinks</h5><div class="ai-sum">${A?.research ? '<p class="note">Loading…</p>' : '<p class="note">Only the one-line notes below were kept for this verdict.</p>'}</div></div>
+    <div class="comment my-comment"><h5>What I think</h5>${mineText}</div>
+    <div class="vs">${rows}</div>${foot}</section>`;
 }
 function loadResearch(name, cb) {
   const R = window.TRI_RESEARCH ||= {};
@@ -525,45 +525,45 @@ function loadResearch(name, cb) {
   s.onerror = () => { const b = $("#coBody .ai-sum"); if (b) b.innerHTML = '<p class="note">The full reasoning could not be loaded.</p>'; };
   document.head.appendChild(s);
 }
-/* "Runs: fail, fail, fail" in words: the AI is asked three separate times, each without seeing the others. */
+/* Each run's answer, in order: "First AI analysis: Fail · Second: Fail · Third: Fail". */
 function votesText(votes) {
   if (!votes?.length) return "";
-  const n = votes.length, f = votes.filter(v => v === "fail").length, p = n - f, word = {1: "once", 2: "twice", 3: "three times"};
-  const times = {2: "two", 3: "three"}[n] || n;
-  if (!f || !p) return `The AI was asked ${times} separate times, each without seeing the others, and said ${f ? "Fail" : "Pass"} every time.`;
-  const maj = f > p ? "Fail" : "Pass";
-  return `The AI was asked ${times} separate times, each without seeing the others: Fail ${word[f] || f + " times"}, Pass ${word[p] || p + " times"}. The majority, ${maj}, counts.`;
+  const ord = ["First", "Second", "Third", "Fourth", "Fifth"];
+  return votes.map((v, i) => `${i ? ord[i] : ord[i] + " AI analysis"}: ${v === "fail" ? "Fail" : "Pass"}`).join(" · ");
 }
 function fillResearch(p, r) {
   const box = $("#coBody"); if (!box || !box.querySelector(".vs")) return;
-  const short = m => String(m).replace(/^[a-z]+:/, "").replace(/:free$/, "");
   const PS = r.plain_summary;
   const plainSum = !PS ? "" : typeof PS === "string" ? `<p>${esc(PS)}</p>` :
-    `<p><b>${esc(PS.headline)}</b></p><ul class="ai-points">${(PS.points || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>${PS.closer ? `<p class="ai-closer">${esc(PS.closer)}</p>` : ""}`;
-  // every source any test relied on, numbered once, as footnotes under the commentary
+    `<p class="ai-head">${esc(PS.headline)}</p><ul class="ai-points">${(PS.points || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>${PS.closer ? `<p class="ai-closer">${esc(PS.closer)}</p>` : ""}`;
   const allSrc = [], srcKey = x => [x.url, x.where, x.page].join("|");
   for (const t of Object.values(r.tests || {})) for (const x of t.sources || []) if (!allSrc.some(y => srcKey(y) === srcKey(x))) allSrc.push(x);
   const srcLine = x => `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}${x.where ? ", " + esc(x.where) : ""}${x.page ? ", p. " + esc(x.page) : ""}`;
-  const footnotes = list => list.length ? `<ol class="src">${list.map(x => `<li>${srcLine(x)}</li>`).join("")}</ol>` : "";
-  const sums = plainSum ? plainSum + (allSrc.length ? `<p class="src-h">Sources</p>${footnotes(allSrc)}` : "") : (r.summaries || []).map((x, i) => `<p><small class="note">Run ${i + 1}</small><br>${esc(x.text)}</p>`).join("");
-  box.querySelector(".ai-sum").innerHTML = sums || '<p class="note">The AI gave no overall commentary.</p>';
-  if (r.plain_summary && (r.summaries || []).length) box.querySelector(".ai-sum").insertAdjacentHTML("beforeend", `<details class="vs-why"><summary>Each run's own words</summary><div class="vs-text">${r.summaries.map((x, i) => `<p><small class="note">Run ${i + 1}</small><br>${esc(x.text)}</p>`).join("")}</div></details>`);
+  const runs = (r.summaries || []).length ? `<details class="vs-why"><summary>In the AI's own words</summary><div class="vs-text">${r.summaries.map((x, i) => `<p><small class="note">${["First", "Second", "Third"][i] || "Next"} analysis</small><br>${esc(x.text)}</p>`).join("")}</div></details>` : "";
+  box.querySelector(".ai-sum").innerHTML = (plainSum || (r.summaries || []).slice(0, 1).map(x => `<p>${esc(x.text)}</p>`).join("") || '<p class="note">The AI had nothing to add.</p>')
+    + (allSrc.length ? `<p class="src-h">Where the facts come from</p><ol class="src">${allSrc.map(x => `<li>${srcLine(x)}</li>`).join("")}</ol>` : "") + runs;
   for (const [k, t] of Object.entries(r.tests || {})) {
     const row = box.querySelector(`.vs-row[data-k="${k}"]`); if (!row) continue;
-    const v = votesText(t.votes);
     if (t.tag) { const tg = row.querySelector(".vs-tag"); tg.hidden = false; tg.textContent = t.tag; }
-    if (t.plain) row.querySelector(".vs-one")?.remove();   // the plain words say it better than the one-liner
-    if (t.plain || v) {
-      const pl = row.querySelector(".vs-plain"); pl.hidden = false;
-      const [first, ...rest] = (t.plain || "").split(/(?<=[.?])\s+/);   // the verdict sentence in bold, the rest after it
-      pl.innerHTML = `${t.plain ? `<p><b>${esc(first)}</b> ${esc(rest.join(" "))}</p>` : ""}${(t.sources || []).length ? `<p class="note src-inline">Source: ${t.sources.map(srcLine).join("; ")}</p>` : ""}${v ? `<p class="note">${esc(v)}</p>` : ""}`;
+    if (t.plain) {
+      const [first, ...rest] = t.plain.split(/(?<=[.?])\s+/);   // the verdict word in bold
+      row.querySelector(".vs-plain").innerHTML = `<p><b>${esc(first)}</b> ${esc(rest.join(" "))}</p>`;
     }
+    const foot = row.querySelector(".vs-foot-row"); foot.hidden = false;
+    foot.querySelector(".vs-votes").textContent = votesText(t.votes);
+    if ((t.sources || []).length) foot.querySelector(".vs-srcs").innerHTML = "Source: " + t.sources.map(srcLine).join("; ");
     if (t.reasoning) {
       const w = row.querySelector(".vs-why"); w.hidden = false;
-      w.querySelector(".vs-text").innerHTML = `<p>${esc(t.reasoning)}</p>${(t.missing || []).length ? `<p class="note">Evidence it could not find: ${t.missing.map(esc).join("; ")}</p>` : ""}`;
+      w.querySelector(".vs-text").innerHTML = `<p>${esc(t.reasoning)}</p>${(t.missing || []).length ? `<p class="note">What it could not find: ${t.missing.map(esc).join("; ")}</p>` : ""}`;
     }
   }
 }
+// "Bigger": the verdict section takes the whole screen, and back again
+document.addEventListener("click", e => {
+  const b = e.target.closest(".vh-expand"); if (!b) return;
+  const on = $("#coDialog").classList.toggle("wide"); b.setAttribute("aria-pressed", on); b.textContent = on ? "⤡ Smaller" : "⤢ Bigger";
+  if (on) b.closest(".verdict").scrollIntoView({block: "start"});
+});
 document.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o) openCompany(o.dataset.open); });
 $("#posTable").addEventListener("keydown", e => { if (e.key === "Enter") { const r = e.target.closest("[data-open]"); if (r) openCompany(r.dataset.open); } });
 
