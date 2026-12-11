@@ -281,24 +281,27 @@
     <div class="tab-head"><div class="tab-tag">The discussion table</div><h2>Good questions welcome.</h2><p>I’m interested in evidence, not volume. Disagreement with my reasoning is welcome when it comes with something better than a hunch.</p></div>
     <div class="disc">
       <div class="glass pad scroller">
-        <div id="giscusBox" hidden><label class="mini">Thread <select id="thread"></select></label><div class="giscus"></div></div>
+        <label class="mini">Thread <select id="thread"></select></label>
+        <div id="cList" class="c-list" aria-live="polite"></div>
         <div id="discOff">
         <blockquote>“I have nothing to add.”</blockquote>
-        <p>I’ll open comments once each company has a public, moderated thread. Until then, the comment box is taking an unpaid holiday.</p>
-        <form onsubmit="return false" aria-label="Comment form (disabled in preview)">
-          <label class="sr-only" for="cName">Name</label><input class="field" id="cName" placeholder="Name" disabled>
-          <label class="sr-only" for="cBody">Comment</label><textarea class="field" id="cBody" placeholder="A considered observation, with a source…" disabled></textarea>
-          <div><button class="btn btn-primary btn-small" disabled>Post comment</button> <span class="note">&nbsp;Comments are switched off until the site goes live.</span></div>
-        </form>
+        <p>The comment box is taking an unpaid holiday until it is switched on.</p>
         </div>
+        <form id="cForm" aria-label="Add a comment" hidden>
+          <label class="sr-only" for="cName">Name</label><input class="field" id="cName" placeholder="Name" maxlength="40" autocomplete="nickname" required>
+          <label class="sr-only" for="cBody">Comment</label><textarea class="field" id="cBody" placeholder="A considered observation, with a source…" maxlength="2000" required></textarea>
+          <div class="hp" aria-hidden="true"><label>Website <input id="cSite" tabindex="-1" autocomplete="off"></label></div>
+          <div><button class="btn btn-primary btn-small" id="cPost">Post comment</button> <span class="note" id="cMsg" role="status"></span></div>
+        </form>
       </div>
       <div class="glass pad scroller" data-main>
-        <div class="eyebrow">House rules (coming)</div>
+        <div class="eyebrow">House rules</div>
         <ul class="rules">
           <li><span>1</span>Each company gets one thread, linked from its record.</li>
-          <li><span>2</span>Comments are attributed and moderated before they appear.</li>
-          <li><span>3</span>Every comment should cite a source: a filing, a number or a page reference.</li>
+          <li><span>2</span>An AI moderator reads every comment first. Anything doubtful waits for me.</li>
+          <li><span>3</span>Evidence beats adjectives: a filing, a number or a page.</li>
           <li><span>4</span>Comments are kept permanently, like the picks themselves.</li>
+          <li><span>5</span>One comment a minute, ten a day. Good thoughts keep.</li>
         </ul>
         <div class="threads" id="threads"></div>
       </div>
@@ -389,6 +392,7 @@
      ========================================================================== -->
 <script src="config.js"></script>
 <script src="data/site.js"></script>
+<script src="data/comments.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

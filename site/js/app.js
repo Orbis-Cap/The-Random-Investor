@@ -345,25 +345,49 @@ $(".pf-switch").addEventListener("keydown", e => { if (["ArrowLeft","ArrowRight"
 renderPortfolios();
 
 /* ---------------- Discussion threads ---------------- */
-$("#threads").innerHTML = `<h4 class="sub-h" style="margin-bottom:6px">Threads waiting to open</h4>` +
-  PICKS.slice().reverse().map(p => `<div class="thread"><span><b>${esc(p.ticker)}</b> · ${esc(p.name)}</span><span class="note">0 comments</span></div>`).join("");
+{ const n = id => ((window.TRI_COMMENTS || {})[id] || []).length, word = k => `${k} comment${k === 1 ? "" : "s"}`;
+  $("#threads").innerHTML = `<h4 class="sub-h" style="margin-bottom:6px">Threads</h4>` +
+    [["general", "General", "Anything about the experiment"], ...PICKS.slice().reverse().map(p => [p.id, p.ticker, p.name])].map(([id, a, b]) =>
+      `<button type="button" class="thread linkish" data-thread="${esc(id)}"><span><b>${esc(a)}</b> · ${esc(b)}</span><span class="note">${word(n(id))}</span></button>`).join("");
+  $("#threads").addEventListener("click", e => { const t = e.target.closest("[data-thread]"); if (t && window.TRI_discuss) TRI_discuss(t.dataset.thread); }); }
 
-/* ---------------- Comments (Giscus, GitHub Discussions) ---------------- */
+/* ---------------- Comments (self-hosted, AI-moderated: api/comments.js) ---------------- */
 (function comments() {
-  const G = window.TRI_CONFIG?.giscus;
-  if (!G || !G.repo || !G.repoId || !G.categoryId) return;   // switched on in config.js
-  $("#discOff").hidden = true; $("#giscusBox").hidden = false;
-  $("#thread").innerHTML = `<option value="TRI · general">General</option>` + PICKS.slice().reverse().map(p => `<option value="TRI · ${esc(p.ticker)} · ${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`).join("");
-  const load = term => {
-    const box = $("#giscusBox .giscus"); box.innerHTML = "";
-    const sc = document.createElement("script"); sc.src = "https://giscus.app/client.js"; sc.async = true; sc.crossOrigin = "anonymous";
-    Object.entries({repo: G.repo, "repo-id": G.repoId, category: G.category || "Comments", "category-id": G.categoryId, mapping: "specific", term,
-      strict: "1", "reactions-enabled": "0", "emit-metadata": "0", "input-position": "top", theme: "light", lang: "en", loading: "lazy"}).forEach(([k, v]) => sc.setAttribute("data-" + k, v));
-    box.appendChild(sc);
+  const STATIC = window.TRI_COMMENTS || {};
+  $("#thread").innerHTML = `<option value="general">General</option>` + PICKS.slice().reverse().map(p => `<option value="${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`).join("");
+  let opened = Date.now();
+  const draw = list => {
+    $("#cList").innerHTML = list.length ? list.map(c => `<article class="c-item"><div class="c-meta"><b>${esc(c.name)}</b> · ${esc(shortDate(String(c.at).slice(0, 10)))}</div><p>${esc(c.body)}</p></article>`).join("")
+      : `<p class="note">No comments here yet. The floor is open.</p>`;
   };
+  const load = async thread => {
+    draw(STATIC[thread] || []);
+    try {
+      const r = await fetch("/api/comments?thread=" + encodeURIComponent(thread));
+      if (r.ok) { const j = await r.json(); if (j.comments?.length || !STATIC[thread]) draw(j.comments || []); }
+    } catch { /* offline copy: the built-in comments stand */ }
+  };
+  fetch("/api/comments?status=1").then(r => r.ok ? r.json() : {}).then(j => {
+    if (!j.enabled) return;
+    $("#discOff").hidden = true; $("#cForm").hidden = false; opened = Date.now();
+  }).catch(() => {});
+  $("#cForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const msg = t => { $("#cMsg").textContent = t; };
+    $("#cPost").disabled = true; msg("Posting…");
+    try {
+      const r = await fetch("/api/comments", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({thread: $("#thread").value, name: $("#cName").value, body: $("#cBody").value, website: $("#cSite").value, opened})});
+      const j = await r.json().catch(() => ({}));
+      if (j.status === "posted") { $("#cBody").value = ""; msg("Posted."); load($("#thread").value); }
+      else if (j.status === "held") { $("#cBody").value = ""; msg(j.message || "Thanks. It will appear once it has been read."); }
+      else msg(j.error || "Something went wrong. Please try again in a minute.");
+    } catch { msg("The comment box couldn't be reached. Please try again in a minute."); }
+    $("#cPost").disabled = false; opened = Date.now() - 5000;
+  });
   $("#thread").addEventListener("change", e => load(e.target.value));
-  window.TRI_discuss = id => { const p = PICKS.find(x => x.id === id); $("#coDialog").close(); show("discussion"); $("#thread").value = `TRI · ${p.ticker} · ${p.id}`; load($("#thread").value); };
-  load("TRI · general");
+  window.TRI_discuss = id => { if ($("#coDialog").open) $("#coDialog").close(); show("discussion"); $("#thread").value = id; load(id); $("#thread").focus(); };
+  load("general");
 })();
 
 /* ---------------- Companies archive ---------------- */

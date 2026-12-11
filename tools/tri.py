@@ -302,6 +302,14 @@ def cmd_build(args):
         rss.append(f"<item><title>{escape(t + ': ' + e)}</title><link>{escape(link)}</link><description>{escape(e)}</description>"
                    f"<guid isPermaLink=\"false\">{escape(cid + '|' + d + '|' + e)}</guid><pubDate>{when(d)}</pubDate></item>")
     open(os.path.join(ROOT, "site", "feed.xml"), "w", encoding="utf-8").write("".join(rss) + "</channel></rss>\n")
+    # Approved comments, copied in so the offline archive keeps them; the page asks /api/comments
+    # for newer ones. Only name, text and time: the hashed address and moderator notes stay out.
+    comments = {}
+    if not sample:
+        for f in sorted(glob.glob(os.path.join(ROOT, "comments", "*.jsonl"))):
+            rows = [json.loads(l) for l in open(f, encoding="utf-8") if l.strip()]
+            comments[os.path.basename(f)[:-6]] = [{k: c.get(k) for k in ("id", "name", "body", "at")} for c in rows]
+    open(os.path.join(out, "comments.js"), "w", encoding="utf-8").write("window.TRI_COMMENTS=" + json.dumps(comments, ensure_ascii=False) + ";\n")
     for k in ("random", "wc"):
         p = res["portfolios"][k]
         print(f"{k:6} value {p['value']:>10,.2f}  in {p['deposits']:>9,.2f}  cash {p['cash']:>9,.2f}  ret {p['ret'] or 0:+.2%}  SPY {p['bret'] or 0:+.2%}  costs {p['totals']['fees']:.2f}")
@@ -398,6 +406,34 @@ def chatbot_verdict(item):
                 tests={research.TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]})
 
 
+def moderate_comment(ev):
+    """Owner's call on a held comment: approve moves it to comments/<thread>.jsonl, reject removes it.
+    Comments are not ledger events; they live in comments/ (see comments/README.md)."""
+    thread, cid, dec = str(ev.get("thread", "")), str(ev.get("comment", "")), ev.get("decision")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", thread) or dec not in ("approve", "reject"):
+        sys.exit(f"comment_moderation: bad thread or decision {thread!r} {dec!r}")
+    held = os.path.join(ROOT, "comments", "held", thread + ".jsonl")
+    rows = [l for l in open(held, encoding="utf-8").read().splitlines() if l.strip()] if os.path.exists(held) else []
+    keep, hit = [], None
+    for l in rows:
+        c = json.loads(l)
+        if c.get("id") == cid:
+            hit = c
+        else:
+            keep.append(l)
+    if not hit:
+        return f"comment {cid} on {thread}: no longer held (already handled)"
+    if dec == "approve":
+        hit["mod"] = dict(hit.get("mod") or {}, owner="approve", owner_at=ev.get("date"))
+        with open(os.path.join(ROOT, "comments", thread + ".jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps(hit, ensure_ascii=False) + "\n")
+    if keep:
+        open(held, "w", encoding="utf-8").write("\n".join(keep) + "\n")
+    else:
+        os.remove(held)
+    return f"comment {cid} on {thread}: " + ("approved" if dec == "approve" else "rejected")
+
+
 def cmd_inbox(args):
     """Append owner entries dropped into inbox/ (from the admin page) and remove them."""
     files = sorted(glob.glob(os.path.join(ROOT, "inbox", "*.json")))
@@ -409,6 +445,8 @@ def cmd_inbox(args):
         except Exception:
             arrived = None
         for ev in items if isinstance(items, list) else [items]:
+            if ev.get("type") == "comment_moderation":
+                print(moderate_comment(ev)); continue
             ev = stamp_decision(ev, arrived)
             if ev.get("type") == "chatbot_verdict":
                 ev = chatbot_verdict(ev)

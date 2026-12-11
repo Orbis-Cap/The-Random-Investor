@@ -26,15 +26,6 @@
       ]
     },
     {
-      "source": "/admin",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        }
-      ]
-    },
-    {
       "source": "/(.*)",
       "headers": [
         {
@@ -50,6 +41,22 @@
           "value": "DENY"
         }
       ]
+    }
+  ],
+  "functions": {
+    "api/comments.js": {
+      "maxDuration": 30,
+      "includeFiles": "{research/models-in-use.json,site/data/site.json}"
+    },
+    "api/admin.js": {
+      "maxDuration": 30,
+      "includeFiles": "{private/admin.html,site/404.html}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/:p((?!api/|_vercel/).*)",
+      "destination": "/api/admin?p=:p"
     }
   ]
 }
