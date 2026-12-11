@@ -220,19 +220,26 @@ def merge(docs, xbrl):
             else:
                 groups.append(dict(v=v, filed=filed, seen=n))
         confirmed = [g for g in groups if g["seen"] >= 2]
-        pick = min(confirmed or groups, key=lambda g: g["filed"])  # as first reported, among confirmed values
+        pick = dict(min(confirmed or groups, key=lambda g: g["filed"]))  # as first reported, among confirmed values
+        pick["all"] = [g["v"] for g in groups]
         vals.setdefault(fig, {})[y] = pick
         for g in groups:
-            if g is not pick:
+            if g["v"] != pick["v"]:
                 notes.append(f"{fig} {y}: {pick['v']:,.0f} kept (first reported{', confirmed' if pick['seen'] >= 2 else ''}); "
                              f"{g['v']:,.0f} in the 10-K filed {g['filed']} not used")
     # Fiscal-year labels: a company whose year ends in March may head the column "2009" for the
     # year this pipeline labels 2008. Pick the shift (0 or -1) that best matches XBRL.
+    def match(r, xv):
+        # A later 10-K restates earlier years (discontinued operations, for one), and XBRL often holds
+        # the restated figure while the table kept here is the first report. So the label counts as read
+        # correctly if any 10-K's figure for that year matches XBRL.
+        return any(abs(v - xv) <= 0.01 * abs(xv) for v in r["all"])
+
     def hits(shift):
         n = 0
         for fig, ys in vals.items():
             x = xbrl.get(fig) or {}
-            n += sum(1 for y, r in ys.items() if (y + shift) in x and x[y + shift] and abs(r["v"] - x[y + shift]) <= 0.01 * abs(x[y + shift]))
+            n += sum(1 for y, r in ys.items() if (y + shift) in x and x[y + shift] and match(r, x[y + shift]))
         return n
     shift = -1 if hits(-1) > hits(0) else 0
     if shift:
@@ -242,7 +249,7 @@ def merge(docs, xbrl):
     for fig, ys in vals.items():
         x = xbrl.get(fig) or {}
         overlap = [y for y in ys if y in x and x[y] not in (None, 0)]
-        bad = [y for y in overlap if abs(ys[y]["v"] - x[y]) > 0.01 * abs(x[y])]
+        bad = [y for y in overlap if not match(ys[y], x[y])]
         if bad:
             notes.append(f"{fig}: 10-K tables disagree with SEC XBRL in {bad}; table values for {fig} not used")
             continue
