@@ -18,152 +18,36 @@
  "protocol": "1.3",
  "results": [
   {
-   "case": 1,
-   "name": "Apple",
-   "expected": "pass",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
-   "case": 2,
-   "name": "Visa",
-   "expected": "pass",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
-   "case": 3,
-   "name": "Mastercard",
-   "expected": "pass",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
-   "case": 4,
-   "name": "VeriSign",
-   "expected": "pass",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
    "case": 5,
    "name": "Moderna",
    "expected": "fail",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
-   "case": 6,
-   "name": "GoPro",
-   "expected": "fail",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
-   "case": 7,
-   "name": "Valeant Pharmaceuticals",
-   "expected": "fail",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
-   "case": 8,
-   "name": "Hertz Global",
-   "expected": "fail",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
-   "case": 9,
-   "name": "Peloton",
-   "expected": "fail",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
-   "case": 10,
-   "name": "Zoom Video",
-   "expected": "fail",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
-   "case": 11,
-   "name": "IBM",
-   "expected": "borderline",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
-  },
-  {
-   "case": 12,
-   "name": "General Motors",
-   "expected": "borderline",
-   "got": "incomplete",
-   "ok": null,
-   "seconds": 0,
-   "answered_by": [],
-   "tests": {},
-   "one_liners": {},
-   "disagreements": null
+   "got": "fail",
+   "ok": true,
+   "seconds": 2197,
+   "answered_by": [
+    "gemini:gemini-4-hydrogen",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "tests": {
+    "understand": "fail",
+    "moat": "fail",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "fail",
+    "predict": "fail",
+    "valuation": "fail"
+   },
+   "one_liners": {
+    "understand": "One emergency vaccine and twenty-three trials do not make a ten-year picture; this goes in the too-hard pile.",
+    "moat": "Two weeks of pandemic sales and rival vaccines already on shelves do not build a ten-year moat.",
+    "economics": "Five straight years of deep losses and negative owner earnings leave no return on capital to admire.",
+    "management": "Missing proxy tables, missing Form 4 data, and missing letters leave stewardship unverified, so the test fails.",
+    "balance": "A pile of cash helps, yet huge operating losses leave interest cover deep below zero and shares quintupled.",
+    "predict": "Zero profitable years out of five and a 71% revenue drop make ten-year earnings anyone's guess.",
+    "valuation": "Negative owner earnings and too few peer multiples keep any margin of safety out of reach."
+   },
+   "disagreements": []
   }
- ],
- "complete": false,
- "overall_ok": true,
- "failing_test_match": 1,
- "drift_rule_passed": false
+ ]
 }
