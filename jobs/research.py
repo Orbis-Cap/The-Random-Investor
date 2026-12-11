@@ -19,7 +19,7 @@ import argparse, collections, datetime as dt, json, os, statistics, sys, time, u
 from common import ROOT, get, add, events, company
 
 PROTOCOL = open(os.path.join(ROOT, "research", "PROTOCOL.md"), encoding="utf-8").read()
-DEFAULT_MODELS = "gemini:gemini-2.5-flash,openrouter:deepseek/deepseek-chat-v3-0324:free,gemini:gemini-2.5-flash"
+DEFAULT_MODELS = "gemini:gemini-4-hydrogen"
 TEST_NAMES = ["Understandability", "Durable competitive advantage (moat)", "Business economics", "Management",
               "Balance sheet", "Predictability", "Valuation and margin of safety"]
 TEST_KEYS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
@@ -222,7 +222,10 @@ def build_prompt(pack, kind):
 
 def run_models(prompt, kind, with_specs=False):
     runs, used = [], []
-    for spec in os.environ.get("TRI_MODELS", DEFAULT_MODELS).split(","):
+    specs = [x.strip() for x in (os.environ.get("TRI_MODELS") or DEFAULT_MODELS).split(",") if x.strip()]
+    while len(specs) < 3:          # the protocol wants 3 independent runs; repeat models if fewer are listed
+        specs.append(specs[len(specs) % len(specs)])
+    for spec in specs:
         prov, model = spec.split(":", 1)
         for attempt in range(2):
             try:
@@ -249,8 +252,10 @@ def main():
         print("pack written; paste PROTOCOL.md + the pack into any chatbot (manual path)"); return
     prompt = build_prompt(pack, a.kind)
     runs, used = run_models(prompt, a.kind, with_specs=True)
-    if len(runs) < 2 or len({u.split(':')[1] for u in used}) < 2 and len(runs) < 3:
-        sys.exit("Not enough valid runs (need 3 runs on 2+ models, or at least 2 valid). Nothing recorded.")
+    if len(runs) < 3 and (len(runs) < 2 or len({u.split(':', 1)[1] for u in used}) < 2):
+        sys.exit("Not enough valid runs (need 3 valid runs, or 2 on different models). Nothing recorded.")
+    if len({u.split(':', 1)[1] for u in used}) < 2:
+        print("Note: all runs used one model. The protocol prefers two; add an OpenRouter free model to TRI_MODELS when possible.")
     combo = combine(runs, pack, a.kind)
     rec = dict(schema_version="1.3", protocol_version="1.3", kind=a.kind, judged_at=dict(date=a.date, price=a.price),
                models=used, runs=runs, combined=combo, pack_file=f"{a.date}-pack.json")
