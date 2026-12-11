@@ -1,0 +1,13 @@
+{
+ "status": "pre-registered 2026-12-11 15:40 UTC, before any calibration-driven change to the protocol or the code; scored only after those changes, never used to tune them. Owner to agree the cases.",
+ "registered_at_commit": "6b05a93",
+ "cases": [
+  {"n": "H1", "cik": "0000320193", "name": "Apple", "date": "2017-02-27", "expected": "pass", "group": "pass",
+   "why": "Buffett's own buy: he said on CNBC on 27 Feb 2017 that Berkshire had bought about 133 million more shares in January 2017.",
+   "source": "https://www.macrumors.com/2017/02/27/berkshire-hathaway-133m-aapl-shares/"},
+  {"n": "H2", "cik": "0001564408", "name": "Snap", "date": "2017-03-03", "expected": "fail", "fails": ["economics", "predict"], "group": "fail",
+   "why": "Newly listed, large losses, no record of steady earnings."},
+  {"n": "H3", "cik": "0001543151", "name": "Uber Technologies", "date": "2019-05-13", "expected": "fail", "fails": ["economics", "predict"], "group": "fail",
+   "why": "Newly listed, years of large losses, earnings not yet predictable."}
+ ]
+}
