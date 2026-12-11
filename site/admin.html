@@ -74,6 +74,18 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p><label>Test 7 at today's price <select id="rT7"><option value="pass">pass</option><option value="fail">fail</option></select></label> <label>Margin of safety <input id="rMos" type="number" step="0.01" placeholder="0.30"></label> <label>Close <input id="rPx" type="number" step="0.01"></label></p>
 <p><label>Note (House style: verdict first, plain, no hype)<textarea id="rNote"></textarea></label></p>
 <button id="rMake">Prepare review</button><pre id="rOut" hidden></pre><p id="rLinks"></p></section>
+<section><h2>Record a corporate event or ticker change</h2>
+<p class="note">For an issue titled "Corporate event check" or "No prices for …". It applies to both portfolios (M7).</p>
+<p><label>Company <select id="kId"></select></label> <label>What happened <select id="kAct">
+<option value="cash_takeover">Cash takeover (RW2)</option><option value="stock_merger">Stock merger (RW3)</option><option value="spinoff">Spin-off</option>
+<option value="delisting">Delisting (RW4)</option><option value="bankruptcy">Bankruptcy, shares cancelled (RW4)</option><option value="ticker_change">Ticker change</option></select></label>
+<label>Effective date <input id="kDate" type="date"></label></p>
+<p><label>Price per share (deal price, or last trade) <input id="kPx" type="number" step="0.0001" min="0"></label>
+<label>New ticker <input id="kTk" placeholder="ABC"></label> <label>New company name <input id="kNm"></label>
+<label>New company's SEC number (CIK) <input id="kCik" inputmode="numeric"></label>
+<label>New shares per old share <input id="kRatio" type="number" step="0.000001" min="0"></label></p>
+<p><label>Note (plain, one or two sentences, with the source)<textarea id="kNote"></textarea></label></p>
+<button id="kMake">Prepare entry</button> <span id="kMsg" class="note"></span><pre id="kOut" hidden></pre><p id="kLinks"></p></section>
 <script src="config.js"></script><script src="data/site.js"></script>
 <script>
 const D = window.TRI_DATA, C = window.TRI_CONFIG || {}, $ = s => document.querySelector(s);
@@ -131,5 +143,33 @@ $("#rMake").onclick = () => {
   if (res === "exit") ev.rule = rule; else { ev.test7 = $("#rT7").value; ev.margin_of_safety = +$("#rMos").value || 0; }
   if (+$("#rPx").value) ev.price = +$("#rPx").value;
   offer(ev, $("#rOut"), $("#rLinks"), `review-${ev.id}-${today}.json`);
+};
+// Corporate events and ticker changes, for any holding in either portfolio. The ledger refuses an
+// entry without the price or ratio the engine needs, so nothing defaults to zero by accident.
+const allHeld = [...new Map([...D.portfolios.random.positions, ...D.portfolios.wc.positions].filter(p => !p.exit).map(p => [p.id, p])).values()];
+$("#kId").innerHTML = allHeld.map(p => `<option value="${p.id}">${p.ticker} · ${p.name}</option>`).join("") || "<option value=''>Nothing is held</option>";
+$("#kDate").value = today;
+$("#kMake").onclick = () => {
+  const msg = t => { $("#kMsg").textContent = t; if (t) { $("#kOut").hidden = true; $("#kLinks").innerHTML = ""; } }, a = $("#kAct").value, id = $("#kId").value, px = $("#kPx").value, tk = $("#kTk").value.trim().toUpperCase();
+  const date = $("#kDate").value, note = $("#kNote").value.trim(), cik = $("#kCik").value.replace(/\D/g, ""), ratio = +$("#kRatio").value;
+  if (!id) return msg("Nothing is held.");
+  if (!date) return msg("Give the effective date.");
+  let ev;
+  if (a === "ticker_change") {
+    if (!tk) return msg("Give the new ticker.");
+    ev = {type: "ticker_change", date, id, ticker: tk, note};
+  } else {
+    ev = {type: "corporate", date, id, action: a, note};
+    if (a === "cash_takeover") { if (!(+px > 0)) return msg("A cash takeover needs the deal price."); ev.price = +px; }
+    if (a === "delisting") { if (px === "") return msg("A delisting needs the last trade price (0 if none)."); ev.price = +px; }
+    if (a === "stock_merger" || a === "spinoff") {
+      if (!tk || !(ratio > 0)) return msg("Give the new ticker and the new shares per old share.");
+      Object.assign(ev, {new_id: cik ? "CIK" + cik.padStart(10, "0") : "TICKER-" + tk, new_ticker: tk, new_name: $("#kNm").value.trim() || tk, ratio});
+      if (cik) ev.new_cik = cik.padStart(10, "0");
+    }
+  }
+  if (note.length < 10) return msg("Add a short note with the source.");
+  msg("");
+  offer(ev, $("#kOut"), $("#kLinks"), `${ev.type}-${id}-${date}.json`);
 };
 </script></main></body></html>

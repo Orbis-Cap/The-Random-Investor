@@ -125,6 +125,21 @@ class Mechanics(unittest.TestCase):
         self.assertEqual(pf["positions"][0]["exit"]["rule"], "RW2")
         self.assertEqual(pf["totals"]["sec"], 0)
 
+    def test_stock_merger_joins_existing_holding_and_needs_fields(self):
+        evs = [dict(type="draw", date="2026-01-05", id=x, ticker=x, name=x, seed={}, market_cap=5e10) for x in "AB"] + \
+              [dict(type="buy", date="2026-01-06", portfolio="random", id=x, price=10.0) for x in "AB"]
+        with self.assertRaises(ValueError):
+            chain(evs + [dict(type="corporate", date="2026-02-02", id="A", action="stock_merger")])     # no new_id, ratio
+        with self.assertRaises(ValueError):
+            chain(evs + [dict(type="corporate", date="2026-02-02", id="A", action="cash_takeover")])    # no deal price
+        evs.append(dict(type="corporate", date="2026-02-02", id="A", action="stock_merger", new_id="B", new_ticker="B", ratio=2.0))
+        pf = self.run_engine(evs, {x: {"2026-01-06": 10, "2026-03-31": 10} for x in "AB"})["random"]
+        b = [p for p in pf["positions"] if p["id"] == "B" and not p["exit"]][0]
+        one = 1000 / (10 * 1.0002)
+        self.assertAlmostEqual(b["shares"], one * 3, places=4)   # its own lot plus 2 B shares for each A share
+        import common
+        self.assertEqual(common.held(chain(evs), "random"), {"B"})
+
     def test_benchmark_same_dollars(self):
         evs = [dict(type="draw", date="2026-01-05", id="A", ticker="A", name="A", seed={}),
                dict(type="buy", date="2026-01-06", portfolio="random", id="A", price=10.0)]
