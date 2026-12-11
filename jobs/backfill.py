@@ -172,25 +172,40 @@ def parse_doc(html):
     for fig, ys in found.items():
         for y, vals in ys.items():
             # several tables can carry the same figure (statements and the 5-year table): use the value most tables agree on
-            best = max(vals, key=lambda v: sum(1 for w in vals if abs(w - v) <= 0.01 * max(abs(v), 1)))
+            agree = lambda v: sum(1 for w in vals if abs(w - v) <= 0.01 * max(abs(v), 1))
+            best = max(vals, key=agree)
             out.setdefault(fig, {})[y] = best
+            TABLES_AGREEING[(fig, y, best)] = agree(best)
     return out
+
+
+TABLES_AGREEING = {}   # (figure, year, value) -> how many tables in one 10-K showed it (statements + five-year table)
 
 
 def merge(docs, xbrl):
     """docs: [(filed, {figure: {year: value}})] oldest filing first. xbrl: {figure: {year: value}}.
     Returns ({figure: {year: value}}, notes)."""
-    vals, notes = {}, []
+    vals, notes, cands = {}, [], {}
     for filed, d in sorted(docs):
         for fig, ys in d.items():
             for y, v in ys.items():
-                cur = vals.setdefault(fig, {}).get(y)
-                if cur is None:
-                    vals[fig][y] = dict(v=v, filed=filed, seen=1)
-                elif abs(cur["v"] - v) <= 0.01 * max(abs(v), 1):
-                    cur["seen"] += 1
-                else:
-                    notes.append(f"{fig} {y}: {cur['v']:,.0f} first reported, {v:,.0f} in the 10-K filed {filed} (kept the first)")
+                n = min(2, TABLES_AGREEING.get((fig, y, v), 1))   # two tables in one report that agree also confirm it
+                cands.setdefault((fig, y), []).append((filed, v, n))
+    for (fig, y), cs in cands.items():
+        groups = []                                              # values within 1% of each other
+        for filed, v, n in cs:
+            g = next((g for g in groups if abs(g["v"] - v) <= 0.01 * max(abs(g["v"]), 1)), None)
+            if g:
+                g["seen"] += n
+            else:
+                groups.append(dict(v=v, filed=filed, seen=n))
+        confirmed = [g for g in groups if g["seen"] >= 2]
+        pick = min(confirmed or groups, key=lambda g: g["filed"])  # as first reported, among confirmed values
+        vals.setdefault(fig, {})[y] = pick
+        for g in groups:
+            if g is not pick:
+                notes.append(f"{fig} {y}: {pick['v']:,.0f} kept (first reported{', confirmed' if pick['seen'] >= 2 else ''}); "
+                             f"{g['v']:,.0f} in the 10-K filed {g['filed']} not used")
     # Fiscal-year labels: a company whose year ends in March may head the column "2009" for the
     # year this pipeline labels 2008. Pick the shift (0 or -1) that best matches XBRL.
     def hits(shift):
@@ -215,7 +230,7 @@ def merge(docs, xbrl):
         # 10-Ks that agree on it (most years sit in several five-year tables), so one odd table can't add a year.
         kept = {y: r["v"] for y, r in ys.items() if r["seen"] >= 2 or y in x}
         if len(kept) < len(ys):
-            notes.append(f"{fig}: {len(ys) - len(kept)} year(s) found in only one 10-K and not in XBRL; not used")
+            notes.append(f"{fig}: {len(ys) - len(kept)} year(s) found in only one table of one 10-K and not in XBRL; not used")
         if kept:
             out[fig] = kept
     # sanity

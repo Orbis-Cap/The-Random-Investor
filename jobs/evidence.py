@@ -170,7 +170,9 @@ def backfill(cik, h, asof, max_docs=5):
     except Exception:
         return ["backfill: filing list unavailable"]
     # the 10-Ks whose years are not in XBRL yet: filed up to about a year after the first XBRL year
-    old = [f for f in tenks if f["filingDate"][:4] <= str(first_xbrl + 1)][:max_docs]
+    # 10-Ks from before XBRL plus the first few with XBRL: their five-year tables reach back before
+    # XBRL and confirm each other (a year needs two agreeing tables to be used)
+    old = [f for f in tenks if f["filingDate"][:4] <= str(first_xbrl + 3)][:max_docs]
     docs = []
     for f in old:
         parsed = {}
@@ -186,6 +188,7 @@ def backfill(cik, h, asof, max_docs=5):
             docs.append((f["filingDate"], parsed))
     if not docs:
         return ["backfill: no readable tables in the older 10-Ks"]
+    docs = [(fd, {k: v for k, v in d.items() if k in BACKFILL_FIGS}) for fd, d in docs]
     vals, notes = bf.merge(docs, {k: h.get(k, {}) for k in BACKFILL_FIGS})
     filled = 0
     for fig, ys in vals.items():
@@ -200,7 +203,7 @@ def backfill(cik, h, asof, max_docs=5):
 
 def history(facts, asof, cik=None):
     h = {k: yearly(facts, k, asof) for k in C}
-    h["backfill_notes"] = backfill(cik, h, asof, max_docs=5 if cik and cik == MAIN[0] else 3) if cik else []
+    h["backfill_notes"] = backfill(cik, h, asof, max_docs=6 if cik and cik == MAIN[0] else 3) if cik else []
     years = sorted(set(h["revenue"]) | set(h["net_income"]))[-10:]
     # Derived series -------------------------------------------------------
     gp = {}
