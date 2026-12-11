@@ -20,6 +20,8 @@ from common import ROOT, get, add, events, company
 
 PROTOCOL = open(os.path.join(ROOT, "research", "PROTOCOL.md"), encoding="utf-8").read()
 DEFAULT_MODELS = "gemini:gemini-4-hydrogen"
+DEFAULT_FALLBACK = "openrouter:openrouter/free"   # OpenRouter picks an available free model
+LAST_MODEL = {}
 TEST_NAMES = ["Understandability", "Durable competitive advantage (moat)", "Business economics", "Management",
               "Balance sheet", "Predictability", "Valuation and margin of safety"]
 TEST_KEYS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
@@ -138,7 +140,8 @@ def evidence_pack(cid, date, price, comp=None):
 
 
 # ---------------------------------------------------------------- providers
-def _post(url, body, headers, tries=4):
+def _post(url, body, headers, tries=None):
+    tries = tries or int(os.environ.get("TRI_BUSY_TRIES", "2"))
     """POST with polite back-off on busy or rate-limited services (429/500/502/503/504)."""
     import urllib.error
     for n in range(tries):
@@ -164,6 +167,7 @@ def ask(provider, model, prompt):
         r = _post("https://openrouter.ai/api/v1/chat/completions",
                   {"model": model, "temperature": 0, "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]},
                   {"Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"]})
+        LAST_MODEL["openrouter"] = r.get("model", model)   # the free model actually used
         return r["choices"][0]["message"]["content"]
     if provider == "ollama":
         r = _post(os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/generate",
@@ -237,18 +241,27 @@ def run_models(prompt, kind, with_specs=False):
     specs = [x.strip() for x in (os.environ.get("TRI_MODELS") or DEFAULT_MODELS).split(",") if x.strip()]
     while len(specs) < 3:          # the protocol wants 3 independent runs; repeat models if fewer are listed
         specs.append(specs[len(specs) % len(specs)])
+    fallback = [x.strip() for x in (os.environ.get("TRI_FALLBACK") or DEFAULT_FALLBACK).split(",") if x.strip()]
     for spec in specs:
-        prov, model = spec.split(":", 1)
-        for attempt in range(2):
-            try:
-                time.sleep(float(os.environ.get("TRI_PAUSE", "4")))   # stay under free-tier requests-per-minute
-                run = parse_json(ask(prov, model, prompt))
-                errs = check(run, kind)
-                if errs:
-                    raise ValueError("; ".join(errs))
-                runs.append(run); used.append(spec); break
-            except Exception as e:
-                print(f"{spec} attempt {attempt + 1} failed: {e}", flush=True)
+        # Gemini (or whatever TRI_MODELS lists) first; if it is busy or keeps failing, the fallback takes the run.
+        for try_spec in [spec] + [f for f in fallback if os.environ.get("OPENROUTER_API_KEY") or not f.startswith("openrouter")]:
+            prov, model = try_spec.split(":", 1)
+            done = False
+            for attempt in range(2):
+                try:
+                    time.sleep(float(os.environ.get("TRI_PAUSE", "4")))   # stay under free-tier requests-per-minute
+                    run = parse_json(ask(prov, model, prompt))
+                    errs = check(run, kind)
+                    if errs:
+                        raise ValueError("; ".join(errs))
+                    actual = LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
+                    runs.append(run); used.append(f"{prov}:{actual}"); done = True
+                    print(f"  run {len(runs)} by {prov}:{actual}", flush=True)
+                    break
+                except Exception as e:
+                    print(f"{try_spec} attempt {attempt + 1} failed: {e}", flush=True)
+            if done:
+                break
     return (runs, used) if with_specs else runs
 
 
