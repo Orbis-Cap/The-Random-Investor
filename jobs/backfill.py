@@ -44,6 +44,7 @@ SHARE_ROWS = {"diluted_shares"}
 # and the "Class A common stock" row under it does; Class A is the class that trades.
 EPS_HEAD = re.compile(r"^(net )?(earnings|income|net income)( \(loss\))? per (common )?share[,:]? ?(—|-|–)? ?diluted$|"
                       r"^diluted( net)? (earnings|income|net income)( \(loss\))? per (common |class a common )?share( \(note \d+\))?:?$")
+EPS_ROW_A = re.compile(r"^diluted (net income|earnings|net earnings)( \(loss\))? per share ?[—–-] ?class a( common stock| common shares)?$")
 CLASS_A = re.compile(r"^class a( common)?( stock| shares)?( \(as[- ]converted\))?$")
 YEAR = re.compile(r"\b(19[89]\d|20[0-3]\d)\b")
 
@@ -161,14 +162,17 @@ def parse_doc(html):
             nums = [v for v in nums if v is not None]
             if EPS_HEAD.match(label) and not nums:
                 ctx = "eps"; continue
-            if ctx == "eps" and CLASS_A.match(label) and len(nums) >= len(years):
+            # Per-share rows may leave the oldest years blank or "N/A" (before a listing): with the newest
+            # year first, the figures given belong to the newest years.
+            eps_ok = len(nums) >= len(years) or (nums and years == sorted(years, reverse=True))
+            if ctx == "eps" and CLASS_A.match(label) and eps_ok:
                 for y, v in zip(years, nums[:len(years)]):
                     if abs(v) < 1000:
                         found.setdefault("eps_diluted", {}).setdefault(y, []).append(v)
                 continue
             if ctx == "eps" and not re.match(r"^class [b-z]\b", label):
                 ctx = None
-            if EPS_HEAD.match(label) and len(nums) >= len(years):   # one share class: the row carries the figures
+            if (EPS_HEAD.match(label) or EPS_ROW_A.match(label)) and eps_ok:   # the row carries the figures
                 for y, v in zip(years, nums[:len(years)]):
                     if abs(v) < 1000:
                         found.setdefault("eps_diluted", {}).setdefault(y, []).append(v)
