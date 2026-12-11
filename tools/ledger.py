@@ -83,6 +83,8 @@ def validate(ev):
 def context_errors(prev_events, ev):
     """Rules that depend on earlier events (P8, M1, M2)."""
     errs, t, cid = [], ev.get("type"), ev.get("id")
+    if t == "corporate":
+        return corporate_errors(ev)
     if t != "buy":
         return errs
     mine = [e for e in prev_events if e.get("id") == cid]
@@ -105,6 +107,22 @@ def context_errors(prev_events, ev):
             errs.append("buy: already held in the Warren–Charlie Portfolio; a re-draw is a review with no new money")
         if ok and any(e.get("type") == "buy" and e.get("portfolio") == "wc" and e.get("date", "") >= ok[-1]["date"] for e in mine):
             errs.append("buy: this Pass decision was already used for a buy")
+    return errs
+
+
+def corporate_errors(ev):
+    """M7: each corporate action carries what the engine needs, so nothing defaults to zero by accident."""
+    a, errs = ev.get("action"), []
+    num = lambda k: isinstance(ev.get(k), (int, float)) and not isinstance(ev.get(k), bool)
+    if a == "cash_takeover" and not (num("price") and ev["price"] > 0):
+        errs.append("corporate: a cash takeover needs the deal price per share")
+    if a == "delisting" and not (num("price") and ev["price"] >= 0):
+        errs.append("corporate: a delisting needs the last trade price (0 if none)")
+    if a in ("stock_merger", "spinoff"):
+        if not ev.get("new_id") or not ev.get("new_ticker"):
+            errs.append(f"corporate: a {a.replace('_', ' ')} needs new_id and new_ticker for the new shares")
+        if not (num("ratio") and ev["ratio"] > 0):
+            errs.append(f"corporate: a {a.replace('_', ' ')} needs the ratio of new shares per old share")
     return errs
 
 
