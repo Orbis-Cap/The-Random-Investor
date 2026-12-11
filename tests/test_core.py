@@ -676,9 +676,9 @@ class FilingReader(unittest.TestCase):
 
     def test_page_of_quote_with_gaps(self):
         import plain, evidence
-        html = ('<p>Intro</p><p style="text-align:center">12</p><hr style="page-break-after:always">'
+        html = ('<p>Intro</p><p style="text-align:center">12</p><div style="break-before:page"></div>'
                 '<p>The Company had no revenues from mining operations during the fiscal years presented below.</p>'
-                '<table><tr><td>1</td></tr></table><p>More text</p><p>13</p><div style="page-break-before: always"></div><p>Next</p>')
+                '<table><tr><td>1</td></tr></table><p>More text</p><p>13</p><hr style="page-break-after: always"/><p>Next</p>')
         text = evidence.to_text(html, pages=True)
         self.assertEqual(plain._page_of(text, "The Company had no revenues from mining operations... approximately $1,849 million"), 13)
         self.assertIsNone(plain._page_of(text, "words that are nowhere in this filing at all"))
