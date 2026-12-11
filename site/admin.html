@@ -56,9 +56,13 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p class="note">Nothing here holds a key or writes anything by itself. It prepares a ledger entry; GitHub saves it into <code>inbox/</code>, and the inbox workflow checks it, appends it to the hash-chained log and rebuilds the site.</p>
 <section><h2>Verdicts waiting for my decision</h2><div id="pending"></div></section>
 <section id="form" hidden><h2 id="fTitle"></h2>
+<p class="note">My decision is final. The AI's verdict is advice; both are kept in the record, side by side, with a flag showing whether I agreed, changed a test, or overrode it.</p>
+<div id="fAi"></div>
 <table id="fTests"></table>
+<p>Flag this decision will carry: <b id="fFlag">Agreed with the AI</b></p>
 <p><label>Overall decision <select id="fOverall"><option value="pass">Pass</option><option value="fail">Fail</option></select></label></p>
-<p><label>Reason (required, 20+ characters if I override anything)<textarea id="fReason"></textarea></label></p>
+<p><label>Reason for any change (required, 20+ characters, if I change the verdict or any test)<textarea id="fReason"></textarea></label></p>
+<p><label>My commentary (optional, shown on the company's record beside the AI's commentary)<textarea id="fComment" placeholder="Plain and short. Verdict first, no hype."></textarea></label></p>
 <p class="note">On a Pass, the nightly job buys for the Warren–Charlie Portfolio at today's close, after the script re-runs Test 7 at that price. If Test 7 fails at that close, there is no buy and a note records why.</p>
 <button id="make">Prepare entry</button>
 <pre id="out" hidden></pre><p id="links"></p></section>
@@ -97,14 +101,35 @@ const KEYS = ["understand","moat","economics","management","balance","predict","
 // nightly job buys at the first close that came after the decision, never one already seen.
 const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date());
 const pend = D.picks.filter(p => p.ai && p.decision === "pending");
-$("#pending").innerHTML = pend.length ? pend.map(p => `<p><b>${p.ticker}</b> ${p.name} · AI says <b>${p.ai.result}</b> <button data-id="${p.id}">Decide</button></p>`).join("") : '<p class="note">None right now.</p>';
+$("#pending").innerHTML = pend.length ? pend.map(p => `<p><b>${p.ticker}</b> ${p.name} · AI says <b>${p.ai.result}</b> · awaiting my decision <button data-id="${p.id}">Decide</button></p>`).join("") : '<p class="note">None right now.</p>';
 let cur = null;
 document.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (!b) return; cur = D.picks.find(p => p.id === b.dataset.id); open(); });
 function open() {
   $("#form").hidden = false; $("#fTitle").textContent = `${cur.ticker} · ${cur.name}`;
-  $("#fTests").innerHTML = "<tr><th>Test</th><th>AI</th><th>My call</th></tr>" + KEYS.map(k => { const c = cur.criteria[k] || ["fail", "missing"]; return `<tr><td>${k}<div class="note">${c[1]}</div></td><td>${c[0]}</td><td><select data-k="${k}"><option ${c[0]==="pass"?"selected":""}>pass</option><option ${c[0]==="fail"?"selected":""}>fail</option></select></td></tr>`; }).join("");
-  $("#fOverall").value = cur.ai.result;
+  const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+  $("#fTests").innerHTML = "<tr><th>Test</th><th>AI</th><th>My call</th><th>My note (optional)</th></tr>" + KEYS.map(k => { const c = cur.criteria[k] || ["fail", "missing"]; return `<tr><td>${k}<div class="note">${esc(c[1])}</div><details class="why" data-why="${k}" hidden><summary class="note">The AI's reasoning</summary><div class="note"></div></details></td><td>${c[0]}</td><td><select data-k="${k}"><option ${c[0]==="pass"?"selected":""}>pass</option><option ${c[0]==="fail"?"selected":""}>fail</option></select></td><td style="width:32%"><textarea data-n="${k}" style="min-height:44px;min-width:200px"></textarea></td></tr>`; }).join("");
+  $("#fOverall").value = cur.ai.result; $("#fReason").value = ""; $("#fComment").value = "";
+  $("#fAi").innerHTML = `<p><b>AI verdict: ${esc(cur.ai.result)}</b>${cur.ai.calibrated === false ? ' <span class="note">(models not yet calibrated)</span>' : ""}</p><div id="fAiSum" class="note"></div>`;
+  showFlag();
+  if (cur.ai.research) {
+    const fill = r => {
+      $("#fAiSum").innerHTML = "<b>The AI's commentary</b>" + (r.summaries || []).map((x, i) => `<p>Run ${i + 1}: ${esc(x.text)}</p>`).join("");
+      for (const [k, t] of Object.entries(r.tests || {})) { const d = document.querySelector(`[data-why="${k}"]`); if (d && t.reasoning) { d.hidden = false; d.querySelector("div").textContent = t.reasoning; } }
+    };
+    const R = window.TRI_RESEARCH ||= {};
+    if (R[cur.ai.research]) fill(R[cur.ai.research]);
+    else { const sc = document.createElement("script"); sc.src = "data/research/" + encodeURIComponent(cur.ai.research); sc.onload = () => R[cur.ai.research] && fill(R[cur.ai.research]); document.head.appendChild(sc); }
+  }
 }
+// The flag the decision will carry, worked out the same way the site build does
+function flagNow() {
+  const mine = Object.fromEntries([...document.querySelectorAll("[data-k]")].map(s => [s.dataset.k, s.value]));
+  if ($("#fOverall").value !== cur.ai.result) return ["overridden", "Overrode the AI"];
+  if (KEYS.some(k => (cur.criteria[k] || [])[0] !== mine[k])) return ["tests_differ", "Same verdict, different tests"];
+  return ["agreed", "Agreed with the AI"];
+}
+function showFlag() { $("#fFlag").textContent = flagNow()[1]; }
+document.addEventListener("change", e => { if (cur && (e.target.matches("[data-k]") || e.target.id === "fOverall")) showFlag(); });
 function offer(obj, outEl, linkEl, name) {
   const txt = JSON.stringify(obj, null, 2); outEl.hidden = false; outEl.textContent = txt;
   const cmd = `python3 tools/tri.py add ${obj.type} '${JSON.stringify(obj).replace(/'/g, "'\\''")}'`;
@@ -117,7 +142,9 @@ $("#make").onclick = () => {
   const accepts = !changed.length && decision === cur.ai.result;
   if (!accepts && reason.length < 20) return alert("An override needs a written reason of at least 20 characters.");
   if (decision === "pass" && KEYS.some(k => mine[k] !== "pass")) return alert("Pass needs all seven tests to pass. One fatal weakness is a Fail.");
-  const ev = [{type:"owner_decision", date:today, decided_at:new Date().toISOString(), id:cur.id, decision, accepts_ai:accepts, reason: reason || "Agree with the verdict and every test.", tests_overridden: changed, tests: mine}];
+  const commentary = $("#fComment").value.trim();
+  const test_notes = Object.fromEntries([...document.querySelectorAll("[data-n]")].map(t => [t.dataset.n, t.value.trim()]).filter(([, v]) => v));
+  const ev = [{type:"owner_decision", date:today, decided_at:new Date().toISOString(), id:cur.id, decision, accepts_ai:accepts, reason: reason || "Agree with the verdict and every test.", tests_overridden: changed, tests: mine, ...(commentary ? {commentary} : {}), ...(Object.keys(test_notes).length ? {test_notes} : {})}];
   offer(ev.length === 1 ? ev[0] : ev, $("#out"), $("#links"), `owner-${cur.id}-${today}.json`);
 };
 // Path (b): pasted chatbot verdicts, light checks here; the inbox step runs the full protocol check.
