@@ -1,0 +1,31 @@
+name: Live price check
+# Hourly in market hours: asks the site's live feed for SPY. After 3 failures in a row it opens
+# one GitHub issue (the site meanwhile shows the last official close).
+on:
+  schedule:
+    - cron: "15 14-20 * * 1-5"
+  workflow_dispatch:
+permissions: { contents: write, issues: write }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://the-random-investor.vercel.app' }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask the feed
+        run: |
+          mkdir -p data
+          F=data/live-failures.txt; N=$(cat $F 2>/dev/null || echo 0)
+          if curl -fsS --max-time 30 "$SITE_URL/api/live?symbols=SPY" | python3 -c "import json,sys; q=json.load(sys.stdin)['quotes']; sys.exit(0 if q.get('SPY',{}).get('p') else 1)"; then
+            echo 0 > $F; echo "live feed ok"
+          else
+            N=$((N+1)); echo $N > $F; echo "live feed failed ($N in a row)"
+            if [ "$N" -eq 3 ]; then
+              gh issue create --title "Live prices failing" --body "The live feed at $SITE_URL/api/live failed 3 checks in a row. The site is showing the last official close. Check the Finnhub key in Vercel and Finnhub's status." || true
+            fi
+          fi
+      - run: |
+          git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
+          git add data/live-failures.txt; git diff --cached --quiet || (git commit -m "Live check [skip ci]" && git pull --rebase -q && git push)

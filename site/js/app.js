@@ -655,11 +655,13 @@ async function loadLive() {
   }
   const ok = j && j.asOf && j.quotes && Object.keys(j.quotes).length;
   liveFails = ok ? 0 : liveFails + 1;
-  const age = ok ? (Date.now() - new Date(j.asOf).getTime()) / 60000 : Infinity;
+  // Age from the newest trade time in the quotes, so holidays and halts (old quotes) never pass as live.
+  const newest = ok ? Math.max(...Object.values(j.quotes).map(q => (q.t || 0) * 1000)) : 0;
+  const age = ok && newest ? (Date.now() - newest) / 60000 : Infinity;
   const mkt = marketState();
   // Live quotes are used only while the market is open and the snapshot is fresh; otherwise the last official close stands.
   if (ok && mkt === "open" && age <= 20) {
-    LIVE = {...j, label: "as of " + new Date(j.asOf).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZone: "America/New_York"}) + " ET"};
+    LIVE = {...j, label: "as of " + new Date(newest).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZone: "America/New_York"}) + " ET"};
   } else LIVE = null;
   const st = $("#liveState");
   if (st) st.textContent = mkt === "closed" ? "Market closed · values at the last official close" : LIVE ? "Live prices " + LIVE.label + " · display only, never recorded" : liveFails >= 3 || !ok ? "Live prices unavailable · showing the last official close" : "Live prices delayed · showing the last official close";
