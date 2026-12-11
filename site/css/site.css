@@ -724,3 +724,11 @@ dialog.wide .vs-why .vs-text{max-height:none}
 .portrait .vs-top{flex-direction:column}
 .portrait .vh-expand{display:none}
 .verdict,.verdict-head{scroll-margin-top:120px}
+/* Comments */
+.c-list{display:grid;gap:10px;margin:12px 0 16px}
+.c-item{background:rgba(255,255,255,.55);border:1px solid rgba(15,74,64,.12);border-radius:10px;padding:10px 14px}
+.c-item p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.c-meta{font-size:13px;color:var(--ink-2)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+button.thread{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;color:inherit;font:inherit;font-size:14px}button.thread:hover b{text-decoration:underline}
+#thread{max-width:calc(100% - 120px)}
