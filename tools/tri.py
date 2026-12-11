@@ -166,6 +166,8 @@ def research_detail(cid, ver):
             t["plain"] = plain["tests"][k]
         if (plain.get("tags") or {}).get(k):
             t["tag"] = plain["tags"][k]
+        if (plain.get("sources") or {}).get(k):
+            t["sources"] = plain["sources"][k]
     name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + ver["date"] + ".js"
     RESEARCH_OUT[name] = dict(id=cid, date=ver["date"], file=f, models=[m for m in models if m], calibrated=ver.get("calibrated"),
                               summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
