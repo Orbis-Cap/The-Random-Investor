@@ -1,0 +1,127 @@
+{
+ "models": [
+  "sample:model-a",
+  "sample:model-b",
+  "sample:model-a"
+ ],
+ "runs": [
+  {
+   "overall": {
+    "result": "fail",
+    "summary": "Fails all seven tests. A single trial stands between the Company and any revenue, and the cash runs out before the answer arrives. Firmly in the too-hard pile (example)."
+   },
+   "tests": []
+  },
+  {
+   "overall": {
+    "result": "fail",
+    "summary": "Fail on every test. No revenue, no moat yet, heavy dilution and a short cash runway (example)."
+   },
+   "tests": []
+  },
+  {
+   "overall": {
+    "result": "fail",
+    "summary": "Seven failures. The investment case is a bet on one trial, which their rules do not allow (example)."
+   },
+   "tests": []
+  }
+ ],
+ "combined": {
+  "overall": "fail",
+  "disagreements": [],
+  "tests": [
+   {
+    "id": 1,
+    "name": "Understandability",
+    "result": "fail",
+    "reasoning": "Fail. The Company has one drug candidate in a phase 2 trial and no product revenue. Whether it ever sells anything depends on trial results and an approval the filings cannot show. That is a hope, not a business that can be explained (example).",
+    "one_liner": "",
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ],
+    "missing": []
+   },
+   {
+    "id": 2,
+    "name": "Durable advantage",
+    "result": "fail",
+    "reasoning": "Fail. No product, so no customers to keep. Patents cover the molecule until 2031, but a patent on a drug that is not approved protects nothing yet (example).",
+    "one_liner": "",
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ],
+    "missing": []
+   },
+   {
+    "id": 3,
+    "name": "Business economics",
+    "result": "fail",
+    "reasoning": "Fail. Losses in each of the last six years; owner earnings negative every year (example).",
+    "one_liner": "",
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ],
+    "missing": []
+   },
+   {
+    "id": 4,
+    "name": "Management",
+    "result": "fail",
+    "reasoning": "Fail. Share count rose 48% in three years to fund losses, and pay rose while the share price fell (example).",
+    "one_liner": "",
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ],
+    "missing": []
+   },
+   {
+    "id": 5,
+    "name": "Balance sheet",
+    "result": "fail",
+    "reasoning": "Fail. Cash covers about 14 months of spending; the 10-K says more financing will be needed (example).",
+    "one_liner": "",
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ],
+    "missing": []
+   },
+   {
+    "id": 6,
+    "name": "Predictability",
+    "result": "fail",
+    "reasoning": "Fail. Future economics hinge on a single trial readout (example).",
+    "one_liner": "",
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ],
+    "missing": []
+   },
+   {
+    "id": 7,
+    "name": "Valuation and margin of safety",
+    "result": "fail",
+    "reasoning": "Fail. The script could not value the Company: fewer than five years of positive owner earnings (example).",
+    "one_liner": "",
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ],
+    "missing": []
+   }
+  ]
+ }
+}
