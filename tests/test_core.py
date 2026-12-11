@@ -656,3 +656,26 @@ class Extras(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FilingReader(unittest.TestCase):
+    """Proxy sections skip the table of contents; quotes find their printed page."""
+
+    def test_proxy_skips_contents(self):
+        import evidence
+        toc = "CERTAIN RELATIONSHIPS AND RELATED PERSON TRANSACTIONS | \n 61 | \n Related Person Transactions | \n 61 | \n Other | \n 62 | \n"
+        body = "\nCERTAIN RELATIONSHIPS AND RELATED PERSON TRANSACTIONS\nDuring 2025 the Company paid a director for consulting.\n"
+        text = toc + "filler " * 200 + "see Certain Relationships and Related Person Transactions below. " + body
+        old = evidence.filing_text
+        evidence.filing_text = lambda c, f: text
+        try:
+            r = evidence.proxy_sections("1", {"filingDate": "2026-01-01"})
+        finally:
+            evidence.filing_text = old
+        self.assertTrue(r["related_party"].startswith("CERTAIN RELATIONSHIPS AND RELATED PERSON TRANSACTIONS\nDuring 2025"))
+
+    def test_page_of_quote_with_gaps(self):
+        import plain
+        text = "Intro\n12\nThe Company had no revenues from mining operations during the fiscal years presented below.\nMore text\n13\n"
+        self.assertEqual(plain._page_of(text, "The Company had no revenues from mining operations... approximately $1,849 million"), 13)
+        self.assertIsNone(plain._page_of(text, "words that are nowhere in this filing at all"))
