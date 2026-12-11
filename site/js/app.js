@@ -29,6 +29,13 @@ const CRITERIA = [
 ];
 const DECISION = {pass:"Pass", fail:"Fail"};
 const chip = d => `<span class="chip ${esc(d)}">${esc(DECISION[d] || d)}</span>`;
+/* How the owner's final decision compares with the AI verdict (built by tools/tri.py). */
+const AGREE = {agreed: ["Agreed with the AI", "Same overall verdict and the same call on every test."],
+  tests_differ: ["Same verdict, different tests", "Same overall verdict, but I changed the AI's call on at least one test."],
+  overridden: ["Overrode the AI", "My overall verdict differs from the AI's. Mine is final."],
+  awaiting: ["Awaiting my decision", "The AI has given its verdict; I have not recorded mine yet. Nothing is bought until I do."],
+  owner_only: ["My call, no AI verdict", "Decided without an AI verdict on record."]};
+const flag = a => a && AGREE[a] ? `<span class="chip flag ${esc(a)}" title="${esc(AGREE[a][1])}">${esc(AGREE[a][0])}</span>` : "";
 const fmtUSD = n => n == null ? "—" : n.toLocaleString("en-US", {style:"currency", currency:"USD"});
 const parseISO = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -375,7 +382,7 @@ function renderStats() {
     <div class="kpis kpis-4">
       <div class="kpi"><b>${S.decided}</b><span>Companies judged</span></div>
       <div class="kpi"><b>${pct(S.passes, S.decided)}</b><span>Passed all seven tests (${S.passes})</span></div>
-      <div class="kpi"><b>${S.overrides} of ${S.decisions}</b><span>Times I overrode the AI verdict</span></div>
+      <div class="kpi"><b>${S.overrides} of ${S.decisions}</b><span>Decisions where I changed the AI's verdict or a test</span></div>
       <div class="kpi"><b>${S.got_away.length}</b><span>Rejects that then beat the S&amp;P by 10+ points</span></div>
     </div>
     <h4 class="sub-h">Each test: how often it passes</h4>
@@ -383,8 +390,11 @@ function renderStats() {
     ${Object.entries(S.by_test).map(([k, v]) => `<tr><td>${esc(T[k] || k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td><td class="num">${S.fatal[k]}</td><td class="num">${S.agreement[k] != null ? Math.round(S.agreement[k] * 100) + "%" : "—"}</td></tr>`).join("")}
     </tbody></table>
     <p class="note">“Fatal in rejects” counts how often a test failed in a company that was turned down. “AI runs agreed” is the share of verdicts where every independent run gave the same answer: low numbers show where judgement does the most work.</p>
-    <h4 class="sub-h">My overrides</h4>
-    ${S.override_list.length ? `<table class="stats"><thead><tr><th>Date</th><th>Company</th><th>AI said</th><th>I decided</th><th>Tests changed</th><th class="num">Since, vs S&amp;P</th></tr></thead><tbody>${S.override_list.map(o => `<tr><td>${esc(shortDate(o.date))}</td><td><button class="linkish" data-open="${esc(o.id)}">${esc(o.ticker)}</button></td><td>${esc(o.ai || "—")}</td><td>${esc(o.owner)}</td><td>${o.tests.map(k => esc(T[k] || k)).join(", ") || "Overall only"}</td><td class="num">${ppFmt(o.later)}</td></tr><tr><td></td><td colspan="5" class="note">${esc(o.reason)}</td></tr>`).join("")}</tbody></table>` : `<p class="note">None so far. Every override will be listed here with its reason and how it turned out.</p>`}
+    <h4 class="sub-h">The AI and me</h4>
+    <div class="flag-row">${["agreed", "tests_differ", "overridden", "awaiting"].map(k => `<div>${flag(k)}<b>${(S.flags || {})[k] || 0}</b></div>`).join("")}</div>
+    <p class="note">My decision is final. The AI's verdict is advice, recorded beside mine so anyone can see where we differed and how it turned out.</p>
+    <h4 class="sub-h">Where I differed from the AI</h4>
+    ${S.override_list.length ? `<table class="stats"><thead><tr><th>Date</th><th>Company</th><th>AI said</th><th>I decided</th><th>Tests changed</th><th class="num">Since, vs S&amp;P</th></tr></thead><tbody>${S.override_list.map(o => `<tr><td>${esc(shortDate(o.date))}</td><td><button class="linkish" data-open="${esc(o.id)}">${esc(o.ticker)}</button><br>${flag(o.flag)}</td><td>${esc(o.ai || "—")}</td><td>${esc(o.owner)}</td><td>${o.tests.map(k => esc(T[k] || k)).join(", ") || "Overall only"}</td><td class="num">${ppFmt(o.later)}</td></tr><tr><td></td><td colspan="5" class="note">${esc(o.reason)}${o.commentary ? "<br>" + esc(o.commentary) : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="note">None so far. Every decision that differs from the AI's, overall or on a single test, will be listed here with its reason and how it turned out.</p>`}
     <h4 class="sub-h">By sector</h4>
     <table class="stats"><thead><tr><th>Sector</th><th class="num">Pass</th><th class="num">Fail</th><th></th></tr></thead><tbody>
     ${Object.entries(S.sectors).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td></tr>`).join("")}
@@ -406,13 +416,14 @@ renderStats();
 const YEARS_OPEN = new Set();
 let ioArchive = null;
 function archiveList() {
-  const q = $("#search").value.trim().toLowerCase(), st = $("#fStatus").value, pf = $("#fPf").value;
+  const q = $("#search").value.trim().toLowerCase(), st = $("#fStatus").value, pf = $("#fPf").value, ag = $("#fAgree").value;
   return PICKS.slice().reverse().filter(p => (filter === "all" || p.decision === filter)
+    && (ag === "all" || p.agreement === ag)
     && (!q || [p.ticker, p.name, p.sector, ...(p.old_tickers || [])].join(" ").toLowerCase().includes(q))
     && (st === "all" || (st === "held") === !!(p.held?.random || p.held?.wc))
     && (pf === "all" || (pf === "random" ? true : p.in_wc)));
 }
-const coRow = p => `<button type="button" class="co" data-open="${esc(p.id)}" data-month="${p.date.slice(0, 7)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}${p.old_tickers?.length ? " · was " + p.old_tickers.map(esc).join(", ") : ""}</span></span><span class="dt">${esc(shortDate(p.date))}</span>${chip(p.decision)}</button>`;
+const coRow = p => `<button type="button" class="co" data-open="${esc(p.id)}" data-month="${p.date.slice(0, 7)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}${p.old_tickers?.length ? " · was " + p.old_tickers.map(esc).join(", ") : ""}</span></span><span class="dt">${esc(shortDate(p.date))}</span><span class="chips">${chip(p.decision)}${flag(p.agreement)}</span></button>`;
 function fillYear(det, rows) {
   const box = det.querySelector(".yr-rows"); let n = box.childElementCount;
   box.insertAdjacentHTML("beforeend", rows.slice(n, n + 120).map(coRow).join(""));
@@ -446,7 +457,7 @@ function renderArchive() {
     (row || d).scrollIntoView({block: "start", behavior: "smooth"});
   };
 }
-$("#fStatus").addEventListener("change", renderArchive); $("#fPf").addEventListener("change", renderArchive);
+$("#fStatus").addEventListener("change", renderArchive); $("#fPf").addEventListener("change", renderArchive); $("#fAgree").addEventListener("change", renderArchive);
 renderArchive();
 
 /* ---------------- Company record dialog ---------------- */
@@ -455,7 +466,7 @@ function openCompany(id) {
   history.replaceState(null, "", "#co/" + encodeURIComponent(id));
   $("#coEyebrow").textContent = `${p.ticker} · ${p.exchange}${IS_SAMPLE ? " · sample record" : ""}`;
   $("#coTitle").textContent = p.name;
-  const crit = CRITERIA.map(([k, t]) => { const c = p.criteria?.[k]; return c ? `<div class="sc-row"><b>${esc(t)}</b>${chip(c[0])}<p>${esc(c[1])}</p></div>` : ""; }).join("");
+  const crit = verdictBlock(p);
   $("#coBody").innerHTML = `
     <div class="facts">
       <div><span>Selected</span><b>${esc(shortDate(p.date))}</b></div>
@@ -464,8 +475,7 @@ function openCompany(id) {
       <div><span>Decision</span><b>${chip(p.decision)}</b></div>
       <div><span>Portfolios</span><b>Random${RANDOM_EXITS[p.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[p.id].date)) + ")" : ""}${p.decision === "pass" ? (p.exit ? " · W–C exited " + esc(shortDate(p.exit.date)) : " + W–C") : ""}</b></div>
     </div>
-    <h4 class="sub-h">Warren–Charlie scorecard</h4>
-    <div class="scorecard">${crit}</div>
+    ${crit}
     ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${RANDOM_REVIEWS[p.id].map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell · RW1" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}<pre class="receipt" style="margin-top:10px">${esc(JSON.stringify({seed: x.seed, seedSha256: x.digest, rule: "last hex digit even = Hold, odd = Sell"}, null, 2))}</pre></div>`).join("")}</div>` : ""}
     ${(p.corporate || []).length ? `<h4 class="sub-h">Corporate events</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed · " + esc(r.rule) : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
     ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Exit" + (r.rule ? " · " + esc(r.rule) : "") : "Hold"}</span></div>${esc(r.note)}</div>`).join("") || `<p class="note">No review yet. The next annual report (10-K) brings the first one.</p>`}</div>` : ""}
@@ -473,6 +483,58 @@ function openCompany(id) {
     <ol class="log">${(p.history || []).map(h => `<li><time>${esc(shortDate(h.date))}</time>${esc(h.event)}</li>`).join("")}</ol>
     <p class="note" style="margin-top:14px">Entries are never deleted. A changed view is added as a new dated entry. <a href="#co/${encodeURIComponent(p.id)}">Link to this record</a>${window.TRI_discuss ? ` · <button class="linkish" onclick="TRI_discuss('${esc(p.id)}')">Discuss this company</button>` : ""}</p>`;
   openDialog($("#coDialog"));
+  if (p.ai?.research) loadResearch(p.ai.research, r => fillResearch(p, r));
+}
+/* The AI's verdict and the owner's decision side by side. The owner's decision is final; the AI's
+   full reasoning and commentary load from data/research/ when the record opens. */
+function verdictBlock(p) {
+  const A = p.ai, O = p.owner;
+  if (!A && !O) return `<h4 class="sub-h">Warren–Charlie verdict</h4><p class="note" style="margin-bottom:22px">Research has not started yet. The AI's verdict and my decision will both appear here.</p>`;
+  const notes = O?.test_notes || {};
+  const rows = CRITERIA.map(([k, t]) => {
+    const ai = A?.tests?.[k], mine = O ? (O.tests?.[k] || ai) : null, diff = O && ai && mine && ai !== mine;
+    const one = (p.criteria?.[k] || [])[1] || "";
+    return `<div class="vs-row${diff ? " diff" : ""}" data-k="${k}"><b>${esc(t)}</b>
+      <span class="vs-cell"><small>AI</small>${ai ? chip(ai) : "—"}</span>
+      <span class="vs-cell"><small>Mine</small>${mine ? chip(mine) : '<span class="chip">Awaiting</span>'}</span>
+      <span class="vs-mark" aria-label="${diff ? "Changed" : "Same"}">${diff ? "Changed" : O ? "Same" : ""}</span>
+      ${one ? `<p class="vs-one">${esc(one)}</p>` : ""}
+      ${notes[k] ? `<p class="vs-note"><b>My note:</b> ${esc(notes[k])}</p>` : ""}
+      <details class="vs-why" hidden><summary>The AI's reasoning</summary><div class="vs-text"></div></details></div>`;
+  }).join("");
+  const models = A ? [...new Set(String(A.model || "").split(",").map(m => m.replace(/^[a-z]+:/, "").replace(/:free$/, "")).filter(Boolean))] : [];
+  const head = `<div class="verdict-head">${flag(p.agreement)}
+    <span><small>AI verdict</small>${A ? chip(A.result) : "—"}</span>
+    <span><small>My decision (final)</small>${O ? chip(O.decision) : '<span class="chip">Awaiting</span>'}</span></div>
+    <p class="note">${esc(AGREE[p.agreement]?.[1] || "")}${A ? ` AI verdict of ${esc(shortDate(A.date))}${models.length && A.model !== "sample" ? " by " + esc(models.join(", ")) : ""}${A.calibrated === false ? " (models not yet calibrated)" : ""}.` : ""}${O ? ` My decision of ${esc(shortDate(O.date))}.` : ""}</p>`;
+  const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}</p>` : ""}${p.agreement === "overridden" || p.agreement === "tests_differ" ? `<p><b>Why I changed it:</b> ${esc(O.reason)}</p>` : ""}${!O.commentary && !(p.agreement === "overridden" || p.agreement === "tests_differ") ? `<p class="note">No commentary. I accepted the verdict as it stands.</p>` : ""}` : `<p class="note">Not decided yet.</p>`;
+  return `<h4 class="sub-h">Warren–Charlie verdict: the AI and me</h4>${head}
+    <div class="comment-grid">
+      <div class="comment ai-comment"><h5>The AI's commentary</h5><div class="ai-sum">${A?.research ? '<p class="note">Loading…</p>' : '<p class="note">Only the one-line notes below were kept for this verdict.</p>'}</div></div>
+      <div class="comment my-comment"><h5>My commentary</h5>${mineText}</div>
+    </div>
+    <div class="vs">${rows}</div>`;
+}
+function loadResearch(name, cb) {
+  const R = window.TRI_RESEARCH ||= {};
+  if (R[name]) return cb(R[name]);
+  const s = document.createElement("script"); s.src = "data/research/" + encodeURIComponent(name);
+  s.onload = () => R[name] && cb(R[name]);
+  s.onerror = () => { const b = $("#coBody .ai-sum"); if (b) b.innerHTML = '<p class="note">The full reasoning could not be loaded.</p>'; };
+  document.head.appendChild(s);
+}
+function fillResearch(p, r) {
+  const box = $("#coBody"); if (!box || !box.querySelector(".vs")) return;
+  const short = m => String(m).replace(/^[a-z]+:/, "").replace(/:free$/, "");
+  box.querySelector(".ai-sum").innerHTML = (r.summaries || []).length
+    ? r.summaries.map((x, i) => `<p><small class="note">Run ${i + 1}${x.model ? " · " + esc(short(x.model)) : ""}</small><br>${esc(x.text)}</p>`).join("")
+    : '<p class="note">The runs gave no overall commentary.</p>';
+  if ((r.disagreements || []).length) box.querySelector(".ai-sum").insertAdjacentHTML("beforeend", `<p class="note">The runs disagreed on: ${r.disagreements.map(esc).join(", ")}.</p>`);
+  for (const [k, t] of Object.entries(r.tests || {})) {
+    const row = box.querySelector(`.vs-row[data-k="${k}"] .vs-why`); if (!row || !t.reasoning) continue;
+    row.hidden = false;
+    row.querySelector(".vs-text").innerHTML = `<p>${esc(t.reasoning)}</p>${(t.votes || []).length ? `<p class="note">Runs: ${t.votes.map(esc).join(", ")}</p>` : ""}${(t.missing || []).length ? `<p class="note">Missing evidence: ${t.missing.map(esc).join("; ")}</p>` : ""}`;
+  }
 }
 document.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o) openCompany(o.dataset.open); });
 $("#posTable").addEventListener("keydown", e => { if (e.key === "Enter") { const r = e.target.closest("[data-open]"); if (r) openCompany(r.dataset.open); } });

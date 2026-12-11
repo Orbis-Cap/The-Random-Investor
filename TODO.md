@@ -50,6 +50,7 @@ Done
   - SPY and RSP benchmarks with dividends included, never sold.
   - All of these are unit tested.
 - ✓ The ledger enforces the rules: a Warren–Charlie buy waits for `owner_decision`, an override needs a written reason, exits only under X1 to X4.
+- ✓ AI verdict and owner decision side by side (owner, 11 Dec): the owner's decision is final; AI reasoning and commentary, owner commentary and per-test notes, and an agreement flag (agreed / same verdict, tests differ / overrode / awaiting) on the company record, owner desk, archive filter and Pass/Fail numbers. The AI's full reasoning loads per company from `site/data/research/`.
 - ✓ Fixes from 11 Dec:
   - The yearly random review moves to the next trading day for a weekend, holiday, missed run or New Year, and is never skipped. Its date and beacon no longer depend on when the job runs.
   - A frozen universe file is never overwritten.

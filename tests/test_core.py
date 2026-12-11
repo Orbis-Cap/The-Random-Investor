@@ -440,6 +440,45 @@ class FactFlags(unittest.TestCase):
         self.assertEqual(k["fact_flags"]["material_weakness"], [])
 
 
+class AiAndOwner(unittest.TestCase):
+    """The owner's decision is final; the record keeps the AI verdict beside it with a flag."""
+    T = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
+
+    def verdict(self, result="fail", fails=("moat",)):
+        return dict(type="ai_verdict", date="2026-01-05", id="C1", model="m", protocol="1.3", result=result,
+                    tests={k: {"result": "fail" if k in fails else "pass"} for k in self.T})
+
+    def decision(self, decision="fail", fails=("moat",), **kw):
+        return dict(type="owner_decision", date="2026-01-06", id="C1", decision=decision, accepts_ai=kw.pop("accepts_ai", False),
+                    reason=kw.pop("reason", "A reason that is long enough to count."), tests={k: "fail" if k in fails else "pass" for k in self.T}, **kw)
+
+    def test_flags(self):
+        import tri
+        v = self.verdict()
+        self.assertEqual(tri.agreement(v, None), "awaiting")
+        self.assertEqual(tri.agreement(v, self.decision(accepts_ai=True)), "agreed")
+        self.assertEqual(tri.agreement(v, self.decision(fails=("moat", "balance"))), "tests_differ")
+        self.assertEqual(tri.agreement(v, self.decision("pass", fails=())), "overridden")
+        self.assertEqual(tri.agreement(None, self.decision()), "owner_only")
+        self.assertIsNone(tri.agreement(None, None))
+
+    def test_accept_must_match_the_verdict(self):
+        import ledger
+        v = ledger.make_event([], self.verdict())
+        ok = self.decision(accepts_ai=True, commentary="Agree.", test_notes={"moat": "No moat."})
+        self.assertEqual(ledger.context_errors([v], ok) + ledger.validate(ok), [])
+        bad = self.decision(fails=("moat", "balance"), accepts_ai=True)
+        self.assertTrue(any("differs from its verdict" in e for e in ledger.context_errors([v], bad)))
+        self.assertTrue(ledger.validate(self.decision(test_notes={"nonsense": "x"})))
+        self.assertTrue(ledger.validate(self.decision("pass", fails=("moat",))))   # Pass with a failed test
+
+    def test_site_shows_both_and_final_calls(self):
+        import tri
+        evs = [self.verdict(), self.decision(fails=("moat", "balance"), commentary="Debt too.", test_notes={"balance": "Refinancing due."})]
+        base = tri.ai_basis(evs, "C1", evs[1])
+        self.assertIs(base, evs[0])
+
+
 class Watchdog(unittest.TestCase):
     def test_last_slot(self):
         import datetime as dt, watchdog as w
