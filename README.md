@@ -83,7 +83,7 @@ lines in `.github/workflows/`. Bot pushes carry `[skip ci]` so they don't loop.
 | When | Job | What it writes |
 |---|---|---|
 | Friday 22:30 UTC | universe | frozen list of eligible common stocks + `universe` event |
-| Whenever the owner asks (desk "Draw now" or Weekly step=draw); Monday 14:15 UTC only if no draw in 7 days | draw | `draw_request` (a drand round ~60 s ahead, pushed first), then the `draw` seeded by that round; CIK is the permanent id; at most one a day |
+| Whenever the owner asks (desk "Draw now" or Weekly step=draw); Monday 14:15 UTC only if no draw in 7 days | draw | `draw_request` (a drand round ~5 min ahead, pushed first; voided in public if GitHub's push log shows it landed after the round), then the `draw` seeded by that round; CIK is the permanent id; at most one a day |
 | Weekdays 21:45 UTC | daily | closes, dividends, splits, T-bill; Random `buy` at next close; yearly `random_review`; EDGAR issues for reviews |
 | On demand | research | evidence pack (script) → 3 AI runs on 2+ models → `ai_verdict` in a pull request |
 | Owner | owner desk | `owner_decision` (accept or override with a written reason); the nightly daily job then makes the W–C `buy` at the first close after the decision; W–C `review` events; held comments |
@@ -125,7 +125,7 @@ Set up once in Vercel → Settings → Environment Variables (Production), then 
 
 | Variable | What |
 |---|---|
-| `GITHUB_TOKEN` | fine-grained token, this repo only: Contents and Issues, read and write |
+| `GITHUB_TOKEN` | fine-grained token, this repo only: Contents, Issues and Actions, read and write (Actions lets the desk's Draw now start the draw) |
 | `ADMIN_PATH` | the secret address: 24+ letters, digits, `-` or `_` |
 | `ADMIN_PASSWORD` | 16+ characters |
 | `ADMIN_TOTP_SECRET` | authenticator key; open `/<ADMIN_PATH>?setup=1` to make one |
