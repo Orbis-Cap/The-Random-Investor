@@ -11,7 +11,7 @@ Two outcomes only: **Pass** or **Fail**. A company passes overall only if all se
 These rules exist so that the verdict depends on the evidence, not on who or what runs the protocol.
 
 1. **Pre-registered.** This protocol, its rules and the peer-set rule are frozen before use. Each version is hashed and timestamped (OpenTimestamps) before it judges any company. A change applies only to draws made after the change is timestamped, never to past verdicts.
-2. **Point-in-time data.** Every input is fixed as of the draw date: only filings filed before the draw date, financial figures as first reported (not later restatements), and the closing price on the draw date. The snapshot is hashed and stored, so the run can be repeated exactly. Nothing that happened after the draw date may be used.
+2. **Point-in-time data.** Every input is fixed as of the draw date: only filings filed before the draw date, financial figures as last reported by then (restated where the company restated them; a restatement filed after the draw date is never used), and the closing price on the draw date. The snapshot is hashed and stored, so the run can be repeated exactly. Nothing that happened after the draw date may be used.
 3. **Numbers by script, never by the researcher.** Every figure and every numeric rule is calculated and checked by the script (section 0b). The researcher cannot change a script result.
 4. **Objective facts first.** Where a question can be answered from a specific filing item (for example a restatement is an 8-K Item 4.02 filing), the script answers it and the researcher only checks it.
 5. **Rubrics for what must be read.** Every remaining reading question has a rubric with a fixed yes/no rule and anchored examples (section 2). The answer must quote the evidence that decides it.
@@ -80,7 +80,7 @@ TRI writes about companies the way Buffett and Munger wrote their letters: plain
 | Input | Where | Used by |
 |---|---|---|
 | Latest annual report (10-K, or 20-F / 40-F for foreign filers) | SEC EDGAR | All tests |
-| The 9 annual reports before it, or the SEC XBRL financial data covering 10 years, as first reported | SEC EDGAR / XBRL "company facts" | Tests 3, 5, 6, 7 |
+| The 9 annual reports before it, or the SEC XBRL financial data covering 10 years, as last reported (restated) by the draw date | SEC EDGAR / XBRL "company facts" | Tests 3, 5, 6, 7 |
 | Latest 10-Q filings since the last 10-K | SEC EDGAR | Tests 3, 5 |
 | 8-K filings from the last 10 years (item numbers) and the last 24 months (full text) | SEC EDGAR | Tests 4, 5 |
 | Latest proxy statement (DEF 14A) | SEC EDGAR | Test 4 |
