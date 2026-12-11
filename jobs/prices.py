@@ -6,7 +6,7 @@ data/prices/<id>.csv; SPY and RSP use adjusted closes (dividends included)
 as total-return levels. Dividends and splits become ledger events.
 T-bill: FRED DTB3 (3-month, secondary market), no key needed."""
 import csv, io, os
-from common import ROOT, get, add, events, today, held, company
+from common import ROOT, get, add, events, today, held, company, first_session_after
 
 KEY = os.environ.get("PRICE_API_KEY", "")
 PDIR = os.path.join(ROOT, "data", "prices")
@@ -93,13 +93,19 @@ def main():
         for dcs in wc_pending:
             if dcs["id"] != cid:
                 continue
-            row = next((r for r in data if r["date"][:10] >= dcs["date"]), None)
+            start = first_session_after(dcs["decided_at"]) if dcs.get("decided_at") else dcs["date"]
+            row = next((r for r in data if r["date"][:10] >= start), None)
             if not row:
                 continue
             import evidence
             av = [e for e in evs if e["type"] == "ai_verdict" and e["id"] == cid and e["date"] <= dcs["date"]]
-            t7 = evidence.retest7(av[-1].get("test7") if av else None, row["close"])
+            stored = av[-1].get("test7") if av else None
             d7 = row["date"][:10]
+            if not (stored and stored.get("conservative_value_per_share")):
+                new_events.append(dict(type="note", date=d7, id=cid, topic="test7_recheck",
+                                       text="No Warren–Charlie buy: there are no stored Test 7 figures from the script's evidence pack to re-run at the decision-day close. Run the research workflow (or its pack-only step) first."))
+                continue
+            t7 = evidence.retest7(stored, row["close"])
             if t7["result"] == "pass":
                 new_events.append(dict(type="buy", date=d7, portfolio="wc", id=cid, price=row["close"], kind="entry", test7="pass",
                                        margin_of_safety=t7["margin_of_safety"], source="Tiingo close on the decision day; Test 7 re-run at that price"))

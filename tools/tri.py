@@ -262,13 +262,42 @@ def cmd_go_live(args):
     print("Live from", first["date"], "- genesis hash", first["hash"])
 
 
+def chatbot_verdict(item):
+    """Path (b): a verdict pasted from any chatbot becomes an ai_verdict. The chatbot judges
+    Tests 1-6 only; Test 7 and every figure come from the script's pack for that company."""
+    sys.path.insert(0, os.path.join(ROOT, "jobs"))
+    import research
+    cid, date = item["id"], item["date"]
+    run = item["verdict"] if isinstance(item["verdict"], dict) else research.parse_json(item["verdict"])
+    packs = sorted(f for f in glob.glob(os.path.join(ROOT, "research", cid, "*-pack.json"))
+                   if os.path.basename(f)[:10] <= date and not f.endswith("-blinded.json"))
+    if not packs:
+        sys.exit(f"chatbot verdict refused: no script pack for {cid}. Run the research workflow with 'pack only' first.")
+    pack = json.load(open(packs[-1], encoding="utf-8"))
+    if len(run.get("tests", [])) == 6:   # the chatbot never sees the price, so Test 7 may be left to the script
+        run["tests"].append(dict(id=7, result=pack["test7"]["result"], one_liner="Decided by the script from the price.",
+                                 evidence=[dict(claim="script Test 7", doc="evidence pack", location="test7")]))
+    errs = research.check(run, "entry")
+    if errs:
+        sys.exit("chatbot verdict refused (protocol section 4): " + "; ".join(errs[:8]))
+    combo = research.combine([run], pack, "entry")
+    fname = f"research/{cid}/{date}-chatbot.json"
+    json.dump(dict(source="chatbot", model=item["model"], run=run, combined=combo, pack_file=os.path.basename(packs[-1])),
+              open(os.path.join(ROOT, fname), "w", encoding="utf-8"), indent=1)
+    return dict(type="ai_verdict", date=date, id=cid, model=item["model"], source="chatbot", calibrated=False, protocol="1.3", kind="entry",
+                result=combo["overall"], disagreements=[], test7=pack["test7"], file=fname,
+                tests={research.TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]})
+
+
 def cmd_inbox(args):
     """Append owner entries dropped into inbox/ (from the admin page) and remove them."""
     files = sorted(glob.glob(os.path.join(ROOT, "inbox", "*.json")))
     for f in files:
         items = json.load(open(f, encoding="utf-8"))
         for ev in items if isinstance(items, list) else [items]:
-            if ev.get("type") not in ("owner_decision", "review", "buy", "corporate", "note", "correction", "exit"):
+            if ev.get("type") == "chatbot_verdict":
+                ev = chatbot_verdict(ev)
+            elif ev.get("type") not in ("owner_decision", "review", "buy", "corporate", "note", "correction", "exit"):
                 sys.exit(f"{f}: type {ev.get('type')!r} cannot be entered from the inbox")
             print("added", ledger.append(ROOT, ev)["type"])
         os.remove(f)
