@@ -96,17 +96,31 @@ def choose():
     return info
 
 
+def code_version():
+    """Hash of the code and protocol that build a research pack and judge it. Calibration certifies
+    this version only: a change to any of these files needs a new calibration."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in ("jobs/evidence.py", "jobs/backfill.py", "jobs/research.py", "research/PROTOCOL.md"):
+        h.update(open(os.path.join(ROOT, f), "rb").read())
+    return h.hexdigest()[:12]
+
+
 def latest_calibration():
+    """The newest joined calibration summary (calibrate.py --summary)."""
     import glob
-    files = sorted(glob.glob(os.path.join(ROOT, "research", "calibration", "results-*.json")))
+    files = sorted(glob.glob(os.path.join(ROOT, "research", "calibration", "summary-*.json")))
     return json.load(open(files[-1])) if files else None
 
 
-def calibrated(info):
-    """True when the newest calibration passed the drift rule with the same top models."""
+def calibrated(info, used=None):
+    """True when the newest calibration passed the drift rule for the current code version and the same
+    top models, and (when given) every model that answered was one of those that answered all 12 cases."""
     c = latest_calibration()
-    return bool(c and c.get("drift_rule_passed") and c.get("top_gemini") == info.get("top_gemini")
-                and c.get("top_openrouter") == info.get("top_openrouter"))
+    if not (c and c.get("drift_rule_passed") and c.get("code") == code_version()
+            and c.get("top_gemini") == info.get("top_gemini") and c.get("top_openrouter") == info.get("top_openrouter")):
+        return False
+    return all(u in (c.get("calibrated_models") or []) for u in (used or []))
 
 
 if __name__ == "__main__":
@@ -114,7 +128,7 @@ if __name__ == "__main__":
     info = choose()
     if "--needs-calibration" in sys.argv:
         c = latest_calibration()
-        same = c and c.get("top_gemini") == info["top_gemini"] and c.get("top_openrouter") == info["top_openrouter"]
+        same = c and c.get("code") == code_version() and c.get("top_gemini") == info["top_gemini"] and c.get("top_openrouter") == info["top_openrouter"]
         print("no" if same else "yes")
     else:
         print(json.dumps(info, indent=1))
