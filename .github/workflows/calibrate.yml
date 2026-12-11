@@ -3,7 +3,7 @@ name: Calibration (drift check)
 on:
   workflow_dispatch:
     inputs:
-      models: { description: "TRI_MODELS to test (provider:model,...)", required: false }
+      models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x (blank = best free models automatically)", required: false }
       cases: { description: "Cases to run, e.g. 1-4 (blank = all 12)", required: false }
   schedule:
     - cron: "0 12 15 1 *"
@@ -21,7 +21,6 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       TRI_MODELS: ${{ inputs.models || vars.TRI_MODELS }}
-      TRI_FALLBACK: ${{ vars.TRI_FALLBACK }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

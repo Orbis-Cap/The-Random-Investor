@@ -7,8 +7,8 @@ on:
       id: { description: "Company id, e.g. CIK0000320193", required: true }
       kind: { description: "entry or review", required: true, default: "entry" }
       price: { description: "Close on the research date (for Test 7)", required: true }
-      models: { description: "Override TRI_MODELS (provider:model,...)", required: false }
-permissions: { contents: write, pull-requests: write }
+      models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x,openrouter:y (blank = best free models automatically)", required: false }
+permissions: { contents: write, pull-requests: write, actions: write }
 jobs:
   research:
     runs-on: ubuntu-latest
@@ -18,12 +18,14 @@ jobs:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       TRI_MODELS: ${{ inputs.models || vars.TRI_MODELS }}
-      TRI_FALLBACK: ${{ vars.TRI_FALLBACK }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic; fi
+      - name: Calibrate first if the best free model has changed
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: if [ "$(python3 jobs/models.py --needs-calibration | tail -1)" = yes ]; then gh workflow run calibrate.yml && echo "Calibration started for the new model; this verdict is marked uncalibrated."; fi
       - run: python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}"
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
       - uses: peter-evans/create-pull-request@v6

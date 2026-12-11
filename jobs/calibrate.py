@@ -34,7 +34,10 @@ def main():
         sys.exit("The owner has not agreed the expected results yet (cases.json: agreed_by_owner). Nothing run.")
     tickers = {str(v["cik_str"]).zfill(10): v["ticker"] for v in get("https://www.sec.gov/files/company_tickers.json").values()}
     results, overall_ok, test_hits, test_total = [], True, 0, 0
-    out = dict(date=dt.date.today().isoformat(), models=os.environ.get("TRI_MODELS") or research.DEFAULT_MODELS, protocol="1.3", results=results)
+    import models
+    info = models.choose()
+    out = dict(date=dt.date.today().isoformat(), models=info["chain"], top_gemini=info["top_gemini"], top_openrouter=info["top_openrouter"],
+               protocol="1.3", results=results)
     path = os.path.join(ROOT, "research", "calibration", f"results-{out['date']}.json")
     for c in cfg["cases"]:
         if not wanted(only, c["n"]):
@@ -50,7 +53,7 @@ def main():
             price = close_on(ticker, c["date"]) if ticker else None
             pack = research.evidence_pack(None, c["date"], price, comp=dict(cik=c["cik"], ticker=ticker))
             print(f"  pack ready in {time.time() - t0:.0f}s; asking the model(s)…", flush=True)
-            runs = research.run_models(research.build_prompt(pack, "entry"), "entry")
+            runs, used = research.run_models(research.build_prompt(pack, "entry"), "entry", with_specs=True)
             combo = research.combine(runs, pack, "entry") if len(runs) >= 2 else None
             got = combo["overall"] if combo else "incomplete"
         except Exception as e:
@@ -64,6 +67,7 @@ def main():
                 test_total += 1
                 test_hits += combo["tests"][research.TEST_KEYS.index(k)]["result"] == "fail"
         results.append(dict(case=c["n"], name=c["name"], expected=c["expected"], got=got, ok=ok, seconds=round(time.time() - t0),
+                            answered_by=locals().get("used", []),
                             tests={research.TEST_KEYS[t["id"] - 1]: t["result"] for t in (combo or {}).get("tests", [])},
                             one_liners={research.TEST_KEYS[t["id"] - 1]: t.get("one_liner", "") for t in (combo or {}).get("tests", [])},
                             disagreements=(combo or {}).get("disagreements")))
