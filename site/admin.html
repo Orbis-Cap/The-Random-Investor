@@ -113,8 +113,8 @@ function open() {
   showFlag();
   if (cur.ai.research) {
     const fill = r => {
-      $("#fAiSum").innerHTML = "<b>The AI's commentary</b>" + (r.summaries || []).map((x, i) => `<p>Run ${i + 1}: ${esc(x.text)}</p>`).join("");
-      for (const [k, t] of Object.entries(r.tests || {})) { const d = document.querySelector(`[data-why="${k}"]`); if (d && t.reasoning) { d.hidden = false; d.querySelector("div").textContent = t.reasoning; } }
+      $("#fAiSum").innerHTML = "<b>The AI's commentary</b>" + (r.plain_summary ? `<p>${esc(r.plain_summary)}</p>` : (r.summaries || []).map((x, i) => `<p>Run ${i + 1}: ${esc(x.text)}</p>`).join(""));
+      for (const [k, t] of Object.entries(r.tests || {})) { const d = document.querySelector(`[data-why="${k}"]`); if (d && (t.reasoning || t.plain)) { d.hidden = false; d.querySelector("div").innerHTML = (t.plain ? `<p><b>${esc(t.plain)}</b></p>` : "") + `<p>${esc(t.reasoning || "")}</p>`; } }
     };
     const R = window.TRI_RESEARCH ||= {};
     if (R[cur.ai.research]) fill(R[cur.ai.research]);
