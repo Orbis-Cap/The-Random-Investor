@@ -202,24 +202,45 @@ def backfill(cik, h, asof, max_docs=5):
 
 
 def eps_from_tables(cik, asof, n=2):
-    """{year: diluted EPS} from the statements and five-year table of the latest n 10-Ks filed by asof.
-    Each year takes the latest filing's figure, so all years share one split basis."""
+    """({year: diluted EPS}, notes) from the statements and five-year table of the latest n 10-Ks filed by asof.
+    Rule A2: a year counts only if two tables agree (two 10-Ks, or the statements and the five-year
+    table of one 10-K). The latest filing's figure is used, so all years share one split basis."""
     import backfill as bf
     try:
         tenks = [f for f in all_filings(cik) if f["form"] in ("10-K", "10-K405") and f["filingDate"] <= asof]
     except Exception:
-        return {}, None
-    tenks = sorted(tenks, key=lambda f: f["filingDate"])[-n:]
-    out, src = {}, None
-    for f in tenks:   # oldest first, so the latest filing's figure wins
+        return {}, ["EPS tables: filing list unavailable"]
+    docs = []
+    for f in sorted(tenks, key=lambda f: f["filingDate"])[-n:]:
+        ys = {}
         for u in annual_docs(cik, f):
             try:
-                ys = bf.parse_doc(sec(u, raw=True).decode("utf-8", "replace")).get("eps_diluted", {})
+                for y, v in bf.parse_doc(sec(u, raw=True).decode("utf-8", "replace")).get("eps_diluted", {}).items():
+                    ys.setdefault(int(y), (v, bf.TABLES_AGREEING.get(("eps_diluted", y, v), 1)))
             except Exception:
                 continue
-            if ys:
-                out.update({int(y): v for y, v in ys.items() if str(y) <= asof[:4]}); src = f["filingDate"]
-    return dict(sorted(out.items())), src
+        if ys:
+            docs.append((f["filingDate"], ys))
+    return eps_agree(docs, asof)
+
+
+def eps_agree(docs, asof):
+    """docs: [(filed, {year: (eps, tables_in_that_10K_agreeing)})], oldest first."""
+    out, notes = {}, []
+    for y in sorted({y for _, ys in docs for y in ys}):
+        if str(y) > asof[:4]:
+            continue
+        seen = [(fd, ys[y][0], ys[y][1]) for fd, ys in docs if y in ys]
+        fd, v, n_in = seen[-1]                                   # the latest filing's figure
+        others = [w for f2, w, _ in seen[:-1] if abs(w - v) <= 0.01 * max(abs(v), 0.01)]
+        if others or n_in >= 2:
+            out[y] = v
+            notes.append(f"diluted EPS {y}: {v} from the 10-K filed {fd}, confirmed by " +
+                         ("an earlier 10-K" if others else "the statements and the five-year table"))
+        else:
+            notes.append(f"diluted EPS {y}: {v} in the 10-K filed {fd} only, not confirmed by a second table; not used"
+                         + (f" (an earlier 10-K shows {seen[0][1]})" if len(seen) > 1 else ""))
+    return out, notes
 
 
 def history(facts, asof, cik=None):
@@ -272,10 +293,10 @@ def history(facts, asof, cik=None):
     # SEC's company-facts data leaves out. Then the count is implied: net income / diluted EPS. When
     # XBRL has no diluted EPS either, it is read from the latest 10-K tables (Class A, the traded class).
     if cik and not h["diluted_shares"] and not h["eps_diluted"]:
-        eps, src = eps_from_tables(cik, asof)
+        eps, eps_notes = eps_from_tables(cik, asof)
+        h["backfill_notes"] += ["no undimensioned XBRL share count or diluted EPS: EPS read from the 10-K tables"] + eps_notes
         if eps:
             h["eps_diluted"] = eps
-            h["backfill_notes"].append(f"diluted EPS for {sorted(eps)} read from the {src} 10-K tables (no undimensioned XBRL share count or EPS)")
     implied = []
     eps_filed = FILED.get((id(facts), "eps_diluted"), {})
     for y in years:

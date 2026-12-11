@@ -275,6 +275,14 @@ class Backfill(unittest.TestCase):
                "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>"
         self.assertEqual(bf.parse_doc(html)["net_income"], {2007: -150e3, 2008: -374e3, 2009: 245e3})
 
+    def test_eps_needs_two_agreeing_tables(self):
+        import evidence
+        docs = [("2009-11-20", {2008: (1.03, 1), 2009: (3.10, 1)}),
+                ("2010-11-19", {2008: (1.03, 1), 2009: (3.25, 1), 2010: (4.01, 2)})]
+        eps, notes = evidence.eps_agree(docs, "2011-08-15")
+        self.assertEqual(eps, {2008: 1.03, 2010: 4.01})   # 2009: the two 10-Ks disagree; 2010: statements + five-year table
+        self.assertTrue(any("2009" in n and "not used" in n for n in notes))
+
     def test_class_a_diluted_eps_under_heading(self):
         import backfill as bf
         rows = [("Operating revenues", "8,065", "6,911", "6,263"), ("Net income", "2,966", "2,353", "804"),
