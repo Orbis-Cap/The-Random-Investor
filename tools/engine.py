@@ -21,6 +21,16 @@ import bisect, csv, datetime as dt, math, os
 D = dt.date.fromisoformat
 
 
+
+def add_shares(p, nid, shares, cost, lots, opened):
+    """Shares received in a merger or spin-off. If that company is already held, they join the holding."""
+    if nid in p.pos:
+        q = p.pos[nid]
+        q["shares"] += shares; q["cost"] += cost; q["lots"] = q["lots"] + list(lots)
+        q["opened"] = min(q["opened"], opened)
+    else:
+        p.pos[nid] = dict(id=nid, shares=shares, cost=cost, lots=list(lots), opened=opened, dividends=0.0, fees=0.0)
+
 def day(s):
     return D(s) if isinstance(s, str) else s
 
@@ -244,11 +254,11 @@ def run(events, data, params, as_of):
                         companies.setdefault(nid, {"id": nid, "ticker": ev.get("new_ticker"), "name": ev.get("new_name")})
                         old.update(exit=dict(date=str(d), price=None, rule="RW3", proceeds=None))
                         p.closed.append(old)
-                        p.pos[nid] = dict(id=nid, shares=old["shares"] * ev["ratio"], cost=old["cost"], lots=old["lots"], opened=old["opened"], dividends=0.0, fees=0.0)
+                        add_shares(p, nid, old["shares"] * ev["ratio"], old["cost"], old["lots"], old["opened"])
                     elif a == "spinoff":
                         nid = ev["new_id"]
                         companies.setdefault(nid, {"id": nid, "ticker": ev.get("new_ticker"), "name": ev.get("new_name")})
-                        p.pos[nid] = dict(id=nid, shares=p.pos[cid]["shares"] * ev["ratio"], cost=0.0, lots=[], opened=str(d), dividends=0.0, fees=0.0)
+                        add_shares(p, nid, p.pos[cid]["shares"] * ev["ratio"], 0.0, [], str(d))
                 hist(cid, d, ev.get("note") or a.replace("_", " ").capitalize())
             elif t == "random_review":
                 p = pf["random"]

@@ -49,6 +49,8 @@ def held(evs, portfolio):
     """Company ids currently held, replaying buys and exits (light version of the engine)."""
     h = set()
     for e in evs:
+        if e["type"] == "corporate" and e["id"] in h and e["action"] in ("stock_merger", "spinoff"):
+            h.add(e["new_id"])   # the acquirer's or spun-off shares are held from now on (M7)
         if e["type"] == "buy" and e["portfolio"] == portfolio:
             h.add(e["id"])
         elif (e["type"] == "random_review" and portfolio == "random" and e["result"] == "sell") or \
@@ -63,6 +65,8 @@ def company(evs, cid):
     for e in evs:
         if e.get("id") == cid and e["type"] in ("draw", "ticker_change"):
             c.update({k: v for k, v in e.items() if k in ("ticker", "name", "cik", "market_cap", "sector")})
+        elif e["type"] == "corporate" and e.get("new_id") == cid:   # shares received in a merger or spin-off
+            c.update({k[4:]: v for k, v in e.items() if k in ("new_ticker", "new_name", "new_cik") and v})
     return c
 
 
