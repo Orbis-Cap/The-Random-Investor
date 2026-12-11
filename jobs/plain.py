@@ -100,9 +100,12 @@ A good example (fictional): "Fail. The company keeps printing new shares to pay 
 
 For each test also write a "tag": 3 or 4 sharp, witty words that sum up why it passed or failed, the way Buffett would quip in a letter, shown next to the test's heading. Examples of the tone (fictional): "Printing shares, not profits." "A toll bridge, untaxed." "Debt wearing a tuxedo." "Too hard pile." No numbers, no jargon, no names of people.
 
-Also write "summary": the overall verdict for {name} in 3 to 5 short plain sentences, under 90 words, same rules, ending with a line a reader could repeat to a friend.
+Also write "summary" for the whole company as an object, same rules:
+  "headline": one short sentence with the overall verdict and the main reason;
+  "points": 3 or 4 bullet points, each one short sentence (under 20 words) on one deciding fact;
+  "closer": one witty line in Buffett's spirit that a reader could repeat to a friend.
 
-Return JSON only: {{"tests": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "tags": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "summary": "..."}}
+Return JSON only: {{"tests": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "tags": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "summary": {{"headline": "...", "points": ["...", "..."], "closer": "..."}}}}
 
 {parts}
 
@@ -141,9 +144,16 @@ def write(path, name=None):
             tg = str((out.get("tags") or {}).get(t["key"], "")).strip()
             if tg and not tag_problems(tg):
                 tags[t["key"]] = tg
-        summ = str(out.get("summary", "")).strip()
         overall = "fail" if any(t["result"] == "fail" for t in tests) else "pass"
-        se = problems(summ, overall, working_all, max_words=90, sentences=(3, 5), max_numbers=4)
+        sm = out.get("summary") if isinstance(out.get("summary"), dict) else {}
+        head, pts, closer = str(sm.get("headline", "")).strip(), [str(x).strip() for x in (sm.get("points") or [])], str(sm.get("closer", "")).strip()
+        se = [f"headline: {e}" for e in problems(head + " It stands.", overall, working_all, max_words=35, sentences=(2, 2), max_numbers=2)]
+        if not 3 <= len(pts) <= 4:
+            se.append(f"{len(pts)} points (want 3 or 4)")
+        for i, x in enumerate(pts):
+            se += [f"point {i + 1}: {e}" for e in problems("Fail. " + x, "fail", working_all, max_words=24, sentences=(2, 2), max_numbers=2)]
+        se += [f"closer: {e}" for e in problems(overall.capitalize() + ". " + closer, overall, working_all, max_words=26, sentences=(2, 2), max_numbers=1)]
+        summ = dict(headline=head, points=pts, closer=closer)
         return got, errs, tags, summ, se
 
     for spec in models.choose()["chain"]:
@@ -161,7 +171,7 @@ def write(path, name=None):
             for k, e in errs.items():
                 print(f"    {k}: {e}", flush=True)
             if best is None or len(got) + len(tags) > len(best["tests"]) + len(best["tags"]):
-                best, used = dict(tests=got, tags={k: v for k, v in tags.items() if k in got}, summary=summ if not se else ""), f"{prov}:{actual}"
+                best, used = dict(tests=got, tags={k: v for k, v in tags.items() if k in got}, summary=summ if not se else {}), f"{prov}:{actual}"
             if len(got) == len(tests) and len(tags) == len(tests) and not se:
                 break
             fixes = [f"{k}: {'; '.join(e)}" for k, e in errs.items()] + ([f"summary: {'; '.join(se)}"] if se else []) + \
@@ -171,12 +181,97 @@ def write(path, name=None):
             break
     if not best or not best["tests"]:
         print(f"{path}: no clean plain words from any model; the site shows the full working"); return False
+    try:
+        best["sources"] = sources(path)
+    except Exception as e:
+        print(f"  sources: {e}"); best["sources"] = {}
     out_path = re.sub(r"\.json$", "-plain.json", path)
     json.dump(dict(source=os.path.relpath(path, ROOT), model=used, written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
                    note="Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.", **best),
               open(out_path, "w"), indent=1, ensure_ascii=False)
     print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} of {len(tests)} tests)")
     return True
+
+
+ITEM_NAMES = {"1": "Business", "1a": "Risk factors", "3": "Legal proceedings", "7": "Management's discussion", "8": "Financial statements",
+              "9a": "Controls and procedures"}
+
+
+def _page_of(text, quote):
+    """The printed page number for a quotation: filings print it at the foot of each page, so the
+    first line after the quote that holds only a number (or 'Page n') is its page. None if not found."""
+    words = re.findall(r"[A-Za-z0-9$%]+", quote or "")[:10]
+    if len(words) < 4 or not text:
+        return None
+    m = re.search(r"\W+".join(re.escape(w) for w in words), text, re.I)
+    if not m:
+        return None
+    f = re.search(r"\n\s*(?:page\s*)?(\d{1,3})\s*\n", text[m.end():m.end() + 15000], re.I)
+    return int(f.group(1)) if f else None
+
+
+def sources(path):
+    """Per test: the filings the full working relied on, with a link and, where the quoted text
+    can be found, the printed page. Figures computed by the script point to the annual report's
+    financial statements (the SEC's XBRL data is filed with it)."""
+    import evidence
+    r = json.load(open(path))
+    cid = os.path.basename(os.path.dirname(path))
+    cik = re.sub(r"\D", "", cid).zfill(10)
+    pack_f = os.path.join(os.path.dirname(path), r.get("pack_file") or "")
+    pack = json.load(open(pack_f)) if os.path.isfile(pack_f) else {}
+    docs = pack.get("documents") or {}
+    filings = evidence.all_filings(cik)
+    def find(form, filed):
+        return next((f for f in filings if f["form"].startswith(form) and f["filingDate"] == filed), None)
+    ar, px = docs.get("annual_report") or {}, docs.get("proxy") or {}
+    tenk = find(ar.get("doc", "10-K"), ar.get("filed")) if ar else None
+    proxy = find("DEF 14A", px.get("filed")) if px else None
+    texts = {}
+    def text(f):
+        u = evidence.doc_url(cik, f)
+        if u not in texts:
+            texts[u] = evidence.filing_text(cik, f)
+        return texts[u]
+    year = (ar.get("period") or ar.get("filed") or "")[:4]
+    out = {}
+    comb = r.get("combined") or {}
+    for t in comb.get("tests", []):
+        k = TESTS[int(t["id"]) - 1]
+        refs, seen = [], set()
+        for e in t.get("evidence", []) or []:
+            if not isinstance(e, dict):
+                continue
+            d, loc, q = str(e.get("doc", "")), str(e.get("location", "")), e.get("quote") or ""
+            if d.startswith("10-K") and tenk:
+                items = re.findall(r"item\s*(\d+[a-z]?)", loc, re.I)
+                where = ", ".join(f"Item {i.upper()} ({ITEM_NAMES.get(i.lower(), '')})".replace(" ()", "") for i in items) or loc
+                page = _page_of(text(tenk), q)
+                ref = dict(label=f"Annual report (10-K) for {year}, filed {tenk['filingDate']}", where=where, page=page, url=evidence.doc_url(cik, tenk))
+            elif d.startswith(("DEF 14A", "proxy")) and proxy:
+                ref = dict(label=f"Proxy statement filed {proxy['filingDate']}", where=loc, page=_page_of(text(proxy), q), url=evidence.doc_url(cik, proxy))
+            elif d.startswith("8-K"):
+                lst = docs.get("item_4_02_restatements_5y") or docs.get("item_4_02_restatements_10y") or [] if "4_02" in loc else []
+                for x in lst:
+                    f = find("8-K", x["date"])
+                    if f:
+                        key = evidence.doc_url(cik, f)
+                        if key not in seen:
+                            seen.add(key)
+                            refs.append(dict(label=f"Current report (8-K) filed {x['date']}", where="Item 4.02: accounts that can no longer be relied on", page=None, url=key))
+                continue
+            elif d.startswith("script") and tenk:
+                ref = dict(label=f"Financial statements, annual report (10-K) for {year}", where="Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
+                           page=None, url=evidence.doc_url(cik, tenk))
+            elif "pack" in d:
+                ref = dict(label="TRI's own calculation from the reported figures", where="the method is in the research protocol", page=None, url=None)
+            else:
+                continue
+            key = (ref["url"], ref["where"], ref["page"])
+            if key not in seen:
+                seen.add(key); refs.append(ref)
+        out[k] = refs[:6]
+    return out
 
 
 def missing(redo=False):
