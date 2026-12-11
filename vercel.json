@@ -3,6 +3,7 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "python3 tools/tri.py build || echo 'Using the committed build in site/data'",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)site/data' ':(exclude)site/feed.xml'",
   "outputDirectory": "site",
   "cleanUrls": true,
   "headers": [
