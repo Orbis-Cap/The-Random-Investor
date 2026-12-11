@@ -4,8 +4,11 @@ When: whenever the owner asks (the desk's "Draw now" or the Weekly workflow, ste
 a day, and at least one a week: the Monday job draws by itself if the past 7 days had none.
 
 Nobody can peek. A draw is asked for first, and the request goes into the record (and is pushed)
-naming a drand round about a minute in the FUTURE. Only then is that round fetched. If a run dies in
-between, the next run completes the same request with the same round; it never asks afresh.
+naming a drand round about five minutes in the FUTURE. Before that round is used, GitHub's own
+server-side push log must show the request reached the record BEFORE the round was published. If
+it didn't (a slow or failed push, a cancelled run), the request is voided in public (a draw_void
+entry) and a fresh one is needed, so a re-roll can never happen quietly. If a run dies after the
+request landed in time, the next run completes the same request with the same round.
 
 seed = SHA-256(drand randomness | "TRI|draw" | date | universe sha256)
 index = seed (as an integer) mod N. Anyone can re-run it from the ledger.
@@ -16,7 +19,8 @@ index = seed (as an integer) mod N. Anyone can re-run it from the ledger.
 import datetime as dt, os, sys, time
 from common import ROOT, get, add, events, today, drand_at, sha, staging
 
-LEAD = 60          # seconds between asking and the drand round used: the round can't be known when asked
+LEAD = 300         # seconds between asking and the drand round used: the round can't be known when asked,
+                   # and the request has time to reach the record before it is published
 DRAND = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
 
 
@@ -26,14 +30,51 @@ def round_at(when_utc):
 
 
 def open_request(evs):
-    """The latest draw_request with no draw after it, or None."""
+    """The latest draw_request with no draw or draw_void after it, or None."""
     req = None
     for e in evs:
         if e["type"] == "draw_request":
             req = e
-        elif e["type"] == "draw" and req and e["seq"] > req["seq"]:
+        elif e["type"] in ("draw", "draw_void") and req and e["seq"] > req["seq"]:
             req = None
     return req
+
+
+def _iso(t):
+    return dt.datetime.fromtimestamp(t, dt.timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def pushed_at(req, repo=None, token=None):
+    """When GitHub's servers received the push that put this request on main (an ISO time), from
+    the repository's activity log, which the pusher cannot backdate. None if it can't be shown."""
+    import json, subprocess, urllib.request
+    repo, token = repo or os.environ.get("GITHUB_REPOSITORY"), token or os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if not repo or not token:
+        return None
+    git = lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True)
+    adds = [c for c in git("log", "--format=%H", "-S", req["hash"], "origin/main", "--", "events").stdout.split() if c]
+    if not adds:
+        return None
+    commit = adds[-1]                                        # the oldest commit that holds the request
+    rq = urllib.request.Request(f"https://api.github.com/repos/{repo}/activity?ref=refs/heads/main&per_page=100",
+                                headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+    for a in sorted(json.load(urllib.request.urlopen(rq, timeout=30)), key=lambda a: a["timestamp"]):
+        after, before = a.get("after"), a.get("before")
+        if after and git("merge-base", "--is-ancestor", commit, after).returncode == 0 and \
+                not (before and before.strip("0") and git("merge-base", "--is-ancestor", commit, before).returncode == 0):
+            return a["timestamp"]
+    return None
+
+
+def check_in_time(req, info, pushed):
+    """(ok, round_time, reason). The request must have reached the record before its round existed."""
+    round_t = info["genesis_time"] + (req["round"] - 1) * info["period"]
+    if pushed is None:
+        return False, round_t, "GitHub's push log doesn't show when the request reached the record"
+    p = dt.datetime.fromisoformat(pushed.replace("Z", "+00:00")).timestamp()
+    if p >= round_t:
+        return False, round_t, f"the request reached the record at {pushed}, after its round was published ({_iso(round_t)})"
+    return True, round_t, ""
 
 
 def request(kind="owner"):
@@ -51,7 +92,7 @@ def request(kind="owner"):
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     rnd, _ = round_at(now + dt.timedelta(seconds=LEAD))
     return add(dict(type="draw_request", date=d, requested_at=now.isoformat().replace("+00:00", "Z"), round=rnd, kind=kind,
-                    note=f"drand round {rnd} is about {LEAD} seconds after this request, so its value was unknown when asked"))
+                    note=f"drand round {rnd} is about {LEAD // 60} minutes after this request, so its value was unknown when asked"))
 
 
 def pick(randomness, date, usha, symbols):
@@ -73,9 +114,15 @@ def main():
         print("no open draw request; nothing to do"); return
     d = req["date"]
     _, info = round_at(dt.datetime.now(dt.timezone.utc))
-    due = info["genesis_time"] + (req["round"] - 1) * info["period"]
-    if due > time.time():                                    # wait for the round to be published
-        time.sleep(min(LEAD + 10, due - time.time() + 3))
+    pushed = pushed_at(req)
+    if pushed is None and staging() and not os.environ.get("GITHUB_REPOSITORY"):
+        pushed = req["requested_at"]                         # a local dry run on the test record only
+    ok, round_t, why = check_in_time(req, info, pushed)
+    if not ok:
+        add(dict(type="draw_void", date=today(), request_seq=req["seq"], reason=why))
+        print("request voided:", why, "- ask again"); return
+    if round_t > time.time():                                # wait for the round to be published
+        time.sleep(round_t - time.time() + 3)
     r = get(f"https://api.drand.sh/{DRAND}/public/{req['round']}")
     beacon = dict(chain=DRAND, round=r["round"], randomness=r["randomness"])
     digest, (ticker, name) = pick(beacon["randomness"], d, u["file_sha256"], symbols)
@@ -91,6 +138,7 @@ def main():
             print("profile lookup failed:", e)
     redraw = any(e["type"] == "draw" and e["id"] == cid for e in evs)
     add(dict(type="draw", date=d, id=cid, cik=cik, ticker=ticker, name=name, redraw=redraw, request_seq=req["seq"], kind=req["kind"],
+             timing=dict(requested_at=req["requested_at"], request_on_record_at=pushed, round_published_at=_iso(round_t)),
              sector=prof.get("finnhubIndustry"), exchange=prof.get("exchange"),
              market_cap=(prof.get("marketCapitalization") or 0) * 1e6 or None,
              seed=dict(method="drand", **beacon, universe_seq=u["seq"], digest=digest, index=int(digest, 16) % len(symbols), n=len(symbols))))
