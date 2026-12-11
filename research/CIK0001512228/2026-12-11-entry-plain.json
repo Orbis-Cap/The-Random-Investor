@@ -1,27 +1,36 @@
 {
  "source": "research/CIK0001512228/2026-12-11-entry.json",
- "model": "gemini:gemini-4-hydrogen",
- "written": "2026-12-11T16:22Z",
+ "model": "openrouter:meta/muse-ember-1.1:free",
+ "written": "2026-12-11T16:40Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
-  "understand": "Fail. NioCorp has no sales and needs about $1.85 billion just to build its only mine. Building estimates already jumped $708 million, while financing and permits remain unsettled. Forecasting profits here is like counting apples from an unplanted orchard.",
-  "moat": "Fail. The company has no sales, no profit margins, and no power to set prices. Better-funded rivals chase the same mineral financing, and nothing stops competitors from matching the mine. A blueprint anyone with deeper pockets can copy is a sidewalk, not a toll bridge.",
-  "economics": "Fail. The company lost money every year for the past 10 years. Cash left for owners hit minus $69 million in its latest year, offset by $467 million in new shares. A leaky boat only stays afloat while fresh money keeps bailing.",
-  "management": "Fail. The company had to redo past financial reports twice and reported weak bookkeeping controls. Its share count jumped 160% in one year with no big buyout, shrinking each owner's slice. Rewriting old ledgers while handing out extra ownership slices is no way to mind the store.",
-  "balance": "Fail. NioCorp holds $415 million in cash with no debt, yet its operations bleed money. That cash pile came from a 160% jump in shares, while the business drained $69 million. A full wallet built by selling off pieces of the house is no fortress.",
-  "predict": "Fail. The company recorded zero profitable operating years in the past 10 years. Its future hangs on one unfunded mine exposed to swinging metal prices and shifting government rules. Guessing next year's harvest from an empty field in stormy weather is pure guesswork.",
-  "valuation": "Fail. NioCorp lacks 5 years of financial history needed to figure a fair price. With negative cash earnings and no growth record, no reliable price tag can be calculated. Pricing a business without a track record is like bidding on a locked suitcase."
+  "understand": "Fail. The company has no sales and no mine in production, only a plan for one mine. That mine needs about $1.85 billion to build, and the money is not yet secured. It is a drawing of a toll bridge, not a bridge collecting tolls.",
+  "moat": "Fail. The company has no sales, so it has no proven edge over rivals. Better funded rivals could build a similar mine if the project works. A hole in the ground is not a toll bridge others must pay to cross.",
+  "economics": "Fail. The company lost money every year for the past 10 years. Its cash profit after upkeep was minus $69 million in 2026, with no good year to show. A corner shop that loses money daily is not a bargain, it is a leak.",
+  "management": "Fail. The company had to correct its old accounts twice in the past 10 years. Its share count rose 160% in one year without a matching purchase. It is like a shop that rewrites its receipts and hands out extra tickets.",
+  "balance": "Fail. The company has $415 million in cash and no debt, but its share count rose 160% in one year without a matching purchase. The business itself keeps losing money, so the pile is not earned. A piggy bank does not make a leaky shop strong.",
+  "predict": "Fail. The company has had no profitable years in the past 10 years. It has no sales history and depends on a single unbuilt mine and on prices set by others. It is a weather vane, not a clock.",
+  "valuation": "Fail. The company has fewer than 5 years of money history to judge its price. Only two years of cash profit exist, and both were negative. A shop with no till receipts cannot be priced."
  },
  "tags": {
-  "understand": "Blueprints without a shovel.",
-  "moat": "A contest of wallets.",
-  "economics": "Leaky boat, endless bailing.",
-  "management": "Loose ledger, thinner slices.",
-  "balance": "Wallet stuffed with shares.",
-  "predict": "Guesswork in stormy weather.",
-  "valuation": "No record, no yardstick."
+  "understand": "Blueprint, not a business.",
+  "moat": "No bridge, no tolls.",
+  "economics": "Losing money, daily.",
+  "management": "Rewritten books, printed tickets.",
+  "balance": "Cash pile, leaky shop.",
+  "predict": "Weather vane, not clock.",
+  "valuation": "No receipts, no price."
  },
- "summary": {},
+ "summary": {
+  "headline": "Fail because the company has no sales and needs $1.85 billion to build its mine.",
+  "points": [
+   "The company has had no profitable years in the past 10 years.",
+   "Its share count rose 160% in one year without a matching purchase.",
+   "Controls over its money records were judged not working in 2026.",
+   "Its single mine needs about $1.85 billion to build and the money is not secured."
+  ],
+  "closer": "A drawing of a toll bridge collects no tolls."
+ },
  "sources": {
   "understand": [
    {
