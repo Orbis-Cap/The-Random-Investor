@@ -77,7 +77,11 @@ def to_site(res, evs, sample, as_of, head, data):
                      result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(cid, [])]
         corp = [dict(date=x["date"], type=x["action"].replace("_", " ").capitalize(), rule={"cash_takeover": "RW2", "stock_merger": "RW3", "delisting": "RW4", "bankruptcy": "RW4"}.get(x["action"], ""),
                      price=x.get("price"), exit=x["action"] != "spinoff", note=x.get("note", "")) for x in res["corporate"].get(cid, [])]
-        picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), name=c.get("name"), sector=c.get("sector"), exchange=c.get("exchange"),
+        old_t = sorted({x["ticker"] for x in evs if x.get("id") == cid and x["type"] in ("draw", "ticker_change")} - {c.get("ticker")})
+        held_r = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["random"]["positions"])
+        held_w = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["wc"]["positions"])
+        in_w = any(x["id"] == cid for x in res["portfolios"]["wc"]["positions"])
+        picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), old_tickers=old_t, held=dict(random=held_r, wc=held_w), in_wc=in_w, name=c.get("name"), sector=c.get("sector"), exchange=c.get("exchange"),
                           cik=c.get("cik"), market_cap=c.get("market_cap"), seed=e.get("seed"),
                           entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="Sample" if sample else "Daily close file"),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
@@ -136,7 +140,16 @@ def make_stats(picks, evs, res):
         if p["decision"] == "fail" and rpos and rpos["ret"] is not None and rpos["bret"] is not None and rpos["ret"] - rpos["bret"] > 0.10:
             got_away.append(dict(id=p["id"], ticker=p["ticker"], ret=rpos["ret"], bret=rpos["bret"],
                                  failed=[k for k, (r, _) in p["criteria"].items() if r == "fail"]))
-    return dict(decided=len(decided), passes=sum(p["decision"] == "pass" for p in decided), by_test=by_test, fatal=fatal,
+    override_list = []
+    for d in decisions:
+        if not d.get("accepts_ai"):
+            v = next((x for x in verdicts if x["id"] == d["id"] and x["date"] <= d["date"]), None)
+            pk = next((p for p in picks if p["id"] == d["id"]), {})
+            rpos = next((x for x in res["portfolios"]["random"]["positions"] if x["id"] == d["id"]), None)
+            override_list.append(dict(date=d["date"], id=d["id"], ticker=pk.get("ticker"), ai=v["result"] if v else None, owner=d["decision"],
+                                      tests=d.get("tests_overridden", []), reason=d["reason"],
+                                      later=(rpos["ret"] - rpos["bret"]) if rpos and rpos["ret"] is not None and rpos["bret"] is not None else None))
+    return dict(override_list=override_list, decided=len(decided), passes=sum(p["decision"] == "pass" for p in decided), by_test=by_test, fatal=fatal,
                 sectors=dict(sorted(sectors.items(), key=lambda x: -(x[1]["pass"] + x[1]["fail"]))),
                 overrides=sum(not d.get("accepts_ai") for d in decisions), decisions=len(decisions),
                 agreement={k: round(a[0] / a[1], 3) for k, a in agree.items() if a[1]},
@@ -177,6 +190,16 @@ def cmd_build(args):
         for r in pf["rows"]:
             w.writerow([r["d"], r["v"], r["cash"], r["dep"], r["b"], r["r"]])
         open(os.path.join(out, f"values-{k}.csv"), "w").write(buf.getvalue())
+    # Proofs (OpenTimestamps) and the archive list, for the Verify page
+    pdir = os.path.join(out, "proofs")
+    os.makedirs(pdir, exist_ok=True)
+    for f in glob.glob(os.path.join(ROOT, "proofs", "*.ots")):
+        shutil.copy(f, pdir)
+    arch_f = os.path.join(ROOT, "data", "archives.json")
+    archives = json.load(open(arch_f)) if os.path.exists(arch_f) else []
+    open(os.path.join(out, "verify.js"), "w").write("window.TRI_VERIFY=" + json.dumps(dict(
+        head=head, events=len(evs), proofs=sorted(os.path.basename(f) for f in glob.glob(os.path.join(pdir, "*.ots"))),
+        archives=archives, sample=sample)) + ";\n")
     # RSS feed of record entries (newest 50)
     from xml.sax.saxutils import escape
     items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"]) for pk in site["picks"] for h in pk["history"]), reverse=True)[:50]

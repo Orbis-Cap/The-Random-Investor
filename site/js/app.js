@@ -65,7 +65,12 @@ $(".nav").addEventListener("keydown", e => {
 $(".brand").addEventListener("click", e => { e.preventDefault(); show("experiment"); });
 $$("[data-goto]").forEach(b => b.addEventListener("click", () => show(b.dataset.goto)));
 $$("[data-scroll]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); $("#" + a.dataset.scroll).scrollIntoView({behavior:"smooth"}); }));
-addEventListener("popstate", () => show(location.hash.slice(1), {push:false}));
+addEventListener("popstate", () => route());
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith("co/")) { show("companies", {push: false}); openCompany(h.slice(3)); }
+  else show(h || "experiment", {push: false});
+}
 
 /* ---------------- Scroll dock + nav background ---------------- */
 const sheet = $("#story");
@@ -284,7 +289,7 @@ function renderPortfolios() {
   const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held, diff = P.ret != null && P.bret != null ? P.ret - P.bret : NaN;
   const T = P.totals;
   $("#pfKpis").innerHTML = `
-    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value · " + esc(LIVE.label) : "Value on " + esc(shortDate(AS_OF))} · ${fmtUSD(P.dep).replace(".00","")} in</span></div>
+    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : "Value on " + esc(shortDate(AS_OF))} · ${fmtUSD(P.dep).replace(".00","")} in</span></div>
     <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Total return</span></div>
     <div class="kpi"><b>${pctFmt(P.bret)}</b><span>S&amp;P 500, same dollars and dates</span></div>
     <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${isNaN(diff) ? "Compared with" : diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
@@ -293,6 +298,7 @@ function renderPortfolios() {
     <div class="kpi"><b>${fmtUSD(P.cash)}</b><span>Cash (${pctFmt(P.cash / P.value).replace("+","")} of value)</span></div>
     <div class="kpi"><b>${pctFmt(P.mdd)}</b><span>Maximum drawdown</span></div>`;
   drawChart($("#pfChart"), P.rows, meta.title);
+  if (!$("#liveState")) $("#pfKpis").insertAdjacentHTML("afterend", '<p class="note live-state" id="liveState"></p>');
   $("#chartCap").textContent = `Every new position brings $1,000 of fresh money, and the same dollars buy the S&P 500 and the equal-weight S&P on the same day; the benchmarks are never sold. Steps up mark new money. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
   $("#posTable").innerHTML = P.pos.slice().reverse().map(x => {
     const d = x.ret - x.bret, rule = x.exit?.rule;
@@ -311,6 +317,24 @@ renderPortfolios();
 /* ---------------- Discussion threads ---------------- */
 $("#threads").innerHTML = `<h4 class="sub-h" style="margin-bottom:6px">Threads waiting to open</h4>` +
   PICKS.slice().reverse().map(p => `<div class="thread"><span><b>${esc(p.ticker)}</b> · ${esc(p.name)}</span><span class="note">0 comments</span></div>`).join("");
+
+/* ---------------- Comments (Giscus, GitHub Discussions) ---------------- */
+(function comments() {
+  const G = window.TRI_CONFIG?.giscus;
+  if (!G || !G.repo || !G.repoId || !G.categoryId) return;   // switched on in config.js
+  $("#discOff").hidden = true; $("#giscusBox").hidden = false;
+  $("#thread").innerHTML = `<option value="TRI · general">General</option>` + PICKS.slice().reverse().map(p => `<option value="TRI · ${esc(p.ticker)} · ${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`).join("");
+  const load = term => {
+    const box = $("#giscusBox .giscus"); box.innerHTML = "";
+    const sc = document.createElement("script"); sc.src = "https://giscus.app/client.js"; sc.async = true; sc.crossOrigin = "anonymous";
+    Object.entries({repo: G.repo, "repo-id": G.repoId, category: G.category || "Comments", "category-id": G.categoryId, mapping: "specific", term,
+      strict: "1", "reactions-enabled": "0", "emit-metadata": "0", "input-position": "top", theme: "light", lang: "en", loading: "lazy"}).forEach(([k, v]) => sc.setAttribute("data-" + k, v));
+    box.appendChild(sc);
+  };
+  $("#thread").addEventListener("change", e => load(e.target.value));
+  window.TRI_discuss = id => { const p = PICKS.find(x => x.id === id); $("#coDialog").close(); show("discussion"); $("#thread").value = `TRI · ${p.ticker} · ${p.id}`; load($("#thread").value); };
+  load("TRI · general");
+})();
 
 /* ---------------- Companies archive ---------------- */
 const FILTERS = [["all","All"],["pass","Pass"],["fail","Fail"]];
@@ -336,6 +360,8 @@ function renderStats() {
     ${Object.entries(S.by_test).map(([k, v]) => `<tr><td>${esc(T[k] || k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td><td class="num">${S.fatal[k]}</td><td class="num">${S.agreement[k] != null ? Math.round(S.agreement[k] * 100) + "%" : "—"}</td></tr>`).join("")}
     </tbody></table>
     <p class="note">“Fatal in rejects” counts how often a test failed in a company that was turned down. “AI runs agreed” is the share of verdicts where every independent run gave the same answer: low numbers show where judgement does the most work.</p>
+    <h4 class="sub-h">My overrides</h4>
+    ${S.override_list.length ? `<table class="stats"><thead><tr><th>Date</th><th>Company</th><th>AI said</th><th>I decided</th><th>Tests changed</th><th class="num">Since, vs S&amp;P</th></tr></thead><tbody>${S.override_list.map(o => `<tr><td>${esc(shortDate(o.date))}</td><td><button class="linkish" data-open="${esc(o.id)}">${esc(o.ticker)}</button></td><td>${esc(o.ai || "—")}</td><td>${esc(o.owner)}</td><td>${o.tests.map(k => esc(T[k] || k)).join(", ") || "Overall only"}</td><td class="num">${ppFmt(o.later)}</td></tr><tr><td></td><td colspan="5" class="note">${esc(o.reason)}</td></tr>`).join("")}</tbody></table>` : `<p class="note">None so far. Every override will be listed here with its reason and how it turned out.</p>`}
     <h4 class="sub-h">By sector</h4>
     <table class="stats"><thead><tr><th>Sector</th><th class="num">Pass</th><th class="num">Fail</th><th></th></tr></thead><tbody>
     ${Object.entries(S.sectors).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td></tr>`).join("")}
@@ -352,18 +378,58 @@ function mdLite(t) {
 }
 renderStats();
 
-function renderArchive() {
-  const q = $("#search").value.trim().toLowerCase();
-  const list = PICKS.slice().reverse().filter(p => (filter === "all" || p.decision === filter) && (!q || [p.ticker, p.name, p.sector].join(" ").toLowerCase().includes(q)));
-  $("#coCount").textContent = `${list.length} of ${PICKS.length} companies` + (IS_SAMPLE ? " · fictional samples" : "");
-  $("#coList").innerHTML = list.map(p => `<button type="button" class="co" data-open="${esc(p.id)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}</span></span><span class="dt">${esc(shortDate(p.date))}</span>${chip(p.decision)}</button>`).join("")
-    || `<div class="empty">No companies in the record match${q ? ` “${esc(q)}”` : " this filter"}.</div>`;
+/* Long lists (TODO 5.1–5.5): grouped by year, a year's rows render only when it is opened,
+   and long years render 120 rows at a time as the list scrolls. */
+const YEARS_OPEN = new Set();
+let ioArchive = null;
+function archiveList() {
+  const q = $("#search").value.trim().toLowerCase(), st = $("#fStatus").value, pf = $("#fPf").value;
+  return PICKS.slice().reverse().filter(p => (filter === "all" || p.decision === filter)
+    && (!q || [p.ticker, p.name, p.sector, ...(p.old_tickers || [])].join(" ").toLowerCase().includes(q))
+    && (st === "all" || (st === "held") === !!(p.held?.random || p.held?.wc))
+    && (pf === "all" || (pf === "random" ? true : p.in_wc)));
 }
+const coRow = p => `<button type="button" class="co" data-open="${esc(p.id)}" data-month="${p.date.slice(0, 7)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}${p.old_tickers?.length ? " · was " + p.old_tickers.map(esc).join(", ") : ""}</span></span><span class="dt">${esc(shortDate(p.date))}</span>${chip(p.decision)}</button>`;
+function fillYear(det, rows) {
+  const box = det.querySelector(".yr-rows"); let n = box.childElementCount;
+  box.insertAdjacentHTML("beforeend", rows.slice(n, n + 120).map(coRow).join(""));
+  n = box.childElementCount;
+  det.querySelector(".yr-more").hidden = n >= rows.length;
+}
+function renderArchive() {
+  const list = archiveList(), q = $("#search").value.trim();
+  $("#coCount").textContent = `${list.length} of ${PICKS.length} companies` + (IS_SAMPLE ? " · fictional samples" : "");
+  if (!list.length) { $("#coList").innerHTML = `<div class="empty">No companies in the record match${q ? ` “${esc(q)}”` : " this filter"}.</div>`; $("#scrubWrap").hidden = true; return; }
+  const byYear = list.reduce((m, p) => ((m[p.date.slice(0, 4)] ||= []).push(p), m), {});
+  const years = Object.keys(byYear).sort().reverse();
+  if (!YEARS_OPEN.size || q) { YEARS_OPEN.clear(); YEARS_OPEN.add(years[0]); if (q) years.forEach(y => YEARS_OPEN.add(y)); }
+  $("#coList").innerHTML = years.map(y => `<details class="yr" data-year="${y}"${YEARS_OPEN.has(y) ? " open" : ""}><summary><b>${y}</b> <span class="note">${byYear[y].length} compan${byYear[y].length === 1 ? "y" : "ies"} · ${byYear[y].filter(p => p.decision === "pass").length} passed</span></summary><div class="yr-rows co-list"></div><div class="yr-more" hidden></div></details>`).join("");
+  ioArchive?.disconnect();
+  ioArchive = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const d = e.target.closest("details"); fillYear(d, byYear[d.dataset.year]); } }), {root: $("#coList"), rootMargin: "400px"});
+  $$("#coList details.yr").forEach(d => {
+    const go = () => { if (d.open && !d.querySelector(".yr-rows").childElementCount) fillYear(d, byYear[d.dataset.year]); };
+    d.addEventListener("toggle", () => { d.open ? YEARS_OPEN.add(d.dataset.year) : YEARS_OPEN.delete(d.dataset.year); go(); });
+    ioArchive.observe(d.querySelector(".yr-more")); go();
+  });
+  // Timeline scrubber: one stop per month that has a company
+  const months = [...new Set(list.map(p => p.date.slice(0, 7)))].sort();
+  const sc = $("#scrub"); $("#scrubWrap").hidden = months.length < 2;
+  sc.max = months.length - 1; sc.value = months.length - 1; $("#scrubOut").textContent = months.at(-1);
+  sc.oninput = () => {
+    const m = months[sc.value]; $("#scrubOut").textContent = new Date(m + "-15").toLocaleDateString("en-US", {month: "short", year: "numeric"});
+    const d = $(`#coList details[data-year="${m.slice(0, 4)}"]`); if (!d) return;
+    if (!d.open) d.open = true;
+    let row; while (!(row = [...d.querySelectorAll(".co")].find(r => r.dataset.month <= m)) && !d.querySelector(".yr-more").hidden) fillYear(d, byYear[d.dataset.year]);
+    (row || d).scrollIntoView({block: "start", behavior: "smooth"});
+  };
+}
+$("#fStatus").addEventListener("change", renderArchive); $("#fPf").addEventListener("change", renderArchive);
 renderArchive();
 
 /* ---------------- Company record dialog ---------------- */
 function openCompany(id) {
   const p = PICKS.find(x => x.id === id); if (!p) return;
+  history.replaceState(null, "", "#co/" + encodeURIComponent(id));
   $("#coEyebrow").textContent = `${p.ticker} · ${p.exchange}${IS_SAMPLE ? " · sample record" : ""}`;
   $("#coTitle").textContent = p.name;
   const crit = CRITERIA.map(([k, t]) => { const c = p.criteria?.[k]; return c ? `<div class="sc-row"><b>${esc(t)}</b>${chip(c[0])}<p>${esc(c[1])}</p></div>` : ""; }).join("");
@@ -382,7 +448,7 @@ function openCompany(id) {
     ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Exit" + (r.rule ? " · " + esc(r.rule) : "") : "Hold"}</span></div>${esc(r.note)}</div>`).join("") || `<p class="note">No review yet. The next annual report (10-K) brings the first one.</p>`}</div>` : ""}
     <h4 class="sub-h">Record history (append-only)</h4>
     <ol class="log">${(p.history || []).map(h => `<li><time>${esc(shortDate(h.date))}</time>${esc(h.event)}</li>`).join("")}</ol>
-    <p class="note" style="margin-top:14px">Entries are never deleted. A changed view is added as a new dated entry.</p>`;
+    <p class="note" style="margin-top:14px">Entries are never deleted. A changed view is added as a new dated entry. <a href="#co/${encodeURIComponent(p.id)}">Link to this record</a>${window.TRI_discuss ? ` · <button class="linkish" onclick="TRI_discuss('${esc(p.id)}')">Discuss this company</button>` : ""}</p>`;
   openDialog($("#coDialog"));
 }
 document.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o) openCompany(o.dataset.open); });
@@ -526,7 +592,8 @@ const setNavH = () => document.documentElement.style.setProperty("--nav-h", $("#
 new ResizeObserver(setNavH).observe($("#topbar")); setNavH();
 
 /* ---------------- Start ---------------- */
-show(location.hash.slice(1) || "experiment", {push:false});
+route();
+$("#coDialog").addEventListener("close", () => { if (location.hash.startsWith("#co/")) history.replaceState(null, "", "#" + (current || "companies")); });
 window.TRI = {sha256, draw, buildUniverse, data: LEDGER}; // exposed for verification / testing
 
 /* ---------------- View controls (TODO 1.17, 1.18) ---------------- */
@@ -566,17 +633,29 @@ document.addEventListener("keydown", e => {
 $$(".nav [role=tab], .nav button").forEach(b => b.addEventListener("click", () => { if (focused) toggleFocus(focused); }));
 
 /* ---------------- Live prices (TODO 4.11–4.14) ---------------- */
+function marketState(now = new Date()) {
+  const ny = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"}));
+  const mins = ny.getHours() * 60 + ny.getMinutes(), wd = ny.getDay();
+  return wd >= 1 && wd <= 5 && mins >= 570 && mins < 960 ? "open" : "closed";   // holidays: the feed simply stops updating
+}
+let liveFails = 0;
 async function loadLive() {
   if (location.protocol === "file:") return;
-  try {
-    let j = null;
-    for (const u of ["/api/live", "live/snapshot.json"]) {
-      try { const r = await fetch(u, {cache: "no-store"}); if (r.ok) { j = await r.json(); if (j.quotes && Object.keys(j.quotes).length) break; } } catch {}
-    }
-    if (!j) return; if (!j.quotes || !Object.keys(j.quotes).length) return;
-    const t = new Date(j.asOf); LIVE = {...j, label: t.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZoneName: "short"})};
-    renderPortfolios();
-  } catch {}
+  let j = null;
+  for (const u of ["/api/live", "live/snapshot.json"]) {
+    try { const r = await fetch(u, {cache: "no-store"}); if (r.ok) { j = await r.json(); if (j.quotes && Object.keys(j.quotes).length) break; } } catch {}
+  }
+  const ok = j && j.asOf && j.quotes && Object.keys(j.quotes).length;
+  liveFails = ok ? 0 : liveFails + 1;
+  const age = ok ? (Date.now() - new Date(j.asOf).getTime()) / 60000 : Infinity;
+  const mkt = marketState();
+  // Live quotes are used only while the market is open and the snapshot is fresh; otherwise the last official close stands.
+  if (ok && mkt === "open" && age <= 20) {
+    LIVE = {...j, label: "as of " + new Date(j.asOf).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZone: "America/New_York"}) + " ET"};
+  } else LIVE = null;
+  const st = $("#liveState");
+  if (st) st.textContent = mkt === "closed" ? "Market closed · values at the last official close" : LIVE ? "Live prices " + LIVE.label + " · display only, never recorded" : liveFails >= 3 || !ok ? "Live prices unavailable · showing the last official close" : "Live prices delayed · showing the last official close";
+  renderPortfolios();
 }
 loadLive(); setInterval(loadLive, 10 * 60 * 1000);
 // Reload the built data at least every 15 minutes so new entries and exits appear without a manual refresh.
