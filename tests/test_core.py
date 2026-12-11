@@ -120,6 +120,34 @@ class Jobs(unittest.TestCase):
         self.assertEqual(list(universe.parse(n, o)), ["AAPL", "KO"])
 
 
+class Blinding(unittest.TestCase):
+    def test_pack_hides_name_ticker_price(self):
+        sys.path.insert(0, os.path.join(ROOT, "jobs"))
+        import research
+        pack = dict(company=dict(cik="0000320193", name="Apple Inc.", ticker="AAPL", sic="3571", sic_description="Electronic Computers"),
+                    as_of="2016-05-16", price=90.5, metrics=dict(roe_avg=.3), series=dict(revenue={"2015": 1}),
+                    peer_set=dict(members=[dict(cik="1", name="Dell Technologies", revenue=5)]),
+                    test7=dict(conservative_value_per_share=120, price=90.5, margin_of_safety=.25, rule="r", result="pass"),
+                    filings=[dict(doc="10-K", date="2015-10-28", accession="x", url="https://www.sec.gov/Archives/edgar/data/320193/x/")],
+                    note="Apple figures from SEC XBRL")
+        b = research.blind(pack); t = json.dumps(b)
+        for bad in ("Apple", "AAPL", "Dell", "90.5", "320193", "conservative_value"):
+            self.assertNotIn(bad, t)
+        self.assertEqual(b["test7"]["result"], "pass"); self.assertEqual(b["company"]["label"], "the Company")
+        self.assertIn("roe_avg", t)
+
+
+class Deadlines(unittest.TestCase):
+    def test_window_alerts(self):
+        import deadlines
+        evs = [dict(type="draw", id="A", ticker="AAA", name="A Co", date="2027-01-04"),
+               dict(type="draw", id="B", ticker="BBB", name="B Co", date="2027-01-04"),
+               dict(type="owner_decision", id="B", date="2027-01-20")]
+        p = deadlines.pending(evs, "2027-01-30")
+        self.assertEqual([x["id"] for x in p], ["A"]); self.assertEqual(p[0]["left"], 4)
+        self.assertEqual(deadlines.pending(evs, "2027-02-10")[0]["left"], -7)
+
+
 class Extras(unittest.TestCase):
     def test_staging_then_go_live(self):
         d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "events")); os.makedirs(os.path.join(d, "config"))

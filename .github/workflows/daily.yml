@@ -22,6 +22,8 @@ jobs:
         run: python3 jobs/random_review.py
       - name: SEC EDGAR watch (opens review issues)
         run: python3 jobs/edgar.py
+      - name: Research-window alerts (7 days left / window closed)
+        run: python3 jobs/deadlines.py
       - name: Email alert (optional)
         env: { BUTTONDOWN_API_KEY: "${{ secrets.BUTTONDOWN_API_KEY }}", SITE_URL: "${{ vars.SITE_URL }}" }
         run: python3 jobs/notify.py
