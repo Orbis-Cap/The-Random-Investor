@@ -302,8 +302,13 @@ def run_models(prompt, kind, with_specs=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("id"); ap.add_argument("--kind", default="entry"); ap.add_argument("--date", default=dt.date.today().isoformat())
-    ap.add_argument("--price", type=float); ap.add_argument("--pack-only", action="store_true")
+    ap.add_argument("--price", type=lambda v: float(v) if str(v).strip() else None); ap.add_argument("--pack-only", action="store_true")
     a = ap.parse_args()
+    if a.price is None:   # automatic runs: the last close on or before the research date (raw, as traded)
+        import evidence
+        from common import company, events as _events
+        a.price = evidence.close_price(company(_events(), a.id).get("ticker"), a.date)
+        print("price for Test 7: last close", a.price)
     pack = evidence_pack(a.id, a.date, a.price)
     outdir = os.path.join(ROOT, "research", a.id)
     os.makedirs(outdir, exist_ok=True)
