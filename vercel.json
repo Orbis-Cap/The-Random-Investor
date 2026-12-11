@@ -58,5 +58,10 @@
       "source": "/:p((?!api/|_vercel/).*)",
       "destination": "/api/admin?p=:p"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "comments": false
+    }
+  }
 }
