@@ -9,6 +9,7 @@ const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.a
 const LEDGER = window.TRI_DATA;
 const PICKS = LEDGER.picks.slice().sort((a, b) => a.date.localeCompare(b.date));
 const IS_SAMPLE = !!LEDGER.meta?.sample;
+if (!IS_SAMPLE) { $$(".preview-badge, .sample-flag").forEach(el => el.remove()); }
 const CRITERIA = [
   ["understand","Understandability","Can I explain how the company makes money in plain language?"],
   ["moat","Durable advantage","Is there a moat that is likely to persist?"],
@@ -104,7 +105,7 @@ function openDialog(d) { if (!d.open) d.showModal(); }
 $$("dialog").forEach(d => {
   d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
 });
-$("#previewBadge").addEventListener("click", () => openDialog($("#aboutDialog")));
+$("#previewBadge")?.addEventListener("click", () => openDialog($("#aboutDialog")));
 
 /* ---------------- Experiment: criteria ---------------- */
 $("#criteriaList").innerHTML = CRITERIA.map(([, t, q], i) => `<div class="criterion"><b><span>${i+1}</span>${esc(t)}</b><p>${esc(q)}</p></div>`).join("");
@@ -280,13 +281,13 @@ function renderPortfolios() {
   $("#pfPanel").setAttribute("aria-labelledby", "pf-" + pfSel);
   const P = pfSel === "random" ? R : WC, meta = PF_META[pfSel];
   $("#pfTitle").textContent = meta.title; $("#pfDesc").textContent = meta.desc;
-  const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held, diff = P.ret - P.bret;
+  const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held, diff = P.ret != null && P.bret != null ? P.ret - P.bret : NaN;
   const T = P.totals;
   $("#pfKpis").innerHTML = `
     <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value · " + esc(LIVE.label) : "Value on " + esc(shortDate(AS_OF))} · ${fmtUSD(P.dep).replace(".00","")} in</span></div>
     <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Total return</span></div>
     <div class="kpi"><b>${pctFmt(P.bret)}</b><span>S&amp;P 500, same dollars and dates</span></div>
-    <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
+    <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${isNaN(diff) ? "Compared with" : diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
     <div class="kpi"><b>${pctFmt(P.rret)}</b><span>Equal-weight S&amp;P (RSP)</span></div>
     <div class="kpi"><b>${held}${exited ? ` <small>+ ${exited} closed</small>` : ""}</b><span>Positions held</span></div>
     <div class="kpi"><b>${fmtUSD(P.cash)}</b><span>Cash (${pctFmt(P.cash / P.value).replace("+","")} of value)</span></div>
