@@ -52,12 +52,11 @@ python3 -m unittest discover -s tests
 5. Set `site/config.js` → `repo: "YOU/REPO"` so the owner desk can save entries in one click.
 6. Settings → Actions → General → Workflow permissions: **Read and write**.
 
-Every push to `main` runs *Verify and build*, which commits the built `site/data`.
-Vercel's own git deploys are switched off (`vercel.json`), because the free Hobby plan
-refuses commits made by the bot. Instead every workflow ends by calling a **Vercel Deploy
-Hook**, which deploys the latest `main`. One-time setup: Vercel → Project → Settings → Git →
-Deploy Hooks → name `main`, branch `main` → Create, copy the URL, and save it in GitHub as the
-secret `VERCEL_DEPLOY_HOOK`. Bot pushes carry `[skip ci]` so they don't loop.
+Every push to `main` runs *Verify and build*, which commits the built `site/data`; Vercel
+deploys each commit, so the live site updates by itself. The free Vercel plan only deploys
+commits by the account owner, so the jobs commit under the owner's GitHub identity
+(`Orbis-Cap` noreply address); if the owner account ever changes, update the `git config`
+lines in `.github/workflows/`. Bot pushes carry `[skip ci]` so they don't loop.
 
 ## How the record runs
 
