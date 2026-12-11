@@ -12,7 +12,7 @@ The build reads events/ + data/ and writes everything the site needs to
 site/data/ (site.js for file:// viewing, site.json, ledger.jsonl, CSVs).
 Without real events (events/YYYY.jsonl) the build falls back to the sample.
 """
-import argparse, csv, datetime as dt, glob, io, json, os, shutil, sys
+import argparse, csv, datetime as dt, glob, io, json, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -45,6 +45,7 @@ def cmd_add(args):
     ev = json.loads(args.json)
     ev["type"] = args.type
     ev.setdefault("date", dt.date.today().isoformat())
+    ev = stamp_decision(ev)
     new = ledger.append(ROOT, ev, sample=args.sample)
     print(json.dumps(new, indent=1, ensure_ascii=False))
 
@@ -262,6 +263,22 @@ def cmd_go_live(args):
     print("Live from", first["date"], "- genesis hash", first["hash"])
 
 
+def stamp_decision(ev, not_before=None):
+    """P5: a decision's time is never earlier than when it reached the repo, so a backdated
+    browser clock can't pick a close that was already known."""
+    if ev.get("type") != "owner_decision":
+        return ev
+    now = dt.datetime.now(dt.timezone.utc)
+    floor = not_before or now
+    given = ev.get("decided_at")
+    try:
+        g = dt.datetime.fromisoformat(given.replace("Z", "+00:00")) if given else None
+    except ValueError:
+        g = None
+    ev["decided_at"] = max(x for x in (g, floor) if x).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return ev
+
+
 def chatbot_verdict(item):
     """Path (b): a verdict pasted from any chatbot becomes an ai_verdict. The chatbot judges
     Tests 1-6 only; Test 7 and every figure come from the script's pack for that company."""
@@ -294,9 +311,18 @@ def cmd_inbox(args):
     files = sorted(glob.glob(os.path.join(ROOT, "inbox", "*.json")))
     for f in files:
         items = json.load(open(f, encoding="utf-8"))
+        try:   # when the file reached the repo (its first commit); falls back to now
+            out = subprocess.run(["git", "log", "--diff-filter=A", "--format=%cI", "--", f], cwd=ROOT, capture_output=True, text=True).stdout.split()
+            arrived = dt.datetime.fromisoformat(out[-1]) if out else None
+        except Exception:
+            arrived = None
         for ev in items if isinstance(items, list) else [items]:
+            ev = stamp_decision(ev, arrived)
             if ev.get("type") == "chatbot_verdict":
                 ev = chatbot_verdict(ev)
+            elif ev.get("type") == "ai_verdict":
+                if not (ev.get("file") and os.path.exists(os.path.join(ROOT, ev["file"]))):
+                    sys.exit(f"{f}: an ai_verdict needs its research file ({ev.get('file')}) in the repo")
             elif ev.get("type") not in ("owner_decision", "review", "buy", "corporate", "note", "correction", "exit"):
                 sys.exit(f"{f}: type {ev.get('type')!r} cannot be entered from the inbox")
             print("added", ledger.append(ROOT, ev)["type"])
