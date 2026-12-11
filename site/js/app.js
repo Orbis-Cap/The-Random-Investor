@@ -82,18 +82,29 @@ function route() {
 }
 
 /* ---------------- Scroll dock + nav background ---------------- */
-const sheet = $("#story");
+const sheet = $("#story"), root = document.documentElement;
 const panel = () => {
   if (!current) return null;
   if (current === "experiment") return sheet.hidden ? null : sheet.querySelector(".scroller");
   const pnl = $("#" + current);
   return pnl.querySelector(".pane:not([hidden])") || pnl.querySelector("[data-main]") || pnl.querySelector(".scroller");
 };
-function openSheet() { if (current !== "experiment") show("experiment"); sheet.hidden = false; sheet.querySelector(".scroller").scrollTop = 0; updateChrome(); }
+function openSheet() {
+  if (current !== "experiment") show("experiment");
+  if (root.classList.contains("bg-only")) setBgOnly(false); // opening a panel always brings the panels back
+  sheet.hidden = false;
+  const sc = sheet.querySelector(".scroller"); sc.style.scrollBehavior = "auto"; sc.scrollTop = 0; sc.style.scrollBehavior = "";
+  updateChrome();
+}
 function closeSheet() { sheet.hidden = true; updateChrome(); }
 $$("[data-sheet]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); openSheet(); }));
 $("[data-close-sheet]").addEventListener("click", closeSheet);
-addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden && !document.querySelector("dialog[open]")) closeSheet(); });
+addEventListener("keydown", e => {
+  if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+  if (root.classList.contains("bg-only")) { setBgOnly(false); e.preventDefault(); e.stopImmediatePropagation(); return; } // Esc first leaves background-only view
+  if (focused) return; // an expanded panel closes first (handled below)
+  if (!sheet.hidden) closeSheet();
+}, true);
 $$(".seg [data-pane]").forEach(b => b.addEventListener("click", () => {
   const box = b.closest(".glass");
   $$(".seg [data-pane]", box).forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -102,6 +113,7 @@ $$(".seg [data-pane]").forEach(b => b.addEventListener("click", () => {
 }));
 function updateChrome() {
   const p = panel();
+  if (root.classList.contains("bg-only")) { $("#upBtn").disabled = $("#downBtn").disabled = true; return; }
   if (!p) { $("#dockBar").style.width = "0%"; $("#upBtn").disabled = true; $("#downBtn").disabled = current !== "experiment"; return; }
   const max = p.scrollHeight - p.clientHeight;
   $("#dockBar").style.width = (max > 0 ? p.scrollTop / max * 100 : 100) + "%";
@@ -620,15 +632,21 @@ $("#coDialog").addEventListener("close", () => { if (location.hash.startsWith("#
 window.TRI = {sha256, draw, buildUniverse, data: LEDGER}; // exposed for verification / testing
 
 /* ---------------- View controls (TODO 1.17, 1.18) ---------------- */
-const root = document.documentElement, store = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
+const store = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 function setBgOnly(on) {
   root.classList.toggle("bg-only", on); $("#viewBtn").setAttribute("aria-pressed", on);
-  $("#viewBtn").setAttribute("aria-label", on ? "Show the panels again" : "Show the background only"); store("tri.bgOnly", on ? "1" : "0");
+  $("#viewBtn").setAttribute("aria-label", on ? "Show the panels again" : "Show the background only");
+  $("#viewBtn").title = on ? "Show the panels again (V or Esc)" : "Background only (V)";
+  updateChrome();
 }
 function setOpacity(v) { root.style.setProperty("--ui-a", (v / 100).toFixed(2)); $("#opRange").value = v; store("tri.opacity", v); }
 $("#viewBtn").addEventListener("click", () => setBgOnly(!root.classList.contains("bg-only")));
-$("#opRange").addEventListener("input", e => setOpacity(+e.target.value));
-setOpacity(+(store("tri.opacity") || 100)); setBgOnly(store("tri.bgOnly") === "1");
+$("#opRange").addEventListener("input", e => { if (root.classList.contains("bg-only")) setBgOnly(false); setOpacity(+e.target.value); });
+// Background-only view is never restored on load, so the site never opens looking empty.
+try { localStorage.removeItem("tri.bgOnly"); } catch {}
+setOpacity(+(store("tri.opacity") || 100)); setBgOnly(false);
+// In background-only view, a click or tap anywhere on the picture brings the panels back.
+$("#stage").addEventListener("click", e => { if (root.classList.contains("bg-only") && !e.target.closest("#topbar, dialog")) { e.preventDefault(); e.stopPropagation(); setBgOnly(false); } }, true);
 // Expand-to-focus: any panel that scrolls can open to (almost) the full screen.
 $$(".glass").forEach(g => {
   if (!g.matches(".scroller") && !g.querySelector(".scroller, .table-wrap")) return;
@@ -653,7 +671,7 @@ document.addEventListener("keydown", e => {
   else if (e.key.toLowerCase() === "v" && !e.metaKey && !e.ctrlKey) setBgOnly(!root.classList.contains("bg-only"));
   else if (e.key.toLowerCase() === "f" && !e.metaKey && !e.ctrlKey) { const g = (document.activeElement?.closest(".glass")) || $$(".panel:not([hidden]) .glass").find(x => x.querySelector(".expand")); if (g?.querySelector(".expand")) toggleFocus(g); }
 });
-$$(".nav [role=tab], .nav button").forEach(b => b.addEventListener("click", () => { if (focused) toggleFocus(focused); }));
+$$(".nav [role=tab], .nav button").forEach(b => b.addEventListener("click", () => { if (focused) toggleFocus(focused); if (root.classList.contains("bg-only")) setBgOnly(false); }));
 
 /* ---------------- Live prices (TODO 4.11–4.14) ---------------- */
 function marketState(now = new Date()) {
