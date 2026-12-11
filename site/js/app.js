@@ -562,10 +562,15 @@ function fillResearch(p, r) {
     `<p class="ai-head">${esc(PS.headline)}</p><ul class="ai-points">${(PS.points || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>${PS.closer ? `<p class="ai-closer">${esc(PS.closer)}</p>` : ""}`;
   const allSrc = [], srcKey = x => [x.url, x.where, x.page].join("|");
   for (const t of Object.values(r.tests || {})) for (const x of t.sources || []) if (!allSrc.some(y => srcKey(y) === srcKey(x))) allSrc.push(x);
-  const srcLine = x => `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}${x.where ? ", " + esc(x.where) : ""}${x.page ? ", p. " + esc(x.page) : ""}`;
+  // One line per document: the link once, then each place in it ("Item 1A (Risk factors), p. 9, 11").
+  const srcGroups = list => { const g = new Map();
+    for (const x of list) { const k = x.url || x.label; if (!g.has(k)) g.set(k, {x, at: new Map()});
+      const w = g.get(k).at; if (!w.has(x.where || "")) w.set(x.where || "", []); if (x.page && !w.get(x.where || "").includes(x.page)) w.get(x.where || "").push(x.page); }
+    return [...g.values()].map(({x, at}) => `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}`
+      + ([...at].filter(([w]) => w).length ? ": " + [...at].filter(([w]) => w).map(([w, pg]) => esc(w) + (pg.length ? `, p. ${pg.sort((a, b) => a - b).map(esc).join(", ")}` : "")).join("; ") : "")); };
   const runs = (r.summaries || []).length ? `<details class="vs-why"><summary>In the AI's own words</summary><div class="vs-text">${r.summaries.map((x, i) => `<p><small class="note">${["First", "Second", "Third"][i] || "Next"} analysis</small><br>${esc(x.text)}</p>`).join("")}</div></details>` : "";
   box.querySelector(".ai-sum").innerHTML = (plainSum || (r.summaries || []).slice(0, 1).map(x => `<p>${esc(x.text)}</p>`).join("") || '<p class="note">The AI had nothing to add.</p>')
-    + (allSrc.length ? `<p class="src-h">Where the facts come from</p><ol class="src">${allSrc.map(x => `<li>${srcLine(x)}</li>`).join("")}</ol>` : "") + runs;
+    + (allSrc.length ? `<p class="src-h">Where the facts come from</p><ol class="src">${srcGroups(allSrc).map(x => `<li>${x}</li>`).join("")}</ol>` : "") + runs;
   for (const [k, t] of Object.entries(r.tests || {})) {
     const row = box.querySelector(`.vs-row[data-k="${k}"]`); if (!row) continue;
     if (t.tag) { const tg = row.querySelector(".vs-tag"); tg.hidden = false; tg.textContent = t.tag; }
@@ -575,7 +580,7 @@ function fillResearch(p, r) {
     }
     const foot = row.querySelector(".vs-foot-row"); foot.hidden = false;
     foot.querySelector(".vs-votes").textContent = votesText(t.votes);
-    if ((t.sources || []).length) foot.querySelector(".vs-srcs").innerHTML = "Source: " + t.sources.map(srcLine).join("; ");
+    if ((t.sources || []).length) { const gs = srcGroups(t.sources); foot.querySelector(".vs-srcs").innerHTML = (gs.length > 1 ? "Sources:<br>" : "Source: ") + gs.join("<br>"); }
     if (t.reasoning) {
       const w = row.querySelector(".vs-why"); w.hidden = false;
       w.querySelector(".vs-text").innerHTML = `<p>${esc(t.reasoning)}</p>${(t.missing || []).length ? `<p class="note">What it could not find: ${t.missing.map(esc).join("; ")}</p>` : ""}`;
