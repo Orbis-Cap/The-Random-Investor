@@ -209,7 +209,7 @@ ITEM_NAMES = {"1": "Business", "1a": "Risk factors", "3": "Legal proceedings", "
               "9a": "Controls and procedures"}
 
 
-def _page_of(text, quote, start=0):
+def _page_of(text, quote, start=0, end=None, with_pos=False):
     """The printed page number for a quotation. Filings print it at the foot of each page, just
     before the page break (kept in the text as evidence.PAGE_MARK), so the page is the number
     on its own line closest above the first break after the quote. With no break marks, nothing
@@ -217,7 +217,7 @@ def _page_of(text, quote, start=0):
     skip words ("...") or say "the Company", so six words in a row from the quote are enough."""
     import evidence
     if not text or not quote or evidence.PAGE_MARK not in text:
-        return None
+        return (None, None) if with_pos else None
     for part in re.split(r"\.{3}|…|\[[^\]]*\]", quote):
         words = re.findall(r"[A-Za-z0-9$%]+", part)
         for i in range(0, max(1, len(words) - 5)):
@@ -225,14 +225,13 @@ def _page_of(text, quote, start=0):
             if len(win) < 6 or sum(w.lower() not in ("the", "company", "of", "and", "a", "to", "in") for w in win) < 3:
                 continue
             pat = re.compile(r"\W+".join(re.escape(w) for w in win), re.I)
-            m = pat.search(text, start) or pat.search(text)       # in the Item named first, else anywhere
+            m = pat.search(text, start, end if end is not None else len(text))
             if m:
                 brk = text.find(evidence.PAGE_MARK, m.end())
-                if brk < 0:
-                    return None
-                foot = re.findall(r"(?m)^\s*(?:page\s*)?(\d{1,3})\s*$", text[max(m.end(), brk - 400):brk])
-                return int(foot[-1]) if foot else None
-    return None
+                foot = re.findall(r"(?m)^\s*(?:page\s*)?(\d{1,3})\s*$", text[max(m.end(), brk - 400):brk]) if brk >= 0 else []
+                page = int(foot[-1]) if foot else None
+                return (page, m.start()) if with_pos else page
+    return (None, None) if with_pos else None
 
 
 def sources(path):
@@ -273,11 +272,14 @@ def sources(path):
                 where = ", ".join(f"Item {i.upper()} ({ITEM_NAMES.get(i.lower(), '')})".replace(" ()", "") for i in items) or loc
                 t10 = text(tenk)
                 page = None
-                for it in items or [None]:                 # the first Item named that holds the quote
-                    sec_txt = evidence.section(t10, it.lower()) if it and it.lower() in evidence.ITEM_RE else ""
-                    at = t10.find(sec_txt[:300]) if sec_txt else 0
-                    page = _page_of(t10, q, max(at, 0))
-                    if page:
+                for it in items:                           # the Item, among those cited, that really holds the quote
+                    sec_txt = evidence.section(t10, it.lower()) if it.lower() in evidence.ITEM_RE else ""
+                    at = t10.find(sec_txt[:300]) if sec_txt else -1
+                    if at < 0:
+                        continue
+                    pg, pos = _page_of(t10, q, at, at + len(sec_txt), with_pos=True)
+                    if pos is not None:
+                        page, where = pg, f"Item {it.upper()} ({ITEM_NAMES.get(it.lower(), '')})".replace(" ()", "")
                         break
                 ref = dict(label=f"Annual report (10-K) for {year}, filed {tenk['filingDate']}", where=where, page=page, url=evidence.doc_url(cik, tenk))
             elif d.startswith(("DEF 14A", "proxy")) and proxy:
