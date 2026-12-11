@@ -16,6 +16,7 @@ HYPE = r"\b(game[- ]changer|revolutionary|skyrocket\w*|to the moon|massive upsid
 FILLER = r"\b(it is important to note|it's worth noting|in today's fast-paced|delve into|navigate the landscape|robust synergies|leverage synergies)\b"
 VISITOR = r"\b(you|your|you're|yourself)\b"
 UI = r"\b(click here|scroll down to|tap here)\b"
+IMPERATIVE_HEAD = r"<h[1-4][^>]*>\s*(Check|See|Read|Click|Tap|Try|Join|Learn|Discover|Find|Explore|Start|Get|Watch|Follow|Subscribe|Sign up)\b[^<]*"
 MINE = r"\b(my|our) (seven )?(rules|tests|exit rules|criteria)\b"
 
 
@@ -39,7 +40,15 @@ def check_text(name, s, errs, visitor=True):
 
 def main():
     errs = []
-    check_text("site/index.html", text_of_html(os.path.join(ROOT, "site", "index.html")), errs)
+    for page in ("index.html", "verify.html", "tribute.html"):   # every public page (the owner desk is private)
+        path = os.path.join(ROOT, "site", page)
+        check_text(f"site/{page}", text_of_html(path), errs)
+        for m in re.finditer(IMPERATIVE_HEAD, open(path, encoding="utf-8").read()):
+            errs.append(f"site/{page}: heading tells the visitor what to do: “{re.sub(r'<[^>]+>', '', m.group(0)).strip()}”")
+    # text the site writes from JavaScript (template and string literals)
+    js = open(os.path.join(ROOT, "site", "js", "app.js"), encoding="utf-8").read()
+    lits = " ".join(re.findall(r"`([^`]*)`|\"([^\"\n]*)\"", js) and [a or b for a, b in re.findall(r"`([^`]*)`|\"([^\"\n]*)\"", js)])
+    check_text("site/js/app.js", re.sub(r"\$\{[^}]*\}|<[^>]+>", " ", lits), errs)
     for f in glob.glob(os.path.join(ROOT, "letters", "*.md")):
         check_text(os.path.relpath(f, ROOT), re.sub(r"“[^”]*”", " ", open(f, encoding="utf-8").read()), errs)
     for f in glob.glob(os.path.join(ROOT, "research", "*", "*-entry.json")) + glob.glob(os.path.join(ROOT, "research", "*", "*-review.json")):

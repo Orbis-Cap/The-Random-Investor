@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Check the record · The Random Investor</title>
+<title>Checking the record · The Random Investor</title>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Lora:wght@600&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#f6f1e7;color:#1d2b28;font:17px/1.6 Lato,system-ui,sans-serif}
@@ -33,16 +33,16 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
   <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>The Random Investor</a>
   <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
 </header><main>
-<h1>Check the record yourself</h1>
+<h1>Anyone can check the record</h1>
 <p>Nothing here asks for trust. Every entry is chained to the one before it, every draw can be re-run, and every month a full copy of the site is put somewhere I can't quietly edit.</p>
 
 <section><h2>1. The chain, checked in this browser</h2>
-<p>Each line of the ledger carries the SHA-256 hash of its own contents and the hash of the line before. Change one character anywhere and every hash after it stops matching.</p>
+<p>Each line of the ledger carries the SHA-256 hash of its own contents and the hash of the line before. If one character changes anywhere, every hash after it stops matching.</p>
 <p><button id="run">Check the chain now</button> <span id="res" class="note"></span></p>
 <p class="note">Same check from a terminal: <code>python3 tools/tri.py verify</code> (standard library only).</p></section>
 
 <section><h2>2. Bitcoin timestamps</h2>
-<p>After each change the ledger is stamped with <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>, which anchors its hash in the Bitcoin blockchain. A proof shows the file existed, unchanged, by that block's time. Verify any proof with <code>ots verify</code> or at opentimestamps.org.</p>
+<p>After each change the ledger is stamped with <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>, which anchors its hash in the Bitcoin blockchain. A proof shows the file existed, unchanged, by that block's time. Any proof can be checked with <code>ots verify</code> or at opentimestamps.org.</p>
 <div id="proofs" class="note"></div></section>
 
 <section><h2>3. The draws</h2>
@@ -66,7 +66,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <table><thead><tr><th>Month</th><th>File</th><th>SHA-256</th></tr></thead><tbody id="arch"></tbody></table></section>
 
 <section><h2>7. If something doesn't match</h2>
-<p>Then the record has been tampered with, or I've made a mistake. Either way it deserves daylight: please say so on the Discussion page, with the line number.</p></section>
+<p>Then the record has been tampered with, or I've made a mistake. Either way it deserves daylight, and I want to hear about it on the Discussion page, with the line number.</p></section>
 </main>
 <script src="data/verify.js"></script>
 <script>
