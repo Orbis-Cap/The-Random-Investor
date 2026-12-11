@@ -49,13 +49,15 @@ def pct_rank(values, x):
     return round(100 * sum(1 for y in v if y <= x) / len(v)) if v else None
 
 
-def peers(sic, revenue, year, asof, limit=400):
+def peers(sic, revenue, year, asof, limit=150):
     """Same 4-digit SIC, revenue between 0.25x and 4x, from SEC frames (all filers)."""
     try:
         frame = get(f"https://data.sec.gov/api/xbrl/frames/us-gaap/Revenues/USD/CY{year}.json")["data"]
     except Exception:
         return []
-    cands = [r for r in frame if revenue and 0.25 * revenue <= r["val"] <= 4 * revenue][:limit]
+    import math
+    cands = sorted((r for r in frame if revenue and 0.25 * revenue <= r["val"] <= 4 * revenue),
+                   key=lambda r: abs(math.log(r["val"] / revenue)))[:limit]   # nearest in size first
     out = []
     for r in cands:
         try:
@@ -136,10 +138,20 @@ def evidence_pack(cid, date, price, comp=None):
 
 
 # ---------------------------------------------------------------- providers
-def _post(url, body, headers):
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
-    with urllib.request.urlopen(req, timeout=600) as r:
-        return json.loads(r.read())
+def _post(url, body, headers, tries=4):
+    """POST with polite back-off on busy or rate-limited services (429/500/502/503/504)."""
+    import urllib.error
+    for n in range(tries):
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or n == tries - 1:
+                raise
+            wait = min(120, int(e.headers.get("Retry-After") or 0) or 15 * 2 ** n)
+            print(f"  service busy ({e.code}); waiting {wait}s (try {n + 1} of {tries})", flush=True)
+            time.sleep(wait)
 
 
 def ask(provider, model, prompt):
@@ -229,13 +241,14 @@ def run_models(prompt, kind, with_specs=False):
         prov, model = spec.split(":", 1)
         for attempt in range(2):
             try:
+                time.sleep(float(os.environ.get("TRI_PAUSE", "4")))   # stay under free-tier requests-per-minute
                 run = parse_json(ask(prov, model, prompt))
                 errs = check(run, kind)
                 if errs:
                     raise ValueError("; ".join(errs))
                 runs.append(run); used.append(spec); break
             except Exception as e:
-                print(f"{spec} attempt {attempt + 1} failed: {e}")
+                print(f"{spec} attempt {attempt + 1} failed: {e}", flush=True)
     return (runs, used) if with_specs else runs
 
 
