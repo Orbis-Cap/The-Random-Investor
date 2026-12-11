@@ -297,19 +297,44 @@ def history(facts, asof, cik=None):
         h["backfill_notes"] += ["no undimensioned XBRL share count or diluted EPS: EPS read from the 10-K tables"] + eps_notes
         if eps:
             h["eps_diluted"] = eps
-    implied = []
     eps_filed = FILED.get((id(facts), "eps_diluted"), {})
-    for y in years:
-        ni, eps = h["net_income"].get(y), h["eps_diluted"].get(y)
-        if y not in h["diluted_shares"] and ni and eps and abs(eps) >= 0.01 and ni / eps > 0:
-            h["diluted_shares"][y] = round(ni / eps)
-            if y in eps_filed:
-                h["diluted_shares_filed"][y] = eps_filed[y]
-            implied.append(y)
-    if implied:
+    if not h["diluted_shares"]:
+        got, notes = implied_shares(h["net_income"], h["eps_diluted"], years)
+        h["diluted_shares"] = got
+        h["diluted_shares_filed"].update({y: eps_filed[y] for y in got if y in eps_filed})
+        h["backfill_notes"] += notes
+    else:   # a few years missing beside tagged ones: fill them only if they sit close to their tagged neighbours
+        got, notes = implied_shares(h["net_income"], h["eps_diluted"], [y for y in years if y not in h["diluted_shares"]], h["diluted_shares"])
+        h["diluted_shares"].update(got)
         h["diluted_shares"] = dict(sorted(h["diluted_shares"].items()))
-        h["backfill_notes"].append(f"diluted shares implied as net income / diluted EPS for {implied} (share counts are tagged by class only)")
+        h["diluted_shares_filed"].update({y: eps_filed[y] for y in got if y in eps_filed})
+        h["backfill_notes"] += notes
     return h
+
+
+def implied_shares(ni, eps, years, tagged=None, jump=0.10):
+    """{year: net income / diluted EPS} and notes. Not for a listing year (net income for the year
+    before exists but no EPS: part of the year's income came before the shares existed), and not
+    when the count moves more than 10% from a neighbouring confirmed count with no explanation."""
+    tagged = tagged or {}
+    out, notes, raw = {}, [], {}
+    for y in years:
+        n, e = ni.get(y), eps.get(y)
+        if n and e and abs(e) >= 0.01 and n / e > 0:
+            raw[y] = round(n / e)
+    for y in sorted(raw):
+        if ni.get(y - 1) is not None and eps.get(y - 1) is None and (y - 1) not in tagged:
+            notes.append(f"diluted shares {y}: not implied (first year with EPS, so a listing year; income before the listing breaks net income / EPS)")
+            continue
+        out[y] = raw[y]
+    for y in sorted(out):
+        nb = [v for k, v in list(tagged.items()) + list(out.items()) if abs(k - y) == 1]
+        if nb and all(abs(out[y] - v) > jump * v for v in nb):
+            notes.append(f"diluted shares {y}: implied {out[y]:,} is more than {jump:.0%} from the next year's count; not used")
+            out.pop(y)
+    if out:
+        notes.append(f"diluted shares implied as net income / diluted EPS for {sorted(out)} (share counts are tagged by class only)")
+    return out, notes
 
 
 MAIN = [None]   # the company being judged (gets more documents than peers)
