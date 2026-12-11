@@ -704,3 +704,5 @@ details.yr{margin-bottom:8px}details.yr>summary{cursor:pointer;padding:8px 4px;f
 .portrait .vs-row{grid-template-columns:1fr auto auto}
 .portrait .vs-mark{display:none}
 .vs-note b{font:700 13px var(--sans)}
+.vs-plain{grid-column:1/-1;font-size:15px;color:var(--ink)}.vs-plain p{margin:4px 0}.vs-plain .note{font-size:13px}
+.vs-tag{display:block;font:italic 600 14px var(--serif);color:#8a5a00;margin-top:2px}

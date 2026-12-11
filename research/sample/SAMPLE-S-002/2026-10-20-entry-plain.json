@@ -1,0 +1,25 @@
+{
+ "source": "research/sample/SAMPLE-S-002/2026-10-20-entry.json",
+ "model": "sample",
+ "written": "2026-10-20T00:00Z",
+ "note": "Sample (example).",
+ "tests": {
+  "understand": "Fail. The company has one drug still being tested and nothing on sale yet. Whether it ever earns a dollar depends on a trial result nobody can read in the filings. That is a lottery ticket with a lab coat on (example).",
+  "moat": "Fail. A patent protects a drug only once the drug is approved, and this one is not. A moat around an empty castle keeps nothing in (example).",
+  "economics": "Fail. The company has lost money in each of the last six years and the cash it makes from its work has never covered what it spends (example).",
+  "management": "Fail. Over three years the share count rose 48%, so each owner's slice shrank to pay for the losses, while pay at the top went up as the share price fell (example).",
+  "balance": "Fail. Cash covers about 14 months of spending, and the company says it will need to raise more. Running on fumes is not a balance sheet (example).",
+  "predict": "Fail. Everything hangs on one trial result. Nobody can say what the business looks like in ten years, including the company (example).",
+  "valuation": "Fail. With no years of steady owner earnings there is nothing to value, so there can be no margin of safety (example)."
+ },
+ "tags": {
+  "understand": "Lottery ticket, lab coat.",
+  "moat": "Moat, no castle.",
+  "economics": "Six years, no profit.",
+  "management": "Slicing the pie thinner.",
+  "balance": "Running on fumes.",
+  "predict": "One coin flip.",
+  "valuation": "Nothing to value."
+ },
+ "summary": "Fail. The company is a single drug trial wearing a company's clothes: no sales, six years of losses, a shrinking slice for each owner and cash for about 14 months. Their rules ask for a business that can be understood, that earns well and that will still be standing in ten years. This one asks for faith (example)."
+}
