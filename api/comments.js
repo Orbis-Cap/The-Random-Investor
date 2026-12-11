@@ -137,8 +137,8 @@ export function check(b, known) {
   const took = Date.now() - Number(b.opened || 0);
   if (!b.opened || took < 4000 || took > 86400000) return { err: "too fast" }; // typed in under four seconds, or no form at all
   if (!known.has(thread)) return { err: "That thread doesn't exist." };
-  if (name.length < 2 || name.length > 40) return { err: "A name of 2 to 40 characters, please." };
-  if (body.length < 10 || body.length > 2000) return { err: "Between 10 and 2,000 characters, please." };
+  if (name.length < 2 || name.length > 40) return { err: "Names run 2 to 40 characters." };
+  if (body.length < 10 || body.length > 2000) return { err: "A comment runs 10 to 2,000 characters. Charlie managed in fewer." };
   if (/<\s*(script|iframe|img|a)\b/i.test(body)) return { err: "Plain text only." };
   const links = (body.match(/https?:\/\//gi) || []).length;
   return { name, body, thread, links };
@@ -157,7 +157,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "GET or POST" });
   res.setHeader("Cache-Control", "no-store");
   if (!on) return res.status(503).json({ error: "Comments aren't switched on yet." });
-  const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+  let b;
+  try { b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {}); } catch { return res.status(400).json({ error: "That didn't arrive as a comment." }); }
   const c = check(b, await threads());
   if (c.err === "spam" || c.err === "too fast") return res.status(200).json({ status: "held", message: "Thanks. It will appear once it has been read." }); // tell bots nothing
   if (c.err) return res.status(400).json({ error: c.err });
@@ -165,13 +166,21 @@ export default async function handler(req, res) {
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const iph = createHash("sha256").update(ip + "|" + (process.env.GITHUB_TOKEN || "").slice(-12)).digest("hex").slice(0, 16);
   const now = Date.now();
-  if (now - (recent.get(iph) || 0) < 60000) return res.status(429).json({ error: "One comment a minute, please. Good thoughts keep." });
-  const held = lines((await getFile(`comments/held/${c.thread}.jsonl`).catch(() => ({ text: "" }))).text);
-  const shown = lines((await getFile(`comments/${c.thread}.jsonl`).catch(() => ({ text: "" }))).text);
-  const mine = [...held, ...shown].filter(x => x.iph === iph && now - Date.parse(x.at) < 86400000);
-  if (mine.some(x => now - Date.parse(x.at) < 60000)) return res.status(429).json({ error: "One comment a minute, please. Good thoughts keep." });
-  if (mine.length >= 10) return res.status(429).json({ error: "Ten comments a day is the limit. Even Charlie stopped talking eventually." });
+  if (now - (recent.get(iph) || 0) < 60000) return res.status(429).json({ error: "One comment a minute. Good thoughts keep." });
+  const day = new Date(now).toISOString().slice(0, 10), dayPath = `comments/daily/${day}.json`;
+  const daily = await getFile(dayPath).catch(() => ({ text: "", sha: null }));
+  let counts = {}; try { counts = JSON.parse(daily.text || "{}"); } catch {}
+  if ((counts[iph] || 0) >= 10) return res.status(429).json({ error: "Ten comments a day is the limit, across all threads. Even Charlie stopped talking eventually." });
+  if ((counts._all || 0) >= 300) return res.status(429).json({ error: "The comment box is full for today. It reopens tomorrow." });
   recent.set(iph, now);
+  const count = async () => {                         // one small file a day: hashed address -> comments sent
+    counts[iph] = (counts[iph] || 0) + 1; counts._all = (counts._all || 0) + 1;
+    await ensureBranch();
+    const body = { message: `Comment count ${day} [skip ci]`, content: Buffer.from(JSON.stringify(counts)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+    if (daily.sha) body.sha = daily.sha;
+    await gh(`/repos/${REPO}/contents/${dayPath}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }).catch(() => {});
+  };
+  await count();
 
   const mod = c.links > 2 ? { decision: "hold", why: "More than two links.", model: null } : await moderate(c);
   if (mod.decision === "reject") return res.status(422).json({ status: "rejected", error: "Not posted: the moderator read it as breaking the house rules. " + mod.why });
@@ -183,9 +192,11 @@ export default async function handler(req, res) {
       return res.status(200).json({ status: "posted", comment: publicView(entry) });
     }
     await appendLine(`comments/held/${c.thread}.jsonl`, entry, `Comment held for the owner (${c.thread}) [skip ci]`);
-    await gh(`/repos/${REPO}/issues`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: `Comment held for review: ${c.thread} ${entry.id}`, labels: ["comment-held"],
-        body: `A comment is waiting in comments/held/${c.thread}.jsonl (id ${entry.id}).\n\nModerator: ${mod.why}\n\nApprove or reject it on the owner desk.` }) }).catch(() => {});
+    // One open "comments held" issue at a time: the owner gets one email, not one per comment.
+    const open = await gh(`/repos/${REPO}/issues?state=open&labels=comment-held&per_page=1`).then(r => r.ok ? r.json() : []).catch(() => []);
+    if (!open.length) await gh(`/repos/${REPO}/issues`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Comments are waiting for the owner", labels: ["comment-held"],
+        body: "The AI moderator held at least one comment. They are listed on the owner desk, with Approve and Reject. Close this issue once the desk is clear; the next held comment opens a new one." }) }).catch(() => {});
     return res.status(200).json({ status: "held", message: "Thanks. It will appear once it has been read." });
   } catch (e) {
     return res.status(503).json({ error: "The comment box jammed. Please try again in a minute." });
