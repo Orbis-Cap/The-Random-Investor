@@ -134,7 +134,7 @@ def write(path, name=None):
     name = name or "the company"
     prompt = prompt_for(name, tests, summaries)
     working_all = " ".join(t["reasoning"] for t in tests) + " " + " ".join(summaries)
-    best, best_errs, used = None, None, None
+    best, used_by = None, set()
     def score(out):
         got, errs, tags = {}, {}, {}
         for t in tests:
@@ -170,15 +170,27 @@ def write(path, name=None):
             print(f"  {prov}:{actual} try {attempt}: {len(got)} of {len(tests)} tests clean, {len(tags)} tags" + (f"; summary: {se}" if se else ""), flush=True)
             for k, e in errs.items():
                 print(f"    {k}: {e}", flush=True)
-            if best is None or len(got) + len(tags) > len(best["tests"]) + len(best["tags"]):
-                best, used = dict(tests=got, tags={k: v for k, v in tags.items() if k in got}, summary=summ if not se else {}), f"{prov}:{actual}"
-            if len(got) == len(tests) and len(tags) == len(tests) and not se:
+            best = best or dict(tests={}, tags={}, summary={})
+            for k, v in got.items():                      # each part is checked on its own, so keep
+                if k not in best["tests"]:                # the first clean version of each, whichever
+                    best["tests"][k] = v; used_by.add(f"{prov}:{actual}")      # model wrote it
+            for k, v in tags.items():
+                if k not in best["tags"] and k in best["tests"]:
+                    best["tags"][k] = v; used_by.add(f"{prov}:{actual}")
+            if not se and not best["summary"]:
+                best["summary"] = summ; used_by.add(f"{prov}:{actual}")
+            if len(best["tests"]) == len(tests) and len(best["tags"]) == len(tests) and best["summary"]:
                 break
+            got = {k: v for k, v in best["tests"].items()}
+            errs = {k: e for k, e in errs.items() if k not in best["tests"]}
+            se = [] if best["summary"] else se
+            tags = best["tags"]
             fixes = [f"{k}: {'; '.join(e)}" for k, e in errs.items()] + ([f"summary: {'; '.join(se)}"] if se else []) + \
                     [f"{t['key']} tag: needs 3 or 4 witty words" for t in tests if t["key"] not in tags]
             ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + "\n".join(fixes)
         if best and len(best["tests"]) == len(tests) and len(best["tags"]) == len(tests) and best["summary"]:
             break
+    used = ", ".join(sorted(used_by))
     if not best or not best["tests"]:
         print(f"{path}: no clean plain words from any model; the site shows the full working"); return False
     try:
@@ -199,15 +211,22 @@ ITEM_NAMES = {"1": "Business", "1a": "Risk factors", "3": "Legal proceedings", "
 
 def _page_of(text, quote):
     """The printed page number for a quotation: filings print it at the foot of each page, so the
-    first line after the quote that holds only a number (or 'Page n') is its page. None if not found."""
-    words = re.findall(r"[A-Za-z0-9$%]+", quote or "")[:10]
-    if len(words) < 4 or not text:
+    first line after the quote that holds only a number (or 'Page n') is its page. The AI's quotes
+    may skip words ("...") or say "the Company" for the name, so any run of six words in a row from
+    the quote is enough to place it. None if not found."""
+    if not text or not quote:
         return None
-    m = re.search(r"\W+".join(re.escape(w) for w in words), text, re.I)
-    if not m:
-        return None
-    f = re.search(r"\n\s*(?:page\s*)?(\d{1,3})\s*\n", text[m.end():m.end() + 15000], re.I)
-    return int(f.group(1)) if f else None
+    for part in re.split(r"\.{3}|…|\[[^\]]*\]", quote):
+        words = re.findall(r"[A-Za-z0-9$%]+", part)
+        for i in range(0, max(1, len(words) - 5)):
+            win = words[i:i + 6]
+            if len(win) < 6 or sum(w.lower() not in ("the", "company", "of", "and", "a", "to", "in") for w in win) < 3:
+                continue
+            m = re.search(r"\W+".join(re.escape(w) for w in win), text, re.I)
+            if m:
+                f = re.search(r"\n\s*(?:page\s*)?(\d{1,3})\s*\n", text[m.end():m.end() + 15000], re.I)
+                return int(f.group(1)) if f else None
+    return None
 
 
 def sources(path):
