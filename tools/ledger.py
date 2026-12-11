@@ -80,6 +80,34 @@ def validate(ev):
     return errs
 
 
+def context_errors(prev_events, ev):
+    """Rules that depend on earlier events (P8, M1, M2)."""
+    errs, t, cid = [], ev.get("type"), ev.get("id")
+    if t != "buy":
+        return errs
+    mine = [e for e in prev_events if e.get("id") == cid]
+    draws = [e for e in mine if e.get("type") == "draw"]
+    if ev.get("kind", "entry") in ("entry", "redraw") and not draws:
+        errs.append("buy: no draw of this company before it")
+    if ev.get("portfolio") == "wc" and ev.get("kind", "entry") in ("entry", "redraw"):
+        last_draw = draws[-1]["date"] if draws else ""
+        ok = [e for e in mine if e.get("type") == "owner_decision" and e.get("decision") == "pass" and e.get("date", "") >= last_draw]
+        if not ok:
+            errs.append("buy: a Warren–Charlie buy needs the owner's Pass decision after the latest draw")
+        held = False
+        for e in mine:
+            if e.get("type") == "buy" and e.get("portfolio") == "wc":
+                held = True
+            elif (e.get("type") == "review" and e.get("result") == "exit") or (e.get("type") == "exit" and e.get("portfolio") == "wc") or \
+                    (e.get("type") == "corporate" and e.get("action") != "spinoff"):
+                held = False
+        if held:
+            errs.append("buy: already held in the Warren–Charlie Portfolio; a re-draw is a review with no new money")
+        if ok and any(e.get("type") == "buy" and e.get("portfolio") == "wc" and e.get("date", "") >= ok[-1]["date"] for e in mine):
+            errs.append("buy: this Pass decision was already used for a buy")
+    return errs
+
+
 def mode(root):
     """'staging' (resettable test record in events/staging/) or 'live' (permanent, events/YYYY.jsonl)."""
     try:
@@ -126,6 +154,7 @@ def verify(events):
             probs.append(f"{where}: date goes backwards ({clean.get('date')} after {last_date})")
         last_date = max(last_date, clean.get("date", ""))
         probs += [f"{where}: {e}" for e in validate(clean)]
+        probs += [f"{where}: {e}" for e in context_errors(events[:i], clean)]
         prev = clean.get("hash")
     return (not probs, probs, prev)
 
@@ -135,7 +164,7 @@ def make_event(prev_events, ev):
     ev.setdefault("v", SCHEMA_VERSION)
     ev["seq"] = len(prev_events)
     ev["prev"] = prev_events[-1]["hash"] if prev_events else GENESIS
-    errs = validate(ev)
+    errs = validate(ev) + context_errors(prev_events, ev)
     if errs:
         raise ValueError("; ".join(errs))
     ev.pop("hash", None)
