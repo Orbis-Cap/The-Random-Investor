@@ -270,11 +270,16 @@ def run_models(prompt, kind, with_specs=False):
     chain = models.choose()["chain"]
     second = next((i for i, c in enumerate(chain) if c.startswith("openrouter:")), 0)
     runs, used = [], []
+    # Free models can be slow. The whole job gets TRI_RESEARCH_MINUTES (default 75); when it runs
+    # out, the runs that answered are used and the rest count as missing (fewer than 2 = no verdict).
+    stop = time.time() + 60 * float(os.environ.get("TRI_RESEARCH_MINUTES", "75"))
     for n in range(3):
         order = chain if n < 2 else chain[second:] + chain[:second]
         for spec in order:
             if spec in DEAD:
                 continue
+            if time.time() > stop:
+                print(f"  time budget used up; run {n + 1} skipped", flush=True); break
             prov, model = spec.split(":", 1)
             ok = False
             for attempt in range(2):
