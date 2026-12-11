@@ -114,7 +114,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 | B7 | **Research flow:** a 30-day research window opens at each draw (alerts at 7 days left and at close). Two equal paths, both using the same protocol and schema: (a) the automated job, or (b) the owner pastes the blinded pack into any chatbot and checks the JSON on the owner desk. The research job builds the pack, gets 3 runs on 2 or more free models, and records the AI verdict (advice only) and memo on the latest log through a short single-writer job. The owner Accepts or Overrides on the desk. The W–C buy happens at the close on the decision day, with Test 7 re-run. | An end-to-end dry run on the test record passes. |
 | B8 | **Models:** chosen automatically. The best Gemini free model first, then OpenRouter free models with 100k+ context. A change of model triggers calibration (protocol 4b). | `models.py` picks the model and logs it. |
 | B9 | **Alerts:** a research window with 7 days left, or closed; a workflow failure; a missed run. | An issue is opened. |
-| B10 | **Commits** by the Orbis-Cap identity (Vercel Hobby). | Deploys succeed. |
+| B10 | **Commits** by the Orbis-Cap identity (Vercel Hobby). Vercel skips a commit that only regenerates `site/data` or the feed (`ignoreCommand`), because its own build makes the same files; this keeps under the Hobby plan's daily deploy limit. | Deploys succeed; a "Build site from ledger" commit shows as skipped, not rate limited. |
 
 ### Portfolio mechanics (approved 9 Dec)
 
