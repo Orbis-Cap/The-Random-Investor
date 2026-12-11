@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "python3 tools/tri.py build || echo 'Using the committed build in site/data'",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)site/data' ':(exclude)site/feed.xml'",
+  "buildCommand": "python3 tools/tri.py build || { echo 'DEPLOY STOPPED: tools/tri.py build failed, so the site would show stale data. See the build log above.' >&2; exit 1; }",
+  "ignoreCommand": "sh tools/vercel_ignore.sh",
   "outputDirectory": "site",
   "cleanUrls": true,
   "headers": [
