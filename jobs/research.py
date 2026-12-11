@@ -1,4 +1,4 @@
-"""Warren–Charlie research (RESEARCH-PROTOCOL v1.3).
+"""Warren–Charlie research (RESEARCH-PROTOCOL, version in common.PROTOCOL_VERSION).
 
 The script calculates; the model only judges. Steps:
  1. Evidence pack from SEC EDGAR (point in time: filings on or before the draw date):
@@ -16,7 +16,7 @@ ollama (local), claude (paid, Anthropic SDK). Keys come only from environment se
   python3 jobs/research.py CIK0000320193 [--kind entry|review] [--date YYYY-MM-DD] [--pack-only]
 """
 import argparse, collections, datetime as dt, json, os, statistics, sys, time, urllib.error, urllib.request
-from common import ROOT, get, add, events, company
+from common import ROOT, get, add, events, company, PROTOCOL_VERSION
 
 PROTOCOL = open(os.path.join(ROOT, "research", "PROTOCOL.md"), encoding="utf-8").read()
 DEFAULT_MODELS = "auto"   # see jobs/models.py
@@ -408,11 +408,11 @@ def main():
     combo = combine(runs, pack, a.kind)
     import models
     in_use = json.load(open(os.path.join(ROOT, "research", "models-in-use.json")))
-    rec = dict(models_chain=in_use, schema_version="1.3", protocol_version="1.3", kind=a.kind, judged_at=dict(date=a.date, price=a.price),
+    rec = dict(models_chain=in_use, schema_version="1.3", protocol_version=PROTOCOL_VERSION, kind=a.kind, judged_at=dict(date=a.date, price=a.price),
                models=used, runs=runs, combined=combo, pack_file=f"{a.date}-pack.json")
     fname = f"{a.date}-{a.kind}.json"
     json.dump(rec, open(os.path.join(outdir, fname), "w"), indent=1)
-    ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use, used), protocol="1.3", kind=a.kind, result=combo["overall"],
+    ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use, used), protocol=PROTOCOL_VERSION, kind=a.kind, result=combo["overall"],
              tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]},
              disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}")
     if os.environ.get("TRI_INBOX") == "1":   # CI: the workflow appends it after pulling the latest log (no chain conflicts)
