@@ -53,7 +53,7 @@ def confirmed(path):
 
 
 def upgrade():
-    for p in sorted(glob.glob(os.path.join(PDIR, "*.ots")) + glob.glob(os.path.join(PDIR, "test-run", "*.txt.ots"))):
+    for p in sorted(glob.glob(os.path.join(PDIR, "*.ots")) + glob.glob(os.path.join(PDIR, "test-run", "*.ots"))):
         if not confirmed(p):
             subprocess.run(["ots", "upgrade", p], capture_output=True)
             if os.path.exists(p + ".bak"):

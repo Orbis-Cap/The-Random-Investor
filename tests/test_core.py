@@ -771,3 +771,17 @@ class DrawOnRequest(unittest.TestCase):
             self.assertEqual(draw.request("owner"), req)         # an open request is completed, never replaced
         finally:
             draw.events = saved
+
+    def test_request_must_land_before_its_round(self):
+        """Reviewer, 11 Dec: a request that reached the record after its round was published (or
+        whose arrival can't be shown) is voided in public, never quietly re-rolled."""
+        import draw
+        info = {"genesis_time": 1000, "period": 3}
+        req = dict(round=101)                                # published at 1000 + 100*3 = 1300
+        iso = lambda t: draw._iso(t)
+        self.assertTrue(draw.check_in_time(req, info, iso(1290))[0])
+        ok, rt, why = draw.check_in_time(req, info, iso(1300))
+        self.assertFalse(ok); self.assertEqual(rt, 1300); self.assertIn("after its round", why)
+        self.assertFalse(draw.check_in_time(req, info, None)[0])
+        void = dict(type="draw_void", seq=6, date="2026-12-11", request_seq=5, reason=why)
+        self.assertIsNone(draw.open_request([dict(type="draw_request", seq=5, round=101), void]))

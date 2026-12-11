@@ -18,6 +18,7 @@ jobs:
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # the draw finds the commit that put its request on the record
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Universe (Friday)
@@ -30,10 +31,11 @@ jobs:
           python3 jobs/draw.py request "$KIND"
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           if [ -n "$(git status --porcelain events)" ]; then tools/push.sh "Draw requested [skip ci]" events; fi
-      - name: Draw (with the requested round)
+      - name: Draw (with the requested round, once GitHub shows the request landed before it)
         id: draw
         if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
-        run: python3 jobs/draw.py
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: git fetch -q origin main && python3 jobs/draw.py
       - name: Email alert (optional)
         env: { BUTTONDOWN_API_KEY: "${{ secrets.BUTTONDOWN_API_KEY }}", SITE_URL: "${{ vars.SITE_URL }}" }
         run: python3 jobs/notify.py

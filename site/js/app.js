@@ -485,6 +485,16 @@ $("#fStatus").addEventListener("change", renderArchive); $("#fPf").addEventListe
 renderArchive();
 
 /* ---------------- Company record dialog ---------------- */
+/* How chance picked it: the request time, when it reached the record (GitHub's own push log), and
+   when the drand round it named was published. The first two must come before the third. */
+function drawHtml(p) {
+  const sd = p.seed; if (!sd || !sd.round) return "";
+  const t = p.timing || {}, tm = x => x ? new Date(x).toLocaleString(undefined, {dateStyle: "medium", timeStyle: "medium"}) : "not shown";
+  return `<details class="src-d draw-proof"><summary><span class="src-h">How chance picked it</span></summary>
+    ${t.requested_at ? `<ul class="long"><li><b>Asked for.</b> ${esc(tm(t.requested_at))}</li><li><b>On the record.</b> ${esc(tm(t.request_on_record_at))}, by GitHub's own clock</li><li><b>Random number published.</b> ${esc(tm(t.round_published_at))}, drand round ${esc(sd.round)}</li></ul>
+    <p class="note">The request was on the record before the number existed, so nobody could know the company when it was asked for.</p>` : ""}
+    <pre class="receipt">${esc(JSON.stringify({round: sd.round, randomness: sd.randomness, digest: sd.digest, index: sd.index, of: sd.n}, null, 2))}</pre></details>`;
+}
 function openCompany(id) {
   const p = PICKS.find(x => x.id === id); if (!p) return;
   $("#coDialog").classList.remove("wide");
@@ -501,6 +511,7 @@ function openCompany(id) {
       <div><span>Portfolios</span><b>Random${RANDOM_EXITS[p.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[p.id].date)) + ")" : ""}${p.decision === "pass" ? (p.exit ? " · W–C exited " + esc(shortDate(p.exit.date)) : " + W–C") : ""}</b></div>
     </div>
     ${crit}
+    ${drawHtml(p)}
     ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${RANDOM_REVIEWS[p.id].map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell · RW1" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}<pre class="receipt" style="margin-top:10px">${esc(JSON.stringify({seed: x.seed, seedSha256: x.digest, rule: "last hex digit even = Hold, odd = Sell"}, null, 2))}</pre></div>`).join("")}</div>` : ""}
     ${(p.corporate || []).length ? `<h4 class="sub-h">Deals, splits and spin-offs</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed · " + esc(r.rule) : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
     ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Exit" + (r.rule ? " · " + esc(r.rule) : "") : "Hold"}</span></div>${esc(r.note)}</div>`).join("") || `<p class="note">No review yet. The next annual report (10-K) brings the first one.</p>`}</div>` : ""}
@@ -575,7 +586,7 @@ function fillResearch(p, r) {
     return `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}`
       + (x.where ? `: ${esc(x.where)}` : "") + (pg.length ? `, p. ${pg.map(esc).join(", ")}` : ""); });
   box.querySelector(".ai-sum").innerHTML = (plainSum || '<p class="note">The plain-words write-up is on its way.</p>')
-    + (allSrc.length ? `<p class="src-h">Where the facts come from</p><ol class="src">${srcGroups(allSrc).map(x => `<li>${x}</li>`).join("")}</ol>` : "");
+    + (allSrc.length ? `<details class="src-d"><summary><span class="src-h">Where the facts come from</span> <span class="src-n">(${allSrc.length})</span></summary><ol class="src">${srcGroups(allSrc).map(x => `<li>${x}</li>`).join("")}</ol></details>` : "");
   for (const [k, t] of Object.entries(r.tests || {})) {
     const row = box.querySelector(`.vs-row[data-k="${k}"]`); if (!row) continue;
     if (t.tag) { const tg = row.querySelector(".vs-tag"); tg.hidden = false; tg.textContent = t.tag; }
@@ -592,7 +603,7 @@ function fillResearch(p, r) {
         ;
     }
     if ((t.sources || []).length) { const f = row.querySelector(".vs-srcs"); f.hidden = false;
-      f.innerHTML = `<span class="src-h">${t.sources.length > 1 ? "Sources" : "Source"}</span><ol>${srcGroups(t.sources).map(x => `<li>${x}</li>`).join("")}</ol>`; }
+      f.innerHTML = `<details class="src-d"><summary><span class="src-h">${t.sources.length > 1 ? "Sources" : "Source"}</span> <span class="src-n">(${t.sources.length})</span></summary><ol>${srcGroups(t.sources).map(x => `<li>${x}</li>`).join("")}</ol></details>`; }
   }
 }
 // "Bigger": the verdict section takes the whole screen, and back again
