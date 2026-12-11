@@ -381,8 +381,8 @@ renderPortfolios();
       const j = await r.json().catch(() => ({}));
       if (j.status === "posted") { $("#cBody").value = ""; msg("Posted."); load($("#thread").value); }
       else if (j.status === "held") { $("#cBody").value = ""; msg(j.message || "Thanks. It will appear once it has been read."); }
-      else msg(j.error || "Something went wrong. Please try again in a minute.");
-    } catch { msg("The comment box couldn't be reached. Please try again in a minute."); }
+      else msg(j.error || "Something went wrong. It usually clears in a minute.");
+    } catch { msg("The comment box couldn't be reached. It usually clears in a minute."); }
     $("#cPost").disabled = false; opened = Date.now() - 5000;
   });
   $("#thread").addEventListener("change", e => load(e.target.value));
