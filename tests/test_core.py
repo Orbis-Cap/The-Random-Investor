@@ -265,6 +265,18 @@ class Backfill(unittest.TestCase):
     <table><tr><td>2008</td><td>2007</td></tr><tr><td>Net sales</td><td>5</td><td>4</td></tr><tr><td>a</td><td>1</td><td>1</td></tr><tr><td>b</td><td>1</td><td>1</td></tr></table>
     </body></html>"""
 
+    def test_class_a_diluted_eps_under_heading(self):
+        import backfill as bf
+        rows = [("Operating revenues", "8,065", "6,911", "6,263"), ("Net income", "2,966", "2,353", "804"),
+                ("Basic earnings per share", "", "", ""), ("Class A common stock", "4.03", "3.10", "1.03"),
+                ("Diluted earnings per share", "", "", ""), ("Class A common stock", "$ 4.01", "$ 3.10", "$ 1.03"),
+                ("Class B common stock", "2.34", "1.80", "0.60")]
+        html = "<p>(in millions, except per share data)</p><table><tr><td></td><td>2010</td><td>2009</td><td>2008</td></tr>" + \
+               "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>"
+        r = bf.parse_doc(html)
+        self.assertEqual(r["eps_diluted"], {2010: 4.01, 2009: 3.1, 2008: 1.03})   # diluted, Class A, not basic
+        self.assertEqual(r["net_income"][2010], 2966e6)
+
     def setUp(self):
         import backfill
         self.bf = backfill

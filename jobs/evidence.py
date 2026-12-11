@@ -201,6 +201,27 @@ def backfill(cik, h, asof, max_docs=5):
     return [f"backfill: {filled} values from {len(docs)} older 10-K(s)"] + notes
 
 
+def eps_from_tables(cik, asof, n=2):
+    """{year: diluted EPS} from the statements and five-year table of the latest n 10-Ks filed by asof.
+    Each year takes the latest filing's figure, so all years share one split basis."""
+    import backfill as bf
+    try:
+        tenks = [f for f in all_filings(cik) if f["form"] in ("10-K", "10-K405") and f["filingDate"] <= asof]
+    except Exception:
+        return {}, None
+    tenks = sorted(tenks, key=lambda f: f["filingDate"])[-n:]
+    out, src = {}, None
+    for f in tenks:   # oldest first, so the latest filing's figure wins
+        for u in annual_docs(cik, f):
+            try:
+                ys = bf.parse_doc(sec(u, raw=True).decode("utf-8", "replace")).get("eps_diluted", {})
+            except Exception:
+                continue
+            if ys:
+                out.update({int(y): v for y, v in ys.items() if str(y) <= asof[:4]}); src = f["filingDate"]
+    return dict(sorted(out.items())), src
+
+
 def history(facts, asof, cik=None):
     h = {k: yearly(facts, k, asof) for k in C}
     h["backfill_notes"] = backfill(cik, h, asof, max_docs=6 if cik and cik == MAIN[0] else 3) if cik else []
@@ -248,7 +269,13 @@ def history(facts, asof, cik=None):
         if odd:
             h["backfill_notes"].append(f"diluted shares for {odd} dropped: far from the usual count (tagging error)")
     # Companies with several share classes (Visa, for one) tag share counts only by class, which the
-    # SEC's company-facts data leaves out. Then the count is implied: net income / diluted EPS.
+    # SEC's company-facts data leaves out. Then the count is implied: net income / diluted EPS. When
+    # XBRL has no diluted EPS either, it is read from the latest 10-K tables (Class A, the traded class).
+    if cik and not h["diluted_shares"] and not h["eps_diluted"]:
+        eps, src = eps_from_tables(cik, asof)
+        if eps:
+            h["eps_diluted"] = eps
+            h["backfill_notes"].append(f"diluted EPS for {sorted(eps)} read from the {src} 10-K tables (no undimensioned XBRL share count or EPS)")
     implied = []
     eps_filed = FILED.get((id(facts), "eps_diluted"), {})
     for y in years:
