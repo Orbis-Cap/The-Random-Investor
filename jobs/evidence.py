@@ -1,4 +1,4 @@
-"""Evidence pack (RESEARCH-PROTOCOL v1.3, sections 1, 1b and each test's "Calculate (script)").
+"""Evidence pack (RESEARCH-PROTOCOL v2.0, sections 1, 1b and each test's "Calculate (script)").
 
 The script gathers and calculates; the model only reads and judges. Point in time: only filings
 filed on or before the judging date are used, and each yearly figure is the latest value reported by then
@@ -21,7 +21,7 @@ What the pack holds
 """
 import datetime as dt, html, json, math, os, re, statistics, sys, time
 from html.parser import HTMLParser
-from common import get
+from common import get, PROTOCOL_VERSION
 
 ANNUAL = ("10-K", "10-K405", "10-KT", "20-F", "40-F")
 _cache, _last = {}, [0.0]
@@ -406,10 +406,13 @@ def metrics(h):
         gross_margin_by_year=gm, gross_margin_10y_avg=statistics.mean(gm.values()) if len(gm) >= 3 else None,
         gross_margin_fall=(statistics.mean(gm.values()) - gm[max(gm)]) if len(gm) >= 3 else None,
         operating_margin_10y_avg=statistics.mean(om.values()) if len(om) >= 3 else None,
+        operating_margin_fall=(statistics.mean(om.values()) - om[max(om)]) if len(om) >= 3 else None,
         owner_earnings_by_year=oe, owner_earnings_positive_years=sum(1 for v in oe.values() if v > 0),
         owner_earnings_5y_avg=avg_oe5, owner_earnings_growth_10y=_cagr(oe),
-        operating_income_positive_years=sum(1 for v in h["operating_income"].values() if v > 0),
-        operating_income_by_year=h["operating_income"],
+        # only the years in the 10-year window count; a year with no figure is missing, not a loss
+        operating_income_positive_years=sum(1 for y in yrs if (h["operating_income"].get(y) or 0) > 0),
+        operating_income_years_known=sum(1 for y in yrs if h["operating_income"].get(y) is not None),
+        operating_income_by_year={y: h["operating_income"][y] for y in yrs if y in h["operating_income"]},
         worst_revenue_fall=round(worst, 4), turnaround=turnaround,
         net_debt=net_debt, net_debt_in_years_of_owner_earnings=(_div(net_debt, avg_oe5) if net_debt is not None and net_debt > 0 and avg_oe5 and avg_oe5 > 0
                                                                else (0 if net_debt is not None and net_debt <= 0 else None)),
@@ -934,11 +937,24 @@ def build(cik, date, price=None, ticker=None):
     s_ic = ps("interest_cover", m["interest_cover"])
     s_opy, s_wf = ps("operating_income_positive_years", m["operating_income_positive_years"]), ps("worst_revenue_fall", m["worst_revenue_fall"])
     s_om = ps("operating_margin_10y_avg", m["operating_margin_10y_avg"])
-    figures = [
-        row(2, "gross_margin_10y_avg", m["gross_margin_10y_avg"], "value >= peer_median", ge(m["gross_margin_10y_avg"], s_gm, "peer_median"), s_gm,
-            calc="gross profit / revenue, average of up to 10 years"),
-        row(2, "gross_margin_fall_from_10y_avg", m["gross_margin_fall"], "value <= peer_median (fell no more than peers)",
-            le(m["gross_margin_fall"], s_gmf, "peer_median"), s_gmf, calc="10-year average gross margin minus latest year (positive = fallen)"),
+    if m["gross_margin_10y_avg"] is None and m["operating_margin_10y_avg"] is not None:
+        # No cost of revenue reported (a payment network, a registry): section 1c, operating margin stands in,
+        # compared with the peers' operating margin, and the row says so.
+        s_omf = ps("operating_margin_fall", m["operating_margin_fall"])
+        margin_rows = [
+            row(2, "operating_margin_10y_avg (stands in for gross margin, which is not reported: section 1c)", m["operating_margin_10y_avg"],
+                "value >= peer_median", ge(m["operating_margin_10y_avg"], s_om, "peer_median"), s_om,
+                calc="operating income / revenue, average of up to 10 years", basis="peer (1c substitute)"),
+            row(2, "operating_margin_fall_from_10y_avg (stands in for gross margin fall: section 1c)", m["operating_margin_fall"],
+                "value <= peer_median (fell no more than peers)", le(m["operating_margin_fall"], s_omf, "peer_median"), s_omf,
+                calc="10-year average operating margin minus latest year (positive = fallen)", basis="peer (1c substitute)")]
+    else:
+        margin_rows = [
+            row(2, "gross_margin_10y_avg", m["gross_margin_10y_avg"], "value >= peer_median", ge(m["gross_margin_10y_avg"], s_gm, "peer_median"), s_gm,
+                calc="gross profit / revenue, average of up to 10 years"),
+            row(2, "gross_margin_fall_from_10y_avg", m["gross_margin_fall"], "value <= peer_median (fell no more than peers)",
+                le(m["gross_margin_fall"], s_gmf, "peer_median"), s_gmf, calc="10-year average gross margin minus latest year (positive = fallen)")]
+    figures = margin_rows + [
         row(2, "operating_margin_10y_avg (context; use under section 1c if gross margin is not reported)", m["operating_margin_10y_avg"],
             "context only", None, s_om),
         row(3, "roe_10y_avg", m["roe_10y_avg"], "value >= peer_p75", ge(m["roe_10y_avg"], s_roe, "peer_p75"), s_roe,
@@ -953,14 +969,16 @@ def build(cik, date, price=None, ticker=None):
         row(5, "net_debt_in_years_of_owner_earnings", m["net_debt_in_years_of_owner_earnings"], "net cash, or value <= peer_median",
             True if m["net_cash"] else le(m["net_debt_in_years_of_owner_earnings"], s_nd, "peer_median"), s_nd,
             calc="(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash"),
-        row(5, "interest_cover", m["interest_cover"], "value >= peer_median", True if m["interest_cover"] == math.inf else ge(m["interest_cover"], s_ic, "peer_median"),
-            s_ic, calc="operating income / interest expense, latest year"),
+        row(5, "interest_cover", m["interest_cover"], "value >= peer_median, or net cash (TRI working rule)",
+            True if m["interest_cover"] == math.inf or m["net_cash"] else ge(m["interest_cover"], s_ic, "peer_median"),
+            s_ic, calc="operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)"),
         row(5, "cash_plus_1y_owner_earnings_covers_debt_due_2y", m["cash_plus_1y_oe_covers_2y_debt"], "value == true",
             m["cash_plus_1y_oe_covers_2y_debt"], dict(debt_due_2y=m["debt_due_2y"]), basis="fact"),
         row(5, "diluted_shares_change_3y", m["diluted_share_change_3y"], "value <= 0.10 unless an acquisition explains it",
             None if m["diluted_share_change_3y"] is None else m["diluted_share_change_3y"] <= 0.10, basis="fact"),
         row(6, "operating_income_positive_years", m["operating_income_positive_years"], "value >= peer_p75",
-            ge(m["operating_income_positive_years"], s_opy, "peer_p75"), s_opy),
+            ge(m["operating_income_positive_years"], s_opy, "peer_p75"), s_opy,
+            calc=f"years with positive operating income in the 10-year window; {m['operating_income_years_known']} of {len(yrs)} years have a figure (a missing year is not counted as a loss, but cannot count as profitable either)"),
         row(6, "worst_revenue_fall_from_peak", m["worst_revenue_fall"], "value <= peer_median", le(m["worst_revenue_fall"], s_wf, "peer_median"), s_wf),
         row(6, "turnaround", m["turnaround"], "value == false (losses in 2 of the 3 years before the latest profitable year)", not m["turnaround"], basis="fact"),
         row(6, "peer_median_operating_income_negative_in_any_year", opinc_med_negative, "context for step 4 rubric", None, basis="peer"),
@@ -979,6 +997,8 @@ def build(cik, date, price=None, ticker=None):
         proxy=proxy_sections(cik, proxy) if proxy else None,
         eight_k_items_10y=eightks[:400],
         item_4_02_restatements_10y=[e for e in eightks if "4.02" in (e["items"] or "")],
+        # Test 4 step 1 counts only these (TRI working rule, owner, 11 Dec 2026); the 10-year list stays as context
+        item_4_02_restatements_5y=[e for e in eightks if "4.02" in (e["items"] or "") and e["date"] >= (dt.date.fromisoformat(date) - dt.timedelta(days=1826)).isoformat()],
         ten_qs_since_annual=tenqs,
         form_10_registration=spin_off, spin_off_within_5y=bool(spin_off and spin_off >= (dt.date.fromisoformat(date) - dt.timedelta(days=1826)).isoformat()),
         not_collected=["shareholder letters (read MD&A instead; letters inside the 10-K or proxy are included when present)",
@@ -987,7 +1007,7 @@ def build(cik, date, price=None, ticker=None):
     sic = str(sub.get("sic") or "")
     bank = sic[:2] in ("60", "61", "62", "63") or sic == "6411"
     return clean(dict(
-        pack_version="2.0", protocol_version="1.3", as_of=date,
+        pack_version="2.0", protocol_version=PROTOCOL_VERSION, as_of=date,
         company=dict(cik=cik, name=sub.get("name"), former_names=[x.get("name") for x in sub.get("formerNames", [])], ticker=ticker,
                      tickers=sub.get("tickers"), sic=sic, sic_description=sub.get("sicDescription"), bank_or_insurer=bank),
         price=price, years_of_history=m["years_of_history"],

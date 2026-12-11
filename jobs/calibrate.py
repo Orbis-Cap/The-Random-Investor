@@ -6,7 +6,7 @@ non-borderline cases and the expected test results on 95%+ of listed failing tes
 """
 import datetime as dt, json, os, sys, time
 import research
-from common import ROOT, get
+from common import ROOT, get, PROTOCOL_VERSION
 
 CASES = os.path.join(ROOT, "research", "calibration", "cases.json")
 
@@ -36,7 +36,7 @@ def main():
     import models
     info = models.choose()
     out = dict(date=dt.date.today().isoformat(), models=info["chain"], top_gemini=info["top_gemini"], top_openrouter=info["top_openrouter"],
-               protocol="1.3", code=models.code_version(), commit=os.environ.get("GITHUB_SHA", ""), results=results)
+               protocol=PROTOCOL_VERSION, code=models.code_version(), commit=os.environ.get("GITHUB_SHA", ""), results=results)
     path = os.path.join(ROOT, "research", "calibration", f"results-{out['date']}" + (f"-cases-{only.replace(',', '_')}" if only else "") + ".json")
     for c in cfg["cases"]:
         if not wanted(only, c["n"]):
@@ -97,7 +97,7 @@ def summary(days=7):
     since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     files = sorted(glob.glob(os.path.join(ROOT, "research", "calibration", "results-*.json")), key=os.path.getmtime)
     runs = [json.load(open(f)) | {"_file": os.path.basename(f)} for f in files]
-    runs = [r for r in runs if r.get("date", "") >= since and r.get("protocol") == "1.3" and r.get("code") == code]
+    runs = [r for r in runs if r.get("date", "") >= since and r.get("protocol") == PROTOCOL_VERSION and r.get("code") == code]
     tops = (runs[-1].get("top_gemini"), runs[-1].get("top_openrouter")) if runs else (None, None)
     skipped = len(files) - len(runs)
     for r in runs:
@@ -120,7 +120,7 @@ def summary(days=7):
     # Models certified: those that gave at least one valid run in every one of the 12 cases.
     per_case = [set(x.get("answered_by") or []) for x in res if x["got"] != "incomplete"]
     certified = sorted(set.intersection(*per_case)) if complete and per_case else []
-    out = dict(date=dt.date.today().isoformat(), joined=True, protocol="1.3", code=code, top_gemini=tops[0], top_openrouter=tops[1],
+    out = dict(date=dt.date.today().isoformat(), joined=True, protocol=PROTOCOL_VERSION, code=code, top_gemini=tops[0], top_openrouter=tops[1],
                results=res, complete=complete, overall_ok=overall_ok, failing_test_match=round(rate, 3),
                drift_rule_passed=complete and overall_ok and rate >= 0.95 and bool(certified), calibrated_models=certified,
                part_files_left_out=skipped)

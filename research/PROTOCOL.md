@@ -1,6 +1,6 @@
 # TRI Warren–Charlie Research Protocol
 
-Protocol version: 1.3 (draft, 9 December 2026). Output schema version: 1.3.
+Protocol version: 2.0 (draft, 11 December 2026; changes in section 5b). Output schema version: 1.3.
 
 This protocol is the single source of truth for how a company is judged for the Warren–Charlie Portfolio. Any researcher can run it: a human, or any AI model. The tests are Buffett and Munger's, taken from their letters and remarks. Wherever a number is needed and they never gave one, the company is compared with a **peer set** of similar companies (section 1b) instead of a fixed number. Where peer data is not enough, the researcher uses documented best judgement (section 1c).
 
@@ -192,7 +192,7 @@ Answer in writing:
 
 **Fail if:** the company describes its market as highly competitive with no stated advantage, its main products are commodities, its margins are below the peer median or falling faster than peers', or it depends on one customer so heavily that losing it would remove most of its profit (the 10-K usually discloses customers over 10% of revenue).
 
-**Decision steps:** (1) Is at least one named source of advantage stated in the filings? (2) Is that advantage supported by evidence (market share, contract length, licences, price increases, retention rates)? (3) Is 10-year average gross margin at or above the peer median (script)? (4) Has gross margin fallen from its 10-year average by no more than the peer median decline (script)? (5) Does one customer's loss threaten most of the profit (10-K customer disclosure)? If yes, Fail. (6) Do the risk factors describe a specific threat that would remove the advantage within 10 years (for example a new technology replacing the product)? If yes, Fail. (7) Does Method B (section 1d) give a Pass? If not, Fail.
+**Decision steps:** (1) Is at least one named source of advantage stated in the filings? (2) Is that advantage supported by evidence (market share, contract length, licences, price increases, retention rates)? (3) Is 10-year average gross margin at or above the peer median (script)? (4) Has gross margin fallen from its 10-year average by no more than the peer median decline (script)? Where the company reports no cost of revenue (a payment network, a registry), the script uses operating margin for steps 3 and 4 against the peers' operating margin, under section 1c, and labels the row so. (5) Does one customer's loss threaten most of the profit (10-K customer disclosure)? If yes, Fail. (6) Do the risk factors describe a specific threat that would remove the advantage within 10 years (for example a new technology replacing the product)? If yes, Fail. (7) Does Method B (section 1d) give a Pass? If not, Fail.
 
 **Rubric anchors:** Step 2 counts only measurable evidence stated in the filings: a market share figure, contract length, number of licences, renewal or retention rate, or disclosed price increases. Adjectives such as "leading" or "strong brand" without a figure do not count. Step 6 counts only a threat the company itself names in Item 1A as able to replace its main product or service.
 
@@ -226,11 +226,11 @@ Answer in writing:
 
 **Evidence to read:** proxy statement, shareholder letters, 8-K item list, 10-K Item 9A, SEC litigation releases, cash flow statement.
 
-**Decision steps:** (1) Any restatement in 10 years: an 8-K Item 4.02 filing (fact)? (2) Any SEC enforcement action naming the company or a current executive officer in 10 years (fact)? (3) A material weakness reported in Item 9A of the latest 10-K (fact)? (4) Related-party transactions with officers or directors over 1% of revenue, or any with the CEO's family, in the proxy (fact, with the researcher checking the proxy text)? (5) Did total CEO pay rise in a year when return on equity fell by more than a quarter (script)? (6) In 3 or more of the last 5 years, did the company headline an "adjusted" profit that excludes costs it also reported in the previous year (script flags, researcher checks)? (7) Was an acquisition larger than 10% of total assets written down by more than a quarter of its price within 5 years (script)? A "yes" to any of 1 to 7 is a Fail. (8) Are buybacks, dividends and acquisitions each explained in the 10-K or letter? (9) Do the letters or MD&A name at least one specific mistake, problem or bad result and its cause? A "no" to 8 or 9 is a Fail. (10) Does Method C (section 1d) give a Pass? If not, Fail.
+**Decision steps:** (1) Any restatement in the last 5 years: an 8-K Item 4.02 filing dated within 5 years of the judging date (fact; the pack lists these as `item_4_02_restatements_5y`, and older ones as context only)? *TRI working rule (owner, 11 Dec 2026), not Buffett's or Munger's.* (2) Any SEC enforcement action naming the company or a current executive officer in 10 years (fact)? (3) A material weakness reported in Item 9A of the latest 10-K (fact)? (4) Related-party transactions with officers or directors over 1% of revenue, or any with the CEO's family, in the proxy (fact, with the researcher checking the proxy text)? (5) Did total CEO pay rise in a year when return on equity fell by more than a quarter (script)? (6) In 3 or more of the last 5 years, did the company headline an "adjusted" profit that excludes costs it also reported in the previous year (script flags, researcher checks)? (7) Was an acquisition larger than 10% of total assets written down by more than a quarter of its price within 5 years (script)? A "yes" to any of 1 to 7 is a Fail. (8) Are buybacks, dividends and acquisitions each explained in the 10-K or letter? (9) Do the letters or MD&A name at least one specific mistake, problem or bad result and its cause? A "no" to 8 or 9 is a Fail. (10) Does Method C (section 1d) give a Pass? If not, Fail.
 
 **Rubric anchors:** Step 9 "yes" needs a quote naming a specific problem ("our Ohio plant ran 30% below capacity because…"); generic risk language does not count.
 
-**Worked example (fictional):** No Item 4.02 filings, no enforcement, no material weakness, CEO owns 4% of shares, pay flat when returns fell, letter explains a failed product launch and why. Result: Pass. A company with an Item 4.02 filing in 2021: step 1. Result: Fail.
+**Worked example (fictional):** No Item 4.02 filings, no enforcement, no material weakness, CEO owns 4% of shares, pay flat when returns fell, letter explains a failed product launch and why. Result: Pass. A company judged in 2024 with an Item 4.02 filing in 2021: step 1. Result: Fail. The same company judged in 2027: the 2021 filing is context only.
 
 ### Test 5: Balance sheet
 
@@ -246,7 +246,7 @@ Answer in writing:
 
 **Banks and insurers:** apply instead: regulatory capital ratios at or above the peer median and above required minimums, and, for insurers, combined ratio at or below the peer median in most of the last 10 years. If these cannot be assessed, Fail.
 
-**Decision steps:** (1) Is the company a bank or insurer? If yes, use the bank and insurer rule instead, comparing capital ratios with the peer median. (2) Is net debt in years of owner earnings at or below the peer median, or is there net cash (script)? (3) Is interest cover at or above the peer median (script)? (4) Can cash plus one year of owner earnings cover debt due in the next 2 years (script)? (5) Is there a going-concern warning, a covenant near breach, or regular share issuance to fund operations? If yes, Fail.
+**Decision steps:** (1) Is the company a bank or insurer? If yes, use the bank and insurer rule instead, comparing capital ratios with the peer median. (2) Is net debt in years of owner earnings at or below the peer median, or is there net cash (script)? (3) Is interest cover at or above the peer median, or does the company hold net cash (script)? *Net cash: TRI working rule; a company whose cash exceeds its debt can pay its interest from cash, the same reason step 2 passes net cash.* (4) Can cash plus one year of owner earnings cover debt due in the next 2 years (script)? (5) Is there a going-concern warning, a covenant near breach, or regular share issuance to fund operations? If yes, Fail.
 
 **Worked example (fictional):** Net cash, interest cover 40 times against a peer median of 9. Result: Pass. Net debt of 6 years of owner earnings against a peer median of 2.5: step 2. Result: Fail.
 
@@ -310,7 +310,7 @@ One JSON per run. The combined verdict adds a `votes` list (each run's result pe
 ```json
 {
   "schema_version": "1.3",
-  "protocol_version": "1.3",
+  "protocol_version": "2.0",
   "kind": "entry",
   "company": {"cik": "0000000000", "name": "", "ticker": "", "exchange": "", "sic": ""},
   "judged_at": {"date": "YYYY-MM-DD", "price": 0.0, "price_source": ""},
@@ -372,3 +372,12 @@ These remain matters of judgement, even with every rule above. Each is shown on 
 ## 5. Changing this protocol
 
 The protocol and schema are never edited in place. A change creates a new version (x.1 for wording, a new major number for a changed test or rule), is hashed and timestamped before use, and is recorded with a `config_change` event and a one-line reason. Every verdict records the version it used, so old verdicts keep their meaning forever.
+
+## 5b. Changelog
+
+| Version | Date | Change | Kind | Source |
+|---|---|---|---|---|
+| 2.0 | 11 Dec 2026 | Test 4 step 1 counts an 8-K Item 4.02 restatement only within 5 years of the judging date (was 10). | TRI working rule (owner's choice) | Owner decision, 11 Dec 2026, after calibration showed Apple 2016 and VeriSign 2012 failing on 2006 restatements. Not a Buffett or Munger rule. |
+| 2.0 | 11 Dec 2026 | Test 5 step 3 also passes with net cash. | TRI working rule | Consistency with step 2, which already passes net cash: interest that cash can pay is no burden. |
+| 2.0 | 11 Dec 2026 | Test 2 steps 3 and 4 use operating margin when no cost of revenue is reported. | Bug fix (section 1c already allowed it) | The script did not apply 1c, so payment networks showed a missing gross margin. |
+| 2.0 | 11 Dec 2026 | Test 6 step 2 counts profitable years only inside the 10-year window, and reports how many years have a figure; a missing year is never counted as a loss. | Bug fix | Calibration (VeriSign 2012). |
