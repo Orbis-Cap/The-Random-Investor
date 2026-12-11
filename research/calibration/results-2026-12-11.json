@@ -1,0 +1,29 @@
+{
+ "date": "2026-12-11",
+ "models": "gemini:gemini-4-hydrogen",
+ "protocol": "1.3",
+ "results": [
+  {
+   "case": 1,
+   "name": "Apple",
+   "expected": "pass",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 713,
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null
+  },
+  {
+   "case": 2,
+   "name": "Visa",
+   "expected": "pass",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 721,
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null
+  }
+ ]
+}
