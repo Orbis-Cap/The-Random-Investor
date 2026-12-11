@@ -265,6 +265,15 @@ class Backfill(unittest.TestCase):
     <table><tr><td>2008</td><td>2007</td></tr><tr><td>Net sales</td><td>5</td><td>4</td></tr><tr><td>a</td><td>1</td><td>1</td></tr><tr><td>b</td><td>1</td><td>1</td></tr></table>
     </body></html>"""
 
+    def test_net_income_attributable_wins(self):
+        import backfill as bf
+        rows = [("Revenues", "850", "964", "1,030"), ("Net income (loss)", "-140", "-360", "250"),
+                ("Net income (loss) attributable to Example stockholders", "-150", "-374", "245"),
+                ("Net income attributable to noncontrolling interest", "10", "14", "5"), ("Total assets", "4,000", "2,366", "2,470")]
+        html = "<p>(in thousands)</p><table><tr><td></td><td>2007</td><td>2008</td><td>2009</td></tr>" + \
+               "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>"
+        self.assertEqual(bf.parse_doc(html)["net_income"], {2007: -150e3, 2008: -374e3, 2009: 245e3})
+
     def test_class_a_diluted_eps_under_heading(self):
         import backfill as bf
         rows = [("Operating revenues", "8,065", "6,911", "6,263"), ("Net income", "2,966", "2,353", "804"),
