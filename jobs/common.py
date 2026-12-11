@@ -70,6 +70,21 @@ def sha(s):
     return hashlib.sha256(s.encode()).hexdigest()
 
 
+def close_hour(d):
+    """NYSE closing hour (New York time) on day d: 13:00 on the regular half days, else 16:00.
+    Half days: the day after Thanksgiving; 24 December when it falls Monday-Thursday; 3 July
+    when 4 July falls Tuesday-Friday."""
+    thanks = dt.date(d.year, 11, 1)
+    thanks += dt.timedelta(days=(3 - thanks.weekday()) % 7 + 21)       # fourth Thursday of November
+    if d == thanks + dt.timedelta(days=1):
+        return 13
+    if d.month == 12 and d.day == 24 and d.weekday() <= 3:
+        return 13
+    if d.month == 7 and d.day == 3 and 1 <= dt.date(d.year, 7, 4).weekday() <= 4:
+        return 13
+    return 16
+
+
 def first_session_after(decided_at):
     """The trading day whose close the owner could not yet have seen when deciding (P5).
     decided_at is an ISO time with a zone (the owner desk records UTC). Before 16:00 New York
@@ -78,7 +93,7 @@ def first_session_after(decided_at):
     from zoneinfo import ZoneInfo
     t = dt.datetime.fromisoformat(decided_at.replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
     d = t.date()
-    if t.weekday() >= 5 or t.hour >= 16:
+    if t.weekday() >= 5 or t.hour >= close_hour(d):
         d += dt.timedelta(days=1)
     while d.weekday() >= 5:
         d += dt.timedelta(days=1)
