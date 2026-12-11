@@ -2,6 +2,8 @@ name: Daily record
 on:
   schedule:
     - cron: "45 21 * * 1-5"   # weekdays after the U.S. close
+    - cron: "50 22 * * 1-5"   # second pass for holdings over the hourly price budget
+    - cron: "55 23 * * 1-5"   # third pass
   workflow_dispatch:
 permissions: { contents: write, issues: write, actions: write }
 concurrency: { group: ledger, cancel-in-progress: false }
