@@ -55,6 +55,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 </header><main>
 <h1>Owner desk</h1>
 <p class="note">Signed in as the owner. Each button saves the entry straight into the record's inbox; a robot checks it against the rules, adds it to the sealed record and rebuilds the site, usually within two minutes. Visitors never see this page. <a href="/api/admin?action=logout">Sign out</a></p>
+<section><h2>Draw a company</h2><p class="note">Whenever I have time, at most one a day. The draw asks for a drand round about a minute in the future and puts that request on the record first, so nobody, me included, knows the company when I press the button. If a week passes without one, Monday's job draws by itself.</p><button id="drawNow" type="button">Draw now</button> <span class="note" id="drawRes"></span></section>
 <section><h2>Comments waiting for me</h2><p class="note">The AI moderator wasn't sure about these, so they wait for my say-so.</p><div id="held"><p class="note">Loading…</p></div></section>
 <section><h2>Verdicts waiting for my decision</h2><div id="pending"></div></section>
 <section id="form" hidden><h2 id="fTitle"></h2>
@@ -148,6 +149,15 @@ async function offer(obj, outEl, linkEl, name) {
     linkEl.innerHTML = `<b>Not saved:</b> ${String(e.message).replace(/</g, "&lt;")}<br><span class="note">The entry is shown above. As a fallback, run:</span><pre>${cmd.replace(/</g, "&lt;")}</pre>`;
   }
 }
+$("#drawNow").addEventListener("click", async () => {
+  const b = $("#drawNow"), out = $("#drawRes"); b.disabled = true; out.textContent = "Starting…";
+  try {
+    const r = await fetch("/api/admin?action=draw", {method: "POST", credentials: "same-origin"});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ("status " + r.status));
+    out.textContent = "Started. The pick appears on the site in about five minutes (it waits a minute for the drand round). If today already has a draw, nothing happens.";
+  } catch (e) { out.textContent = "Didn't start: " + e.message; b.disabled = false; }
+});
 // Held comments: approve or reject, one click each.
 async function loadHeld() {
   const box = $("#held");

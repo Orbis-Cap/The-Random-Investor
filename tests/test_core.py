@@ -748,3 +748,26 @@ class FigureSources(unittest.TestCase):
         self.assertEqual(refs[0]["page"], 52)                    # the statement's page, not the contents line
         self.assertNotIn("2026", refs[0]["where"])               # filed after the judging date: never used
         plain._FACTS.pop(cik)
+
+
+class DrawOnRequest(unittest.TestCase):
+    """Owner, 11 Dec: draws happen whenever the owner has time, at most one a day, at least one a
+    week. A request naming a future drand round goes on the record first; a retry completes it."""
+
+    def test_open_request_and_limits(self):
+        import draw, datetime as dt
+        d = dt.date.today().isoformat()
+        old = (dt.date.today() - dt.timedelta(days=3)).isoformat()
+        req = dict(type="draw_request", seq=5, date=d, round=99, kind="owner", requested_at="x")
+        self.assertEqual(draw.open_request([req]), req)
+        self.assertIsNone(draw.open_request([req, dict(type="draw", seq=6, date=d, id="X")]))
+        saved = draw.events
+        try:
+            draw.events = lambda: [dict(type="draw", seq=1, date=old, id="A")]
+            self.assertIsNone(draw.request("weekly"))            # a draw 3 days ago meets the weekly minimum
+            draw.events = lambda: [dict(type="draw", seq=1, date=d, id="A")]
+            self.assertIsNone(draw.request("owner"))             # one a day at most
+            draw.events = lambda: [req]
+            self.assertEqual(draw.request("owner"), req)         # an open request is completed, never replaced
+        finally:
+            draw.events = saved

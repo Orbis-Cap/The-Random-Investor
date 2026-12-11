@@ -1,8 +1,10 @@
 name: Weekly universe and draw
+# Draws happen whenever the owner asks (desk "Draw now", or run this with step=draw), at most one a
+# day. The Monday run draws by itself only if the past 7 days had no draw (at least one a week).
 on:
   schedule:
     - cron: "30 22 * * 5"   # Friday 22:30 UTC: freeze the universe after the close
-    - cron: "15 14 * * 1"   # Monday 14:15 UTC: draw (drand round for 14:00 UTC)
+    - cron: "15 14 * * 1"   # Monday 14:15 UTC: the weekly minimum (draws only if none in 7 days)
   workflow_dispatch:
     inputs:
       step: { description: "universe or draw", required: true, default: "draw" }
@@ -21,7 +23,14 @@ jobs:
       - name: Universe (Friday)
         if: github.event.schedule == '30 22 * * 5' || inputs.step == 'universe'
         run: python3 jobs/universe.py
-      - name: Draw (Monday)
+      - name: Ask for a draw, and put the request on the record before the drand round exists
+        if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
+        env: { KIND: "${{ github.event_name == 'schedule' && 'weekly' || 'owner' }}" }
+        run: |
+          python3 jobs/draw.py request "$KIND"
+          git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
+          if [ -n "$(git status --porcelain events)" ]; then tools/push.sh "Draw requested [skip ci]" events; fi
+      - name: Draw (with the requested round)
         id: draw
         if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
         run: python3 jobs/draw.py

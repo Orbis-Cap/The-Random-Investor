@@ -47,7 +47,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 
 <section><h2>3. The draws</h2>
 <p>In plain words: a public lottery machine, run jointly by universities and companies, throws out a fresh random number every 30 seconds. I don't own it and can't nudge it; I only read it.</p>
-<p>The details. Each Monday's company comes from public randomness nobody controls (the <a href="https://drand.love" rel="noopener">drand</a> beacon). The recipe, in every <code>draw</code> entry: <code>SHA-256(randomness | "TRI|draw" | date | universe file hash)</code>, read as a number, modulo the number of companies in the frozen universe. The universe file and its hash are in the record, so anyone can recompute the pick.</p>
+<p>The details. I draw whenever I have time, at most once a day and at least once a week (if a week passes without one, the Monday job draws by itself). Each company comes from public randomness nobody controls (the <a href="https://drand.love" rel="noopener">drand</a> beacon). Every draw is asked for first: a <code>draw_request</code> entry goes on the record naming a drand round about a minute in the future, so when I press the button nobody, me included, can know the company. The recipe, in every <code>draw</code> entry: <code>SHA-256(randomness | "TRI|draw" | date | universe file hash)</code>, read as a number, modulo the number of companies in the frozen universe. The universe file and its hash are in the record, so anyone can recompute the pick.</p>
 <p>Random yearly reviews use the same beacon: <code>SHA-256(randomness | "TRI|random-review" | company id | date)</code>; an odd last hex digit means Sell.</p></section>
 
 <section><h2>4. The verdicts</h2>
@@ -63,7 +63,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 </ul></section>
 
 <section><h2>6. Monthly archives</h2>
-<p>On the first of each month the whole site is zipped into an offline copy (open <code>index.html</code>, no server needed) and stored with its hash, on GitHub and the Internet Archive.</p>
+<p>On the first of each month the whole site is zipped into an offline copy (open <code>index.html</code>, no server needed) and stored with its hash on GitHub, with a second copy on GitLab. Both are run by large, well-funded companies that are not connected to each other, so one closing down never takes the record with it.</p>
 <table><thead><tr><th>Month</th><th>File</th><th>SHA-256</th></tr></thead><tbody id="arch"></tbody></table></section>
 
 <section><h2>7. If something doesn't match</h2>

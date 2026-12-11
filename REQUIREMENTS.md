@@ -110,7 +110,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 | B3a | **Auto rebuild and deploy on every ledger change** (owner, 9 Dec): any commit that adds an event (job, inbox or owner desk) rebuilds `site/data` and deploys within minutes, with no manual step. | An event added on the test record appears on the live site after the next deploy, which the GitHub commit status confirms. |
 | B4 | **Build:** `tri.py build` writes `site/data/*` (site.json, CSVs, ledger copy, proofs), the RSS feed and the style check. A failed check deploys nothing. | The build workflow is green before a Vercel deploy. |
 | B5 | **Inbox:** owner entries from `/admin` or `tri.py add` are validated, appended and built. | An invalid entry is refused with a reason. |
-| B6 | **Schedules:** weekly (Friday universe, Monday draw), daily (three passes after the close: prices, random reviews, EDGAR, deadlines, alerts), every 10 minutes for live prices, monthly archive, yearly calibration and seal. One ledger writer at a time (concurrency group). | Dry runs of each are green, with logs read. |
+| B6 | **Schedules:** weekly (Friday universe; Monday draw only if none in 7 days), daily (three passes after the close: prices, random reviews, EDGAR, deadlines, alerts), every 10 minutes for live prices, monthly archive, yearly calibration and seal. One ledger writer at a time (concurrency group). | Dry runs of each are green, with logs read. |
 | B7 | **Research flow:** a 30-day research window opens at each draw (alerts at 7 days left and at close). Two equal paths, both using the same protocol and schema: (a) the automated job, or (b) the owner pastes the blinded pack into any chatbot and checks the JSON on the owner desk. The research job builds the pack, gets 3 runs on 2 or more free models, and records the AI verdict (advice only) and memo on the latest log through a short single-writer job. The owner Accepts or Overrides on the desk. The W–C buy happens at the close on the decision day, with Test 7 re-run. | An end-to-end dry run on the test record passes. |
 | B8 | **Models:** chosen automatically. The best Gemini free model first, then OpenRouter free models with 100k+ context. A change of model triggers calibration (protocol 4b). | `models.py` picks the model and logs it. |
 | B9 | **Alerts:** a research window with 7 days left, or closed; a workflow failure; a missed run. | An issue is opened. |
@@ -138,12 +138,12 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 | ID | Requirement | Done when |
 |---|---|---|
 | D1 | **Universe:** Friday freeze of the Nasdaq Trader lists (common stocks; no ETFs, warrants, test issues; ADRs by setting). The file is hashed in a `universe` event and never overwritten. | A second freeze on the same day writes a new file. |
-| D2 | **Draw:** Monday, seeded by the drand beacon for 14:00 UTC, the universe hash and the date. The index is digest mod N. Id = SEC CIK. One draw a day at most. Anyone can re-run it on the verify page. | Reproducible. A duplicate dispatch does nothing. |
+| D2 | **Draw (owner, 11 Dec):** whenever the owner has time, at most one a day, at least one a week (Monday fallback). A `draw_request` naming a drand round about 60 s ahead is pushed to the record first; the draw is seeded by that round, the universe hash and the date. The index is digest mod N. Id = SEC CIK. One draw a day at most. Anyone can re-run it on the verify page. | Reproducible. A duplicate dispatch does nothing. |
 | D3 | **Prices:** Tiingo closes, dividends and splits; SPY and RSP adjusted levels; T-bill from FRED. Each run stays within the free plan (45 requests a run, pending buys first, stalest next), and fills every missing day. | A day with more holdings than the budget still completes over the nightly passes. |
 | D4 | **Filings:** SEC EDGAR via the official APIs with a contact header and rate limit. Point-in-time company facts, filing text sections, and older 10-K tables (filing reader) where XBRL is missing. | Evidence check workflow output. |
 | D5 | **Test record:** `events/staging/` while mode = staging. The Reset workflow (type RESET) clears it. | The unit test passes. |
 | D6 | **Go live:** the workflow (type GO LIVE) drops the test record, starts `events/YYYY.jsonl`, freezes a new universe, and builds. After that: append-only, with every change timestamped. Test-run proofs move to `proofs/test-run/`, and the jobs' sent/seen state resets. The build refuses any push (all commits since the last one) that changes or deletes a line of a permanent log file. | Rehearsed on a copy (11 Dec: wrong phrase refused, GO LIVE worked, chain ok, second run refused, Reset refused once live, an edited line caught). |
-| D7 | **Permanent storage** (after Go live): hash chain; an OpenTimestamps proof of the newest entry's hash (which vouches for every earlier entry) nightly, weekly and after each owner entry, upgraded once Bitcoin confirms (`tools/stamp.py`; rehearsed on Actions 11 Dec); yearly seal on 1 January; a monthly full-site offline archive with a manifest and hash, uploaded to GitHub Releases, Codeberg and the Internet Archive; an `archive` event per copy. | Proofs verify, and archives are listed on the verify page. |
+| D7 | **Permanent storage** (after Go live): hash chain; an OpenTimestamps proof of the newest entry's hash (which vouches for every earlier entry) nightly, weekly and after each owner entry, upgraded once Bitcoin confirms (`tools/stamp.py`; rehearsed on Actions 11 Dec); yearly seal on 1 January; a monthly full-site offline archive with a manifest and hash, uploaded to GitHub Releases and copied to GitLab.com (owner, 11 Dec: well-funded hosts only; Internet Archive and Codeberg dropped); an `archive` event per copy. | Proofs verify, and archives are listed on the verify page. |
 | D8 | **Caches and backups:** price files are in the repo; research caches are kept in Actions caches and can be rebuilt from the providers. | Deleting a cache only slows a run. |
 
 ---
@@ -166,7 +166,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 - Succession letter and successor.
 - Launch post.
 - Optional custom domain.
-- Codeberg and Internet Archive keys.
+- GitLab token for the second archive copy (if the owner picks GitLab).
 - Approval of the House-style pass.
 - Branch protection on `main` (no force pushes, no deletion).
 - The final word to Go live.

@@ -80,8 +80,8 @@ Open
 - ✓ Permanent storage, switched on at Go live:
   - Hash chain plus a Bitcoin timestamp (OpenTimestamps) of the newest entry's hash, nightly, weekly and after each owner entry; pending proofs are completed once a block confirms. The verify page lists each proof and its status. Rehearsed on Actions on the test record (11 Dec).
   - Yearly seals (January archive run).
-  - Monthly full-site archives to GitHub Releases, Codeberg and the Internet Archive. Rehearsal mode checked on 11 Dec: chain ok, checksums ok, the offline copy opens without a server.
-  - Owner: Codeberg and Internet Archive keys (steps sent 11 Dec). Everything else is wired: main, tags and the comments branch go to Codeberg; each month's archive goes to the Internet Archive. Both run only after GO LIVE.
+  - Monthly full-site archives to GitHub Releases, plus a GitLab.com copy (owner, 11 Dec: well-funded hosts only; Internet Archive and Codeberg dropped). Rehearsal mode checked on 11 Dec: chain ok, checksums ok, the offline copy opens without a server.
+  - Owner: choose the second archive host (card sent 11 Dec; GitLab recommended) and add its token. GitLab is wired: archive files as a package, plus main, tags and the comments branch. Runs only after GO LIVE.
 - ✓ Go live rehearsal on a copy: wrong phrase refused, GO LIVE worked, chain ok, a second Go live and a Reset are refused once live, an edited line is caught.
 - ✓ Price files live in the repo (and in every monthly archive); research caches sit in Actions caches and refill from the providers when missing.
 
@@ -102,7 +102,7 @@ Open
 - Succession letter and a named successor.
 - Launch post.
 - Optional custom domain.
-- Codeberg and Internet Archive keys.
+- GitLab token for the second archive copy (if chosen).
 - Final word to Go live.
 
 ## Portfolio mechanics

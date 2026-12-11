@@ -165,6 +165,13 @@ export default async function handler(req, res) {
     try { return res.status(200).json({ ok: true, result: await moderate(String(b.thread || ""), String(b.comment || ""), b.decision) }); }
     catch (e) { return res.status(502).json({ error: "Couldn't save: " + e.message }); }
   }
+  if (req.method === "POST" && action === "draw") {   // "Draw now": starts the draw job; the job records the request first
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
+    const r = await gh(`/repos/${REPO}/actions/workflows/weekly.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", inputs: { step: "draw" } }) });
+    if (r.status === 204) return res.status(200).json({ ok: true });
+    return res.status(502).json({ error: r.status === 403 || r.status === 404 ? "The GitHub token can't start jobs. Give it Actions: Read and write." : `GitHub said ${r.status}` });
+  }
   if (req.method === "POST" && action === "save") {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
