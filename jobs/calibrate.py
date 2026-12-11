@@ -36,7 +36,7 @@ def main():
     import models
     info = models.choose()
     out = dict(date=dt.date.today().isoformat(), models=info["chain"], top_gemini=info["top_gemini"], top_openrouter=info["top_openrouter"],
-               protocol="1.3", results=results)
+               protocol="1.3", code=models.code_version(), commit=os.environ.get("GITHUB_SHA", ""), results=results)
     path = os.path.join(ROOT, "research", "calibration", f"results-{out['date']}" + (f"-cases-{only.replace(',', '_')}" if only else "") + ".json")
     for c in cfg["cases"]:
         if not wanted(only, c["n"]):
@@ -91,14 +91,19 @@ def main():
 def summary(days=7):
     """Join part runs (TRI_CASES) from the last `days` days into one result: for each case the latest
     answer under the same protocol. The drift rule is decided only when all 12 cases are in."""
-    import glob
+    import glob, models
     cfg = json.load(open(CASES))
-    latest = {}
+    latest, code = {}, models.code_version()
     since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
-    for f in sorted(glob.glob(os.path.join(ROOT, "research", "calibration", "results-*.json"))):
-        r = json.load(open(f))
-        if r.get("date", "") < since or r.get("protocol") != "1.3" or r.get("joined"):
-            continue
+    files = sorted(glob.glob(os.path.join(ROOT, "research", "calibration", "results-*.json")), key=os.path.getmtime)
+    runs = [json.load(open(f)) | {"_file": os.path.basename(f)} for f in files]
+    runs = [r for r in runs if r.get("date", "") >= since and r.get("protocol") == "1.3" and r.get("code") == code]
+    tops = (runs[-1].get("top_gemini"), runs[-1].get("top_openrouter")) if runs else (None, None)
+    skipped = len(files) - len(runs)
+    for r in runs:
+        if (r.get("top_gemini"), r.get("top_openrouter")) != tops:   # one model set per calibration
+            skipped += 1; continue
+        f = r["_file"]
         for x in r["results"]:
             if x["got"] != "incomplete" or x["case"] not in latest:
                 latest[x["case"]] = dict(x, file=os.path.basename(f), models=r.get("models"))
@@ -112,12 +117,18 @@ def summary(days=7):
     complete = len(res) == len(cfg["cases"]) and all(x["ok"] is not None for x in res)
     overall_ok = all(x["ok"] is not False for x in res)
     rate = hits / total if total else 1
-    out = dict(date=dt.date.today().isoformat(), joined=True, protocol="1.3", results=res, complete=complete, overall_ok=overall_ok,
-               failing_test_match=round(rate, 3), drift_rule_passed=complete and overall_ok and rate >= 0.95)
+    # Models certified: those that gave at least one valid run in every one of the 12 cases.
+    per_case = [set(x.get("answered_by") or []) for x in res if x["got"] != "incomplete"]
+    certified = sorted(set.intersection(*per_case)) if complete and per_case else []
+    out = dict(date=dt.date.today().isoformat(), joined=True, protocol="1.3", code=code, top_gemini=tops[0], top_openrouter=tops[1],
+               results=res, complete=complete, overall_ok=overall_ok, failing_test_match=round(rate, 3),
+               drift_rule_passed=complete and overall_ok and rate >= 0.95 and bool(certified), calibrated_models=certified,
+               part_files_left_out=skipped)
     json.dump(out, open(os.path.join(ROOT, "research", "calibration", f"summary-{out['date']}.json"), "w"), indent=1)
     for x in res:
         print(f"{x['case']:>2} {x['name']:<26} expected {x['expected']:<10} got {x['got']:<10} {x['ok']}  ({x['file']})")
-    print("drift rule:", "PASSED" if out["drift_rule_passed"] else ("NOT DECIDED (cases missing)" if not complete else "FAILED"), f"(failing-test match {rate:.0%})")
+    print("drift rule:", "PASSED" if out["drift_rule_passed"] else ("NOT DECIDED (cases missing)" if not complete else "FAILED"),
+          f"(failing-test match {rate:.0%}; models that answered all 12: {certified or 'none'}; {skipped} part file(s) from other code or models left out)")
 
 
 if __name__ == "__main__":
