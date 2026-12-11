@@ -565,7 +565,11 @@ function fillResearch(p, r) {
   // One line per document: the link once, then each place in it ("Item 1A (Risk factors), p. 9, 11").
   const srcGroups = list => { const g = new Map();
     for (const x of list) { const k = x.url || x.label; if (!g.has(k)) g.set(k, {x, at: new Map()});
-      const w = g.get(k).at; if (!w.has(x.where || "")) w.set(x.where || "", []); if (x.page && !w.get(x.where || "").includes(x.page)) w.get(x.where || "").push(x.page); }
+      const w = g.get(k).at;
+      (x.where || "").split(/, (?=Item )/).forEach((part, i) => {       // "Item 1 (...), Item 7 (...)": the page goes with the first
+        if (!w.has(part)) w.set(part, []); if (i === 0 && x.page && !w.get(part).includes(x.page)) w.get(part).push(x.page); }); }
+    const itemNo = s => { const m = /^Item (\d+)([A-Z]?)/.exec(s); return m ? +m[1] + (m[2] ? (m[2].charCodeAt(0) - 64) / 100 : 0) : 999; };
+    for (const v of g.values()) v.at = new Map([...v.at].sort((a, b) => itemNo(a[0]) - itemNo(b[0])));
     return [...g.values()].map(({x, at}) => `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}`
       + ([...at].filter(([w]) => w).length ? ": " + [...at].filter(([w]) => w).map(([w, pg]) => esc(w) + (pg.length ? `, p. ${pg.sort((a, b) => a - b).map(esc).join(", ")}` : "")).join("; ") : "")); };
   const runs = (r.summaries || []).length ? `<details class="vs-why"><summary>In the AI's own words</summary><div class="vs-text">${r.summaries.map((x, i) => `<p><small class="note">${["First", "Second", "Third"][i] || "Next"} analysis</small><br>${esc(x.text)}</p>`).join("")}</div></details>` : "";
