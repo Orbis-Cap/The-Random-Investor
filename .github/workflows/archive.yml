@@ -46,3 +46,7 @@ jobs:
       - name: Codeberg mirror
         if: env.CB_TOKEN != ''
         run: git push --mirror "https://oauth2:${CB_TOKEN}@codeberg.org/${CB_REPO}.git"
+      - name: Deploy to Vercel (deploy hook)
+        if: always()
+        env: { HOOK: "${{ secrets.VERCEL_DEPLOY_HOOK }}" }
+        run: if [ -n "$HOOK" ]; then curl -fsS -X POST "$HOOK" >/dev/null && echo "deploy requested"; else echo "VERCEL_DEPLOY_HOOK not set"; fi
