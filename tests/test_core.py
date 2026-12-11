@@ -58,6 +58,21 @@ class Context(unittest.TestCase):
             chain([dict(type="buy", date="2026-01-07", portfolio="random", id="Z", price=1.0)])   # no draw
 
 
+class DecisionTiming(unittest.TestCase):
+    def test_no_look_ahead_on_decision_close(self):
+        from common import first_session_after
+        self.assertEqual(first_session_after("2027-03-03T14:00:00Z"), "2027-03-03")   # 09:00 New York, Wednesday: that day's close
+        self.assertEqual(first_session_after("2027-03-03T21:30:00Z"), "2027-03-04")   # after the close: next day
+        self.assertEqual(first_session_after("2027-03-05T22:00:00Z"), "2027-03-08")   # Friday evening: Monday
+        self.assertEqual(first_session_after("2027-03-06T12:00:00Z"), "2027-03-08")   # Saturday: Monday
+
+    def test_retest7(self):
+        import evidence
+        t7 = dict(conservative_value_per_share=100.0, base_owner_earnings=1e9, diluted_shares=1e8, peer_multiple_p25=12.0)
+        self.assertEqual(evidence.retest7(t7, 90.0)["result"], "pass")      # 90 <= 100 and 9x <= 12x
+        self.assertEqual(evidence.retest7(t7, 130.0)["result"], "fail")
+
+
 class Mechanics(unittest.TestCase):
     def run_engine(self, evs, prices, as_of="2026-03-31", **kw):
         return engine.run(chain(evs), data(prices, **kw), PARAMS, as_of)["portfolios"]

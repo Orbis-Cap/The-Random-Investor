@@ -68,3 +68,18 @@ def company(evs, cid):
 
 def sha(s):
     return hashlib.sha256(s.encode()).hexdigest()
+
+
+def first_session_after(decided_at):
+    """The trading day whose close the owner could not yet have seen when deciding (P5).
+    decided_at is an ISO time with a zone (the owner desk records UTC). Before 16:00 New York
+    time on a weekday: that day. Otherwise: the next weekday (a holiday simply has no close,
+    so the first close on or after this date is used)."""
+    from zoneinfo import ZoneInfo
+    t = dt.datetime.fromisoformat(decided_at.replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
+    d = t.date()
+    if t.weekday() >= 5 or t.hour >= 16:
+        d += dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d += dt.timedelta(days=1)
+    return d.isoformat()
