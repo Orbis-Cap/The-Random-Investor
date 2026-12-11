@@ -52,7 +52,9 @@ def main():
             ticker = tickers.get(c["cik"]) or (sub.get("tickers") or [None])[0]
             price = close_on(ticker, c["date"]) if ticker else None
             pack = research.evidence_pack(None, c["date"], price, comp=dict(cik=c["cik"], ticker=ticker))
-            print(f"  pack ready in {time.time() - t0:.0f}s; asking the model(s)…", flush=True)
+            t7 = pack.get("test7") or {}
+            print(f"  pack ready in {time.time() - t0:.0f}s; Test 7 by script: {t7.get('result')} (margin of safety {t7.get('margin_of_safety')}, "
+                  f"value/share {t7.get('conservative_value_per_share')}, price {t7.get('price')}); asking the model(s)…", flush=True)
             runs, used = research.run_models(research.build_prompt(pack, "entry"), "entry", with_specs=True)
             combo = research.combine(runs, pack, "entry") if len(runs) >= 2 else None
             got = combo["overall"] if combo else "incomplete"
@@ -71,6 +73,11 @@ def main():
                             tests={research.TEST_KEYS[t["id"] - 1]: t["result"] for t in (combo or {}).get("tests", [])},
                             one_liners={research.TEST_KEYS[t["id"] - 1]: t.get("one_liner", "") for t in (combo or {}).get("tests", [])},
                             disagreements=(combo or {}).get("disagreements")))
+        if combo:
+            print("  tests: " + ", ".join(f"{research.TEST_KEYS[t['id'] - 1]}={t['result']}" for t in combo["tests"]), flush=True)
+            for t in combo["tests"]:
+                if t["result"] == "fail":
+                    print(f"    {research.TEST_KEYS[t['id'] - 1]}: {t.get('one_liner', '')[:200]}", flush=True)
         json.dump(out, open(path, "w"), indent=1)    # saved after every case, so nothing is lost
         print(f"{c['n']:>2} {c['name']:<26} expected {c['expected']:<10} got {got:<10} {'ok' if ok else 'not scored' if ok is None else 'MISMATCH'} ({time.time() - t0:.0f}s)", flush=True)
     test_rate = test_hits / test_total if test_total else 1
