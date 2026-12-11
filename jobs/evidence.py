@@ -746,13 +746,13 @@ class _Text(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True); self.parts, self.stack, self.hidden = [], [], 0
     def handle_starttag(self, tag, attrs):
+        style = "".join((v or "") for k, v in attrs if k == "style").replace(" ", "").lower()
+        if re.search(r"page-break-(before|after):always|break-(before|after):page", style):
+            self.parts.append("\n" + PAGE_MARK + "\n")          # where the printed page ends (often an <hr>)
         if tag in self.VOID:
             if tag == "br":
                 self.parts.append("\n")
             return
-        style = "".join((v or "") for k, v in attrs if k == "style").replace(" ", "").lower()
-        if re.search(r"page-break-(before|after):always|break-(before|after):page", style):
-            self.parts.append("\n" + PAGE_MARK + "\n")          # where the printed page ends
         hide = tag in ("script", "style", "head", "title") or "display:none" in style
         self.stack.append((tag, hide)); self.hidden += hide
         if tag in self.BLOCK:
