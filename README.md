@@ -22,6 +22,11 @@ api/live.js       Vercel function: live quotes (Finnhub key stays on the server)
 .github/workflows build, weekly, daily, research, archive, live (Pages fallback)
 ```
 
+The committed `site/data` can lag behind the record: the build job commits it only when the record
+changes, because Vercel rebuilds it on every deploy (and every commit to main costs one of Vercel's
+about 100 daily deploys). If the site ever moves to GitHub Pages (`live.yml`, `LIVE_VIA_ACTIONS=1`),
+add a `python3 tools/tri.py build` step before publishing, or Pages will serve stale data.
+
 Until the first real event exists, the site shows the fictional sample, clearly labelled.
 
 ## Test run, then Go live
