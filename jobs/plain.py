@@ -416,7 +416,7 @@ def sources(path):
                 ref = dict(label=f"Financial statements, annual report (10-K) for {year}", where="Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
                            page=None, url=evidence.doc_url(cik, tenk))
             elif "pack" in d:
-                ref = dict(label="TRI's own calculation from the reported figures", where="the method is in the research protocol", page=None, url=None)
+                ref = dict(label="Worked out by TRI from the company's own reported figures", where="", page=None, url=None)
             else:
                 continue
             key = (ref["url"], ref["where"], ref["page"])

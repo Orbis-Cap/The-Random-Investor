@@ -91,7 +91,7 @@
    },
    {
     "point": "New shares plugged gap",
-    "detail": "The owners stake was minus $11 million in 2023 and turned positive later, helped by $467 million of new shares sold in 2026."
+    "detail": "The owners' stake was minus $11 million in 2023 and turned positive later, helped by $467 million of new shares sold in 2026."
    },
    {
     "point": "A leaking bucket business",
@@ -327,8 +327,8 @@
   ],
   "valuation": [
    {
-    "label": "TRI's own calculation from the reported figures",
-    "where": "the method is in the research protocol",
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
     "page": null,
     "url": null
    }
