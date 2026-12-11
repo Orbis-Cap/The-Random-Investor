@@ -280,6 +280,20 @@ class Backfill(unittest.TestCase):
         self.assertNotIn(2008, out.get("net_income", {}))
 
 
+class Watchdog(unittest.TestCase):
+    def test_last_slot(self):
+        import datetime as dt, watchdog as w
+        u = lambda t: dt.datetime.fromisoformat(t).replace(tzinfo=dt.timezone.utc)
+        daily, weekly, arch = (w.WATCHED[k][1] for k in ("daily.yml", "weekly.yml", "archive.yml"))
+        self.assertEqual(w.last_slot(daily, u("2026-12-14T12:00")), u("2026-12-11T21:45"))   # Monday noon: Friday's run
+        self.assertEqual(w.last_slot(daily, u("2026-12-15T00:44")), u("2026-12-11T21:45"))   # inside the 3-hour grace
+        self.assertEqual(w.last_slot(daily, u("2026-12-15T00:46")), u("2026-12-14T21:45"))
+        self.assertEqual(w.last_slot(weekly, u("2026-12-14T18:00")), u("2026-12-14T14:15"))
+        self.assertEqual(w.last_slot(weekly, u("2026-12-13T10:00")), u("2026-12-11T22:30"))
+        self.assertEqual(w.last_slot(arch, u("2027-01-01T10:00")), u("2027-01-01T06:00"))
+        self.assertEqual(w.last_slot(arch, u("2027-01-01T08:00")), u("2026-12-01T06:00"))
+
+
 class Deadlines(unittest.TestCase):
     def test_window_alerts(self):
         import deadlines
