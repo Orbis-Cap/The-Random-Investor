@@ -397,7 +397,11 @@ def _statement_page(t, kind):
     if evidence.PAGE_MARK not in t:
         return None
     best = None
-    for m in re.finditer(HEADINGS[kind], t, re.I):
+    i8 = re.search(r"(?im)^\s*item\s*8\.?\s*[^\n]{0,80}financial statements[^\n]*$", t)
+    starts = [m.start() for m in re.finditer(r"(?im)^\s*item\s*8\b", t)]
+    from_ = starts[1] if len(starts) > 1 else (i8.start() if i8 else 0)    # skip the contents page's "Item 8"
+    for m in re.finditer(HEADINGS[kind], t[from_:], re.I):
+        m = re.compile(re.escape(m.group(0))).search(t, from_ + m.start())
         line_start = t.rfind("\n", 0, m.start()) + 1
         line = t[line_start:t.find("\n", m.end()) if t.find("\n", m.end()) >= 0 else len(t)].strip()
         if len(line) > len(m.group(0)) + 40 or re.search(r"\.{4,}|\d\s*$", line):
@@ -456,6 +460,8 @@ def figure_sources(test_id, cik, pack, find, text):
             plain.setdefault(FIGURE_NAMES.get(n, n), set()).update(ys)
         what = "; ".join(f"{name} for {_years(ys)}" for name, ys in plain.items())
         label = f"Annual report ({doc['form']}) filed {f}"
+        if pages:                                  # the statements sit on neighbouring pages; a stray heading far
+            pages = [p for p in pages if p <= min(pages) + 8]   # away (a schedule, an exhibit) is not one of them
         refs.append(dict(label=label, where=f"Financial statements: {what}", page=min(pages) if pages else None,
                          pages=sorted(pages), url=evidence.doc_url(cik, doc)))
     return refs
