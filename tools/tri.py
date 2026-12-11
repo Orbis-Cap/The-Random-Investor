@@ -12,6 +12,7 @@ The build reads events/ + data/ and writes everything the site needs to
 site/data/ (site.js for file:// viewing, site.json, ledger.jsonl, CSVs).
 Without real events (events/YYYY.jsonl) the build falls back to the sample.
 """
+import urllib.parse
 import argparse, csv, datetime as dt, glob, io, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -290,11 +291,16 @@ def cmd_build(args):
     # RSS feed of record entries (newest 50)
     from xml.sax.saxutils import escape
     items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"]) for pk in site["picks"] for h in pk["history"]), reverse=True)[:50]
-    rss = ['<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>The Random Investor</title>',
-           '<link>/</link><description>Every draw, decision, review and exit, as recorded.</description>']
+    base = os.environ.get("SITE_URL", "https://the-random-investor.vercel.app").rstrip("/")
+    when = lambda d: dt.datetime.fromisoformat(d).strftime('%a, %d %b %Y 21:00:00 +0000')
+    rss = ['<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>The Random Investor</title>',
+           f'<link>{base}/</link><atom:link href="{base}/feed.xml" rel="self" type="application/rss+xml"/>',
+           '<description>Every draw, decision, review and exit, as recorded.</description><language>en</language>',
+           f'<lastBuildDate>{when(items[0][0]) if items else when(dt.date.today().isoformat())}</lastBuildDate>']
     for d, t, e, cid in items:
-        rss.append(f"<item><title>{escape(t + ': ' + e)}</title><guid isPermaLink=\"false\">{escape(cid + '|' + d + '|' + e)}</guid>"
-                   f"<pubDate>{dt.datetime.fromisoformat(d).strftime('%a, %d %b %Y 21:00:00 +0000')}</pubDate></item>")
+        link = f"{base}/#co/{urllib.parse.quote(cid)}"
+        rss.append(f"<item><title>{escape(t + ': ' + e)}</title><link>{escape(link)}</link><description>{escape(e)}</description>"
+                   f"<guid isPermaLink=\"false\">{escape(cid + '|' + d + '|' + e)}</guid><pubDate>{when(d)}</pubDate></item>")
     open(os.path.join(ROOT, "site", "feed.xml"), "w", encoding="utf-8").write("".join(rss) + "</channel></rss>\n")
     for k in ("random", "wc"):
         p = res["portfolios"][k]

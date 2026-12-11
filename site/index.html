@@ -34,7 +34,7 @@
   <a class="life-btn" href="#experiment" data-sheet><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/><path d="M14 20h6"/></svg>A Lifelong Experiment</a>
   <div class="dock" role="toolbar" aria-label="View and scroll controls">
   <button type="button" id="viewBtn" aria-pressed="false" aria-label="Show the background only" title="Show the background (V)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-  <label class="op" title="Panel opacity"><span class="sr">Panel opacity</span><input type="range" id="opRange" min="35" max="100" step="5" value="100" aria-label="Panel opacity"></label>
+  <label class="op" title="See through the panels"><span class="sr">See through the panels</span><input type="range" id="opRange" min="35" max="100" step="5" value="100" aria-label="See through the panels"></label>
   <span class="dock-track" aria-hidden="true"><span id="dockBar"></span></span>
   <button type="button" id="upBtn" aria-label="Scroll up">↑</button>
   <button type="button" id="downBtn" aria-label="Scroll down">↓</button>
@@ -159,8 +159,8 @@
 
     <p class="jvc" id="jvc"></p>
     <div class="pf-switch" role="tablist" aria-label="Choose portfolio">
-      <button type="button" role="tab" data-pf="random" id="pf-random"><span class="eyebrow">Portfolio A</span><b>The Random Portfolio</b><small id="pfSubRandom"></small></button>
-      <button type="button" role="tab" data-pf="wc" id="pf-wc"><span class="eyebrow">Portfolio B</span><b>The Warren–Charlie Portfolio</b><small id="pfSubWc"></small></button>
+      <button type="button" role="tab" data-pf="random" id="pf-random"><span class="eyebrow">Portfolio one</span><b>The Random Portfolio</b><small id="pfSubRandom"></small></button>
+      <button type="button" role="tab" data-pf="wc" id="pf-wc"><span class="eyebrow">Portfolio two</span><b>The Warren–Charlie Portfolio</b><small id="pfSubWc"></small></button>
     </div>
 
     <div class="glass pf-panel" id="pfPanel" role="tabpanel">
@@ -288,12 +288,12 @@
         <form onsubmit="return false" aria-label="Comment form (disabled in preview)">
           <label class="sr-only" for="cName">Name</label><input class="field" id="cName" placeholder="Name" disabled>
           <label class="sr-only" for="cBody">Comment</label><textarea class="field" id="cBody" placeholder="A considered observation, with a source…" disabled></textarea>
-          <div><button class="btn btn-primary btn-small" disabled>Post comment</button> <span class="note">&nbsp;Commenting is turned off in this preview.</span></div>
+          <div><button class="btn btn-primary btn-small" disabled>Post comment</button> <span class="note">&nbsp;Comments are switched off until the site goes live.</span></div>
         </form>
         </div>
       </div>
       <div class="glass pad scroller" data-main>
-        <div class="eyebrow">House rules (planned)</div>
+        <div class="eyebrow">House rules (coming)</div>
         <ul class="rules">
           <li><span>1</span>Each company gets one thread, linked from its record.</li>
           <li><span>2</span>Comments are attributed and moderated before they appear.</li>
@@ -344,37 +344,37 @@
 
 <!-- Draw dialog -->
 <dialog id="drawDialog" aria-labelledby="drawTitle">
-  <div class="dlg-head"><div><span class="eyebrow">Reproducible random draw</span><h2 id="drawTitle">Preview draw</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dlg-head"><div><span class="eyebrow">A draw anyone can repeat</span><h2 id="drawTitle">A practice draw</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
   <div class="dlg-body">
-    <div class="draw-result"><div class="big" id="drawTicker">—</div><div><b id="drawName">No draw yet</b><p id="drawMeta">The same date and universe always give the same result.</p></div></div>
+    <div class="draw-result"><div class="big" id="drawTicker">—</div><div><b id="drawName">Nothing drawn yet</b><p id="drawMeta">Same date, same list, same company. Chance, but honest chance.</p></div></div>
     <div class="draw-controls">
       <label>Draw date<input type="date" id="drawDate"></label>
-      <label>Universe<input id="uniLabel" readonly></label>
+      <label>List of companies<input id="uniLabel" readonly></label>
     </div>
     <div class="actions-row" style="margin:0 0 18px">
       <button class="btn btn-primary btn-small" id="runDraw" type="button">Draw</button>
-      <label class="btn btn-plain btn-small" for="uniFiles" style="cursor:pointer">Nasdaq Trader files…</label>
+      <label class="btn btn-plain btn-small" for="uniFiles" style="cursor:pointer">Load the Nasdaq lists…</label>
       <input type="file" id="uniFiles" accept=".txt,text/plain" multiple hidden>
       <button class="btn btn-plain btn-small" id="copyReceipt" type="button" disabled>Copy receipt</button>
     </div>
-    <h4 class="sub-h">Draw receipt</h4>
-    <pre class="receipt" id="receipt">No draw yet.</pre>
+    <h4 class="sub-h">The receipt</h4>
+    <pre class="receipt" id="receipt">Nothing drawn yet.</pre>
     <details class="method" style="margin-top:16px">
-      <summary style="font-size:17px">How the draw works, and where the real universe comes from</summary>
+      <summary style="font-size:17px">How the draw works, and where the list comes from</summary>
       <div style="font-size:14px;color:var(--ink-2);display:grid;gap:10px;margin-top:10px">
-        <p><b>Method.</b> The eligible tickers are sorted and hashed with SHA-256 to fingerprint the universe. The seed is <code>TRI|date|fingerprint</code>. Its SHA-256 hash, read as a number, modulo the universe size, gives the index of the pick. The same file and date always produce the same company, so anyone can check my draw.</p>
-        <p><b>Real universe.</b> The full list comes from two free files in the Nasdaq Trader symbol directory, <code>nasdaqlisted.txt</code> and <code>otherlisted.txt</code>. Once I load both here, the draw runs on every eligible U.S.-listed company. Everything runs in the browser and nothing is uploaded.</p>
-        <p><b>Inclusion rules.</b> Kept: common stock and ordinary shares listed on U.S. exchanges. Removed: ETFs, test issues, NextShares, warrants, rights, units, preferred shares, notes and debentures, closed-end funds and trusts, and when-issued lines. ADRs are excluded unless the option below is switched on. Duplicate share classes are kept as listed and flagged for review.</p>
+        <p><b>The method.</b> I sort the list of companies and run it through SHA-256, a public scrambling formula, which gives the list a fingerprint. Then I scramble <code>TRI|date|fingerprint</code> the same way, turn the result into a number, and count down the list to that place. Nobody, including me, can steer it. Same list and date, same company, so anyone can check my draw.</p>
+        <p><b>The list.</b> Every U.S.-listed company comes from two free Nasdaq Trader files, <code>nasdaqlisted.txt</code> and <code>otherlisted.txt</code>. Load both here and the draw runs on the whole market. It all happens in the browser; nothing is uploaded.</p>
+        <p><b>Who is in.</b> Kept: common stock and ordinary shares listed on U.S. exchanges. Removed: ETFs, test issues, NextShares, warrants, rights, units, preferred shares, notes and debentures, closed-end funds and trusts, and when-issued lines. ADRs are excluded unless the option below is switched on. Duplicate share classes are kept as listed and flagged for review.</p>
         <label class="check"><input type="checkbox" id="incADR"> Include ADRs (American depositary shares)</label>
       </div>
     </details>
-    <p class="note" style="margin-top:14px">A preview draw is not recorded. A pick becomes official only when it is added to the ledger with its entry price and source.</p>
+    <p class="note" style="margin-top:14px">A draw tried here counts for nothing. A pick becomes official only when it goes into the record with its price and source.</p>
   </div>
 </dialog>
 
 <!-- About this preview dialog -->
 <dialog id="aboutDialog" aria-labelledby="aboutTitle">
-  <div class="dlg-head"><div><span class="eyebrow">Honesty notice</span><h2 id="aboutTitle">What is real here</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dlg-head"><div><span class="eyebrow">Full disclosure</span><h2 id="aboutTitle">What is real here, and what isn’t yet</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
   <div class="dlg-body" style="display:grid;gap:12px;font-size:15px"><div id="aboutBody" style="display:grid;gap:12px"></div>
   </div>
 </dialog>
