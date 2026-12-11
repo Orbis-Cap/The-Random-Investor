@@ -23,11 +23,11 @@ D = dt.date.fromisoformat
 
 
 def add_shares(p, nid, shares, cost, lots, opened):
-    """Shares received in a merger or spin-off. If that company is already held, they join the holding."""
+    """Shares received in a merger or spin-off. If that company is already held, they join the holding,
+    which keeps its own opening date (and so its own yearly Random review date)."""
     if nid in p.pos:
         q = p.pos[nid]
         q["shares"] += shares; q["cost"] += cost; q["lots"] = q["lots"] + list(lots)
-        q["opened"] = min(q["opened"], opened)
     else:
         p.pos[nid] = dict(id=nid, shares=shares, cost=cost, lots=list(lots), opened=opened, dividends=0.0, fees=0.0)
 
@@ -249,16 +249,31 @@ def run(events, data, params, as_of):
                         price = 0.0 if a == "bankruptcy" else ev.get("price", 0.0)
                         p.sell(d, cid, price, "RW2" if a == "cash_takeover" else "RW4", meta, market=(a == "delisting" and price > 0))
                     elif a == "stock_merger":
+                        # Stock part rolls into the acquirer (RW3); a cash part, if any, goes to Cash with no
+                        # market fees. The cost is split by value on the effective date (acquirer close new_price).
                         old = p.pos.pop(cid)
                         nid = ev["new_id"]
                         companies.setdefault(nid, {"id": nid, "ticker": ev.get("new_ticker"), "name": ev.get("new_name")})
-                        old.update(exit=dict(date=str(d), price=None, rule="RW3", proceeds=None))
+                        cash = old["shares"] * ev.get("cash_per_share", 0.0)
+                        cost = old["cost"]
+                        if cash:
+                            p.cash += cash
+                            stock = old["shares"] * ev["ratio"] * ev["new_price"]
+                            cost = old["cost"] * stock / (stock + cash)
+                            p.trades.append(dict(date=str(d), side="sell", id=cid, kind="RW3 cash part", price=ev["cash_per_share"], shares=old["shares"], amount=cash, cost=0.0))
+                        old.update(exit=dict(date=str(d), price=None, rule="RW3", proceeds=round(cash, 2) if cash else None))
                         p.closed.append(old)
-                        add_shares(p, nid, old["shares"] * ev["ratio"], old["cost"], old["lots"], old["opened"])
+                        add_shares(p, nid, old["shares"] * ev["ratio"], cost, old["lots"], old["opened"])
                     elif a == "spinoff":
-                        nid = ev["new_id"]
+                        # The spin-off is a separate holding. The parent's cost is split by the issuer's
+                        # published basis allocation (cost_share, Form 8937); its yearly review counts from
+                        # the parent's opening date (approved 9 Dec).
+                        nid, par = ev["new_id"], p.pos[cid]
                         companies.setdefault(nid, {"id": nid, "ticker": ev.get("new_ticker"), "name": ev.get("new_name")})
-                        add_shares(p, nid, p.pos[cid]["shares"] * ev["ratio"], 0.0, [], str(d))
+                        moved = par["cost"] * ev["cost_share"]
+                        par["cost"] -= moved
+                        lots = [dict(date=l["date"], kind="spinoff", amount=round(l["amount"] * ev["cost_share"], 2), price=None, shares=0.0) for l in par["lots"]]
+                        add_shares(p, nid, par["shares"] * ev["ratio"], moved, lots, par["opened"])
                 hist(cid, d, ev.get("note") or a.replace("_", " ").capitalize())
             elif t == "random_review":
                 p = pf["random"]

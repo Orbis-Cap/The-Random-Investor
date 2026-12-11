@@ -11,6 +11,10 @@ git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
 git commit -q -m "$msg"
 for t in 1 2 3 4 5; do
   if git pull --rebase -q origin main; then
+    # A clean text rebase can still leave the hash chain wrong if two writers ever appended at once.
+    if [ -f tools/tri.py ] && ! python3 tools/tri.py verify; then
+      echo "the log's hash chain does not verify after catching up with main: not pushing"; exit 1
+    fi
     if [ -f tools/tri.py ]; then
       python3 tools/tri.py build >/dev/null 2>&1 && git add -A site/data site/feed.xml && \
         (git diff --cached --quiet || git commit -q -m "Rebuild after catching up with main [skip ci]")

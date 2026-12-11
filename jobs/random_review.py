@@ -1,9 +1,10 @@
 """Weekdays after prices: the Random Portfolio's yearly review.
-Each holding is reviewed on the anniversary of its first buy (the next trading day if
-the market is shut or the job missed a day). digest = SHA-256(drand randomness | "TRI|random-review" | id | date);
+Each holding is reviewed on the anniversary of the day it was opened (the next trading day if
+the market is shut or the job missed a day). A holding sold and bought again starts a new date;
+shares received in a merger or spin-off keep the parent's date (common.holdings). digest = SHA-256(drand randomness | "TRI|random-review" | id | date);
 last hex digit odd = Sell at that day's close, even = Hold. Nothing else tilts it."""
 import csv, datetime as dt, os
-from common import ROOT, add, events, today, held, drand_at, sha
+from common import ROOT, add, events, today, holdings, drand_at, sha
 
 
 def anniversary(first_buy, year):
@@ -50,20 +51,26 @@ def first_close_on_or_after(cid, day):
     return None, None
 
 
+def due_now(evs, d):
+    """[(id, anniversary)] for the Random holdings whose yearly review is due on day d."""
+    first, line = holdings(evs, "random", lineage=True)
+    out = []
+    for cid in sorted(first):
+        # reviews of this holding, or of the parent it came from in a merger or spin-off (up to that day), since it opened
+        last = max((e["date"] for e in evs if e["type"] == "random_review" and e["date"] >= first[cid] and
+                    any(e["id"] == i and (u is None or e["date"] <= u) for i, u in line[cid])), default=None)
+        if due(first[cid], d, last):
+            out.append((cid, last_anniversary(first[cid], d)))
+    return out
+
+
 def main():
     """The review date is the first trading day on or after the anniversary, whenever this job runs,
     so a late price or a missed run never changes the date, the beacon or the outcome."""
     d = today()
     evs = events()
-    first = {}
-    for e in evs:
-        if e["type"] == "buy" and e["portfolio"] == "random":
-            first.setdefault(e["id"], e["date"])
-    for cid in sorted(held(evs, "random")):
-        last = max((e["date"] for e in evs if e["type"] == "random_review" and e["id"] == cid), default=None)
-        if not due(first[cid], d, last):
-            continue
-        rd, price = first_close_on_or_after(cid, last_anniversary(first[cid], d).isoformat())
+    for cid, ann in due_now(evs, d):
+        rd, price = first_close_on_or_after(cid, ann.isoformat())
         if rd is None or rd > d:
             print("no close yet for", cid, "after its anniversary"); continue
         beacon = drand_at(dt.datetime.combine(dt.date.fromisoformat(rd), dt.time(20, 0), dt.timezone.utc))
