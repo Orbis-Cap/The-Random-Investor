@@ -376,7 +376,7 @@ h4.sub-h{font:900 11px var(--sans);letter-spacing:.18em;text-transform:uppercase
 .portrait .cal-tools h3{min-width:0;font-size:20px}
 .portrait .co{grid-template-columns:70px 1fr;row-gap:6px}
 .portrait .co .dt{grid-column:1}
-.portrait .co .chip{grid-column:2;justify-self:start}
+.portrait .co .chips{grid-column:2;justify-self:start}
 .portrait .kpis{grid-template-columns:1fr 1fr}
 .portrait .draw-controls{grid-template-columns:1fr}
 .portrait .draw-result .big{font-size:30px;min-width:0}
@@ -672,3 +672,35 @@ details.yr{margin-bottom:8px}details.yr>summary{cursor:pointer;padding:8px 4px;f
 .portrait .day .tk{font-size:8px;line-height:12px;min-height:12px;padding:0 3px}
 .portrait .day{padding:4px 4px 3px;gap:1px}
 .day{padding:6px 8px;gap:2px}.portrait .day{padding:4px 4px 3px;gap:1px}
+/* The AI's verdict and the owner's final decision, side by side */
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip.flag::before{border-radius:2px}
+.chip.flag.agreed{color:#1f6b4f;background:#e6f1ea}
+.chip.flag.tests_differ{color:#8a5a00;background:#fbeed2}
+.chip.flag.overridden{color:#6b2a7a;background:#f1e2f4}
+.chip.flag.awaiting,.chip.flag.owner_only{color:#5a5650;background:#ebe7df}
+.verdict-head{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:12px 0 6px}
+.verdict-head small,.vs-cell small{display:block;font:700 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.vs{display:grid;gap:8px;margin:12px 0 18px}
+.vs-row{display:grid;grid-template-columns:1fr auto auto 70px;gap:6px 16px;align-items:center;background:#fff;border:1px solid #ebe3d2;border-radius:12px;padding:12px 16px}
+.vs-row.diff{border-color:#e2c27a;background:#fffaf0}
+.vs-row b{font:600 16px var(--serif)}
+.vs-mark{font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:right}
+.vs-row.diff .vs-mark{color:#8a5a00}
+.vs-one,.vs-note,.vs-why{grid-column:1/-1;font-size:14px;color:var(--ink-2)}
+.vs-note{background:#f7f2e8;border-radius:8px;padding:6px 10px}
+.vs-why summary{cursor:pointer;font:600 13px var(--sans);color:var(--muted)}
+.vs-why .vs-text{margin-top:8px;max-height:260px;overflow:auto;padding-right:6px}
+.vs-why .vs-text p{margin:0 0 8px}
+.comment-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}
+.comment{background:#fff;border:1px solid #ebe3d2;border-radius:12px;padding:12px 16px;font-size:14px;color:var(--ink-2)}
+.comment h5{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.comment p{margin:0 0 8px}
+.ai-sum{max-height:260px;overflow:auto;padding-right:6px}
+.flag-row{display:flex;flex-wrap:wrap;gap:10px 24px;margin:8px 0}
+.flag-row div{display:flex;align-items:center;gap:8px}
+.flag-row b{font:700 18px var(--sans)}
+.portrait .comment-grid{grid-template-columns:1fr}
+.portrait .vs-row{grid-template-columns:1fr auto auto}
+.portrait .vs-mark{display:none}
+.vs-note b{font:700 13px var(--sans)}

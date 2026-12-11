@@ -74,6 +74,18 @@ def validate(ev):
         errs.append("review: Warren–Charlie exits only under X1–X4 (price alone is never a reason)")
     if t == "owner_decision" and not ev.get("accepts_ai") and len(str(ev.get("reason", ""))) < 20:
         errs.append("owner_decision: an override needs a written reason (20+ characters)")
+    if t == "owner_decision":
+        keys = {"understand", "moat", "economics", "management", "balance", "predict", "valuation"}
+        if not isinstance(ev.get("commentary", ""), str):
+            errs.append("owner_decision: commentary must be text")
+        notes = ev.get("test_notes", {})
+        if not isinstance(notes, dict) or set(notes) - keys or not all(isinstance(v, str) for v in notes.values()):
+            errs.append("owner_decision: test_notes must map test names to text")
+        tests = ev.get("tests", {})
+        if not isinstance(tests, dict) or set(tests) - keys or set(tests.values()) - {"pass", "fail"}:
+            errs.append("owner_decision: tests must map test names to pass or fail")
+        elif ev.get("decision") == "pass" and any(v == "fail" for v in tests.values()):
+            errs.append("owner_decision: a Pass needs every test to pass (one fatal weakness is a Fail)")
     for f in ("price", "amount", "ratio"):
         if f in ev and not (isinstance(ev[f], (int, float)) and ev[f] >= 0):
             errs.append(f"{f} must be a non-negative number")
@@ -85,6 +97,16 @@ def context_errors(prev_events, ev):
     errs, t, cid = [], ev.get("type"), ev.get("id")
     if t == "corporate":
         return corporate_errors(ev)
+    if t == "owner_decision" and ev.get("accepts_ai"):
+        # "Accept" must mean the same result and the same call on every test as the verdict it answers
+        vs = [e for e in prev_events if e.get("type") == "ai_verdict" and e.get("id") == cid and e.get("date", "") <= ev.get("date", "")]
+        if vs:
+            v = vs[-1]
+            changed = [k for k, r in (ev.get("tests") or {}).items() if k in v.get("tests", {}) and v["tests"][k].get("result") != r]
+            if ev.get("decision") != v.get("result") or changed:
+                errs.append("owner_decision: marked as accepting the AI but differs from its verdict"
+                            + (f" on {', '.join(changed)}" if changed else "") + "; record it as an override with a reason")
+        return errs
     if t != "buy":
         return errs
     mine = [e for e in prev_events if e.get("id") == cid]
