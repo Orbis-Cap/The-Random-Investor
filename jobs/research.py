@@ -1,0 +1,256 @@
+"""Warren–Charlie research (RESEARCH-PROTOCOL v1.3).
+
+The script calculates; the model only judges. Steps:
+ 1. Evidence pack from SEC EDGAR (point in time: filings on or before the draw date):
+    10 years of company facts, ratios, and a peer set (same SIC code, revenue 0.25x–4x)
+    with medians and percentiles. Test 7 (valuation) is computed here, not by the model.
+ 2. Three runs on at least two models (TRI_MODELS), each returns the protocol's JSON.
+ 3. Schema check, majority vote per test, disagreements listed.
+ 4. Writes research/<id>/<date>-<kind>.json and an ai_verdict event. The workflow opens a
+    pull request; nothing enters the Warren–Charlie Portfolio until the owner records an
+    owner_decision (accept, or override with a written reason).
+
+Providers (free first): gemini (Google AI Studio free tier), openrouter (":free" models),
+ollama (local), claude (paid, Anthropic SDK). Keys come only from environment secrets.
+
+  python3 jobs/research.py CIK0000320193 [--kind entry|review] [--date YYYY-MM-DD] [--pack-only]
+"""
+import argparse, collections, datetime as dt, json, os, statistics, sys, time, urllib.request
+from common import ROOT, get, add, events, company
+
+PROTOCOL = open(os.path.join(ROOT, "research", "PROTOCOL.md"), encoding="utf-8").read()
+DEFAULT_MODELS = "gemini:gemini-2.5-flash,openrouter:deepseek/deepseek-chat-v3-0324:free,gemini:gemini-2.5-flash"
+TEST_NAMES = ["Understandability", "Durable competitive advantage (moat)", "Business economics", "Management",
+              "Balance sheet", "Predictability", "Valuation and margin of safety"]
+TEST_KEYS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
+FACTS = {"revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"],
+         "net_income": ["NetIncomeLoss"], "equity": ["StockholdersEquity"], "assets": ["Assets"],
+         "op_cash": ["NetCashProvidedByUsedInOperatingActivities"], "capex": ["PaymentsToAcquirePropertyPlantAndEquipment"],
+         "debt": ["LongTermDebt", "LongTermDebtNoncurrent"], "cash": ["CashAndCashEquivalentsAtCarryingValue"],
+         "shares": ["CommonStockSharesOutstanding", "WeightedAverageNumberOfDilutedSharesOutstanding"]}
+
+
+# ---------------------------------------------------------------- evidence pack
+def annual(facts, names, asof):
+    for n in names:
+        units = facts.get("us-gaap", {}).get(n, {}).get("units", {})
+        rows = units.get("USD") or units.get("shares") or []
+        out = {}
+        for r in rows:
+            if r.get("form", "").startswith("10-K") and r.get("fp") == "FY" and r.get("filed", "9") <= asof and r.get("fy"):
+                out[r["fy"]] = r["val"]   # later filings for the same year overwrite (restated values)
+        if out:
+            return dict(sorted(out.items())[-10:])
+    return {}
+
+
+def pct_rank(values, x):
+    v = sorted(values)
+    return round(100 * sum(1 for y in v if y <= x) / len(v)) if v else None
+
+
+def peers(sic, revenue, year, asof, limit=400):
+    """Same 4-digit SIC, revenue between 0.25x and 4x, from SEC frames (all filers)."""
+    try:
+        frame = get(f"https://data.sec.gov/api/xbrl/frames/us-gaap/Revenues/USD/CY{year}.json")["data"]
+    except Exception:
+        return []
+    cands = [r for r in frame if revenue and 0.25 * revenue <= r["val"] <= 4 * revenue][:limit]
+    out = []
+    for r in cands:
+        try:
+            sub = get(f"https://data.sec.gov/submissions/CIK{str(r['cik']).zfill(10)}.json")
+            time.sleep(0.12)  # SEC fair-access: under 10 requests a second
+        except Exception:
+            continue
+        if str(sub.get("sic")) == str(sic):
+            out.append(dict(cik=str(r["cik"]).zfill(10), name=sub.get("name"), revenue=r["val"]))
+    return out
+
+
+def metrics(series):
+    yrs = sorted(series.get("revenue", {}))
+    def avg(f):
+        v = [f(y) for y in yrs if f(y) is not None]
+        return round(statistics.mean(v), 4) if v else None
+    g = lambda k, y: series.get(k, {}).get(y)
+    roe = lambda y: g("net_income", y) / g("equity", y) if g("net_income", y) is not None and g("equity", y) else None
+    margin = lambda y: g("net_income", y) / g("revenue", y) if g("net_income", y) is not None and g("revenue", y) else None
+    fcf = lambda y: (g("op_cash", y) - (g("capex", y) or 0)) if g("op_cash", y) is not None else None
+    last = yrs[-1] if yrs else None
+    return dict(years=yrs, roe_avg=avg(roe), margin_avg=avg(margin),
+                margin_sd=round(statistics.pstdev([m for m in map(margin, yrs) if m is not None]), 4) if len(yrs) > 2 else None,
+                loss_years=sum(1 for y in yrs if (g("net_income", y) or 0) < 0),
+                fcf_last=fcf(last) if last else None, fcf_avg=avg(fcf),
+                debt_to_equity=round(g("debt", last) / g("equity", last), 3) if last and g("debt", last) and g("equity", last) else None,
+                net_cash=(g("cash", last) or 0) - (g("debt", last) or 0) if last else None)
+
+
+def valuation(m, shares, price):
+    """Test 7, computed: owner-earnings proxy = average free cash flow over up to 10 years,
+    capitalised at 10% (no growth). Conservative value; margin of safety vs today's price."""
+    if not (m.get("fcf_avg") and shares and price):
+        return dict(result="fail", reason="Missing free cash flow, share count or price; missing evidence is a Fail.")
+    value = m["fcf_avg"] / 0.10 + max(0, m.get("net_cash") or 0)
+    per_share = value / shares
+    mos = 1 - price / per_share if per_share > 0 else -1
+    return dict(conservative_value_per_share=round(per_share, 2), price=price, margin_of_safety=round(mos, 3),
+                rule="margin_of_safety >= 0.25 (TRI working threshold, not Buffett's number)", result="pass" if mos >= 0.25 else "fail")
+
+
+def evidence_pack(cid, date, price):
+    c = company(events(), cid)
+    cik = c["cik"]
+    facts = get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
+    sub = get(f"https://data.sec.gov/submissions/CIK{cik}.json")
+    series = {k: annual(facts, names, date) for k, names in FACTS.items()}
+    m = metrics(series)
+    last = m["years"][-1] if m["years"] else int(date[:4]) - 1
+    rev = series["revenue"].get(last)
+    peer = peers(sub.get("sic"), rev, last, date)
+    peer_m = []
+    for p in peer[:25]:
+        try:
+            pf = get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{p['cik']}.json")["facts"]
+            peer_m.append(metrics({k: annual(pf, n, date) for k, n in FACTS.items()}))
+            time.sleep(0.12)
+        except Exception:
+            pass
+    def stats(k):
+        v = [x[k] for x in peer_m if x.get(k) is not None]
+        if len(v) < 5:
+            return None
+        q = statistics.quantiles(v, n=4)
+        return dict(peer_median=round(statistics.median(v), 4), peer_p25=round(q[0], 4), peer_p75=round(q[2], 4),
+                    company_percentile=pct_rank(v, m[k]) if m.get(k) is not None else None, n=len(v))
+    shares = (series["shares"] or {}).get(last)
+    filings = [dict(doc=f, date=d, accession=a, url=f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{a.replace('-', '')}/")
+               for f, d, a in zip(sub["filings"]["recent"]["form"], sub["filings"]["recent"]["filingDate"], sub["filings"]["recent"]["accessionNumber"])
+               if d <= date and f in ("10-K", "10-Q", "8-K", "DEF 14A")][:20]
+    return dict(company=dict(cik=cik, name=sub.get("name"), ticker=c.get("ticker"), sic=sub.get("sic"), sic_description=sub.get("sicDescription")),
+                as_of=date, price=price, series=series, metrics=m,
+                peer_set=dict(sic_code=sub.get("sic"), revenue_band=[0.25 * (rev or 0), 4 * (rev or 0)], members=peer[:25], enough_peers=len(peer_m) >= 5),
+                peer_stats={k: stats(k) for k in ("roe_avg", "margin_avg", "margin_sd", "debt_to_equity")},
+                test7=valuation(m, shares, price), filings=filings,
+                note="All figures computed by the script from SEC XBRL company facts filed on or before as_of.")
+
+
+# ---------------------------------------------------------------- providers
+def _post(url, body, headers):
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
+    with urllib.request.urlopen(req, timeout=600) as r:
+        return json.loads(r.read())
+
+
+def ask(provider, model, prompt):
+    if provider == "gemini":
+        r = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                  {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}},
+                  {"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+        return r["candidates"][0]["content"]["parts"][0]["text"]
+    if provider == "openrouter":
+        r = _post("https://openrouter.ai/api/v1/chat/completions",
+                  {"model": model, "temperature": 0, "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]},
+                  {"Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"]})
+        return r["choices"][0]["message"]["content"]
+    if provider == "ollama":
+        r = _post(os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/generate",
+                  {"model": model, "prompt": prompt, "stream": False, "format": "json", "options": {"temperature": 0}}, {})
+        return r["response"]
+    if provider == "claude":  # paid option; pip install anthropic; ANTHROPIC_API_KEY
+        import anthropic
+        client = anthropic.Anthropic()
+        with client.messages.stream(model=model or "claude-opus-5-5", max_tokens=32000, thinking={"type": "adaptive"},
+                                    messages=[{"role": "user", "content": prompt}]) as s:
+            msg = s.get_final_message()
+        if msg.stop_reason == "refusal":
+            raise RuntimeError("model declined")
+        return "".join(b.text for b in msg.content if b.type == "text")
+    raise ValueError("unknown provider " + provider)
+
+
+def parse_json(text):
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1].rsplit("```", 1)[0]
+    return json.loads(text[text.find("{"): text.rfind("}") + 1])
+
+
+def check(run, kind):
+    errs = []
+    tests = run.get("tests", [])
+    if len(tests) != (7 if kind == "entry" else 6):
+        errs.append(f"expected {7 if kind == 'entry' else 6} tests, got {len(tests)}")
+    for t in tests:
+        if t.get("result") not in ("pass", "fail"):
+            errs.append(f"test {t.get('id')}: result must be pass or fail")
+        if t.get("result") == "pass" and not t.get("evidence"):
+            errs.append(f"test {t.get('id')}: a pass needs evidence")
+        if t.get("result") == "fail" and not (t.get("evidence") or t.get("missing")):
+            errs.append(f"test {t.get('id')}: a fail needs evidence or a missing list")
+        if len(str(t.get("one_liner", "")).split()) >= 20 or not t.get("one_liner"):
+            errs.append(f"test {t.get('id')}: one_liner must be under 20 words")
+        if t.get("id") in (1, 2, 4) and not t.get("method_answers"):
+            errs.append(f"test {t.get('id')}: method_answers required")
+    return errs
+
+
+def combine(runs, pack, kind):
+    by = collections.defaultdict(list)
+    for r in runs:
+        for t in r["tests"]:
+            by[int(t["id"])].append(t)
+    tests, disagreements = [], []
+    for i in range(1, 8 if kind == "entry" else 7):
+        votes = [t["result"] for t in by[i]]
+        if i == 7:   # the script decides Test 7
+            res = pack["test7"]["result"]
+        else:
+            res = "pass" if votes.count("pass") > len(votes) / 2 else "fail"  # ties fail
+        if len(set(votes)) > 1:
+            disagreements.append(i)
+        best = next((t for t in by[i] if t["result"] == res), by[i][0] if by[i] else {})
+        tests.append({**best, "id": i, "name": TEST_NAMES[i - 1], "result": res, "votes": votes})
+    overall = "pass" if all(t["result"] == "pass" for t in tests) else "fail"
+    return dict(tests=tests, overall=overall, disagreements=disagreements)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("id"); ap.add_argument("--kind", default="entry"); ap.add_argument("--date", default=dt.date.today().isoformat())
+    ap.add_argument("--price", type=float); ap.add_argument("--pack-only", action="store_true")
+    a = ap.parse_args()
+    pack = evidence_pack(a.id, a.date, a.price)
+    outdir = os.path.join(ROOT, "research", a.id)
+    os.makedirs(outdir, exist_ok=True)
+    json.dump(pack, open(os.path.join(outdir, f"{a.date}-pack.json"), "w"), indent=1)
+    if a.pack_only:
+        print("pack written; paste PROTOCOL.md + the pack into any chatbot (manual path)"); return
+    prompt = (PROTOCOL + "\n\n# Evidence pack (computed by the script; do not recalculate)\n```json\n" + json.dumps(pack) +
+              f"\n```\n\nRun the protocol for kind = {a.kind}. Reply with the JSON object only.")
+    runs, used = [], []
+    for spec in os.environ.get("TRI_MODELS", DEFAULT_MODELS).split(","):
+        prov, model = spec.split(":", 1)
+        for attempt in range(2):
+            try:
+                run = parse_json(ask(prov, model, prompt))
+                errs = check(run, a.kind)
+                if errs:
+                    raise ValueError("; ".join(errs))
+                runs.append(run); used.append(spec); break
+            except Exception as e:
+                print(f"{spec} attempt {attempt + 1} failed: {e}")
+    if len(runs) < 2 or len({u.split(':')[1] for u in used}) < 2 and len(runs) < 3:
+        sys.exit("Not enough valid runs (need 3 runs on 2+ models, or at least 2 valid). Nothing recorded.")
+    combo = combine(runs, pack, a.kind)
+    rec = dict(schema_version="1.3", protocol_version="1.3", kind=a.kind, judged_at=dict(date=a.date, price=a.price),
+               models=used, runs=runs, combined=combo, pack_file=f"{a.date}-pack.json")
+    fname = f"{a.date}-{a.kind}.json"
+    json.dump(rec, open(os.path.join(outdir, fname), "w"), indent=1)
+    add(dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), protocol="1.3", kind=a.kind, result=combo["overall"],
+             tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]},
+             disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}"))
+
+
+if __name__ == "__main__":
+    main()

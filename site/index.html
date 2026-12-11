@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Random Investor · A Lifelong Investing Experiment</title>
+<meta name="description" content="The Random Investor: chance picks one U.S.-listed company at a time, disciplined business analysis decides whether it earns a place. Every pick stays on the record.">
+<meta name="theme-color" content="#0f3f37">
+<link rel="alternate" type="application/rss+xml" title="TRI updates" href="feed.xml">
+<link rel="preload" as="image" href="img/hero.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4a40'/%3E%3Cg fill='none' stroke='%23f3e3c3' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12'/%3E%3Cpath d='M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10'/%3E%3Cpath d='M33 27c-1 9-1 18 1 27M25 54h17'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="backdrop" aria-hidden="true"></div>
+<div id="stage">
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#experiment" aria-label="The Random Investor, home">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>
+    <span class="brand-name">The Random Investor</span>
+  </a>
+  <nav class="nav" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-experiment" aria-controls="experiment" data-tab="experiment">The Experiment</button>
+    <button role="tab" id="tab-calendar" aria-controls="calendar" data-tab="calendar">Calendar</button>
+    <button role="tab" id="tab-portfolios" aria-controls="portfolios" data-tab="portfolios">Portfolios</button>
+    <button role="tab" id="tab-discussion" aria-controls="discussion" data-tab="discussion">Discussion</button>
+    <button role="tab" id="tab-companies" aria-controls="companies" data-tab="companies">Companies</button>
+  </nav>
+  <a class="life-btn" href="#experiment" data-sheet><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/><path d="M14 20h6"/></svg>A Lifelong Experiment</a>
+</header>
+<button class="preview-badge" id="previewBadge" type="button" title="What is real in this preview?"><span>Preview · sample data</span></button>
+
+<main id="main">
+
+<!-- ======================= THE EXPERIMENT ======================= -->
+<section class="panel" id="experiment" role="tabpanel" aria-labelledby="tab-experiment" tabindex="-1">
+  <div class="hero">
+    <div class="hero-img"><img src="img/hero.webp" alt="Two cheerful elderly investor caricatures relaxing in beach chairs beneath a palm tree at sunset, with a sleeping golden retriever and a stack of books" fetchpriority="high"></div>
+    <div class="hero-copy">
+      <div class="hero-kicker">A lifetime experiment in investing</div>
+      <h1>The Random Investor</h1>
+      <p class="hero-sub">Let chance pick the company.<br>Let reason do the work.</p>
+      <div class="rule"></div>
+      <p class="hero-lede">I randomly select one U.S. stock at a time, study it in depth, and then decide whether it also deserves a place in a Warren–Charlie Portfolio — built using the investment philosophy and logic I’ve learned from Warren Buffett and Charlie Munger.</p>
+      <div class="hero-actions">
+        <button class="btn btn-ghost" type="button" data-sheet>Read the Experiment&nbsp;→</button>
+      </div>
+    </div>
+    <div class="principles">
+      <article><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 16c-2.5-3.5-4.5-5-7-5a5 5 0 0 0 0 10c2.5 0 4.5-1.5 7-5Zm0 0c2.5 3.5 4.5 5 7 5a5 5 0 0 0 0-10c-2.5 0-4.5 1.5-7 5Z"/></svg><h3>A Lifelong Experiment</h3><p>This experiment will run for as long as I’m alive and able to maintain it.</p></article>
+      <article><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 5 11 6-11 6L5 11z"/><path d="m5 16 11 6 11-6"/><path d="m5 21 11 6 11-6"/></svg><h3>Two Portfolios</h3><p>A Random Portfolio for every pick, and a Warren–Charlie Portfolio for the companies that pass Buffett and Munger’s tests.</p></article>
+      <article><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 9c-3-2-7-2.5-11-2v17c4-.5 8 0 11 2 3-2 7-2.5 11-2V7c-4-.5-8 0-11 2Z"/><path d="M16 9v17"/></svg><h3>A Disciplined Process</h3><p>Business analysis, competitive advantage, management, financials, risks and valuation.</p></article>
+      <article><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 28V15"/><path d="M16 17c0-5-3-8-9-8 0 5 3 8 9 8Z"/><path d="M16 14c0-5 3-8 9-8 0 5-3 8-9 8Z"/></svg><h3>A Permanent Record</h3><p>Every selection, every decision, every mistake and every success will remain public and unaltered.</p></article>
+    </div>
+  </div>
+
+  <div class="sheet" id="story" role="dialog" aria-modal="false" aria-label="Read the Experiment" hidden>
+    <button class="close sheet-close" type="button" data-close-sheet aria-label="Close">×</button>
+    <div class="sheet-body scroller" data-main>
+    <div class="principles principles-sheet">
+      <article><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 16c-2.5-3.5-4.5-5-7-5a5 5 0 0 0 0 10c2.5 0 4.5-1.5 7-5Zm0 0c2.5 3.5 4.5 5 7 5a5 5 0 0 0 0-10c-2.5 0-4.5 1.5-7 5Z"/></svg><h3>A Lifelong Experiment</h3><p>This experiment will run for as long as I’m alive and able to maintain it.</p></article>
+      <article><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 5 11 6-11 6L5 11z"/><path d="m5 16 11 6 11-6"/><path d="m5 21 11 6 11-6"/></svg><h3>Two Portfolios</h3><p>A Random Portfolio for every pick, and a Warren–Charlie Portfolio for the companies that pass Buffett and Munger’s tests.</p></article>
+      <article><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 9c-3-2-7-2.5-11-2v17c4-.5 8 0 11 2 3-2 7-2.5 11-2V7c-4-.5-8 0-11 2Z"/><path d="M16 9v17"/></svg><h3>A Disciplined Process</h3><p>Business analysis, competitive advantage, management, financials, risks and valuation.</p></article>
+      <article><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 28V15"/><path d="M16 17c0-5-3-8-9-8 0 5 3 8 9 8Z"/><path d="M16 14c0-5 3-8 9-8 0 5-3 8-9 8Z"/></svg><h3>A Permanent Record</h3><p>Every selection, every decision, every mistake and every success will remain public and unaltered.</p></article>
+    </div>
+  <section class="home-section" id="how">
+    <div class="section-head"><div class="eyebrow">How it works</div><h2>Chance chooses. I do the homework.</h2><p>What happens when chance picks the stock and discipline makes the call? I’m keeping the answer in public, one company at a time.</p></div>
+    <div class="steps">
+      <div class="step"><h3>Draw</h3><p>A reproducible random draw picks one company from a dated snapshot of U.S.-listed common stocks.</p></div>
+      <div class="step"><h3>Record</h3><p>The date, ticker and entry price go into the ledger before any research starts. Nothing is back-filled.</p></div>
+      <div class="step"><h3>Research</h3><p>I apply Buffett and Munger’s seven tests using SEC filings and free public sources, and write down the evidence.</p></div>
+      <div class="step"><h3>Decide &amp; review</h3><p>Pass or Fail. Holdings are reviewed every year and after major events, and sold only under fixed rules.</p></div>
+    </div>
+  </section>
+
+  <section class="home-section">
+    <div class="section-head"><div class="eyebrow">The two portfolios</div><h2>Same date. Same entry price. Different rules.</h2><p>Both portfolios use the selection date and entry price for each company, so hindsight cannot sneak in. I compare them on percentage returns, because their sizes will differ.</p></div>
+    <div class="duo">
+      <article class="port-card random"><span class="eyebrow">Portfolio one</span><h3>The Random Portfolio</h3><p>Every random pick receives a virtual $1,000 position. No quality test, no valuation test, no hiding the ugly ones.</p><ul><li>Every draw is included</li><li>Reviewed yearly like Warren–Charlie, but a pure random draw decides Hold or Sell</li></ul></article>
+      <article class="port-card wc"><span class="eyebrow">Portfolio two</span><h3>The Warren–Charlie Portfolio</h3><p>A company receives a virtual $1,000 position only if it passes all seven of Buffett and Munger’s tests below, including price.</p><ul><li>Only “Pass” decisions are included</li><li>Measures what discipline adds, or costs</li></ul></article>
+    </div>
+  </section>
+
+  <section class="home-section">
+    <div class="section-head"><div class="eyebrow">Buffett and Munger’s screen</div><h2>Their seven tests, applied to every pick.</h2><p>A numerical score never overrides a fatal weakness. A wonderful business can still be a terrible investment at a silly price.</p></div>
+    <div class="criteria" id="criteriaList"></div>
+    <div class="outcomes"><strong>Two possible outcomes:</strong><span class="chip pass">Pass</span><span class="chip fail">Fail</span><span class="note">A company enters the Warren–Charlie Portfolio only if it passes all seven.</span></div>
+  </section>
+
+  <section class="home-section">
+    <div class="quote-card">
+      <img src="img/portrait.webp" alt="Two investor caricatures holding coffee mugs in wooden beach chairs" loading="lazy">
+      <div><div class="eyebrow">Their rules</div><blockquote>“It’s far better to buy a wonderful company at a fair price than a fair company at a wonderful price.”</blockquote><p>Warren Buffett, 1989 letter. Buffett and Munger stayed inside their circle of competence, looked for durable economics, trusted evidence over excitement, and refused to pay any price just because a business was admired.</p><p class="credit">Original illustration made for this experiment. It is not an official image, and it does not imply any endorsement by the people it was inspired by.</p></div>
+    </div>
+    <div class="finish">
+      <div><div class="eyebrow">No finish line</div><h3>An experiment without an expiry date.</h3><p>No annual resets, no erased mistakes and no editing the scoreboard after the game. Every selection, rejection, win, loss and delisting stays in the record.</p></div>
+      <button class="btn btn-plain" type="button" data-goto="companies">The full record →</button>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <span>The Random Investor · a lifelong experiment</span>
+    <span>Virtual money only. Nothing here is investment advice. Sources: SEC filings and free public data.</span>
+  </footer>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= CALENDAR ======================= -->
+<section class="panel" id="calendar" role="tabpanel" aria-labelledby="tab-calendar" tabindex="-1" hidden>
+  <div class="tab-bg"><img src="img/calendar.webp" alt="" loading="lazy"></div>
+  <div class="tab-inner">
+    <div class="tab-head"><div class="tab-tag">The daily record</div><h2>My picks, date by date.</h2><p>I record every pick on the date it is drawn. Days without a pick stay marked as empty.</p></div>
+    <div class="cal-layout">
+      <div class="glass pad cal-card">
+        <div class="cal-tools">
+          <button class="icon-btn" id="prevMonth" type="button" aria-label="Previous month">←</button>
+          <h3 id="monthLabel" aria-live="polite">Month</h3>
+          <button class="icon-btn" id="nextMonth" type="button" aria-label="Next month">→</button>
+          <span class="spacer"></span>
+          <button class="btn btn-plain btn-small" id="todayBtn" type="button">Today</button>
+          <label class="sr-only" for="datePicker">Go to date</label>
+          <input type="date" id="datePicker">
+        </div>
+        <div class="cal-grid" id="calGrid" role="grid" aria-label="Calendar"></div>
+        <div class="legend">
+          <span><i style="background:var(--pass-bg)"></i>Pass</span>
+          <span><i style="background:var(--fail-bg)"></i>Fail</span>
+          <span><i style="background:#ece6d8"></i>Review or exit</span>
+          <span><i style="background:#f6f1e7"></i>Weekend</span>
+          <span><i style="box-shadow:inset 0 0 0 2px var(--gold)"></i>Today</span>
+        </div>
+        <p class="note" style="margin-top:12px" id="rangeNote"></p>
+      </div>
+      <aside class="glass pad entry scroller" id="entry" aria-live="polite" data-main></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= PORTFOLIOS ======================= -->
+<section class="panel" id="portfolios" role="tabpanel" aria-labelledby="tab-portfolios" tabindex="-1" hidden>
+  <div class="tab-bg"><img src="img/portfolios.webp" alt="" loading="lazy"></div>
+  <div class="tab-inner">
+    <div class="tab-head head-row"><div><div class="tab-tag">The scoreboard</div><h2>Two portfolios. One long horizon.</h2><p>Every new position starts as a virtual $1,000. The same dollars go into the S&amp;P 500 on the same day, dividends included, and are never sold.</p></div>
+<button class="btn btn-primary draw-btn" id="drawBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Pick Today’s Random Company</button>
+    </div>
+
+    <div class="pf-switch" role="tablist" aria-label="Choose portfolio">
+      <button type="button" role="tab" data-pf="random" id="pf-random"><span class="eyebrow">Portfolio A</span><b>The Random Portfolio</b><small id="pfSubRandom"></small></button>
+      <button type="button" role="tab" data-pf="wc" id="pf-wc"><span class="eyebrow">Portfolio B</span><b>The Warren–Charlie Portfolio</b><small id="pfSubWc"></small></button>
+    </div>
+
+    <div class="glass pf-panel" id="pfPanel" role="tabpanel">
+      <div class="pf-top">
+        <div><h3 id="pfTitle"></h3><p class="note" id="pfDesc"></p></div>
+        <div class="seg" role="group" aria-label="View"><button type="button" data-pane="perf" aria-pressed="true">Performance</button><button type="button" data-pane="hold" aria-pressed="false">Holdings</button><button type="button" data-pane="rules" aria-pressed="false">Rules</button></div>
+      </div>
+      <div class="pane scroller" data-pane-body="perf">
+      <span class="sample-flag">Sample numbers</span>
+      <div class="kpis kpis-4" id="pfKpis"></div>
+      <figure class="chart" id="pfChart" aria-describedby="chartCap"></figure>
+      <p class="note" id="chartCap"></p>
+      </div>
+      <div class="pane scroller" data-pane-body="hold" hidden>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Ticker</th><th>Company</th><th>Entered</th><th class="num">Entry</th><th class="num">Latest / exit</th><th class="num">Invested</th><th class="num">Value</th><th class="num">Return</th><th class="num">S&amp;P same period</th><th class="num">Difference</th><th class="num">Costs</th><th>Status</th></tr></thead>
+        <tbody id="posTable"></tbody>
+      </table></div>
+      <p class="note" id="costNote" style="margin-top:12px"></p>
+      </div>
+      <div class="pane scroller" data-pane-body="rules" id="rules" hidden>
+      <div class="eyebrow">The rules</div>
+      <h3 style="font-size:28px;margin:8px 0 6px">How positions enter, get reviewed and leave</h3>
+      <p class="note">The Warren–Charlie rules are Buffett and Munger’s, taken from their letters and remarks. The Random Portfolio follows random-walk theory. The experiment’s own bookkeeping rules are listed separately.</p>
+      <div class="rule-grid">
+        <div class="rule-card">
+          <h4>Warren–Charlie entry</h4>
+          <ol>
+            <li><b>E1</b> All seven of their tests must pass. One fatal weakness is a Fail, whatever the rest look like.</li>
+            <li><b>E2</b> The four filters from the 1977 letter must all hold: a business “we can understand; with favorable long-term prospects; operated by honest and competent people; and available at a very attractive price.”</li>
+            <li><b>E3</b> Price is judged at the close on the day the decision is made, and it needs a margin of safety below a conservative estimate of value. Test 7 is re-run at that price before buying.</li>
+          </ol>
+        </div>
+        <div class="rule-card">
+          <h4>Warren–Charlie reviews</h4>
+          <ol>
+            <li><b>R1</b> Each new annual report (10-K) is read and tests 1 to 6 are applied again, the way Buffett and Munger read every annual report of the businesses they owned.</li>
+            <li><b>R2</b> Material news, such as a new CEO, a large acquisition, a restatement, a dividend cut or a going-concern warning, triggers a fresh look, as it did for them when a business changed.</li>
+            <li><b>R3</b> Quarterly reports (10-Q) are read for anything that calls for a fresh look.</li>
+            <li><b>R4</b> Every review is published with its date and result, Hold or Exit, even when nothing changes.</li>
+          </ol>
+          <p class="note"><em>Buffett and Munger kept no fixed calendar. Reviews here follow the same filings and events they paid attention to.</em></p>
+        </div>
+        <div class="rule-card">
+          <h4>Warren–Charlie exit</h4>
+          <ol>
+            <li><b>X1</b> The original thesis was wrong: the reasoning behind the Pass no longer holds up (as Buffett said of IBM in 2017).</li>
+            <li><b>X2</b> The moat or the business economics have eroded: question 2 or 3 now fails (as with the airline sale in 2020, when Buffett said the world had changed).</li>
+            <li><b>X3</b> Management can no longer be trusted, or allocates capital badly: question 4 now fails.</li>
+            <li><b>X4</b> The balance sheet now puts survival in doubt: question 5 now fails.</li>
+          </ol>
+        </div>
+        <div class="rule-card">
+          <h4>Warren–Charlie: not reasons to sell</h4>
+          <ul>
+            <li>A falling share price, or a rising one. “Our favorite holding period is forever” (1988 letter).</li>
+            <li>A high valuation on its own. In the 1987 letter, Buffett said Berkshire would keep its permanent holdings even when the market priced them above their value.</li>
+            <li>Market forecasts, news headlines or a wish to “rebalance.” “Inactivity strikes us as intelligent behavior” (1996 letter).</li>
+            <li>Buffett sometimes sold to fund a better idea. Here every pick gets fresh virtual money, so that situation never arises.</li>
+            <li>Adding to a holding is theirs too: Berkshire kept buying businesses it already owned when they still passed and the price was right. Here that happens at each review, from Cash, largest margin of safety first.</li>
+          </ul>
+        </div>
+        <div class="rule-card">
+          <h4>Random Portfolio exit (random walk)</h4>
+          <ol>
+            <li><b>RW1</b> Random yearly review. Each holding is reviewed once a year, counted from its own entry date, the same yearly rhythm as the Warren–Charlie annual-report reviews. At each review an unweighted random draw decides between the only two outcomes, Hold or Sell: SHA-256 of “TRI|random-review|ticker|date”, even means Hold and odd means Sell. Nothing tilts the draw. It ignores the position’s size, its gain or loss, how many holdings there are and anything Warren–Charlie does; each holding is drawn on its own. A Sell closes the position at that day’s close. Chance decides, never me: random-walk theory says no price signal can time a sale.</li>
+            <li><b>RW2</b> Cash takeover: the position closes at the deal price on the completion date, and the cash stays in the portfolio.</li>
+            <li><b>RW3</b> Stock-for-stock merger: the shares received in the acquirer are held in its place. Spin-offs are held as separate positions.</li>
+            <li><b>RW4</b> Delisting or bankruptcy: the position is valued at the last traded price, or at zero if the shares are cancelled.</li>
+          </ol>
+          <p class="note"><em>The yearly random draw is my own rule, not Malkiel’s: random-walk theory on its own would simply buy and hold. Reviewing on the same yearly rhythm as Warren–Charlie keeps the portfolios comparable, and leaving the call to chance keeps skill out of it. Malkiel’s yearly rebalancing applies to asset classes, not equal stakes, so I leave it out.</em></p>
+          <p class="note" style="margin-top:8px">This portfolio is my no-skill baseline. Every stake is the same size and small companies count as much as giants, so over time it will not simply copy the S&amp;P 500.</p>
+        </div>
+        <div class="rule-card">
+          <h4>Experiment bookkeeping</h4>
+          <ul>
+            <li>Each new pick brings $1,000 of fresh virtual money. Fractional shares are allowed.</li>
+            <li>The Random Portfolio buys at the next close after the draw. The Warren–Charlie Portfolio buys at the close on the day I record the decision, after re-running Test 7 at that price.</li>
+            <li>A company drawn again gets a new $1,000 lot in the Random Portfolio and a fresh Warren–Charlie review.</li>
+            <li>Each portfolio shows its Cash. Sale proceeds and dividends go there and earn the 3-month T-bill rate, as Berkshire’s cash does.</li>
+            <li>Costs follow real life: $0 commission, a half-spread on every trade by company size (0.02% to 0.50%), the SEC Section 31 fee and the FINRA trading activity fee on sales. Taxes are left out.</li>
+            <li>Takeovers, mergers, spin-offs, delistings and bankruptcies follow RW2 to RW4 in both portfolios.</li>
+          </ul>
+        </div>
+        <div class="rule-card">
+          <h4>Measurement</h4>
+          <ul>
+            <li>Each $1,000 of new money also buys the S&amp;P 500 (SPY) and the equal-weight S&amp;P 500 (RSP) on the same date, dividends included.</li>
+            <li>The S&amp;P comparison is never sold, so it stands for the passive alternative. Closed positions keep their S&amp;P comparison only up to the closing date.</li>
+            <li>Dividends are paid into Cash, not reinvested automatically, the way Berkshire collects them. Splits adjust share counts. Each price records its source and the date it was retrieved.</li>
+            <li>Results are shown as total return in percent, so portfolios of different sizes compare fairly. Maximum drawdown is shown too.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note" style="margin-top:16px">Sources: Berkshire Hathaway shareholder letters for <a href="https://www.berkshirehathaway.com/letters/1977.html" target="_blank" rel="noopener">1977</a>, <a href="https://www.berkshirehathaway.com/letters/1987.html" target="_blank" rel="noopener">1987</a>, <a href="https://www.berkshirehathaway.com/letters/1988.html" target="_blank" rel="noopener">1988</a> and <a href="https://www.berkshirehathaway.com/letters/1996.html" target="_blank" rel="noopener">1996</a>, Burton Malkiel’s <a href="https://en.wikipedia.org/wiki/A_Random_Walk_Down_Wall_Street" target="_blank" rel="noopener"><i>A Random Walk Down Wall Street</i></a> and <a href="https://eml.berkeley.edu/~craine/EconH195/Fall_16/webpage/Malkiel_Efficient%20Mkts.pdf" target="_blank" rel="noopener">“The Efficient Market Hypothesis and Its Critics” (2003)</a>, Eugene Fama’s <a href="https://rpc.cfainstitute.org/research/financial-analysts-journal/1995/random-walks-in-stock-market-prices" target="_blank" rel="noopener">“Random Walks in Stock Market Prices”</a>, plus Buffett’s remarks on <a href="https://www.bloomberg.com/news/articles/2017-05-06/buffett-says-thesis-was-flawed-on-ibm-he-blew-it-missing-google" target="_blank" rel="noopener">IBM (2017)</a> and on <a href="https://www.fool.com/investing/2018/05/16/how-warren-buffett-decides-its-time-to-sell-a-stoc.aspx" target="_blank" rel="noopener">when he sells</a>.</p>
+    </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ======================= DISCUSSION ======================= -->
+<section class="panel" id="discussion" role="tabpanel" aria-labelledby="tab-discussion" tabindex="-1" hidden>
+  <div class="tab-bg"><img src="img/discussion.webp" alt="" loading="lazy"></div>
+  <div class="tab-inner">
+    <div class="tab-head"><div class="tab-tag">The discussion table</div><h2>Good questions welcome.</h2><p>I’m interested in evidence, not volume. Disagreement with my reasoning is welcome when it comes with something better than a hunch.</p></div>
+    <div class="disc">
+      <div class="glass pad scroller">
+        <blockquote>“I have nothing to add.”</blockquote>
+        <p>I’ll open comments once each company has a public, moderated thread. Until then, the comment box is taking an unpaid holiday.</p>
+        <form onsubmit="return false" aria-label="Comment form (disabled in preview)">
+          <label class="sr-only" for="cName">Name</label><input class="field" id="cName" placeholder="Name" disabled>
+          <label class="sr-only" for="cBody">Comment</label><textarea class="field" id="cBody" placeholder="A considered observation, with a source…" disabled></textarea>
+          <div><button class="btn btn-primary btn-small" disabled>Post comment</button> <span class="note">&nbsp;Commenting is turned off in this preview.</span></div>
+        </form>
+      </div>
+      <div class="glass pad scroller" data-main>
+        <div class="eyebrow">House rules (planned)</div>
+        <ul class="rules">
+          <li><span>1</span>Each company gets one thread, linked from its record.</li>
+          <li><span>2</span>Comments are attributed and moderated before they appear.</li>
+          <li><span>3</span>Every comment should cite a source: a filing, a number or a page reference.</li>
+          <li><span>4</span>Comments are kept permanently, like the picks themselves.</li>
+        </ul>
+        <div class="threads" id="threads"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= COMPANIES ======================= -->
+<section class="panel" id="companies" role="tabpanel" aria-labelledby="tab-companies" tabindex="-1" hidden>
+  <div class="tab-bg"><img src="img/companies.webp" alt="" loading="lazy"></div>
+  <div class="tab-inner">
+    <div class="tab-head"><div class="tab-tag">The archive</div><h2>Every company, kept on the record.</h2><p>Every company I’ve looked at stays here, including the ones I rejected. Especially the ones I rejected.</p></div>
+    <div class="glass pad arch">
+      <div class="arch-tools">
+        <label class="search"><span class="sr-only">Search companies</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="search" type="search" placeholder="Company, ticker or sector…" autocomplete="off"></label>
+        <div class="filters" id="filters" role="group" aria-label="Filter by decision"></div>
+      </div>
+      <p class="count" id="coCount" aria-live="polite"></p>
+      <div class="co-list scroller" id="coList" data-main></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- Scroll dock -->
+<div class="dock" aria-label="Page scroll controls">
+  <span class="dock-label">TRI</span>
+  <div class="dock-track" aria-hidden="true"><span id="dockBar"></span></div>
+  <button type="button" id="viewBtn" aria-pressed="false" aria-label="Show the background only" title="Show the background (V)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <label class="op" title="Panel opacity"><span class="sr">Panel opacity</span><input type="range" id="opRange" min="35" max="100" step="5" value="100" aria-label="Panel opacity"></label>
+  <button type="button" id="upBtn" aria-label="Scroll up">↑</button>
+  <button type="button" id="downBtn" aria-label="Scroll down">↓</button>
+</div>
+
+</div><!-- /stage -->
+
+<!-- Company record dialog -->
+<dialog id="coDialog" aria-labelledby="coTitle">
+  <div class="dlg-head"><div><span class="eyebrow" id="coEyebrow"></span><h2 id="coTitle"></h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dlg-body" id="coBody"></div>
+</dialog>
+
+<!-- Draw dialog -->
+<dialog id="drawDialog" aria-labelledby="drawTitle">
+  <div class="dlg-head"><div><span class="eyebrow">Reproducible random draw</span><h2 id="drawTitle">Preview draw</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dlg-body">
+    <div class="draw-result"><div class="big" id="drawTicker">—</div><div><b id="drawName">No draw yet</b><p id="drawMeta">The same date and universe always give the same result.</p></div></div>
+    <div class="draw-controls">
+      <label>Draw date<input type="date" id="drawDate"></label>
+      <label>Universe<input id="uniLabel" readonly></label>
+    </div>
+    <div class="actions-row" style="margin:0 0 18px">
+      <button class="btn btn-primary btn-small" id="runDraw" type="button">Draw</button>
+      <label class="btn btn-plain btn-small" for="uniFiles" style="cursor:pointer">Nasdaq Trader files…</label>
+      <input type="file" id="uniFiles" accept=".txt,text/plain" multiple hidden>
+      <button class="btn btn-plain btn-small" id="copyReceipt" type="button" disabled>Copy receipt</button>
+    </div>
+    <h4 class="sub-h">Draw receipt</h4>
+    <pre class="receipt" id="receipt">No draw yet.</pre>
+    <details class="method" style="margin-top:16px">
+      <summary style="font-size:17px">How the draw works, and where the real universe comes from</summary>
+      <div style="font-size:14px;color:var(--ink-2);display:grid;gap:10px;margin-top:10px">
+        <p><b>Method.</b> The eligible tickers are sorted and hashed with SHA-256 to fingerprint the universe. The seed is <code>TRI|date|fingerprint</code>. Its SHA-256 hash, read as a number, modulo the universe size, gives the index of the pick. The same file and date always produce the same company, so anyone can check my draw.</p>
+        <p><b>Real universe.</b> The full list comes from two free files in the Nasdaq Trader symbol directory, <code>nasdaqlisted.txt</code> and <code>otherlisted.txt</code>. Once I load both here, the draw runs on every eligible U.S.-listed company. Everything runs in the browser and nothing is uploaded.</p>
+        <p><b>Inclusion rules.</b> Kept: common stock and ordinary shares listed on U.S. exchanges. Removed: ETFs, test issues, NextShares, warrants, rights, units, preferred shares, notes and debentures, closed-end funds and trusts, and when-issued lines. ADRs are excluded unless the option below is switched on. Duplicate share classes are kept as listed and flagged for review.</p>
+        <label class="check"><input type="checkbox" id="incADR"> Include ADRs (American depositary shares)</label>
+      </div>
+    </details>
+    <p class="note" style="margin-top:14px">A preview draw is not recorded. A pick becomes official only when it is added to the ledger with its entry price and source.</p>
+  </div>
+</dialog>
+
+<!-- About this preview dialog -->
+<dialog id="aboutDialog" aria-labelledby="aboutTitle">
+  <div class="dlg-head"><div><span class="eyebrow">Honesty notice</span><h2 id="aboutTitle">What is real in this preview</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dlg-body" style="display:grid;gap:12px;font-size:15px">
+    <p><b>Working now:</b> all five tabs, the calendar (two years back to a hundred years ahead), the company archive with search and Pass/Fail filters, company records with the seven-question scorecard, and a reproducible random draw that can run on the real Nasdaq Trader listing files.</p>
+    <p><b>Sample only:</b> every company in the calendar, archive and portfolios is a fictional example company. None of it is a real pick, decision or price.</p>
+    <p><b>Not connected yet:</b> stock prices, portfolio values and returns, the S&amp;P 500 benchmark, saving picks to a database, user accounts and comments.</p>
+    <p class="note">Nothing on this site is investment advice. All portfolios are virtual.</p>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<!-- ==========================================================================
+     THE LEDGER: append-only source of truth for calendar, portfolios, archive.
+     To record a real pick, add an object; never delete or rewrite old ones.
+     A changed decision is a NEW history event, not an edit.
+     decision: "pass" | "fail"   (criteria: each "pass" or "fail" with a one-line reason)
+     ========================================================================== -->
+<script src="data/site.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
