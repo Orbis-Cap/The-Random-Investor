@@ -33,7 +33,7 @@ def numbers(s):
     return {n.replace(",", "").rstrip(".") for n in re.findall(r"\d[\d,]*\.?\d*", s)}
 
 
-def problems(text, verdict, working, max_words=110, sentences=(2, 5)):
+def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers=3):
     errs = []
     t = (text or "").strip()
     if not t:
@@ -53,6 +53,13 @@ def problems(text, verdict, working, max_words=110, sentences=(2, 5)):
     n_sent = len(re.findall(r"[.!?](\s|$)", t))
     if words > max_words or not sentences[0] <= n_sent <= sentences[1]:
         errs.append(f"{words} words, {n_sent} sentences (want {sentences[0]}-{sentences[1]} sentences, at most {max_words} words)")
+    if len(re.findall(r"\bmeaning\b", t, re.I)) > 1:
+        errs.append("explains more than one term with 'meaning' (keep it to the one that matters)")
+    if len(numbers(t)) > max_numbers:
+        errs.append(f"{len(numbers(t))} figures (at most {max_numbers}: keep the one or two that decide it)")
+    longest = max((len(x.split()) for x in re.split(r"[.!?](?:\s|$)", t) if x.strip()), default=0)
+    if longest > 26:
+        errs.append(f"a {longest}-word sentence (keep sentences short)")
     if "!" in t:
         errs.append("exclamation mark")
     import style
@@ -81,16 +88,19 @@ def prompt_for(name, tests, summaries):
 Below is an AI researcher's full working on {name}. The verdicts are final; do not change them.
 
 Retell each test for a curious reader who has never read an annual report, the way Buffett and Munger wrote their letters:
-- Open with the verdict word ("Pass." or "Fail.") and the main reason in one short sentence.
-- Then one to three more short sentences. Explain any term the first time in a few plain words (for example: a restatement is when a company has to correct accounts it already published; dilution is when new shares shrink each owner's slice).
-- Add dry wit or a homespun comparison where it fits (a toll bridge, a leaky boat, a corner shop): aimed at the situation, never at people. One at most per test. Wit never replaces the reason.
-- Use only facts and numbers from the full working. Add no new numbers. Round nothing differently.
-- No step numbers, form or item numbers, method codes, field names, quotation marks, exclamation marks or hype words. Write about the company in the third person by name or as "the company". Never address the reader.
-- 2 to 5 sentences and under 110 words per test.
+- Open with the verdict word ("Pass." or "Fail.") and the single main reason, in one short sentence.
+- Then one or two more short sentences, at most. Under 70 words in all. No sentence over 25 words.
+- Pick the one or two facts that decide it. At most three numbers. Leave the rest to the full working.
+- Use everyday words instead of finance words. If one term is unavoidable, explain it once, briefly. Never stack explanations.
+- End with dry wit or a homespun comparison where it fits (a toll bridge, a leaky boat, a corner shop), aimed at the situation, never at people. Wit never replaces the reason.
+- Use only facts and numbers from the full working. Add no new numbers.
+- No step numbers, form or item numbers, method codes, field names, quotation marks, exclamation marks or hype words. Write about the company in the third person, by name or as "the company". Never address the reader.
+
+A good example (fictional): "Fail. The company keeps printing new shares to pay its bills, and the count rose 160% in one year. Each owner's slice of the pie keeps getting thinner. Buffett liked managers who treat shares like family silver, not loose change."
 
 For each test also write a "tag": 3 or 4 sharp, witty words that sum up why it passed or failed, the way Buffett would quip in a letter, shown next to the test's heading. Examples of the tone (fictional): "Printing shares, not profits." "A toll bridge, untaxed." "Debt wearing a tuxedo." "Too hard pile." No numbers, no jargon, no names of people.
 
-Also write "summary": the overall verdict for {name} in 3 to 5 plain sentences, same rules.
+Also write "summary": the overall verdict for {name} in 3 to 5 short plain sentences, under 90 words, same rules, ending with a line a reader could repeat to a friend.
 
 Return JSON only: {{"tests": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "tags": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "summary": "..."}}
 
@@ -122,31 +132,42 @@ def write(path, name=None):
     prompt = prompt_for(name, tests, summaries)
     working_all = " ".join(t["reasoning"] for t in tests) + " " + " ".join(summaries)
     best, best_errs, used = None, None, None
-    for spec in models.choose()["chain"]:
-        prov, model = spec.split(":", 1)
-        try:
-            time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
-            out = research.parse_json(research.ask(prov, model, prompt))
-        except Exception as e:
-            print(f"  {spec}: {e}", flush=True); continue
+    def score(out):
         got, errs, tags = {}, {}, {}
         for t in tests:
-            tg = str((out.get("tags") or {}).get(t["key"], "")).strip()
-            if tg and not tag_problems(tg):
-                tags[t["key"]] = tg
             txt = str((out.get("tests") or {}).get(t["key"], "")).strip()
             e = problems(txt, t["result"], t["reasoning"])
             (errs.__setitem__(t["key"], e) if e else got.__setitem__(t["key"], txt))
+            tg = str((out.get("tags") or {}).get(t["key"], "")).strip()
+            if tg and not tag_problems(tg):
+                tags[t["key"]] = tg
         summ = str(out.get("summary", "")).strip()
         overall = "fail" if any(t["result"] == "fail" for t in tests) else "pass"
-        se = problems(summ, overall, working_all, max_words=160, sentences=(3, 6))
-        actual = research.LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
-        print(f"  {prov}:{actual}: {len(got)} of {len(tests)} tests clean" + (f"; summary: {se}" if se else ""), flush=True)
-        for k, e in errs.items():
-            print(f"    {k}: {e}", flush=True)
-        if best is None or len(got) > len(best["tests"]):
-            best, used = dict(tests=got, tags={k: v for k, v in tags.items() if k in got}, summary=summ if not se else ""), f"{prov}:{actual}"
-        if len(got) == len(tests) and len(tags) == len(tests) and not se:
+        se = problems(summ, overall, working_all, max_words=90, sentences=(3, 5), max_numbers=4)
+        return got, errs, tags, summ, se
+
+    for spec in models.choose()["chain"]:
+        prov, model = spec.split(":", 1)
+        ask_text = prompt
+        for attempt in (1, 2):            # a second try on the same model is told exactly what to fix
+            try:
+                time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
+                out = research.parse_json(research.ask(prov, model, ask_text))
+            except Exception as e:
+                print(f"  {spec}: {e}", flush=True); break
+            got, errs, tags, summ, se = score(out)
+            actual = research.LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
+            print(f"  {prov}:{actual} try {attempt}: {len(got)} of {len(tests)} tests clean, {len(tags)} tags" + (f"; summary: {se}" if se else ""), flush=True)
+            for k, e in errs.items():
+                print(f"    {k}: {e}", flush=True)
+            if best is None or len(got) + len(tags) > len(best["tests"]) + len(best["tags"]):
+                best, used = dict(tests=got, tags={k: v for k, v in tags.items() if k in got}, summary=summ if not se else ""), f"{prov}:{actual}"
+            if len(got) == len(tests) and len(tags) == len(tests) and not se:
+                break
+            fixes = [f"{k}: {'; '.join(e)}" for k, e in errs.items()] + ([f"summary: {'; '.join(se)}"] if se else []) + \
+                    [f"{t['key']} tag: needs 3 or 4 witty words" for t in tests if t["key"] not in tags]
+            ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + "\n".join(fixes)
+        if best and len(best["tests"]) == len(tests) and len(best["tags"]) == len(tests) and best["summary"]:
             break
     if not best or not best["tests"]:
         print(f"{path}: no clean plain words from any model; the site shows the full working"); return False
@@ -158,13 +179,13 @@ def write(path, name=None):
     return True
 
 
-def missing():
+def missing(redo=False):
     """Research files of recorded verdicts that have no plain-words file yet."""
     out = []
     for f in sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-*.json"))):
         if re.search(r"-(pack|pack-blinded|plain)\.json$", f):
             continue
-        if not os.path.exists(re.sub(r"\.json$", "-plain.json", f)):
+        if redo or not os.path.exists(re.sub(r"\.json$", "-plain.json", f)):
             out.append(f)
     return out
 
@@ -186,8 +207,9 @@ def main():
     ap.add_argument("--name")
     ap.add_argument("--missing", action="store_true")
     ap.add_argument("--id", help="with --missing: only this company")
+    ap.add_argument("--redo", action="store_true", help="with --missing: rewrite even where plain words exist")
     a = ap.parse_args()
-    paths = [p for p in missing() if not a.id or os.path.basename(os.path.dirname(p)) == a.id] if a.missing else [os.path.abspath(a.path)]
+    paths = [p for p in missing(a.redo) if not a.id or os.path.basename(os.path.dirname(p)) == a.id] if a.missing else [os.path.abspath(a.path)]
     for p in paths:
         write(p, a.name or company_name(p))
 
