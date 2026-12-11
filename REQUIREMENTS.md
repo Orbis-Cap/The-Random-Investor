@@ -38,8 +38,8 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 
 | ID | Requirement | Done when |
 |---|---|---|
-| F1.1 | **Look:** beach-sunset illustrated art, Lora (headings) and Lato (text), palm logo, deep sea-green and sand palette, translucent "glass" panels. | All pages use these. Verify, owner desk and tribute share the top bar and art. |
-| F1.2 | **Fill any screen, no page scroll.** Each tab fills the viewport on desktop, laptop, ultrawide, tablet and phone, portrait or landscape. Long content scrolls only inside its panel. Art uses cover. Panels reach the bottom of the screen with no large empty band. | No clipped text and no page scrollbar at 1280×720, 1600×900, 1920×1080, 2560×1080, 1024×1366, 768×1024, 390×844 and 360×640 (check script). |
+| F1.1 | **Look:** 4K (3840×2160) beach-sunset illustrated art for every page, Lora (headings) and Lato (text), palm logo, deep sea-green and sand palette, translucent "glass" panels. | All pages use these. Verify, owner desk and tribute share the top bar and art. |
+| F1.2 | **Fill any screen, no page scroll.** Each tab fills the viewport on desktop, laptop, ultrawide, tablet and phone, portrait or landscape. Long content scrolls only inside its panel. Art uses cover. Panels reach the bottom of the screen with no large empty band. | No clipped text and no page scrollbar at 3840×2160, 2560×1080, 2037×760 and 1366×657 (the owner's screens, B1), 1920×1080, 1600×900, 1280×720, 1024×1366, 768×1024, 844×390, 390×844 and 360×640 (check script). |
 | F1.3 | **Top bar:** palm logo and name; test-run badge under the name while in staging; tabs (The Experiment, Calendar, Portfolios, Discussion, Companies); "A Lifelong Experiment" button; a compact control dock. | It shows on every size. On phones the tabs scroll sideways and nothing overlaps. |
 | F1.4 | **Dock:** view button (background only), panel opacity slider, scroll up and down. | Each control works by mouse, touch and keyboard (B2, B4). |
 | F1.5 | **View mode:** hides every panel layer (tab panels, the Experiment sheet, an expanded panel). It exits with the eye button, V, Esc, a click or tap on the art, a tab change or the slider. It is never restored on page load. | Cycle tests pass on desktop, tablet and phone (B4). |
@@ -71,7 +71,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 | F4.2 | Performance: value, total return, the S&P 500 (SPY) with the same dollars and dates, the difference, the equal-weight S&P (RSP), positions, Cash, maximum drawdown, and a chart with a hover tooltip. | Figures match `site/data` outputs. |
 | F4.3 | Holdings table with Cash as its own line; closed positions; downloads (CSV/JSON). | Totals reconcile to the value shown. |
 | F4.4 | Rules card: W–C entry E1–E3, reviews R1–R4, exits X1–X4, "not reasons to sell"; Random RW1–RW4; Experiment bookkeeping; "What can't be made fully objective". The text matches the code (seeds, dates, costs). | A text-to-code check passes. |
-| F4.5 | Live prices: "Live, as of", "Market closed" or "Delayed", with a fallback to the last close. Live prices never enter the ledger. | Shown when `/api/live` answers, and falls back when it doesn't. |
+| F4.5 | Live prices: "Live, as of", "Market closed" or "Delayed", with a fallback to the last close. Live prices never enter the ledger. | During market hours the shown prices are never more than 15 minutes old (refreshed while the page is open), and the page falls back to the last close when `/api/live` fails. |
 | F4.6 | "Pick Today's Random Company" lives only on Portfolios. It re-runs a draw in the browser for checking. It never writes to the record. | Present only there. |
 | F4.7 | Judgment-vs-Chance headline (W–C return minus Random, same dates). | Shown. |
 | F4.8 | Followers: RSS feed of every entry and exit; optional email alert after each draw and exit (newsletter account, owner approves the wording). | The feed validates; the email step runs when its key is set. |
@@ -95,7 +95,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 | ID | Requirement | Done when |
 |---|---|---|
 | F7.1 | **Verify:** check the chain in the browser, list the timestamp proofs, re-run the draws and random reviews. **Archives:** every monthly full-site copy is listed with its hash and can be downloaded by anyone as a standalone offline copy. | Works on the live record; an archive downloads and opens offline. |
-| F7.2 | **Tribute:** art background, a poster that loads the owner's video (self-hosted `media/tribute.mp4` when present, otherwise the YouTube embed), and a Back button at the top right. | Plays. Back works. |
+| F7.2 | **Tribute:** art background, a poster that loads the owner's video (self-hosted `media/tribute.mp4` when present, otherwise the YouTube embed), and a Back button at the top right. | Plays. Back works. No visible YouTube text or link on the page (the owner asked for that line to go). |
 | F7.3 | **Owner desk (`/admin`, not indexed):** pending AI verdicts with Accept/Override per test, a written reason, recording a W–C review, and a check for pasted chatbot JSON. It holds no keys: it saves into `inbox/` through GitHub. | An entry made here passes the inbox workflow. |
 
 ---
@@ -107,6 +107,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 | B1 | **Ledger:** JSONL events with `seq`, `prev` and `hash` (SHA-256), schema v1 for every event type, append-only. `tri.py verify` checks the chain and the rules. | Unit tests pass. Tampering is detected. |
 | B2 | **Rule enforcement in the ledger:** P1, P8; W–C exits only X1–X4; price is never a reason to exit. | Unit tests pass. |
 | B3 | **Engine:** replays events into both portfolios with every approved mechanic (M1–M10 below). | The Mechanics tests pass, and values reconcile. |
+| B3a | **Auto rebuild and deploy on every ledger change** (owner, 9 Dec): any commit that adds an event (job, inbox or owner desk) rebuilds `site/data` and deploys within minutes, with no manual step. | An event added on the test record appears on the live site after the next deploy, which the GitHub commit status confirms. |
 | B4 | **Build:** `tri.py build` writes `site/data/*` (site.json, CSVs, ledger copy, proofs), the RSS feed and the style check. A failed check deploys nothing. | The build workflow is green before a Vercel deploy. |
 | B5 | **Inbox:** owner entries from `/admin` or `tri.py add` are validated, appended and built. | An invalid entry is refused with a reason. |
 | B6 | **Schedules:** weekly (Friday universe, Monday draw), daily (three passes after the close: prices, random reviews, EDGAR, deadlines, alerts), every 10 minutes for live prices, monthly archive, yearly calibration and seal. One ledger writer at a time (concurrency group). | Dry runs of each are green, with logs read. |
@@ -119,7 +120,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 
 | ID | Mechanic |
 |---|---|
-| M1 | Each pick gets $1,000 of fresh virtual money; fractional shares are allowed. A company drawn again gets a new Random lot and a fresh W–C review. |
+| M1 | Each pick gets $1,000 of fresh virtual money; fractional shares are allowed. A company drawn again gets a new $1,000 Random lot. In W–C, a company already held is treated as a review of the holding, with no new money. A company not held gets a fresh entry review (approved 9 Dec). |
 | M2 | Random buys at the next close after the draw. W–C buys at the close on the owner's decision day, after Test 7 is re-run at that price. |
 | M3 | Random exits: a yearly review from each holding's first buy. It falls on the first trading day on or after the anniversary and is never skipped. An unweighted drand draw decides Hold or Sell (odd last hex digit = Sell). It ignores size, gain or loss, count and W–C. |
 | M4 | W–C reviews after each 10-K and each material 8-K, with a 10-Q scan. Exits only under X1–X4. A top-up from Cash at a Hold review when all tests pass and Test 7 passes, largest margin of safety first, up to the whole Cash balance. |

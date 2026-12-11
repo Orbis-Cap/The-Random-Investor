@@ -22,6 +22,7 @@ jobs:
         if: github.event.schedule == '30 22 * * 5' || inputs.step == 'universe'
         run: python3 jobs/universe.py
       - name: Draw (Monday)
+        id: draw
         if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
         run: python3 jobs/draw.py
       - name: Email alert (optional)
@@ -34,8 +35,6 @@ jobs:
           git add -A events data site/data site/feed.xml
           git diff --cached --quiet || (git commit -m "Weekly job [skip ci]" && git pull --rebase -q && git push)
       - name: Start Warren–Charlie research for the new pick (30-day window opens)
-        if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-        run: |
-          ID=$(python3 -c "import sys; sys.path.insert(0,'jobs'); from common import events; d=[e for e in events() if e['type']=='draw']; print(d[-1]['id'] if d else '')")
-          [ -n "$ID" ] && gh workflow run research.yml -f id="$ID" -f kind=entry && echo "research started for $ID"
+        if: steps.draw.outputs.drawn != ''
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", ID: "${{ steps.draw.outputs.drawn }}" }
+        run: gh workflow run research.yml -f id="$ID" -f kind=entry && echo "research started for $ID"
