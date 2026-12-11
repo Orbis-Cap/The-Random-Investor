@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       id: { description: "Company id (blank = every verdict without plain words)", required: false, default: "" }
+      redo: { description: "Rewrite even where plain words exist (yes/no)", required: false, default: "no" }
   schedule:
     - cron: "30 1 * * *"
 permissions: { contents: write }
@@ -24,7 +25,8 @@ jobs:
         with: { python-version: "3.12" }
       - name: Write plain words
         run: |
-          if [ -n "${{ inputs.id }}" ]; then python3 jobs/plain.py --missing --id "${{ inputs.id }}"; else python3 jobs/plain.py --missing; fi
+          R=""; [ "${{ inputs.redo }}" = "yes" ] && R="--redo"
+          if [ -n "${{ inputs.id }}" ]; then python3 jobs/plain.py --missing $R --id "${{ inputs.id }}"; else python3 jobs/plain.py --missing $R; fi
       - name: Save and rebuild the site
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
