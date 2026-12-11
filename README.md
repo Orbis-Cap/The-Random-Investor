@@ -81,6 +81,18 @@ The page reloads its data every 15 minutes and polls live quotes every 10.
 - **Calibration:** `research/calibration/cases.json` holds 12 proposed cases. Once I agree the expected results (set `agreed_by_owner`), run the *Calibration* workflow whenever the model or protocol changes; a model goes live only if it passes the drift rule.
 - **Email alerts (optional):** add `BUTTONDOWN_API_KEY` (free Buttondown account) and variable `SITE_URL`; the daily and weekly jobs send one short email for new entries. Or point any RSS-to-email service at `/feed.xml`.
 
+## Comments (Discussion page)
+
+Comments use [Giscus](https://giscus.app): each company gets its own thread, stored as GitHub Discussions, moderated by me. Giscus needs a **public** repository, so the comments live in a separate one and this repo can stay private:
+1. Create a public repo, e.g. `tri-discussions`, then Settings → General → Features → tick **Discussions**.
+2. Install the giscus app on that repo: https://github.com/apps/giscus
+3. On giscus.app, enter the repo, choose mapping "Specific term" and a category (e.g. "Comments", Announcement type so only I can open threads).
+4. Copy `data-repo-id` and `data-category-id` into `site/config.js` → `giscus`.
+
+## Verify page
+
+`/verify` lets anyone re-check the hash chain in their browser, download the ledger, CSVs and OpenTimestamps proofs, and see every monthly archive with its hash (the v2 single-file site is the first entry).
+
 ## Owner desk
 
 `/admin` (not linked, not indexed, no keys). It prepares a JSON entry and opens GitHub's
