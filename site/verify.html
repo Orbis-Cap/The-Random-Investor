@@ -42,7 +42,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p class="note">Same check from a terminal: <code>python3 tools/tri.py verify</code> (standard library only).</p></section>
 
 <section><h2>2. Bitcoin timestamps</h2>
-<p>After each change the ledger is stamped with <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>, which anchors its hash in the Bitcoin blockchain. A proof shows the file existed, unchanged, by that block's time. Any proof can be checked with <code>ots verify</code> or at opentimestamps.org.</p>
+<p>Every entry carries the hash of the one before it, so the newest entry's hash vouches for everything above it. Each night, and after every entry from my desk, that hash is stamped with <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>, which anchors it in the Bitcoin blockchain. A proof is pending for a few hours until a block confirms it. Then it shows that the record up to that entry existed, unchanged, by that block's time. Anyone can check one with <code>ots verify</code> (with the small text file beside it) or at opentimestamps.org, then find the same hash on that entry in the downloaded log.</p>
 <div id="proofs" class="note"></div></section>
 
 <section><h2>3. The draws</h2>
@@ -71,7 +71,10 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <script src="data/verify.js"></script>
 <script>
 const V = window.TRI_VERIFY || {archives: [], proofs: []}, $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-$("#proofs").innerHTML = V.proofs.length ? V.proofs.map(p => `<a href="data/proofs/${esc(p)}" download>${esc(p)}</a>`).join("<br>") : "The first proofs appear after the first real entries are stamped.";
+const pr = (V.proofs || []).slice().reverse();
+$("#proofs").innerHTML = pr.length ? `<p>${pr.filter(p => p.bitcoin).length} of ${pr.length} proofs confirmed in Bitcoin.</p>` + pr.map(p =>
+  `${esc(p.year)} log, entry ${esc(p.seq)} · hash ${esc(p.hash12)}… · ${p.bitcoin ? "confirmed in Bitcoin" : "pending a Bitcoin block"} · <a href="data/proofs/${esc(p.proof)}" download>proof</a> · <a href="data/proofs/${esc(p.text)}" download>text file</a>`).join("<br>")
+  : "The first proofs appear once the permanent record starts. The test record is never stamped for the public.";
 $("#arch").innerHTML = V.archives.length ? V.archives.slice().reverse().map(a => `<tr><td>${esc(a.month)}</td><td>${a.url ? `<a href="${esc(a.url)}" rel="noopener">${esc(a.file)}</a>` : `<a href="${esc(a.file)}" download>${esc(a.file)}</a>`}${a.note ? `<div class="note">${esc(a.note)}</div>` : ""}</td><td><code>${esc(a.sha256)}</code></td></tr>`).join("") : `<tr><td colspan="3" class="note">None yet.</td></tr>`;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 $("#run").onclick = async () => {
