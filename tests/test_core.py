@@ -1,6 +1,7 @@
 import json, os, sys, tempfile, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "jobs")]
+import importlib
 import ledger, engine
 from engine import Series
 
@@ -117,6 +118,23 @@ class Jobs(unittest.TestCase):
         n = "Symbol|Security Name|Market Category|Test Issue|Financial Status|Round Lot Size|ETF|NextShares\nAAPL|Apple Inc. - Common Stock|Q|N|N|100|N|N\nQQQ|Invesco QQQ Trust|G|N|N|100|Y|N\nABCDW|ABC Corp - Warrants|G|N|N|100|N|N\nZZZT|Test|G|Y|N|100|N|N\nFile Creation Time: x"
         o = "ACT Symbol|Security Name|Exchange|CQS Symbol|ETF|Round Lot Size|Test Issue|NASDAQ Symbol\nKO|Coca-Cola Company (The) Common Stock|N|KO|N|100|N|KO\nBABA|Alibaba Group American Depositary Shares|N|BABA|N|100|N|BABA"
         self.assertEqual(list(universe.parse(n, o)), ["AAPL", "KO"])
+
+
+class Extras(unittest.TestCase):
+    def test_style_catches_problems(self):
+        import style
+        errs = []
+        style.check_text("x", "You will love this revolutionary pick. My rules say buy.", errs)
+        kinds = " ".join(errs)
+        self.assertIn("addresses the visitor", kinds)
+        self.assertIn("hype word", kinds)
+        self.assertIn("theirs, not mine", kinds)
+
+    def test_stats_from_sample(self):
+        d = json.load(open(os.path.join(ROOT, "site", "data", "site.json")))
+        s = d["stats"]
+        self.assertEqual(s["decided"], sum(v["pass"] + v["fail"] for v in s["sectors"].values()))
+        self.assertTrue(any(m["kind"] == "exit" for m in s["mistakes"]))   # the sample X2 sale is listed
 
 
 if __name__ == "__main__":
