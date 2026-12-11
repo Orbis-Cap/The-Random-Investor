@@ -64,7 +64,6 @@ ACTG|Acacia Research Corporation - Common Stock
 ACTU|Actuate Therapeutics, Inc. - Common stock
 ACXP|Acurx Pharmaceuticals, Inc. - Common Stock
 AD|Array Digital Infrastructure, Inc. Common Shares
-ADAC|American Drive Acquisition Company - Class A Ordinary Shares
 ADAM|Adamas Trust, Inc. - Common Stock
 ADBE|Adobe Inc. - Common Stock
 ADBT|Advasa Holdings, Inc. - Common stock
@@ -309,7 +308,6 @@ APH|Amphenol Corporation Common Stock
 APLD|Applied Digital Corporation - Common Stock
 APLE|Apple Hospitality REIT, Inc. Common Shares
 APLM|Apollomics Inc. - Class A Ordinary Shares
-APMC|AmperCap Acquisition Company - Ordinary Shares
 APMD|Apnimed, Inc. - Common Stock
 APO|Apollo Global Management, Inc. (New) Common Stock
 APOG|Apogee Enterprises, Inc. - Common Stock
@@ -701,7 +699,6 @@ BOTJ|Bank of the James Financial Group, Inc. - Common Stock
 BOX|Box, Inc. Class A Common Stock
 BOXL|Boxlight Corporation - Class A Common Stock
 BP|BP p.l.c. Common Stock
-BPAC|Blueport Acquisition Ltd - Class A Ordinary Shares
 BPOP|Popular, Inc. - Common Stock
 BPRN|Princeton Bancorp, Inc. - Common Stock
 BQ|Boqii Holding Limited Class A Ordinary Shares
@@ -2412,7 +2409,6 @@ IZEA|IZEA Worldwide, Inc. - Common Stock
 IZM|ICZOOM Group Inc. - Class A Ordinary Shares
 J|Jacobs Solutions Inc. Common Stock
 JACK|Jack In The Box Inc. - Common Stock
-JACS|Jackson Acquisition Company II Class A Ordinary Shares
 JAGU|Jaguar Uranium Corp. Class A Common Shares
 JAGX|Jaguar Health, Inc. - Common Stock
 JAKK|JAKKS Pacific, Inc. - Common Stock
@@ -3056,7 +3052,6 @@ NBIS|Nebius Group N.V. - Class A Ordinary Shares
 NBIX|Neurocrine Biosciences, Inc. - Common Stock
 NBN|Northeast Bank - Common Stock
 NBR|Nabors Industries Ltd.
-NBRG|Newbridge Acquisition Limited - Class A Ordinary Share
 NBTB|NBT Bancorp Inc. - Common Stock
 NBTX|Nanobiotix S.A. - ADSs
 NC|NACCO Industries, Inc. Common Stock
@@ -3264,7 +3259,6 @@ NYT|New York Times Company (The) Common Stock
 NYXH|Nyxoah SA - Ordinary Shares
 O|Realty Income Corporation Common Stock
 OABI|OmniAb, Inc. - Common Stock
-OBA|Oxley Bridge Acquisition Limited - Class A Ordinary Shares
 OBAI|Our Bond, Inc. - Common Stock
 OBDC|Blue Owl Capital Corporation Common Stock
 OBE|Obsidian Energy Ltd. Common Shares
@@ -3749,7 +3743,6 @@ RCMT|RCM Technologies, Inc. - Common Stock
 RCON|Recon Technology, Ltd. - Class A Ordinary Shares
 RCT|RedCloud Holdings plc - Ordinary Shares
 RCUS|Arcus Biosciences, Inc. Common Stock
-RDAG|Republic Digital Acquisition Company - Class A Ordinary Shares
 RDCM|Radcom Ltd. - Ordinary Shares
 RDDT|Reddit, Inc. Class A Common Stock
 RDGT|Ridgetech, Inc. - Ordinary Shares
@@ -4459,7 +4452,6 @@ TPR|Tapestry, Inc. Common Stock
 TPST|Tempest Therapeutics, Inc. - Common Stock
 TPVG|TriplePoint Venture Growth BDC Corp. Common Stock
 TR|Tootsie Roll Industries, Inc. Common Stock
-TRAD|APEX Tech Acquisition Inc. Ordinary Shares
 TRAK|ReposiTrak, Inc. Common Stock
 TRAW|Traws Pharma, Inc. - Common Stock
 TRAX|First Tracks Biotherapeutics, Inc. - Ordinary Shares
