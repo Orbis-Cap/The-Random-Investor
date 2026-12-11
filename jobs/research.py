@@ -235,13 +235,23 @@ def blind(pack):
     ps["members"] = [dict(label=f"Peer {i + 1}", revenue=m.get("revenue")) for i, m in enumerate(ps.get("members") or [])]
     if "filings" in b:   # pack 1.x
         b["filings"] = [dict(doc=f["doc"], date=f["date"]) for f in b.get("filings") or []]
-    text = json.dumps(b, ensure_ascii=False)
+    pats = []
     for w in sorted(phrases, key=len, reverse=True):
         tail = "" if len(w) >= 5 else r"(?![\w])"      # long names also hide brand prefixes ("AppleCare")
-        text = re.sub(r"(?<![\w])" + re.escape(w) + tail, "the Company", text, flags=re.I)
+        pats.append(re.compile(r"(?<![\w])" + re.escape(w) + tail, re.I))
     for t in sorted(tickers, key=len, reverse=True):
-        text = re.sub(r"(?<![\w$])" + re.escape(t) + r"(?![\w])", "the Company", text)
-    return json.loads(text)
+        pats.append(re.compile(r"(?<![\w$])" + re.escape(t) + r"(?![\w])"))
+    def scrub(o):        # on each string value, so JSON escapes such as \n never hide a word boundary
+        if isinstance(o, str):
+            for p in pats:
+                o = p.sub("the Company", o)
+            return o
+        if isinstance(o, dict):
+            return {k: scrub(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [scrub(v) for v in o]
+        return o
+    return scrub(b)
 
 
 def build_prompt(pack, kind):
