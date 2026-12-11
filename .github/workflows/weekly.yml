@@ -24,6 +24,9 @@ jobs:
       - name: Draw (Monday)
         if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
         run: python3 jobs/draw.py
+      - name: Email alert (optional)
+        env: { BUTTONDOWN_API_KEY: "${{ secrets.BUTTONDOWN_API_KEY }}", SITE_URL: "${{ vars.SITE_URL }}" }
+        run: python3 jobs/notify.py
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
       - name: Commit
         run: |

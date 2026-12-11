@@ -70,6 +70,14 @@ Pushes from the bot carry `[skip ci]` so they don't loop.
 
 The page reloads its data every 15 minutes and polls live quotes every 10.
 
+## Writing and checking
+
+- **Annual letter:** `python3 tools/letter.py 2027` drafts `letters/2027.md` with every number filled in and gaps for my words. Remove `DRAFT` when done; it shows under Companies → Letters.
+- **Mistakes:** every Warren–Charlie sale is listed under Companies → Mistakes until a post-mortem is added: `tri.py add post_mortem '{"id": "...", "lesson": "...", "text": "..."}'`.
+- **House style:** `python3 tools/style.py` runs in every build: no hype, no filler, no talking to the visitor, one-liners under 20 words, quotes must be sourced, W–C rules are theirs.
+- **Calibration:** `research/calibration/cases.json` holds 12 proposed cases. Once I agree the expected results (set `agreed_by_owner`), run the *Calibration* workflow whenever the model or protocol changes; a model goes live only if it passes the drift rule.
+- **Email alerts (optional):** add `BUTTONDOWN_API_KEY` (free Buttondown account) and variable `SITE_URL`; the daily and weekly jobs send one short email for new entries. Or point any RSS-to-email service at `/feed.xml`.
+
 ## Owner desk
 
 `/admin` (not linked, not indexed, no keys). It prepares a JSON entry and opens GitHub's
