@@ -751,6 +751,8 @@ class _Text(HTMLParser):
                 self.parts.append("\n")
             return
         style = "".join((v or "") for k, v in attrs if k == "style").replace(" ", "").lower()
+        if re.search(r"page-break-(before|after):always|break-(before|after):page", style):
+            self.parts.append("\n" + PAGE_MARK + "\n")          # where the printed page ends
         hide = tag in ("script", "style", "head", "title") or "display:none" in style
         self.stack.append((tag, hide)); self.hidden += hide
         if tag in self.BLOCK:
@@ -771,7 +773,12 @@ class _Text(HTMLParser):
             self.parts.append(d)
 
 
-def to_text(raw):
+PAGE_MARK = "[[TRI-PAGE-BREAK]]"
+
+
+def to_text(raw, pages=False):
+    """Plain text of a filing. With pages=True, page breaks stay in as PAGE_MARK lines, so a
+    quotation can be placed on its printed page; otherwise they are dropped."""
     s = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
     s = re.sub(r"(?is)<ix:header>.*?</ix:header>", " ", s)
     if "<" in s[:2000] or "<html" in s.lower()[:5000]:
@@ -779,6 +786,8 @@ def to_text(raw):
     s = html.unescape(s).replace("\xa0", " ")
     s = re.sub(r"[ \t\r\f\v]+", " ", s)
     s = re.sub(r"\n\s*\n+", "\n", s)
+    if not pages:
+        s = re.sub(r"\n?" + re.escape(PAGE_MARK) + r"\n?", "\n", s)
     return s.strip()
 
 
@@ -839,9 +848,9 @@ def doc_url(cik, f):
     return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{f['accessionNumber'].replace('-', '')}/{f['primaryDocument']}"
 
 
-def filing_text(cik, f):
+def filing_text(cik, f, pages=False):
     try:
-        return to_text(sec(doc_url(cik, f), raw=True))
+        return to_text(sec(doc_url(cik, f), raw=True), pages=pages)
     except Exception as e:
         return ""
 
