@@ -507,14 +507,15 @@ function verdictBlock(p) {
   const head = `<div class="verdict-head">${flag(p.agreement)}
     <span><small>AI verdict</small>${A ? chip(A.result) : "—"}</span>
     <span><small>My decision (final)</small>${O ? chip(O.decision) : '<span class="chip">Awaiting</span>'}</span></div>
-    <p class="note">${esc(AGREE[p.agreement]?.[1] || "")}${A ? ` AI verdict of ${esc(shortDate(A.date))}${models.length && A.model !== "sample" ? " by " + esc(models.join(", ")) : ""}${A.calibrated === false ? " (models not yet calibrated)" : ""}.` : ""}${O ? ` My decision of ${esc(shortDate(O.date))}.` : ""}</p>`;
+    <p class="note">${esc(AGREE[p.agreement]?.[1] || "")}${A ? ` AI verdict of ${esc(shortDate(A.date))}.` : ""}${O ? ` My decision of ${esc(shortDate(O.date))}.` : ""}</p>`;
+  const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">AI models used: ${esc(models.join(", "))}${A.calibrated === false ? " (not yet calibrated against the test cases)" : ""}. The plain-words retelling and the short tags are written by an AI from the full working and never change a result.</p>` : "";
   const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}</p>` : ""}${p.agreement === "overridden" || p.agreement === "tests_differ" ? `<p><b>Why I changed it:</b> ${esc(O.reason)}</p>` : ""}${!O.commentary && !(p.agreement === "overridden" || p.agreement === "tests_differ") ? `<p class="note">No commentary. I accepted the verdict as it stands.</p>` : ""}` : `<p class="note">Not decided yet.</p>`;
   return `<h4 class="sub-h">Warren–Charlie verdict: the AI and me</h4>${head}
     <div class="comment-grid">
       <div class="comment ai-comment"><h5>The AI's commentary</h5><div class="ai-sum">${A?.research ? '<p class="note">Loading…</p>' : '<p class="note">Only the one-line notes below were kept for this verdict.</p>'}</div></div>
       <div class="comment my-comment"><h5>My commentary</h5>${mineText}</div>
     </div>
-    <div class="vs">${rows}</div>`;
+    <div class="vs">${rows}</div>${foot}`;
 }
 function loadResearch(name, cb) {
   const R = window.TRI_RESEARCH ||= {};
@@ -536,9 +537,9 @@ function votesText(votes) {
 function fillResearch(p, r) {
   const box = $("#coBody"); if (!box || !box.querySelector(".vs")) return;
   const short = m => String(m).replace(/^[a-z]+:/, "").replace(/:free$/, "");
-  const sums = r.plain_summary ? `<p>${esc(r.plain_summary)}</p>` : (r.summaries || []).map((x, i) => `<p><small class="note">Run ${i + 1}${x.model ? " · " + esc(short(x.model)) : ""}</small><br>${esc(x.text)}</p>`).join("");
+  const sums = r.plain_summary ? `<p>${esc(r.plain_summary)}</p>` : (r.summaries || []).map((x, i) => `<p><small class="note">Run ${i + 1}</small><br>${esc(x.text)}</p>`).join("");
   box.querySelector(".ai-sum").innerHTML = sums || '<p class="note">The AI gave no overall commentary.</p>';
-  if (r.plain_summary && (r.summaries || []).length) box.querySelector(".ai-sum").insertAdjacentHTML("beforeend", `<details class="vs-why"><summary>Each run's own words</summary><div class="vs-text">${r.summaries.map((x, i) => `<p><small class="note">Run ${i + 1}${x.model ? " · " + esc(short(x.model)) : ""}</small><br>${esc(x.text)}</p>`).join("")}</div></details>`);
+  if (r.plain_summary && (r.summaries || []).length) box.querySelector(".ai-sum").insertAdjacentHTML("beforeend", `<details class="vs-why"><summary>Each run's own words</summary><div class="vs-text">${r.summaries.map((x, i) => `<p><small class="note">Run ${i + 1}</small><br>${esc(x.text)}</p>`).join("")}</div></details>`);
   for (const [k, t] of Object.entries(r.tests || {})) {
     const row = box.querySelector(`.vs-row[data-k="${k}"]`); if (!row) continue;
     const v = votesText(t.votes);
