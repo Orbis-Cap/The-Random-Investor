@@ -55,7 +55,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <table id="fTests"></table>
 <p><label>Overall decision <select id="fOverall"><option value="pass">Pass</option><option value="fail">Fail</option></select></label></p>
 <p><label>Reason (required, 20+ characters if I override anything)<textarea id="fReason"></textarea></label></p>
-<p><label>Decision-day close (Warren–Charlie buys at this price if Pass) <input id="fPrice" type="number" step="0.01"></label></p>
+<p class="note">On a Pass, the nightly job buys for the Warren–Charlie Portfolio at today's close, after the script re-runs Test 7 at that price. If Test 7 fails at that close, there is no buy and a note records why.</p>
 <button id="make">Prepare entry</button>
 <pre id="out" hidden></pre><p id="links"></p></section>
 <section><h2>Record a Warren–Charlie review</h2>
@@ -92,7 +92,6 @@ $("#make").onclick = () => {
   if (!accepts && reason.length < 20) return alert("An override needs a written reason of at least 20 characters.");
   if (decision === "pass" && KEYS.some(k => mine[k] !== "pass")) return alert("Pass needs all seven tests to pass. One fatal weakness is a Fail.");
   const ev = [{type:"owner_decision", date:today, id:cur.id, decision, accepts_ai:accepts, reason: reason || "Agree with the verdict and every test.", tests_overridden: changed, tests: mine}];
-  if (decision === "pass") { const px = +$("#fPrice").value; if (!px) return alert("Enter the decision-day close."); ev.push({type:"buy", date:today, portfolio:"wc", id:cur.id, price:px, kind:"entry", test7:"pass", source:"decision-day close"}); }
   offer(ev.length === 1 ? ev[0] : ev, $("#out"), $("#links"), `owner-${cur.id}-${today}.json`);
 };
 const held = D.portfolios.wc.positions.filter(p => !p.exit);
