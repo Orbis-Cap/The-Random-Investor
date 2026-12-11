@@ -1,35 +1,175 @@
 {
  "source": "research/CIK0001512228/2026-12-11-entry.json",
  "model": "openrouter:meta/muse-ember-1.1:free",
- "written": "2026-12-11T16:44Z",
+ "written": "2026-12-11T17:00Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
-  "understand": "Fail. The company has no sales and no mine in production, only a plan needing $1.85 billion to build. Whether that money, permits, and building ever happen decides everything. It is a blueprint, not a corner shop.",
-  "moat": "Fail. The company has no sales and no edge that lets it charge more or hold customers. Better funded rivals could copy the same mine if it ever opens. A toll bridge needs traffic first.",
-  "economics": "Fail. The company lost money every year for 10 years, with nothing left for owners after upkeep. That shortfall reached $69M in the latest year counted. A leaky boat does not become a toll bridge by wishing.",
-  "management": "Fail. The company had to fix past accounts twice and admitted its bookkeeping checks were weak. Its share count also rose 160% in one year without a matching purchase. Shares treated like loose change soon buy little trust.",
-  "balance": "Fail. The company holds $415M in cash and owes nothing, yet it keeps losing money each year. That cash sits beside a share count that rose 160% in one year. A full piggy bank built from borrowed slices is still thin.",
-  "predict": "Fail. The company has made no profit in 10 years and still has no sales history. Its one mine needs $1.85 billion and outside prices and policy to cooperate. Guessing that future is guessing the weather.",
-  "valuation": "Fail. The company has fewer than 5 years of usable history, so no fair price can be worked out. Its money record is short, negative, and tied to a mine not yet built. Pricing a blueprint is pricing fog."
+  "understand": "Fail. The company has no sales yet and needs about $1.85 billion to build its single mine. More than half of hoped-for sales rest on getting money, permits, and building done. It is a drawing of a toll bridge before anyone has bought the riverbank.",
+  "moat": "Fail. The company has no sales and no power to set its own prices. Better-funded rivals could copy the same mine once the rocks are known. A corner shop with no customers cannot claim a moat, only a doorway.",
+  "economics": "Fail. The company lost money every year for 10 years and left owners with nothing. It stayed alive by selling new shares, not by earning from its mine. A leaky boat can float for a while if passengers keep buying buckets.",
+  "management": "Fail. The company had to redo its books twice and admitted its record-keeping controls were weak. Its share count rose 160% in a single year without a matching purchase. Trust is like a shop till; once the count is wrong, nobody relaxes.",
+  "balance": "Fail. The company holds $415M in cash and no debt, yet it lost $69M last year. Its share count rose 160% in a single year without a matching purchase. A full piggy bank means little if the pig keeps eating the coins.",
+  "predict": "Fail. The company has made no profit in 10 years and has never sold its product. Its future rests on a single unbuilt mine needing $1.85 billion it has not yet raised. Predicting this shop is like guessing the weather inside a sealed tent.",
+  "valuation": "Fail. The company has fewer than 5 years of usable history, so no fair price can be worked out. Its money left after costs was negative in both years shown, leaving nothing to value. Nobody can price a corner shop that has not yet opened its doors."
  },
  "tags": {
-  "understand": "Blueprint, not a business.",
-  "moat": "No bridge, no traffic.",
-  "economics": "Leaky boat, dry pockets.",
-  "management": "Loose change, weak locks.",
-  "balance": "Full jar, borrowed slices.",
-  "predict": "Guessing fog, not futures.",
-  "valuation": "Pricing fog, not value."
+  "understand": "Bridge not yet built.",
+  "moat": "No customers, no edge.",
+  "economics": "Selling shares, not profits.",
+  "management": "Books redone, trust lost.",
+  "balance": "New shares, old losses.",
+  "predict": "No past, no forecast.",
+  "valuation": "No history, no price."
  },
  "summary": {
-  "headline": "Fail because the company has no sales, only a mine plan needing $1.85 billion to build.",
+  "headline": "Fail because the company has no sales, no profits and an unfunded mine.",
   "points": [
-   "The company lost money every year for 10 years with no sales.",
-   "Its share count rose 160% in one year without a matching purchase.",
-   "Past accounts were fixed twice and bookkeeping checks were called weak.",
-   "The single mine still needs money, permits, building, and buyers."
+   "The company has no sales and has not yet started commercial production.",
+   "The share count rose 160% without a matching acquisition to explain it.",
+   "Elk Creek needs $1.85B in capital spending that is not yet secured.",
+   "Accounts were restated and internal controls were judged not effective."
   ],
-  "closer": "A blueprint is not a toll bridge."
+  "closer": "A drawing of a toll bridge collects no tolls."
+ },
+ "long": {
+  "understand": [
+   {
+    "point": "No sales yet",
+    "detail": "The company has no sales and no commercial production from its single Elk Creek mine project."
+   },
+   {
+    "point": "Costly mine build",
+    "detail": "Building that mine needs about $1.85 billion, and the estimate rose $708M between 2022 and 2026."
+   },
+   {
+    "point": "Future depends on unknowns",
+    "detail": "More than half of hoped-for sales depend on raising money, getting permits, and finishing construction."
+   },
+   {
+    "point": "Filing admits no production",
+    "detail": "The filing says \"We have not yet commenced commercial production at any of our properties\"."
+   }
+  ],
+  "moat": [
+   {
+    "point": "No sales, no pricing power",
+    "detail": "The company has no sales, no profit on sales, and no power to set prices."
+   },
+   {
+    "point": "Rivals better funded",
+    "detail": "The filing warns \"There is significant competition within the minerals industry\" from better-funded rivals."
+   },
+   {
+    "point": "Copying looks easy",
+    "detail": "A well-funded rival could copy the project because the ore body is already known."
+   },
+   {
+    "point": "No lasting edge shown",
+    "detail": "No market share, contract length, or price rises show an edge lasting 10 years."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Losses every single year",
+    "detail": "The company lost money every year from 2017 to 2026, averaging minus 269% for owners."
+   },
+   {
+    "point": "Owners earned nothing",
+    "detail": "Money left for owners was minus $18M in 2025 and minus $69M in 2026."
+   },
+   {
+    "point": "Zero profitable years",
+    "detail": "In 10 years, money left for owners was positive in zero years."
+   },
+   {
+    "point": "Shares kept the lights on",
+    "detail": "The books turned positive only after selling $467M of new shares in 2026 alone."
+   }
+  ],
+  "management": [
+   {
+    "point": "Books redone twice",
+    "detail": "The company had to redo its past books twice, in 2022 and again in 2023."
+   },
+   {
+    "point": "Controls admitted weak",
+    "detail": "The company admitted its controls over the books were not effective in 2026."
+   },
+   {
+    "point": "Share count jumped",
+    "detail": "Shares rose from 45.1M to 117.2M in 2026, a 160% jump, without a matching purchase."
+   },
+   {
+    "point": "Tiny purchase, many shares",
+    "detail": "The only purchase mentioned cost $8.4M, far too small to explain so many new shares."
+   },
+   {
+    "point": "Losses told plainly",
+    "detail": "Losses were explained plainly, but redoing books and weak controls still disqualify the record."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Cash, but no debt",
+    "detail": "The company holds $415M in cash and has no debt on the books."
+   },
+   {
+    "point": "Losing money fast",
+    "detail": "Money left for owners was minus $69M in 2026, so debt cover cannot be worked out."
+   },
+   {
+    "point": "Share count jumped",
+    "detail": "Shares rose 160% in a single year, from 45.1M to 117.2M, without a matching purchase."
+   },
+   {
+    "point": "Cash came from shares",
+    "detail": "The cash pile rests on selling shares while the business itself keeps losing money."
+   },
+   {
+    "point": "No interest to cover",
+    "detail": "Operating profit was negative and interest was zero, so interest cover cannot be calculated."
+   }
+  ],
+  "predict": [
+   {
+    "point": "Zero profitable years",
+    "detail": "Operating profit was positive in zero of the last 10 years for the company."
+   },
+   {
+    "point": "No producing history",
+    "detail": "The filing says \"We have no history of producing products from any of our properties\"."
+   },
+   {
+    "point": "Single unbuilt mine",
+    "detail": "Everything depends on Elk Creek, needing $1.85 billion to build before any sales begin."
+   },
+   {
+    "point": "Prices and policy swing",
+    "detail": "Metal prices, politics, and technology could all change the value of the planned products."
+   },
+   {
+    "point": "Financing not secured",
+    "detail": "The mine still has not secured the financing needed to start building it."
+   }
+  ],
+  "valuation": [
+   {
+    "point": "Too little history",
+    "detail": "The company has fewer than 5 years of financial history, with the count shown as zero."
+   },
+   {
+    "point": "No five-year earnings",
+    "detail": "Money left for owners exists only for 2025 and 2026, and both years were negative."
+   },
+   {
+    "point": "Growth cannot be computed",
+    "detail": "With no long earnings record, a growth rate cannot be worked out at all."
+   },
+   {
+    "point": "No peer comparison",
+    "detail": "A price comparison needs 5 or more peers or 5 or more years, and neither exists."
+   }
+  ]
  },
  "sources": {
   "understand": [
