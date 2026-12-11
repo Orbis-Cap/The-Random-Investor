@@ -671,3 +671,4 @@ details.yr{margin-bottom:8px}details.yr>summary{cursor:pointer;padding:8px 4px;f
 .day .tk{line-height:16px;min-height:16px;flex:none}
 .portrait .day .tk{font-size:8px;line-height:12px;min-height:12px;padding:0 3px}
 .portrait .day{padding:4px 4px 3px;gap:1px}
+.day{padding:6px 8px;gap:2px}.portrait .day{padding:4px 4px 3px;gap:1px}

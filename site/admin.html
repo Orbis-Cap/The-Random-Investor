@@ -58,6 +58,11 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p class="note">On a Pass, the nightly job buys for the Warren–Charlie Portfolio at today's close, after the script re-runs Test 7 at that price. If Test 7 fails at that close, there is no buy and a note records why.</p>
 <button id="make">Prepare entry</button>
 <pre id="out" hidden></pre><p id="links"></p></section>
+<section><h2>Verdict from any chatbot</h2>
+<p class="note">The second path. Run the research workflow with "pack only", paste RESEARCH-PROTOCOL.md and the blinded pack (<code>research/&lt;id&gt;/&lt;date&gt;-pack-blinded.json</code>) into any chatbot, then paste its JSON here. It is checked against protocol section 4. Test 7 and every figure come from the script's pack, never from the chatbot. Once saved, it waits above for my decision like any other verdict.</p>
+<p><label>Company <select id="cId"></select></label> <label>Chatbot and model <input id="cModel" placeholder="e.g. Gemini 3 Pro (web)"></label></p>
+<p><label>The chatbot's JSON<textarea id="cJson" style="min-height:160px"></textarea></label></p>
+<button id="cCheck">Check and prepare</button> <span id="cMsg" class="note"></span><pre id="cOut" hidden></pre><p id="cLinks"></p></section>
 <section><h2>Record a Warren–Charlie review</h2>
 <p><label>Company <select id="rId"></select></label> <label>Kind <select id="rKind"><option>annual</option><option>event</option><option>quarterly</option><option>redraw</option></select></label>
 <label>Result <select id="rRes"><option value="hold">Hold</option><option value="exit">Exit</option></select></label>
@@ -69,7 +74,9 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <script>
 const D = window.TRI_DATA, C = window.TRI_CONFIG || {}, $ = s => document.querySelector(s);
 const KEYS = ["understand","moat","economics","management","balance","predict","valuation"];
-const today = new Date().toISOString().slice(0,10);
+// Dates in New York time (the market's calendar); decided_at keeps the exact moment, so the
+// nightly job buys at the first close that came after the decision, never one already seen.
+const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date());
 const pend = D.picks.filter(p => p.ai && p.decision === "pending");
 $("#pending").innerHTML = pend.length ? pend.map(p => `<p><b>${p.ticker}</b> ${p.name} · AI says <b>${p.ai.result}</b> <button data-id="${p.id}">Decide</button></p>`).join("") : '<p class="note">None right now.</p>';
 let cur = null;
@@ -91,8 +98,25 @@ $("#make").onclick = () => {
   const accepts = !changed.length && decision === cur.ai.result;
   if (!accepts && reason.length < 20) return alert("An override needs a written reason of at least 20 characters.");
   if (decision === "pass" && KEYS.some(k => mine[k] !== "pass")) return alert("Pass needs all seven tests to pass. One fatal weakness is a Fail.");
-  const ev = [{type:"owner_decision", date:today, id:cur.id, decision, accepts_ai:accepts, reason: reason || "Agree with the verdict and every test.", tests_overridden: changed, tests: mine}];
+  const ev = [{type:"owner_decision", date:today, decided_at:new Date().toISOString(), id:cur.id, decision, accepts_ai:accepts, reason: reason || "Agree with the verdict and every test.", tests_overridden: changed, tests: mine}];
   offer(ev.length === 1 ? ev[0] : ev, $("#out"), $("#links"), `owner-${cur.id}-${today}.json`);
+};
+// Path (b): pasted chatbot verdicts, light checks here; the inbox step runs the full protocol check.
+const undecided = D.picks.filter(p => p.decision === "pending" || !p.decision);
+$("#cId").innerHTML = undecided.map(p => `<option value="${p.id}">${p.ticker} · ${p.name}</option>`).join("") || "<option value=''>No pick is waiting</option>";
+$("#cCheck").onclick = () => {
+  const msg = t => { $("#cMsg").textContent = t; };
+  let v; try { const t = $("#cJson").value.trim().replace(/^```(json)?/, "").replace(/```$/, ""); v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch (e) { return msg("That isn't valid JSON."); }
+  const tests = v.tests || [];
+  if (!$("#cId").value) return msg("No pick is waiting for research.");
+  if (!$("#cModel").value.trim()) return msg("Name the chatbot and model.");
+  if (tests.length < 6) return msg(`Tests 1 to 6 are needed; found ${tests.length}.`);
+  const bad = tests.filter(t => !["pass", "fail"].includes(t.result));
+  if (bad.length) return msg("Every test result must be pass or fail.");
+  const thin = tests.filter(t => t.id <= 6 && String(t.reasoning || "").split(/\s+/).length < 150);
+  if (thin.length) return msg(`Tests ${thin.map(t => t.id).join(", ")} have under 150 words of reasoning (protocol 0a.3).`);
+  msg("Looks complete. The inbox step checks it fully.");
+  offer({type: "chatbot_verdict", date: today, id: $("#cId").value, model: $("#cModel").value.trim(), verdict: v}, $("#cOut"), $("#cLinks"), `chatbot-${$("#cId").value}-${today}.json`);
 };
 const held = D.portfolios.wc.positions.filter(p => !p.exit);
 $("#rId").innerHTML = held.map(p => `<option value="${p.id}">${p.ticker} · ${p.name}</option>`).join("");
