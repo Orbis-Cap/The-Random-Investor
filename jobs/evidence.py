@@ -72,6 +72,7 @@ C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
     "acquisitions": (D, [("us-gaap", "PaymentsToAcquireBusinessesNetOfCashAcquired", "USD")]),
     "goodwill_impairment": (D, [("us-gaap", "GoodwillImpairmentLoss", "USD")]),
     "diluted_shares": (D, [("us-gaap", "WeightedAverageNumberOfDilutedSharesOutstanding", "shares"),
+                           ("us-gaap", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted", "shares"),
                            ("ifrs-full", "AdjustedWeightedAverageShares", "shares")]),
     "equity": (I, [("us-gaap", "StockholdersEquity", "USD"),
                    ("us-gaap", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "USD"),
@@ -351,6 +352,7 @@ def peer_set(cik, sic, revenue, year, asof, own_metrics):
             mets[c] = (h, m)
             if len(members) >= 20 and level == 4:
                 break
+        print(f"  peers: SIC {str(sic)[:level]}: {len(pool)} companies, {len(cands)} in the revenue band, {len(members)} kept so far", file=sys.stderr, flush=True)
         if len(members) >= 8:
             break
     members.sort(key=lambda p: abs(math.log(p["revenue"] / revenue)))
@@ -384,6 +386,37 @@ def close_price(ticker, date):
         return None
 
 
+def own_history_multiples(ticker, h, m, date):
+    """Section 1c fallback for Test 7 step 3 when fewer than 5 peers have prices: the company's
+    own price multiple at each past fiscal year end (price on the as-of share basis, using Tiingo's
+    split factors, divided by that year's owner earnings per share)."""
+    key = os.environ.get("PRICE_API_KEY")
+    yrs = [y for y in m["years"][:-1] if h["owner_earnings"].get(y) and h["diluted_shares"].get(y)]
+    if not (key and ticker and len(yrs) >= 5):
+        return []
+    start = f"{yrs[0]}-01-01"
+    try:
+        rows = get(f"https://api.tiingo.com/tiingo/daily/{ticker.lower().replace('.', '-')}/prices?startDate={start}&endDate={date}&token={key}")
+    except Exception:
+        return []
+    # cumulative split factor from each day to the as-of date
+    factor, cum = {}, 1.0
+    for r in reversed(rows):
+        factor[r["date"][:10]] = cum
+        cum *= r.get("splitFactor") or 1.0
+    out = []
+    for y in yrs:
+        ends = [r for r in rows if r["date"][:4] == str(y + 1) and r["date"][5:7] <= "03"] or [r for r in rows if r["date"][:4] == str(y)]
+        if not ends:
+            continue
+        r = ends[0] if ends[0]["date"][:4] == str(y + 1) else ends[-1]
+        px = r["close"] / factor[r["date"][:10]] if factor.get(r["date"][:10]) else None
+        oeps = h["owner_earnings"][y] / h["diluted_shares"][y]
+        if px and oeps > 0:
+            out.append(px / oeps)
+    return out
+
+
 def value_per_share(base_oe, growth, rate, shares):
     if None in (base_oe, growth, rate, shares) or base_oe <= 0 or shares <= 0 or rate <= 0:
         return None
@@ -395,9 +428,9 @@ def value_per_share(base_oe, growth, rate, shares):
     return total / shares
 
 
-def test7(m, h, price, date, peer_mets, peer_members):
+def test7(m, h, price, date, peer_mets, peer_members, ticker=None):
     """Section 2, Test 7, exactly as written. The price never reaches the model."""
-    out = dict(rule="Pass if price <= conservative value per share AND price multiple <= peer 25th percentile")
+    out = dict(_ticker=ticker, rule="Pass if price <= conservative value per share AND price multiple <= peer 25th percentile")
     shares = h["diluted_shares"].get(m["years"][-1]) if m["years"] else None
     base = m["owner_earnings_5y_avg"]
     own_g = m["owner_earnings_growth_10y"]
@@ -424,18 +457,24 @@ def test7(m, h, price, date, peer_mets, peer_members):
         pp = close_price((p.get("tickers") or [None])[0], date)
         if pp and psh and pb and pb > 0:
             peer_mult.append(pp / (pb / psh))
-    p25 = pct(peer_mult, .25) if len(peer_mult) >= 5 else None
+    p25, p25_basis = (pct(peer_mult, .25), "peer") if len(peer_mult) >= 5 else (None, None)
+    own = []
+    if p25 is None:
+        own = own_history_multiples(out.get("_ticker"), h, m, date)
+        if len(own) >= 5:
+            p25, p25_basis = pct(own, .25), "judgement: the company's own price multiples at its past 5-10 fiscal year ends (section 1c), because fewer than 5 peers have price data"
     below_value = (price <= vps) if price and vps else None
     cheap_vs_peers = (multiple <= p25) if multiple and p25 else None
     missing = [k for k, v in (("price", price), ("5-year owner earnings", base), ("growth", g), ("10-year Treasury yield", rate),
-                              ("diluted shares", shares), ("peer multiples (5+ needed)", p25)) if v is None]
+                              ("diluted shares", shares), ("price-multiple comparison (5+ peers, or 5+ years of own history)", p25)) if v is None]
     result = "pass" if below_value and cheap_vs_peers else "fail"
     out.update(base_owner_earnings=base, growth_company=own_g, growth_peer_median=peer_g_med, growth_used=g, growth_note=g_note,
                discount_rate=rate, diluted_shares=shares, conservative_value_per_share=round(vps, 2) if vps else None, price=price,
                price_multiple=round(multiple, 2) if multiple else None, peer_multiple_p25=round(p25, 2) if p25 else None,
-               peer_multiples_n=len(peer_mult), price_at_or_below_value=below_value, multiple_at_or_below_peer_p25=cheap_vs_peers,
+               peer_multiples_n=len(peer_mult), own_history_multiples_n=len(own), multiple_comparison_basis=p25_basis, price_at_or_below_value=below_value, multiple_at_or_below_peer_p25=cheap_vs_peers,
                missing=missing, result=result,
                margin_of_safety=round(1 - price / vps, 3) if price and vps else None)
+    out.pop("_ticker", None)
     if m["years_of_history"] < 5:
         out.update(result="fail", reason="fewer than 5 years of financial history (section 1)")
     return out
@@ -444,22 +483,32 @@ def test7(m, h, price, date, peer_mets, peer_members):
 # ------------------------------------------------------------------ filing text
 class _Text(HTMLParser):
     BLOCK = {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "section"}
+    VOID = {"br", "img", "hr", "meta", "link", "input"}
     def __init__(self):
-        super().__init__(convert_charrefs=True); self.parts, self.skip = [], 0
+        super().__init__(convert_charrefs=True); self.parts, self.stack, self.hidden = [], [], 0
     def handle_starttag(self, tag, attrs):
-        if tag in ("script", "style") or (tag == "div" and any(k == "style" and "display:none" in (v or "").replace(" ", "") for k, v in attrs)):
-            self.skip += 1
+        if tag in self.VOID:
+            if tag == "br":
+                self.parts.append("\n")
+            return
+        style = "".join((v or "") for k, v in attrs if k == "style").replace(" ", "").lower()
+        hide = tag in ("script", "style", "head", "title") or "display:none" in style
+        self.stack.append((tag, hide)); self.hidden += hide
         if tag in self.BLOCK:
             self.parts.append("\n")
     def handle_endtag(self, tag):
-        if tag in ("script", "style") and self.skip:
-            self.skip -= 1
+        if tag in self.VOID:
+            return
+        while self.stack:                       # pop to the matching tag (tolerates sloppy HTML)
+            t, hide = self.stack.pop(); self.hidden -= hide
+            if t == tag:
+                break
         if tag in ("td", "th"):
             self.parts.append(" | ")
         if tag in self.BLOCK:
             self.parts.append("\n")
     def handle_data(self, d):
-        if not self.skip:
+        if not self.hidden:
             self.parts.append(d)
 
 
@@ -474,21 +523,22 @@ def to_text(raw):
     return s.strip()
 
 
+SEP = r"[\s\.\:\-–—\|]*"
 ITEM_RE = {
-    "1": r"item\s*1\s*[\.\:\-–—]?\s*(and\s*2\s*[\.\:\-–—]?\s*)?business",
-    "1a": r"item\s*1a\s*[\.\:\-–—]?\s*risk\s*factors",
-    "1b": r"item\s*1b\s*[\.\:\-–—]?\s*unresolved",
-    "1c": r"item\s*1c\s*[\.\:\-–—]?\s*cybersecurity",
-    "2": r"item\s*2\s*[\.\:\-–—]?\s*(description\s*of\s*)?propert",
-    "3": r"item\s*3\s*[\.\:\-–—]?\s*legal\s*proceedings",
-    "4": r"item\s*4\s*[\.\:\-–—]?\s*(mine\s*safety|submission|\(?removed|reserved)",
-    "5": r"item\s*5\s*[\.\:\-–—]?\s*market",
-    "7": r"item\s*7\s*[\.\:\-–—]?\s*management.{0,3}s\s*discussion",
-    "7a": r"item\s*7a\s*[\.\:\-–—]?\s*quantitative",
-    "8": r"item\s*8\s*[\.\:\-–—]?\s*financial\s*statements",
-    "9": r"item\s*9\s*[\.\:\-–—]?\s*changes\s*in",
-    "9a": r"item\s*9a\s*[\.\:\-–—]?\s*(\(t\)\s*)?controls",
-    "9b": r"item\s*9b\s*[\.\:\-–—]?\s*other",
+    "1": r"item\s*1"+SEP+r"(and\s*2"+SEP+r")?business",
+    "1a": r"item\s*1a"+SEP+r"risk\s*factors",
+    "1b": r"item\s*1b"+SEP+r"unresolved",
+    "1c": r"item\s*1c"+SEP+r"cybersecurity",
+    "2": r"item\s*2"+SEP+r"(description\s*of\s*)?propert",
+    "3": r"item\s*3"+SEP+r"legal\s*proceedings",
+    "4": r"item\s*4"+SEP+r"(mine\s*safety|submission|\(?removed|reserved)",
+    "5": r"item\s*5"+SEP+r"market",
+    "7": r"item\s*7"+SEP+r"management.{0,3}s\s*discussion",
+    "7a": r"item\s*7a"+SEP+r"quantitative",
+    "8": r"item\s*8"+SEP+r"financial\s*statements",
+    "9": r"item\s*9"+SEP+r"changes\s*in",
+    "9a": r"item\s*9a"+SEP+r"(\(t\)\s*)?controls",
+    "9b": r"item\s*9b"+SEP+r"other",
 }
 NEXT = {"1": ["1a", "1b", "2"], "1a": ["1b", "1c", "2"], "3": ["4", "5"], "7": ["7a", "8"], "9a": ["9b", "9"], "8": ["9", "9a"]}
 
@@ -545,7 +595,8 @@ def ten_k_sections(cik, f):
         covenant_breach_or_waiver=find_snippets(t, r"(not in compliance|breach(ed)?|waiver)[^.]{0,80}covenant|covenant[^.]{0,80}(waiver|breach|not in compliance)"),
         customer_concentration=find_snippets(t, r"(\d{1,2}(\.\d)?%|ten percent)[^.]{0,120}(of (our |its |the company.s )?(total |net |consolidated )?(revenue|sales|net sales))[^.]{0,80}customer"
                                              r"|customer[^.]{0,120}(\d{1,2}(\.\d)?%|ten percent)[^.]{0,60}(revenue|sales)", limit=5),
-        material_weakness=find_snippets(secs["9a"] or t, r"material weakness", limit=3),
+        material_weakness=find_snippets(secs["9a"] or t, r"(identified|disclosed|reported|remediat\w*|concluded that)[^.]{0,120}material weakness(es)?"
+                                        r"|material weakness(es)? (was|were|has been|have been|existed|exists) (identified|reported|in our)", limit=3),
         non_gaap_adjusted=find_snippets(secs["7"] or "", r"(adjusted|non-gaap|non gaap)\s+(net income|earnings|ebitda|operating income|eps)", width=200, limit=4),
     )
     budget = {"1": 18000, "1a": 16000, "3": 4000, "7": 26000, "9a": 4000}
@@ -608,7 +659,7 @@ def build(cik, date, price=None, ticker=None):
     opinc_med_negative = any(
         pct([pm["operating_income_by_year"].get(y) for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None], .5) < 0
         for y in yrs if len([1 for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None]) >= 5)
-    t7 = test7(m, h, price, date, peer_mets, members)
+    t7 = test7(m, h, price, date, peer_mets, members, ticker)
 
     def row(test, metric, value, rule, met, peer=None, basis="peer", calc=""):
         r = dict(test=test, metric=metric, value=(round(value, 4) if isinstance(value, float) and not math.isinf(value) else
