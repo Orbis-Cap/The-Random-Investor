@@ -525,7 +525,9 @@ function verdictBlock(p) {
         <div class="vs-calls">${mini("AI", ai)}${mini("Me", mine)}${diff ? '<span class="vs-changed">I changed it</span>' : ""}</div></header>
       <div class="vs-plain">${one ? `<p>${esc(one)}</p>` : ""}</div>
       ${notes[k] ? `<p class="vs-note"><b>My note:</b> ${esc(notes[k])}</p>` : ""}
-      <footer class="vs-foot-row" hidden><span class="vs-votes"></span><span class="vs-srcs"></span><details class="vs-why" hidden><summary>The long version</summary><div class="vs-text"></div></details></footer>
+      <div class="vs-runs" hidden></div>
+      <details class="vs-why" hidden><summary>The long version</summary><div class="vs-text"></div></details>
+      <footer class="vs-srcs" hidden></footer>
     </article>`;
   }).join("");
   const models = A ? [...new Set(String(A.model || "").split(",").map(m => m.replace(/^[a-z]+:/, "").replace(/:free$/, "")).filter(Boolean))] : [];
@@ -549,12 +551,21 @@ function loadResearch(name, cb) {
   s.onerror = () => { const b = $("#coBody .ai-sum"); if (b) b.innerHTML = '<p class="note">The full reasoning could not be loaded.</p>'; };
   document.head.appendChild(s);
 }
-/* Each run's answer, in order: "First AI analysis: Fail · Second: Fail · Third: Fail". */
-function votesText(votes) {
+/* Each run's answer as a coloured chip: "The AI was asked three times: 1st Fail · 2nd Fail · 3rd Fail". */
+function votesHtml(votes) {
   if (!votes?.length) return "";
-  const ord = ["First", "Second", "Third", "Fourth", "Fifth"];
-  return votes.map((v, i) => `${i ? ord[i] : ord[i] + " AI analysis"}: ${v === "fail" ? "Fail" : "Pass"}`).join(" · ");
+  const ord = ["1st", "2nd", "3rd", "4th", "5th"], n = ["once", "twice", "three times", "four times", "five times"][votes.length - 1] || votes.length + " times";
+  return `<span class="vs-runs-h">The AI was asked ${n}:</span> ` + votes.map((v, i) => `<span class="run ${v === "fail" ? "fail" : "pass"}">${ord[i]} ${v === "fail" ? "Fail" : "Pass"}</span>`).join("");
 }
+/* When no plain long version exists yet: the AI's own working, cut into short bullets, with codes and step lists removed. */
+function cleanBullets(text) {
+  const t = String(text || "")
+    .replace(/\bMethod [ABC]\b:?\s*/g, "").replace(/\b[ABC]\d\s*[—–-]\s*/g, "").replace(/\bSteps? [\d,\s and]+(fail|pass)(s|ed)?\.?/gi, "")
+    .replace(/\s*\(Items? [^)]*\)/g, "").replace(/\bItems? \d+[A-Z]?\b/g, "the annual report").replace(/"([^"]{90,})"/g, (m, q) => `"${q.split(/\s+/).slice(0, 12).join(" ")}…"`);
+  return t.split(/(?<=[.;])\s+(?=["“A-Za-z])/).map(x => x.replace(/^[;\s]+|[;\s]+$/g, "")).filter(x => x.length > 3 && !/^(Fail|Pass)\.?$/.test(x))
+    .map(x => x[0].toUpperCase() + x.slice(1)).slice(0, 10);
+}
+const verdictWord = txt => esc(txt).replace(/^(Fail|Pass)\b/, (m) => `<span class="vword ${m.toLowerCase()}">${m}</span>`);
 function fillResearch(p, r) {
   const box = $("#coBody"); if (!box || !box.querySelector(".vs")) return;
   const PS = r.plain_summary;
@@ -580,15 +591,18 @@ function fillResearch(p, r) {
     if (t.tag) { const tg = row.querySelector(".vs-tag"); tg.hidden = false; tg.textContent = t.tag; }
     if (t.plain) {
       const [first, ...rest] = t.plain.split(/(?<=[.?])\s+/);   // the verdict word in bold
-      row.querySelector(".vs-plain").innerHTML = `<p><b>${esc(first)}</b> ${esc(rest.join(" "))}</p>`;
+      row.querySelector(".vs-plain").innerHTML = `<p><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`;
     }
-    const foot = row.querySelector(".vs-foot-row"); foot.hidden = false;
-    foot.querySelector(".vs-votes").textContent = votesText(t.votes);
-    if ((t.sources || []).length) { const gs = srcGroups(t.sources); foot.querySelector(".vs-srcs").innerHTML = (gs.length > 1 ? "Sources:<br>" : "Source: ") + gs.join("<br>"); }
-    if (t.reasoning) {
+    const runs = row.querySelector(".vs-runs"); if ((t.votes || []).length) { runs.hidden = false; runs.innerHTML = votesHtml(t.votes); }
+    const long = (t.long || []).length ? `<ul class="long">${t.long.map(x => `<li><b>${esc(x.point)}</b> ${esc(x.detail)}</li>`).join("")}</ul>`
+      : t.reasoning ? `<ul class="long">${cleanBullets(t.reasoning).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    if (long) {
       const w = row.querySelector(".vs-why"); w.hidden = false;
-      w.querySelector(".vs-text").innerHTML = `<p>${esc(t.reasoning)}</p>${(t.missing || []).length ? `<p class="note">What it could not find: ${t.missing.map(esc).join("; ")}</p>` : ""}`;
+      w.querySelector(".vs-text").innerHTML = long + ((t.missing || []).length ? `<p class="missing"><b>What the filings didn't show:</b> ${t.missing.map(esc).join(" · ")}</p>` : "")
+        + (t.reasoning && (t.long || []).length ? `<details class="raw"><summary>The AI's working, word for word</summary><p>${esc(t.reasoning)}</p></details>` : "");
     }
+    if ((t.sources || []).length) { const f = row.querySelector(".vs-srcs"); f.hidden = false;
+      f.innerHTML = `<span class="src-h">${t.sources.length > 1 ? "Sources" : "Source"}</span><ol>${srcGroups(t.sources).map(x => `<li>${x}</li>`).join("")}</ol>`; }
   }
 }
 // "Bigger": the verdict section takes the whole screen, and back again

@@ -87,5 +87,105 @@
     "url": "https://www.sec.gov/"
    }
   ]
+ },
+ "long": {
+  "understand": [
+   {
+    "point": "Nothing on sale yet.",
+    "detail": "The company has one drug in a mid-stage trial and no product revenue (example)."
+   },
+   {
+    "point": "All on one trial.",
+    "detail": "Whether it ever earns a dollar depends on results the filings cannot show."
+   },
+   {
+    "point": "Too hard pile.",
+    "detail": "When the outcome hangs on a lab result, nobody can explain the business in plain terms."
+   }
+  ],
+  "moat": [
+   {
+    "point": "A patent, no product.",
+    "detail": "Patents cover the molecule until 2031, but they protect nothing until the drug is approved (example)."
+   },
+   {
+    "point": "No customers to keep.",
+    "detail": "Without a product there is no brand, no switching cost and no pricing power."
+   },
+   {
+    "point": "Empty castle.",
+    "detail": "A moat matters only when there is something inside it."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Six years of losses.",
+    "detail": "The company lost money in each of the last six years (example)."
+   },
+   {
+    "point": "Cash out, never in.",
+    "detail": "What the work brings in has never covered what it spends."
+   },
+   {
+    "point": "No returns to judge.",
+    "detail": "With no profits there is no return on capital to admire."
+   }
+  ],
+  "management": [
+   {
+    "point": "Thinner slices.",
+    "detail": "The share count rose 48% in three years to pay for the losses (example)."
+   },
+   {
+    "point": "Pay up, price down.",
+    "detail": "Pay at the top rose while the share price fell."
+   },
+   {
+    "point": "Not owner-like.",
+    "detail": "Buffett wanted managers who treat shares like family silver."
+   }
+  ],
+  "balance": [
+   {
+    "point": "About 14 months of cash.",
+    "detail": "At the current rate of spending the cash runs out in a little over a year (example)."
+   },
+   {
+    "point": "More money needed.",
+    "detail": "The annual report says more financing will be needed."
+   },
+   {
+    "point": "No cushion.",
+    "detail": "A business that must raise money to survive has no fortress to retreat to."
+   }
+  ],
+  "predict": [
+   {
+    "point": "One coin toss.",
+    "detail": "Future results hinge on a single trial readout (example)."
+   },
+   {
+    "point": "No ten-year view.",
+    "detail": "Nobody can sketch the business a decade out, including the company."
+   },
+   {
+    "point": "Unforecastable.",
+    "detail": "Their rules call for a confident guess; this one is a shrug."
+   }
+  ],
+  "valuation": [
+   {
+    "point": "Nothing to value.",
+    "detail": "There are fewer than five years of positive owner earnings, so no value can be worked out (example)."
+   },
+   {
+    "point": "No margin of safety.",
+    "detail": "Without a value there is no discount to it, whatever the price."
+   },
+   {
+    "point": "Price is not value.",
+    "detail": "A cheap share in a business with no earnings is still a guess."
+   }
+  ]
  }
 }

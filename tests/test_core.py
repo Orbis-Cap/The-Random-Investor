@@ -684,3 +684,20 @@ class FilingReader(unittest.TestCase):
         self.assertIsNone(plain._page_of(text, "words that are nowhere in this filing at all"))
         self.assertNotIn(evidence.PAGE_MARK, evidence.to_text(html))
         self.assertIsNone(plain._page_of(evidence.to_text(html), "The Company had no revenues from mining operations"))
+
+
+class LongVersion(unittest.TestCase):
+    """The long version: short bold points, one plain sentence each, no codes, short quotes only."""
+
+    def test_checks(self):
+        import plain
+        w = "Fail. Method B: B1 no moat. Revenue 0; capex $1,849 million. Steps 1, 2 fail."
+        good = [{"point": "No sales yet.", "detail": "The company sells nothing, and its one mine needs $1,849 million to build."},
+                {"point": "No moat.", "detail": "Better funded rivals could copy the project."},
+                {"point": "A plan, not a business.", "detail": "The filing says \"These other companies may be better capitalized than us.\""}]
+        self.assertEqual(plain.long_problems(good, w), [])
+        bad = good[:2] + [{"point": "Codes", "detail": "Method B: B1 fails and Steps 1, 2 fail."}]
+        self.assertTrue(any("jargon" in e for e in plain.long_problems(bad, w)))
+        longq = good[:2] + [{"point": "Quote", "detail": "\"" + "word " * 15 + "\""}]
+        self.assertTrue(any("quote" in e for e in plain.long_problems(longq, w)))
+        self.assertTrue(plain.long_problems(good[:2], w))
