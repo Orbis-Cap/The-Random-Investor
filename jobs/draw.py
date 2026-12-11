@@ -56,9 +56,15 @@ def pushed_at(req, repo=None, token=None):
     if not adds:
         return None
     commit = adds[-1]                                        # the oldest commit that holds the request
-    rq = urllib.request.Request(f"https://api.github.com/repos/{repo}/activity?ref=refs/heads/main&per_page=100",
-                                headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
-    for a in sorted(json.load(urllib.request.urlopen(rq, timeout=30)), key=lambda a: a["timestamp"]):
+    acts = []
+    for page in range(1, 6):                                 # newest first; stop once past the request time
+        rq = urllib.request.Request(f"https://api.github.com/repos/{repo}/activity?ref=refs/heads/main&per_page=100&page={page}",
+                                    headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+        got = json.load(urllib.request.urlopen(rq, timeout=30))
+        acts += got
+        if len(got) < 100 or (got and got[-1]["timestamp"] < req["requested_at"]):
+            break
+    for a in sorted(acts, key=lambda a: a["timestamp"]):
         after, before = a.get("after"), a.get("before")
         if after and git("merge-base", "--is-ancestor", commit, after).returncode == 0 and \
                 not (before and before.strip("0") and git("merge-base", "--is-ancestor", commit, before).returncode == 0):
