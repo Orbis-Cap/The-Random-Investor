@@ -160,9 +160,13 @@ async function loadHeld() {
 }
 document.addEventListener("click", async ev => {
   const b = ev.target.closest("[data-mod]"); if (!b) return;
-  const out = document.querySelector(`[data-res="${b.dataset.c}"]`), fake = {hidden: true};
-  const span = document.createElement("span"); out.replaceChildren(span);
-  await offer({type: "comment_moderation", date: today, thread: b.dataset.t, comment: b.dataset.c, decision: b.dataset.mod}, fake, span, `comment-${b.dataset.c}.json`);
+  const out = document.querySelector(`[data-res="${b.dataset.c}"]`); out.textContent = "Saving…";
+  try {
+    const r = await fetch("/api/admin?action=moderate", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({thread: b.dataset.t, comment: b.dataset.c, decision: b.dataset.mod})});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status);
+    out.textContent = j.result === "approved" ? "Approved: it's on the site now." : j.result === "rejected" ? "Rejected and deleted." : "Someone already dealt with it.";
+    b.parentElement.querySelectorAll("button").forEach(x => x.disabled = true);
+  } catch (e) { out.textContent = "Not saved: " + e.message; }
 });
 loadHeld();
 $("#make").onclick = () => {

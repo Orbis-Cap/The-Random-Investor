@@ -680,27 +680,3 @@ class FilingReader(unittest.TestCase):
         self.assertEqual(plain._page_of(text, "The Company had no revenues from mining operations... approximately $1,849 million"), 13)
         self.assertIsNone(plain._page_of(text, "words that are nowhere in this filing at all"))
 
-
-class CommentModeration(unittest.TestCase):
-    """The owner's call on a held comment moves it or removes it; nothing else changes."""
-
-    def test_approve_and_reject(self):
-        import tempfile, tri
-        old = tri.ROOT
-        with tempfile.TemporaryDirectory() as d:
-            tri.ROOT = d
-            os.makedirs(os.path.join(d, "comments", "held"))
-            held = os.path.join(d, "comments", "held", "general.jsonl")
-            open(held, "w").write(json.dumps({"id": "a1", "name": "A", "body": "fine words", "at": "2026-12-11T00:00:00Z"}) + "\n"
-                                  + json.dumps({"id": "b2", "name": "B", "body": "dubious", "at": "2026-12-11T00:00:00Z"}) + "\n")
-            try:
-                self.assertIn("approved", tri.moderate_comment({"thread": "general", "comment": "a1", "decision": "approve", "date": "2026-12-11"}))
-                shown = [json.loads(l) for l in open(os.path.join(d, "comments", "general.jsonl"))]
-                self.assertEqual([c["id"] for c in shown], ["a1"])
-                self.assertIn("rejected", tri.moderate_comment({"thread": "general", "comment": "b2", "decision": "reject"}))
-                self.assertFalse(os.path.exists(held))
-                self.assertIn("already handled", tri.moderate_comment({"thread": "general", "comment": "b2", "decision": "reject"}))
-                with self.assertRaises(SystemExit):
-                    tri.moderate_comment({"thread": "../x", "comment": "b2", "decision": "approve"})
-            finally:
-                tri.ROOT = old

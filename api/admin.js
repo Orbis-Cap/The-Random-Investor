@@ -18,12 +18,13 @@
 import { readFile } from "node:fs/promises";
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import path from "node:path";
+import { BRANCH, getFile, writeLines, lines, gh as ghc } from "./comments.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
 const HOURS = 12;
 const fails = new Map();   // per warm instance: address -> {n, until}
-const INBOX_TYPES = new Set(["owner_decision", "review", "corporate", "ticker_change", "chatbot_verdict", "comment_moderation", "note"]);
+const INBOX_TYPES = new Set(["owner_decision", "review", "corporate", "ticker_change", "chatbot_verdict", "note"]);
 
 // ---------------------------------------------------------------- one-time codes (RFC 6238)
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -88,16 +89,30 @@ async function putNew(p, text, message) {
   return (await r.json()).commit?.sha;
 }
 async function heldComments() {
-  const r = await gh(`/repos/${REPO}/contents/comments/held?ref=main`);
+  const r = await ghc(`/repos/${REPO}/contents/comments/held?ref=${BRANCH}`);
   if (!r.ok) return [];
   const out = [];
   for (const f of (await r.json()).filter(f => f.name.endsWith(".jsonl"))) {
-    const j = await (await gh(`/repos/${REPO}/contents/${f.path}?ref=main`)).json();
-    for (const l of Buffer.from(j.content || "", "base64").toString("utf8").split("\n").filter(Boolean)) {
-      try { const c = JSON.parse(l); out.push({ id: c.id, thread: c.thread, name: c.name, body: c.body, at: c.at, why: c.mod?.why || "" }); } catch {}
-    }
+    for (const c of lines((await getFile(f.path)).text)) out.push({ id: c.id, thread: c.thread, name: c.name, body: c.body, at: c.at, why: c.mod?.why || "" });
   }
   return out;
+}
+// The owner's call on a held comment: approve moves it to the thread, reject deletes it.
+async function moderate(thread, id, decision) {
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(thread) || !["approve", "reject"].includes(decision)) throw new Error("bad request");
+  const hp = `comments/held/${thread}.jsonl`, held = await getFile(hp), rows = lines(held.text), hit = rows.find(c => c.id === id);
+  if (!hit) return "already handled";
+  if (decision === "approve") {
+    const tp = `comments/${thread}.jsonl`, shown = await getFile(tp);
+    hit.mod = { ...(hit.mod || {}), owner: "approve", owner_at: new Date().toISOString() };
+    const w = await writeLines(tp, [...lines(shown.text), hit], shown.sha, `Comment approved by the owner (${thread}) [skip ci]`);
+    if (!w.ok) throw new Error("GitHub said " + w.status);
+  }
+  const rest = rows.filter(c => c.id !== id);
+  const w2 = rest.length ? await writeLines(hp, rest, held.sha, `Held comment ${decision}d (${thread}) [skip ci]`)
+    : await ghc(`/repos/${REPO}/contents/${hp}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: `Held comment ${decision}d (${thread}) [skip ci]`, sha: held.sha, branch: BRANCH, author: AUTHOR, committer: AUTHOR }) });
+  if (!w2.ok) throw new Error("GitHub said " + w2.status);
+  return decision === "approve" ? "approved" : "rejected";
 }
 
 async function body(req) {
@@ -143,6 +158,12 @@ export default async function handler(req, res) {
   // Everything below is for the signed-in owner only.
   if (!signedIn(req)) return res.status(401).json({ error: "Signed out. Sign in again at the desk's address." });
   if (req.method === "GET" && action === "held") return res.status(200).json({ comments: await heldComments() });
+  if (req.method === "POST" && action === "moderate") {
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    const b = await body(req);
+    try { return res.status(200).json({ ok: true, result: await moderate(String(b.thread || ""), String(b.comment || ""), b.decision) }); }
+    catch (e) { return res.status(502).json({ error: "Couldn't save: " + e.message }); }
+  }
   if (req.method === "POST" && action === "save") {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
