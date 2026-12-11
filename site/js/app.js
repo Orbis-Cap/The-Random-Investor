@@ -60,6 +60,7 @@ function show(tab, {push = true, focus = false} = {}) {
   if (push && location.hash !== "#" + tab) history.pushState(null, "", "#" + tab);
   document.title = (tab === "experiment" ? "" : $(`#tab-${tab}`).textContent + " · ") + "The Random Investor";
   if (focus) $("#" + tab).focus({preventScroll:true});
+  if (tab === "experiment") fitHero();
   updateChrome();
 }
 $$(".nav [role=tab]").forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
@@ -585,14 +586,28 @@ $("#copyReceipt").addEventListener("click", async () => {
 function fitStage() {
   const W = innerWidth, H = innerHeight, portrait = W / H < 0.95 || W < 760;
   document.documentElement.classList.toggle("portrait", portrait);
-  const minW = portrait ? 400 : 1280, minH = portrait ? 700 : 760;
+  const minW = portrait ? (W >= 700 ? 640 : 400) : 1280, minH = portrait ? 700 : 760;   // tablets get more room, not giant type
   const s = Math.min(W / minW, H / minH);
   const st = $("#stage"); st.style.width = W / s + "px"; st.style.height = H / s + "px";
   st.style.transform = `scale(${s})`;
   document.documentElement.style.setProperty("--s", s.toFixed(4));
   if (fitStage.p !== portrait) { fitStage.p = portrait; renderPortfolios(); }
-  updateChrome();
+  updateChrome(); fitHero();
 }
+/* If the hero copy and the pillar strip together are taller than the screen, shrink both
+   (zoom) until they fit. Runs on every resize, font load and tab change. */
+function fitHero() {
+  const hero = $(".hero"), copy = $(".hero-copy"), strip = $(".hero>.principles"), root = document.documentElement;
+  if (!hero || !hero.offsetParent) return;
+  root.style.setProperty("--hk", 1);
+  if (root.classList.contains("portrait")) return;
+  const natural = copy.getBoundingClientRect().height + strip.getBoundingClientRect().height;
+  const s = +getComputedStyle(root).getPropertyValue("--s") || 1;          // stage scale (rects are in screen px)
+  const room = hero.clientHeight - parseFloat(getComputedStyle(hero).paddingTop) - 12 - 16 - 10;
+  const k = Math.min(1, Math.max(.55, room / (natural / s)));
+  root.style.setProperty("--hk", k.toFixed(3));
+}
+document.fonts?.ready.then(fitHero);
 addEventListener("resize", fitStage); fitStage();
 
 /* Keep --nav-h equal to the real top bar height (it wraps on small screens). */

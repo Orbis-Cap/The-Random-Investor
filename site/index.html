@@ -23,6 +23,7 @@
     <svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>
     <span class="brand-name">The Random Investor</span>
   </a>
+  <button class="preview-badge" id="previewBadge" type="button" title="What is real in this preview?"><span>Preview · sample data</span></button>
   <nav class="nav" role="tablist" aria-label="Sections">
     <button role="tab" id="tab-experiment" aria-controls="experiment" data-tab="experiment">The Experiment</button>
     <button role="tab" id="tab-calendar" aria-controls="calendar" data-tab="calendar">Calendar</button>
@@ -31,8 +32,14 @@
     <button role="tab" id="tab-companies" aria-controls="companies" data-tab="companies">Companies</button>
   </nav>
   <a class="life-btn" href="#experiment" data-sheet><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/><path d="M14 20h6"/></svg>A Lifelong Experiment</a>
+  <div class="dock" role="toolbar" aria-label="View and scroll controls">
+  <button type="button" id="viewBtn" aria-pressed="false" aria-label="Show the background only" title="Show the background (V)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <label class="op" title="Panel opacity"><span class="sr">Panel opacity</span><input type="range" id="opRange" min="35" max="100" step="5" value="100" aria-label="Panel opacity"></label>
+  <span class="dock-track" aria-hidden="true"><span id="dockBar"></span></span>
+  <button type="button" id="upBtn" aria-label="Scroll up">↑</button>
+  <button type="button" id="downBtn" aria-label="Scroll down">↓</button>
+</div>
 </header>
-<button class="preview-badge" id="previewBadge" type="button" title="What is real in this preview?"><span>Preview · sample data</span></button>
 
 <main id="main">
 
@@ -324,15 +331,6 @@
 </section>
 </main>
 
-<!-- Scroll dock -->
-<div class="dock" aria-label="Page scroll controls">
-  <span class="dock-label">TRI</span>
-  <div class="dock-track" aria-hidden="true"><span id="dockBar"></span></div>
-  <button type="button" id="viewBtn" aria-pressed="false" aria-label="Show the background only" title="Show the background (V)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-  <label class="op" title="Panel opacity"><span class="sr">Panel opacity</span><input type="range" id="opRange" min="35" max="100" step="5" value="100" aria-label="Panel opacity"></label>
-  <button type="button" id="upBtn" aria-label="Scroll up">↑</button>
-  <button type="button" id="downBtn" aria-label="Scroll down">↓</button>
-</div>
 
 </div><!-- /stage -->
 
