@@ -35,6 +35,30 @@ def last_date(path, default):
     return rows[-1][0] if rows else default
 
 
+def stale_check(evs, ids, days=7):
+    """A holding with no close for a week while SPY has one: renamed, delisted or taken over? One issue each."""
+    import datetime as dt, json
+    from edgar import issue
+    spy = last_date(os.path.join(PDIR, "SPY.csv"), None)
+    if not spy:
+        return
+    path = os.path.join(ROOT, "data", "alerts.json")
+    sent = json.load(open(path)) if os.path.exists(path) else {}
+    for cid in sorted(ids):
+        last = last_date(os.path.join(PDIR, cid + ".csv"), None)
+        if not last or (dt.date.fromisoformat(spy) - dt.date.fromisoformat(last)).days < days:
+            continue
+        key = f"stale|{cid}|{last}"
+        if key in sent:
+            continue
+        c = company(evs, cid)
+        issue(f"No prices for {c.get('ticker', cid)} since {last}",
+              f"{c.get('name', cid)} has no close since {last}, while SPY has one on {spy}. The ticker may have changed, "
+              "or the shares were delisted or taken over. Check EDGAR, then record a ticker change or a corporate event on the owner desk.")
+        sent[key] = spy
+    json.dump(sent, open(path, "w"), indent=1, sort_keys=True)
+
+
 def main():
     os.makedirs(PDIR, exist_ok=True)
     evs = events()
@@ -76,7 +100,10 @@ def main():
     for cid in sorted(order[:budget]):
         c = company(evs, cid)
         path = os.path.join(PDIR, cid + ".csv")
-        data = tiingo(c["ticker"], last_date(path, start0))
+        try:
+            data = tiingo(c["ticker"], last_date(path, start0))
+        except Exception as ex:   # one bad ticker never stops the others; a long gap opens an issue below
+            print(f"{c.get('ticker')}: no prices this run ({ex})"); continue
         merge_csv(path, {r["date"][:10]: r["close"] for r in data}, "date,close")
         for r in data:
             d = r["date"][:10]
@@ -115,6 +142,7 @@ def main():
                                             f"(value per share {t7['conservative_value_per_share']}, multiple {t7['price_multiple']} vs {t7['peer_multiple_p25']}).", test7=t7))
     for e in sorted(new_events, key=lambda e: e["date"]):
         add(e)
+    stale_check(evs, held(evs, "random") | held(evs, "wc"))
     # 3-month T-bill
     txt = get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", raw=True).decode()
     rows = {r[0]: r[1] for r in csv.reader(io.StringIO(txt)) if r and r[0][:1].isdigit() and r[1] not in (".", "")}

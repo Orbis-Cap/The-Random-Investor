@@ -323,7 +323,7 @@ def cmd_inbox(args):
             elif ev.get("type") == "ai_verdict":
                 if not (ev.get("file") and os.path.exists(os.path.join(ROOT, ev["file"]))):
                     sys.exit(f"{f}: an ai_verdict needs its research file ({ev.get('file')}) in the repo")
-            elif ev.get("type") not in ("owner_decision", "review", "buy", "corporate", "note", "correction", "exit"):
+            elif ev.get("type") not in ("owner_decision", "review", "buy", "corporate", "ticker_change", "note", "correction", "exit"):
                 sys.exit(f"{f}: type {ev.get('type')!r} cannot be entered from the inbox")
             print("added", ledger.append(ROOT, ev)["type"])
         os.remove(f)
