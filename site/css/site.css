@@ -664,3 +664,5 @@ details.yr{margin-bottom:8px}details.yr>summary{cursor:pointer;padding:8px 4px;f
 .tab-head{position:relative}
 .tab-head::before{content:"";position:absolute;z-index:-1;inset:-14px -40px -10px -30px;background:radial-gradient(ellipse at 30% 50%,rgba(250,246,238,.78),rgba(250,246,238,.45) 55%,rgba(250,246,238,0) 75%);pointer-events:none}
 .bg-only .tab-head::before{opacity:0}
+/* Keyboard focus is always visible, including on scrolling panels */
+.scroller:focus-visible,.table-wrap:focus-visible{outline:3px solid var(--gold-soft,#e3b860);outline-offset:-3px}
