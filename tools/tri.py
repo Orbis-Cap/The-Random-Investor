@@ -248,7 +248,7 @@ def cmd_go_live(args):
     # Test-run leftovers must not carry into the permanent record: old timestamp proofs move to
     # proofs/test-run/, and the jobs' memory of what they already sent or saw starts fresh.
     pdir = os.path.join(ROOT, "proofs")
-    old = glob.glob(os.path.join(pdir, "*.ots"))
+    old = glob.glob(os.path.join(pdir, "*.ots")) + glob.glob(os.path.join(pdir, "*.txt"))
     if old:
         os.makedirs(os.path.join(pdir, "test-run"), exist_ok=True)
         for f in old:
