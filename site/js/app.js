@@ -181,7 +181,7 @@ function renderCalendar(focusSel = false) {
 }
 function renderEntry() {
   const k = iso(selected), recs = byDate[k] || [], wk = selected.getDay() % 6 === 0, future = selected > today;
-  let h = `<div class="eyebrow">${k === iso(today) ? "Today" : future ? "Upcoming" : "Ledger entry"}</div><h3>${esc(longDate(selected))}</h3>`;
+  let h = `<div class="eyebrow">${k === iso(today) ? "Today" : future ? "Coming up" : "On the record"}</div><h3>${esc(longDate(selected))}</h3>`;
   if (recs.length) {
     h += recs.map(r => `<div class="entry-item"><div class="row"><span class="tick">${esc(r.ticker)}</span>${chip(r.decision)}</div>
       <div style="font-weight:700;margin-top:4px">${esc(r.name)}</div>
@@ -478,11 +478,11 @@ function openCompany(id) {
     </div>
     ${crit}
     ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${RANDOM_REVIEWS[p.id].map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell · RW1" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}<pre class="receipt" style="margin-top:10px">${esc(JSON.stringify({seed: x.seed, seedSha256: x.digest, rule: "last hex digit even = Hold, odd = Sell"}, null, 2))}</pre></div>`).join("")}</div>` : ""}
-    ${(p.corporate || []).length ? `<h4 class="sub-h">Corporate events</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed · " + esc(r.rule) : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
+    ${(p.corporate || []).length ? `<h4 class="sub-h">Deals, splits and spin-offs</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed · " + esc(r.rule) : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
     ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Exit" + (r.rule ? " · " + esc(r.rule) : "") : "Hold"}</span></div>${esc(r.note)}</div>`).join("") || `<p class="note">No review yet. The next annual report (10-K) brings the first one.</p>`}</div>` : ""}
     <h4 class="sub-h">Record history (append-only)</h4>
     <ol class="log">${(p.history || []).map(h => `<li><time>${esc(shortDate(h.date))}</time>${esc(h.event)}</li>`).join("")}</ol>
-    <p class="note" style="margin-top:14px">Entries are never deleted. A changed view is added as a new dated entry. <a href="#co/${encodeURIComponent(p.id)}">Link to this record</a>${window.TRI_discuss ? ` · <button class="linkish" onclick="TRI_discuss('${esc(p.id)}')">Discuss this company</button>` : ""}</p>`;
+    <p class="note" style="margin-top:14px">Nothing here is ever rubbed out. When I change my mind, the change gets its own dated entry. <a href="#co/${encodeURIComponent(p.id)}">Link to this record</a>${window.TRI_discuss ? ` · <button class="linkish" onclick="TRI_discuss('${esc(p.id)}')">Discuss this company</button>` : ""}</p>`;
   openDialog($("#coDialog"));
   if (p.ai?.research) loadResearch(p.ai.research, r => fillResearch(p, r));
 }
@@ -594,7 +594,7 @@ function sha256(str) {
 // Illustrative sample universe until the real Nasdaq Trader files are loaded.
 const SAMPLE_UNIVERSE = "AAPL Apple Inc.|ADP Automatic Data Processing|AMZN Amazon.com|AXP American Express|BRK.B Berkshire Hathaway Class B|CAT Caterpillar|CL Colgate-Palmolive|COST Costco Wholesale|CVX Chevron|DE Deere & Company|DIS Walt Disney|ECL Ecolab|FAST Fastenal|GIS General Mills|GOOGL Alphabet Class A|HD Home Depot|HSY Hershey|IBM International Business Machines|JNJ Johnson & Johnson|JPM JPMorgan Chase|KO Coca-Cola|LOW Lowe's|MA Mastercard|MCD McDonald's|MCO Moody's|MKL Markel Group|MMM 3M|MSFT Microsoft|NKE Nike|NUE Nucor|ORLY O'Reilly Automotive|PEP PepsiCo|PG Procter & Gamble|ROL Rollins|SHW Sherwin-Williams|SPGI S&P Global|TXN Texas Instruments|UNP Union Pacific|V Visa|WMT Walmart"
   .split("|").map(s => { const i = s.indexOf(" "); return {symbol: s.slice(0, i), name: s.slice(i + 1)}; });
-let universe = {list: SAMPLE_UNIVERSE, label: `Sample universe · ${SAMPLE_UNIVERSE.length} tickers (illustrative)`, source: "Built-in sample list (not the real U.S. universe)", created: "n/a", sample: true, flagged: 0};
+let universe = {list: SAMPLE_UNIVERSE, label: `Sample list · ${SAMPLE_UNIVERSE.length} tickers (for show only)`, source: "Built-in sample list (not the real U.S. universe)", created: "n/a", sample: true, flagged: 0};
 let rawFiles = null, lastReceipt = null;
 
 const EXCLUDE = /\b(warrants?|rights?|units?|preferred|pfd|depositary\s+shares?\s+each|notes?\s+due|notes\b|debentures?|% |trust\s+preferred|fund\b|etf\b|etn\b|exchange[- ]traded|when[- ]issued|subordinated|senior\s+notes|capital\s+securities|beneficial\s+interest|closed[- ]end|acquisition\s+corp)/i;
@@ -606,7 +606,7 @@ function buildUniverse(files, includeADR) {
     const head = lines[0].split("|").map(h => h.trim().toLowerCase());
     const col = n => head.indexOf(n);
     const sym = col("symbol") >= 0 ? col("symbol") : col("act symbol");
-    if (sym < 0 || col("security name") < 0) throw new Error("Not a Nasdaq Trader symbol directory file");
+    if (sym < 0 || col("security name") < 0) throw new Error("they are not Nasdaq Trader symbol files");
     for (const line of lines.slice(1)) {
       if (line.startsWith("File Creation Time")) { created.push(line.split(":").slice(1).join(":").replace(/\|+$/, "").trim()); continue; }
       const f = line.split("|"), symbol = f[sym]?.trim(), name = f[col("security name")]?.trim() || "";
@@ -625,12 +625,12 @@ function setUniverseFromFiles() {
   if (!rawFiles) return;
   try {
     const u = buildUniverse(rawFiles, $("#incADR").checked);
-    if (!u.list.length) throw new Error("No eligible securities found");
+    if (!u.list.length) throw new Error("no companies in them qualify");
     universe = {list: u.list, sample: false, flagged: u.flagged, created: u.created,
-      label: `Nasdaq Trader snapshot · ${u.list.length.toLocaleString()} eligible (${u.skipped.toLocaleString()} excluded)`,
+      label: `Nasdaq list · ${u.list.length.toLocaleString()} companies in (${u.skipped.toLocaleString()} left out)`,
       source: `Nasdaq Trader symbol directory: ${rawFiles.map(f => f.name).join(" + ")}`};
     $("#uniLabel").value = universe.label;
-    toast(`Loaded ${u.list.length.toLocaleString()} eligible securities`);
+    toast(`Loaded ${u.list.length.toLocaleString()} companies`);
   } catch (err) { toast("Those files could not be read: " + err.message); }
 }
 $("#uniFiles").addEventListener("change", async e => {
@@ -659,7 +659,7 @@ function runDraw() {
     big.classList.remove("rolling");
     big.textContent = r.pick.symbol;
     $("#drawName").textContent = r.pick.name;
-    $("#drawMeta").textContent = `${universe.sample ? "Sample universe. " : ""}Preview only: not recorded in the ledger.`;
+    $("#drawMeta").textContent = `${universe.sample ? "Sample list. " : ""}Just a try: it never goes on the record.`;
     lastReceipt = {
       method: "TRI reproducible draw v1: index = SHA-256(seed) mod N",
       drawDate: dateStr, generatedAt: new Date().toISOString(),
@@ -681,7 +681,7 @@ $("#drawBtn").addEventListener("click", () => {
 $("#runDraw").addEventListener("click", runDraw);
 $("#copyReceipt").addEventListener("click", async () => {
   const txt = JSON.stringify(lastReceipt, null, 2);
-  try { await navigator.clipboard.writeText(txt); toast("Draw receipt copied"); }
+  try { await navigator.clipboard.writeText(txt); toast("Receipt copied"); }
   catch { const r = document.createRange(); r.selectNodeContents($("#receipt")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Receipt selected for copying (Ctrl+C or ⌘C)"); }
 });
 
