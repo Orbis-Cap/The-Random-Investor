@@ -1,0 +1,25 @@
+name: Watchdog
+# A failed job or a missed scheduled run opens one GitHub issue (label "watchdog").
+on:
+  workflow_run:
+    workflows: ["Daily record", "Weekly universe and draw", "Warren–Charlie research", "Monthly archive and mirrors", "Verify and build", "Go live", "Reset the test record", "Calibration (drift check)"]
+    types: [completed]
+  schedule:
+    - cron: "7 * * * *"   # hourly: was a scheduled run missed?
+  workflow_dispatch:
+permissions: { contents: read, issues: write, actions: read }
+jobs:
+  failed:
+    if: github.event_name == 'workflow_run' && contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 jobs/watchdog.py failed "${{ github.event.workflow_run.name }}" "${{ github.event.workflow_run.html_url }}" "${{ github.event.workflow_run.conclusion }}"
+  missed:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 jobs/watchdog.py missed
