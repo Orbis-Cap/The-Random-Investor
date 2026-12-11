@@ -81,7 +81,7 @@ Open
   - Hash chain plus a Bitcoin timestamp (OpenTimestamps) of the newest entry's hash, nightly, weekly and after each owner entry; pending proofs are completed once a block confirms. The verify page lists each proof and its status. Rehearsed on Actions on the test record (11 Dec).
   - Yearly seals (January archive run).
   - Monthly full-site archives to GitHub Releases, Codeberg and the Internet Archive. Rehearsal mode checked on 11 Dec: chain ok, checksums ok, the offline copy opens without a server.
-  - Owner: Codeberg and Internet Archive keys.
+  - Owner: Codeberg and Internet Archive keys (steps sent 11 Dec). Everything else is wired: main, tags and the comments branch go to Codeberg; each month's archive goes to the Internet Archive. Both run only after GO LIVE.
 - ✓ Go live rehearsal on a copy: wrong phrase refused, GO LIVE worked, chain ok, a second Go live and a Reset are refused once live, an edited line is caught.
 - ✓ Price files live in the repo (and in every monthly archive); research caches sit in Actions caches and refill from the providers when missing.
 
@@ -94,7 +94,7 @@ Open
 - ✓ SimFin cross-check: verification only (pack.audit, people only), never the record.
 - ▶ Calibration on all 12 cases: resumed 11 Dec 17:15 UTC on the owner's word (it had been paused while the site was finished). Runs in three parts, then: per-case results, the models that answered, the drift rule, hold-outs, Test 7 / Combs–Weschler case labels.
 - ✓ Apple 2016-05-16 and its 2006 Item 4.02: settled by the owner's 5-year rule (11 Dec); a 2006 filing no longer counts in 2016.
-- ○ Trial on 10 past companies the owner knows well (old 3.18). Waiting for the owner's list.
+- ◐ Trial on 10 past companies the owner knows well (old 3.18). A suggested list is in research/calibration/trial.json (Chubb, Domino's, Amazon, Kraft Heinz, Chevron, Nikola, Bed Bath & Beyond, Sears, SVB, Carvana); calibrate.yml set=trial runs it once the owner accepts or swaps the list (agreed_by_owner).
 
 ## Owner items (any time)
 - Vercel variables for comments and the desk (steps sent 11 Dec).
