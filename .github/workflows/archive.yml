@@ -32,7 +32,7 @@ jobs:
           [ -f events/$Y.jsonl ] && python3 tools/tri.py add seal "{\"year\": $Y, \"head\": \"$(tail -1 events/$Y.jsonl | python3 -c 'import sys,json;print(json.load(sys.stdin)["hash"])')\"}" || true
       - name: Commit the seal
         run: |
-          git config user.name "tri-bot"; git config user.email "tri-bot@users.noreply.github.com"
+          git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           git add events; git diff --cached --quiet || (git commit -m "Seal ${M} [skip ci]" && git pull --rebase -q && git push)
       - name: GitHub release with the archive
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
@@ -46,7 +46,3 @@ jobs:
       - name: Codeberg mirror
         if: env.CB_TOKEN != ''
         run: git push --mirror "https://oauth2:${CB_TOKEN}@codeberg.org/${CB_REPO}.git"
-      - name: Deploy to Vercel (deploy hook)
-        if: always()
-        env: { HOOK: "${{ secrets.VERCEL_DEPLOY_HOOK }}" }
-        run: if [ -n "$HOOK" ]; then curl -fsS -X POST "$HOOK" >/dev/null && echo "deploy requested"; else echo "VERCEL_DEPLOY_HOOK not set"; fi
