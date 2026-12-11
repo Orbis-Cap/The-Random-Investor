@@ -7,6 +7,7 @@ on:
     inputs:
       id: { description: "Company id (blank = every verdict without plain words)", required: false, default: "" }
       redo: { description: "Rewrite even where plain words exist (yes/no)", required: false, default: "no" }
+      sources_only: { description: "Only refresh filing links and page numbers (yes/no)", required: false, default: "no" }
   schedule:
     - cron: "30 1 * * *"
 permissions: { contents: write }
@@ -26,7 +27,7 @@ jobs:
         with: { python-version: "3.12" }
       - name: Write plain words
         run: |
-          R=""; [ "${{ inputs.redo }}" = "yes" ] && R="--redo"
+          R=""; [ "${{ inputs.redo }}" = "yes" ] && R="--redo"; [ "${{ inputs.sources_only }}" = "yes" ] && R="$R --sources-only"
           if [ -n "${{ inputs.id }}" ]; then python3 jobs/plain.py --missing $R --id "${{ inputs.id }}"; else python3 jobs/plain.py --missing $R; fi
       - name: Save and rebuild the site
         run: |
