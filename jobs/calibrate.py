@@ -37,7 +37,7 @@ def main():
     info = models.choose()
     out = dict(date=dt.date.today().isoformat(), models=info["chain"], top_gemini=info["top_gemini"], top_openrouter=info["top_openrouter"],
                protocol="1.3", results=results)
-    path = os.path.join(ROOT, "research", "calibration", f"results-{out['date']}.json")
+    path = os.path.join(ROOT, "research", "calibration", f"results-{out['date']}" + (f"-cases-{only.replace(',', '_')}" if only else "") + ".json")
     for c in cfg["cases"]:
         if not wanted(only, c["n"]):
             continue
@@ -88,5 +88,37 @@ def main():
     sys.exit(0 if passed or not complete else 1)
 
 
+def summary(days=7):
+    """Join part runs (TRI_CASES) from the last `days` days into one result: for each case the latest
+    answer under the same protocol. The drift rule is decided only when all 12 cases are in."""
+    import glob
+    cfg = json.load(open(CASES))
+    latest = {}
+    since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+    for f in sorted(glob.glob(os.path.join(ROOT, "research", "calibration", "results-*.json"))):
+        r = json.load(open(f))
+        if r.get("date", "") < since or r.get("protocol") != "1.3" or r.get("joined"):
+            continue
+        for x in r["results"]:
+            if x["got"] != "incomplete" or x["case"] not in latest:
+                latest[x["case"]] = dict(x, file=os.path.basename(f), models=r.get("models"))
+    res = [latest[c["n"]] for c in cfg["cases"] if c["n"] in latest]
+    hits = total = 0
+    for c in cfg["cases"]:
+        x = latest.get(c["n"])
+        for k in c.get("fails", []):
+            if x and x.get("tests"):
+                total += 1; hits += x["tests"].get(k) == "fail"
+    complete = len(res) == len(cfg["cases"]) and all(x["ok"] is not None for x in res)
+    overall_ok = all(x["ok"] is not False for x in res)
+    rate = hits / total if total else 1
+    out = dict(date=dt.date.today().isoformat(), joined=True, protocol="1.3", results=res, complete=complete, overall_ok=overall_ok,
+               failing_test_match=round(rate, 3), drift_rule_passed=complete and overall_ok and rate >= 0.95)
+    json.dump(out, open(os.path.join(ROOT, "research", "calibration", f"summary-{out['date']}.json"), "w"), indent=1)
+    for x in res:
+        print(f"{x['case']:>2} {x['name']:<26} expected {x['expected']:<10} got {x['got']:<10} {x['ok']}  ({x['file']})")
+    print("drift rule:", "PASSED" if out["drift_rule_passed"] else ("NOT DECIDED (cases missing)" if not complete else "FAILED"), f"(failing-test match {rate:.0%})")
+
+
 if __name__ == "__main__":
-    main()
+    summary() if "--summary" in sys.argv else main()
