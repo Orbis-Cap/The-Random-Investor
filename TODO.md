@@ -117,10 +117,10 @@ Every rule the portfolio engine (item 1.9) follows. All rules approved by the ow
 | Cash position | Shown as its own line in holdings and totals. Holds proceeds from sales, takeovers, delistings and all dividends. Earns the 3-month U.S. Treasury bill rate, as Berkshire keeps its cash mostly in Treasury bills. Never reinvested, because choosing what to buy would add a decision to a chance-only portfolio | Shown as its own line. Holds proceeds from sales, takeovers, delistings and all dividends. Earns the 3-month Treasury bill rate, as Berkshire does. Spent only on approved top-ups (above) | Approved (owner: follow Buffett, 9 Dec 2026) |
 | Dividends | Credited to Cash on the pay date, never automatically reinvested: Berkshire collects its holdings' dividends as cash and never reinvests them automatically | Credited to Cash on the pay date, as Berkshire does, and deployed only through approved top-ups | Approved (owner: follow Buffett, 9 Dec 2026) |
 | Splits | Share count adjusted, no value change, no cost | Same | Approved |
-| Spin-offs | New holding, yearly review counted from the parent's entry date | Held, judged at the next review, exit if it fails Tests 1 to 6 | Approved |
+| Spin-offs | New holding, yearly review counted from the parent's entry date; it takes the issuer's published share of the parent's cost (Form 8937) | Held, judged at the next review, exit if it fails Tests 1 to 6 | Approved |
 | Cash takeover | Closes at the deal price into Cash (RW2) | Same | Approved |
 | Stock merger | Rolls into the acquirer at the deal ratio (RW3) | Rolls into the acquirer, reviewed within 30 days | Approved |
-| Mixed cash and stock deal | Cash part to Cash, stock part rolls | Same | Approved |
+| Mixed cash and stock deal | Cash part to Cash, stock part rolls; cost split by value at the acquirer's close | Same | Approved |
 | Delisting or bankruptcy | Last traded price into Cash, or zero if cancelled (RW4) | Same | Approved |
 | Trading costs | Real-life nominal costs (table below) on every buy and sale | Same | Approved |
 | Taxes | Assumed zero, stated on the site | Same | Approved |
