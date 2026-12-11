@@ -57,6 +57,7 @@ Done
   - The yearly random review moves to the next trading day for a weekend, holiday, missed run or New Year, and is never skipped. Its date and beacon no longer depend on when the job runs.
   - A frozen universe file is never overwritten.
   - Only one draw can happen a day.
+  - ✓ Draw timing (owner, 11 Dec): whenever the owner has time (desk Draw now), at least one a week (Monday fallback). Request pushed first naming a drand round 5 min ahead; voided in public if GitHub's push log shows it landed late. ○ End-to-end test of the new flow on the test record after midnight UTC (today already has its draw).
   - Ledger context rules: a buy needs a draw; a Warren–Charlie buy needs a Pass decided on or after the latest draw; no second buy while held; a Pass is used once.
   - Owner decisions are stamped with `decided_at` (never earlier than when they arrived); the Warren–Charlie buy uses the first close after that, half days included, and re-runs Test 7 first.
   - Research results go to `inbox/` and one "record" job writes them to the log (a GitHub App may not open pull requests that touch workflows). Chatbot verdicts go through the same checks.
