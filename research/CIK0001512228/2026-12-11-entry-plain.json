@@ -1,25 +1,131 @@
 {
  "source": "research/CIK0001512228/2026-12-11-entry.json",
- "model": "openrouter:meta/muse-ember-1.1:free",
- "written": "2026-12-11T16:15Z",
+ "model": "gemini:gemini-4-hydrogen",
+ "written": "2026-12-11T16:22Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
-  "understand": "Fail. The company has no sales and no working mine, only one planned project. That project needs about $1.85 billion to build, and most future sales depend on money, permits, and building that are not yet secured. A plan on paper is not a shop open for business.",
-  "moat": "Fail. The company has no sales and no proven edge over rivals. Better funded rivals could copy the same mine idea, and nothing shows buyers must pay more here. A moat drawn on paper holds no water.",
-  "economics": "Fail. The company lost money every year for 10 years, with no year of positive cash profit. The money left after upkeep was minus $69 million. A shop that loses money each year is not earning its keep.",
-  "management": "Fail. The company had to fix its old accounts twice, and its book checks were weak. The share count rose 160% in a year without a matching purchase. Shares treated like loose change soon buy little trust.",
-  "balance": "Fail. The company holds $415 million in cash and has no debt, yet money left after upkeep was minus $69 million. Its share count also rose 160% in a year without a matching purchase. A full piggy bank does not help if the coins keep leaking out.",
-  "predict": "Fail. The company has never made a profit from running its business, and it has no sales history to judge. Its future rests on a single unbuilt mine needing $1.85 billion that is not yet funded. Guessing the weather is easier than guessing this.",
-  "valuation": "Fail. The company has fewer than 5 years of history, so a fair price cannot be worked out. The money left after upkeep was negative in the years that can be checked, and there are no similar companies to compare. A price tag needs something solid to stick to."
+  "understand": "Fail. NioCorp has no sales and needs about $1.85 billion just to build its only mine. Building estimates already jumped $708 million, while financing and permits remain unsettled. Forecasting profits here is like counting apples from an unplanted orchard.",
+  "moat": "Fail. The company has no sales, no profit margins, and no power to set prices. Better-funded rivals chase the same mineral financing, and nothing stops competitors from matching the mine. A blueprint anyone with deeper pockets can copy is a sidewalk, not a toll bridge.",
+  "economics": "Fail. The company lost money every year for the past 10 years. Cash left for owners hit minus $69 million in its latest year, offset by $467 million in new shares. A leaky boat only stays afloat while fresh money keeps bailing.",
+  "management": "Fail. The company had to redo past financial reports twice and reported weak bookkeeping controls. Its share count jumped 160% in one year with no big buyout, shrinking each owner's slice. Rewriting old ledgers while handing out extra ownership slices is no way to mind the store.",
+  "balance": "Fail. NioCorp holds $415 million in cash with no debt, yet its operations bleed money. That cash pile came from a 160% jump in shares, while the business drained $69 million. A full wallet built by selling off pieces of the house is no fortress.",
+  "predict": "Fail. The company recorded zero profitable operating years in the past 10 years. Its future hangs on one unfunded mine exposed to swinging metal prices and shifting government rules. Guessing next year's harvest from an empty field in stormy weather is pure guesswork.",
+  "valuation": "Fail. NioCorp lacks 5 years of financial history needed to figure a fair price. With negative cash earnings and no growth record, no reliable price tag can be calculated. Pricing a business without a track record is like bidding on a locked suitcase."
  },
  "tags": {
-  "understand": "Paper plan, no shop.",
-  "moat": "No toll, no moat.",
-  "economics": "Red ink, every year.",
-  "management": "Loose shares, shaky trust.",
-  "balance": "Full piggy, leaky business.",
-  "predict": "Unbuilt mine, unknowable future.",
-  "valuation": "No history, no price."
+  "understand": "Blueprints without a shovel.",
+  "moat": "A contest of wallets.",
+  "economics": "Leaky boat, endless bailing.",
+  "management": "Loose ledger, thinner slices.",
+  "balance": "Wallet stuffed with shares.",
+  "predict": "Guesswork in stormy weather.",
+  "valuation": "No record, no yardstick."
  },
- "summary": "Fail. The company fails every test because it has no sales, no working mine, and years of losses. Its single planned mine needs about $1.85 billion that is not yet funded, while the share count rose 160% in a year. A blueprint is not a business."
+ "summary": {},
+ "sources": {
+  "understand": [
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 1 (Business), Item 7 (Management's discussion)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 1A (Risk factors)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   }
+  ],
+  "moat": [
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 7 (Management's discussion)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 1 (Business)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 1A (Risk factors)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   }
+  ],
+  "economics": [
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 7 (Management's discussion)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Financial statements, annual report (10-K) for 2026",
+    "where": "Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   }
+  ],
+  "management": [
+   {
+    "label": "Current report (8-K) filed 2023-05-19",
+    "where": "Item 4.02: accounts that can no longer be relied on",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949723000974/n2574_x138-8k.htm"
+   },
+   {
+    "label": "Current report (8-K) filed 2022-10-21",
+    "where": "Item 4.02: accounts that can no longer be relied on",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000153949722001688/n2574_x56-8k.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 9A (Controls and procedures)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Financial statements, annual report (10-K) for 2026",
+    "where": "Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   }
+  ],
+  "balance": [
+   {
+    "label": "Financial statements, annual report (10-K) for 2026",
+    "where": "Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   }
+  ],
+  "predict": [
+   {
+    "label": "Financial statements, annual report (10-K) for 2026",
+    "where": "Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 1A (Risk factors)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   }
+  ],
+  "valuation": [
+   {
+    "label": "TRI's own calculation from the reported figures",
+    "where": "the method is in the research protocol",
+    "page": null,
+    "url": null
+   }
+  ]
+ }
 }
