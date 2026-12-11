@@ -5,7 +5,7 @@ Order of preference (the owner's rule): Google Gemini first, then OpenRouter's f
   generateContent, and ranks them by version, then tier (pro > flash > flash-lite), newest first.
   Models that are not free for the key simply fail with a quota error and the next one is tried.
 - OpenRouter: lists every model, keeps the ones priced at zero with a context window big enough
-  for the protocol plus an evidence pack (64k tokens or more), and ranks them by a capability
+  for the protocol plus an evidence pack (100k tokens or more), and ranks them by a capability
   score: known strong families first, then parameter count read from the name, then context.
   "openrouter/free" (OpenRouter's own free router) is the last resort.
 The chosen list is written to research/models-in-use.json so every verdict records it, and the
@@ -16,7 +16,7 @@ To pin models instead, set the repo variable TRI_MODELS to "pin:provider:model,p
 import json, os, re
 from common import ROOT, get
 
-MIN_CONTEXT = 64000
+MIN_CONTEXT = 100000   # protocol + evidence pack 2.0 is about 40k tokens, plus room for the answer
 # Rough capability order of open model families on OpenRouter's free list (higher = stronger).
 # Only used to break the tie between free models; reviewed with each calibration run.
 FAMILY = [(r"deepseek.*(r1|v3|v4|chat)", 90), (r"qwen3?.*(max|235b|480b|coder)", 88), (r"kimi|moonshot", 87),
