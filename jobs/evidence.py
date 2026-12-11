@@ -881,8 +881,9 @@ def proxy_sections(cik, f):
             head = chunk[:700]
             if re.search(r"\.{5,}", head[:200]) or len(re.findall(r"(?m)^\s*\d{1,3}\s*\|?\s*$", head)) >= 2:
                 continue
-            line_start = t.rfind("\n", 0, m.start()) + 1
-            (heads if t[line_start:m.start()].strip(" |") == "" else others).append(chunk)
+            a, z = t.rfind("\n", 0, m.start()) + 1, t.find("\n", m.end())
+            line = re.sub(r"[\s|]+", " ", t[a:z if z >= 0 else len(t)]).strip()
+            (heads if len(line) <= len(m.group(0)) + 40 and not re.search(r"[.;:,”\"]\s*$", line) else others).append(chunk)
         best = (heads or others or [""])[0]
         return clip(best, n)
     return dict(doc="DEF 14A", filed=f["filingDate"],

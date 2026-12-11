@@ -665,7 +665,7 @@ class FilingReader(unittest.TestCase):
         import evidence
         toc = "CERTAIN RELATIONSHIPS AND RELATED PERSON TRANSACTIONS | \n 61 | \n Related Person Transactions | \n 61 | \n Other | \n 62 | \n"
         body = "\nCERTAIN RELATIONSHIPS AND RELATED PERSON TRANSACTIONS\nDuring 2025 the Company paid a director for consulting.\n"
-        text = toc + "filler " * 200 + "see Certain Relationships and Related Person Transactions below. " + body
+        text = toc + "filler " * 200 + "as described under “Certain Relationships and Related Person Transactions.”\nMore. " + body
         old = evidence.filing_text
         evidence.filing_text = lambda c, f: text
         try:
