@@ -54,7 +54,8 @@ TRI writes about companies the way Buffett and Munger wrote their letters: plain
 6. **Short sentences, no hype.** No "game-changer", "rocket", "to the moon", "can't lose" or exclamation marks. No price predictions.
 7. **Never invent quotes.** Quote Buffett or Munger only from a named letter, talk or interview, word for word. If unsure of the exact words, paraphrase and say "as Buffett put it in the 1988 letter" or similar, without quotation marks. Never put words in their mouths.
 8. **Wit never replaces substance.** A funny line that drops a number, a step or a citation is a fault, and the run fails the schema check.
-9. **Each test ends with a one-liner** (`one_liner` in the JSON, under 20 words) that a reader could repeat to a friend.
+9. **Plain words for the site.** After a verdict is fixed, a separate step (`jobs/plain.py`) retells each test in 2 to 5 plain sentences for a reader who has never read an annual report: verdict first, every term explained, dry wit where it fits, no step or form numbers, no new figures (checked against the full working). It also writes a 3-to-4-word tag per test, shown beside the heading, in the spirit of Buffett's one-line quips (for example, fictional: "Printing shares, not profits."). It never changes a result; the full working stays on the record beside it.
+10. **Each test ends with a one-liner** (`one_liner` in the JSON, under 20 words) that a reader could repeat to a friend.
 
 **Do and don't (fictional examples):**
 

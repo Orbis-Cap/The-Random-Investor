@@ -46,6 +46,10 @@ jobs:
         if: inputs.pack_only != 'yes'
         env: { TRI_INBOX: "1" }
         run: python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}"
+      - name: Plain words for the site (house style; never changes the verdict)
+        if: inputs.pack_only != 'yes'
+        continue-on-error: true
+        run: python3 jobs/plain.py --missing --id "${{ inputs.id }}"
       - if: inputs.pack_only != 'yes'
         uses: actions/upload-artifact@v4
         with:

@@ -494,13 +494,14 @@ function verdictBlock(p) {
   const rows = CRITERIA.map(([k, t]) => {
     const ai = A?.tests?.[k], mine = O ? (O.tests?.[k] || ai) : null, diff = O && ai && mine && ai !== mine;
     const one = (p.criteria?.[k] || [])[1] || "";
-    return `<div class="vs-row${diff ? " diff" : ""}" data-k="${k}"><b>${esc(t)}</b>
+    return `<div class="vs-row${diff ? " diff" : ""}" data-k="${k}"><b>${esc(t)}<span class="vs-tag" hidden></span></b>
       <span class="vs-cell"><small>AI</small>${ai ? chip(ai) : "—"}</span>
       <span class="vs-cell"><small>Mine</small>${mine ? chip(mine) : '<span class="chip">Awaiting</span>'}</span>
       <span class="vs-mark" aria-label="${diff ? "Changed" : "Same"}">${diff ? "Changed" : O ? "Same" : ""}</span>
       ${one ? `<p class="vs-one">${esc(one)}</p>` : ""}
       ${notes[k] ? `<p class="vs-note"><b>My note:</b> ${esc(notes[k])}</p>` : ""}
-      <details class="vs-why" hidden><summary>The AI's reasoning</summary><div class="vs-text"></div></details></div>`;
+      <div class="vs-plain" hidden></div>
+      <details class="vs-why" hidden><summary>The AI's full working, for the record</summary><div class="vs-text"></div></details></div>`;
   }).join("");
   const models = A ? [...new Set(String(A.model || "").split(",").map(m => m.replace(/^[a-z]+:/, "").replace(/:free$/, "")).filter(Boolean))] : [];
   const head = `<div class="verdict-head">${flag(p.agreement)}
@@ -523,17 +524,31 @@ function loadResearch(name, cb) {
   s.onerror = () => { const b = $("#coBody .ai-sum"); if (b) b.innerHTML = '<p class="note">The full reasoning could not be loaded.</p>'; };
   document.head.appendChild(s);
 }
+/* "Runs: fail, fail, fail" in words: the AI is asked three separate times, each without seeing the others. */
+function votesText(votes) {
+  if (!votes?.length) return "";
+  const n = votes.length, f = votes.filter(v => v === "fail").length, p = n - f, word = {1: "once", 2: "twice", 3: "three times"};
+  const times = {2: "two", 3: "three"}[n] || n;
+  if (!f || !p) return `The AI was asked ${times} separate times, each without seeing the others, and said ${f ? "Fail" : "Pass"} every time.`;
+  const maj = f > p ? "Fail" : "Pass";
+  return `The AI was asked ${times} separate times, each without seeing the others: Fail ${word[f] || f + " times"}, Pass ${word[p] || p + " times"}. The majority, ${maj}, counts.`;
+}
 function fillResearch(p, r) {
   const box = $("#coBody"); if (!box || !box.querySelector(".vs")) return;
   const short = m => String(m).replace(/^[a-z]+:/, "").replace(/:free$/, "");
-  box.querySelector(".ai-sum").innerHTML = (r.summaries || []).length
-    ? r.summaries.map((x, i) => `<p><small class="note">Run ${i + 1}${x.model ? " · " + esc(short(x.model)) : ""}</small><br>${esc(x.text)}</p>`).join("")
-    : '<p class="note">The runs gave no overall commentary.</p>';
-  if ((r.disagreements || []).length) box.querySelector(".ai-sum").insertAdjacentHTML("beforeend", `<p class="note">The runs disagreed on: ${r.disagreements.map(esc).join(", ")}.</p>`);
+  const sums = r.plain_summary ? `<p>${esc(r.plain_summary)}</p>` : (r.summaries || []).map((x, i) => `<p><small class="note">Run ${i + 1}${x.model ? " · " + esc(short(x.model)) : ""}</small><br>${esc(x.text)}</p>`).join("");
+  box.querySelector(".ai-sum").innerHTML = sums || '<p class="note">The AI gave no overall commentary.</p>';
+  if (r.plain_summary && (r.summaries || []).length) box.querySelector(".ai-sum").insertAdjacentHTML("beforeend", `<details class="vs-why"><summary>Each run's own words</summary><div class="vs-text">${r.summaries.map((x, i) => `<p><small class="note">Run ${i + 1}${x.model ? " · " + esc(short(x.model)) : ""}</small><br>${esc(x.text)}</p>`).join("")}</div></details>`);
   for (const [k, t] of Object.entries(r.tests || {})) {
-    const row = box.querySelector(`.vs-row[data-k="${k}"] .vs-why`); if (!row || !t.reasoning) continue;
-    row.hidden = false;
-    row.querySelector(".vs-text").innerHTML = `<p>${esc(t.reasoning)}</p>${(t.votes || []).length ? `<p class="note">Runs: ${t.votes.map(esc).join(", ")}</p>` : ""}${(t.missing || []).length ? `<p class="note">Missing evidence: ${t.missing.map(esc).join("; ")}</p>` : ""}`;
+    const row = box.querySelector(`.vs-row[data-k="${k}"]`); if (!row) continue;
+    const v = votesText(t.votes);
+    if (t.tag) { const tg = row.querySelector(".vs-tag"); tg.hidden = false; tg.textContent = t.tag; }
+    if (t.plain) row.querySelector(".vs-one")?.remove();   // the plain words say it better than the one-liner
+    if (t.plain || v) { const pl = row.querySelector(".vs-plain"); pl.hidden = false; pl.innerHTML = `${t.plain ? `<p>${esc(t.plain)}</p>` : ""}${v ? `<p class="note">${esc(v)}</p>` : ""}`; }
+    if (t.reasoning) {
+      const w = row.querySelector(".vs-why"); w.hidden = false;
+      w.querySelector(".vs-text").innerHTML = `<p>${esc(t.reasoning)}</p>${(t.missing || []).length ? `<p class="note">Evidence it could not find: ${t.missing.map(esc).join("; ")}</p>` : ""}`;
+    }
   }
 }
 document.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o) openCompany(o.dataset.open); });
