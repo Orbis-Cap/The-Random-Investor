@@ -199,6 +199,6 @@ export default async function handler(req, res) {
         body: "The AI moderator held at least one comment. They are listed on the owner desk, with Approve and Reject. Close this issue once the desk is clear; the next held comment opens a new one." }) }).catch(() => {});
     return res.status(200).json({ status: "held", message: "Thanks. It will appear once it has been read." });
   } catch (e) {
-    return res.status(503).json({ error: "The comment box jammed. Please try again in a minute." });
+    return res.status(503).json({ error: "The comment box jammed. It usually clears in a minute." });
   }
 }
