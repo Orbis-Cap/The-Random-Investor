@@ -336,7 +336,7 @@ def run(events, data, params, as_of):
                                   shares=round(pos["shares"], 6), invested=round(pos["cost"], 2), last=last,
                                   value=round(value, 2), dividends=round(pos["dividends"], 2), fees=round(pos["fees"], 2),
                                   ret=(value + pos["dividends"]) / pos["cost"] - 1 if pos["cost"] else None,
-                                  bret=(s1 / s0 - 1) if s0 and s1 else None, lots=pos["lots"], exit=ex))
+                                  bret=(s1 / s0 - 1) if s0 and s1 else None, lots=pos["lots"], exit=ex, opened=pos["opened"]))
         positions.sort(key=lambda x: x["date"])
         last = rs[-1] if rs else dict(v=0, b=0, r=0, dep=0, cash=0)
         out[k] = dict(rows=rs, positions=positions, cash=round(p.cash, 2), deposits=round(p.deposits, 2),

@@ -338,6 +338,21 @@ class Lineage(unittest.TestCase):
         self.assertEqual(self.rr.due_now(evs, "2028-01-10"), [])
         self.assertEqual(self.rr.due_now(evs, "2028-05-04"), [("A", dt.date(2028, 5, 4))])
 
+    def test_engine_and_holdings_agree_on_opening_dates(self):
+        import common
+        evs = self.evs([dict(type="buy", date="2026-01-07", portfolio="random", id="B", price=10.0),
+                        dict(type="corporate", date="2026-03-02", id="A", action="spinoff", new_id="S", new_ticker="S", ratio=0.5, cost_share=0.2),
+                        dict(type="corporate", date="2026-04-01", id="A", action="stock_merger", new_id="B", new_ticker="B", ratio=1.0),
+                        dict(type="corporate", date="2026-05-01", id="S", action="stock_merger", new_id="N", new_ticker="N", ratio=2.0),
+                        dict(type="random_review", date="2027-01-07", id="B", seed="s", digest="1", result="sell", price=10.0),
+                        dict(type="draw", date="2027-03-01", id="B", ticker="B", name="B", seed={}, redraw=True),
+                        dict(type="buy", date="2027-03-02", portfolio="random", id="B", price=11.0, kind="redraw")])
+        px = {x: {"2026-01-06": 10, "2027-06-30": 10} for x in "ABSN"}
+        r = engine.run(evs, data(px), PARAMS, "2027-06-30")["portfolios"]["random"]
+        eng = {p["id"]: p["opened"] for p in r["positions"] if not p["exit"]}
+        self.assertEqual(eng, common.holdings(evs, "random"))
+        self.assertEqual(eng, {"N": "2026-01-06", "B": "2027-03-02"})
+
     def test_spinoff_cost_split_and_mixed_deal(self):
         evs = self.evs([dict(type="corporate", date="2026-06-01", id="A", action="spinoff", new_id="S", new_ticker="S", ratio=0.5, cost_share=0.2),
                         dict(type="corporate", date="2026-07-01", id="A", action="stock_merger", new_id="N", new_ticker="N", ratio=1.0, cash_per_share=5.0, new_price=5.0)])
