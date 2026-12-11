@@ -196,12 +196,18 @@ def cmd_build(args):
     # Proofs (OpenTimestamps) and the archive list, for the Verify page
     pdir = os.path.join(out, "proofs")
     os.makedirs(pdir, exist_ok=True)
-    for f in glob.glob(os.path.join(ROOT, "proofs", "*.ots")):
-        shutil.copy(f, pdir)
+    import stamp as _stamp
+    for f in glob.glob(os.path.join(pdir, "*")):
+        os.remove(f)
+    proofs = _stamp.status()   # head proofs of the permanent log; test-run proofs stay out of the site
+    for pr in proofs:
+        for n in (pr["proof"], pr["text"]):
+            if os.path.exists(os.path.join(ROOT, "proofs", n)):
+                shutil.copy(os.path.join(ROOT, "proofs", n), pdir)
     arch_f = os.path.join(ROOT, "data", "archives.json")
     archives = json.load(open(arch_f)) if os.path.exists(arch_f) else []
     open(os.path.join(out, "verify.js"), "w").write("window.TRI_VERIFY=" + json.dumps(dict(
-        head=head, events=len(evs), proofs=sorted(os.path.basename(f) for f in glob.glob(os.path.join(pdir, "*.ots"))),
+        head=head, events=len(evs), proofs=proofs,
         archives=archives, sample=sample)) + ";\n")
     # RSS feed of record entries (newest 50)
     from xml.sax.saxutils import escape
@@ -294,7 +300,9 @@ def chatbot_verdict(item):
     if len(run.get("tests", [])) == 6:   # the chatbot never sees the price, so Test 7 may be left to the script
         run["tests"].append(dict(id=7, result=pack["test7"]["result"], one_liner="Decided by the script from the price.",
                                  evidence=[dict(claim="script Test 7", doc="evidence pack", location="test7")]))
-    errs = research.check(run, "entry")
+    import style
+    corpus = style.source_text(packs[-1]) + " " + style.source_text(packs[-1].replace("-pack.json", "-pack-blinded.json"))
+    errs = research.check(run, "entry", corpus)
     if errs:
         sys.exit("chatbot verdict refused (protocol section 4): " + "; ".join(errs[:8]))
     combo = research.combine([run], pack, "entry")

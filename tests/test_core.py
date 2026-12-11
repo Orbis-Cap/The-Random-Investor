@@ -187,8 +187,23 @@ class Blinding(unittest.TestCase):
         self.assertEqual(b["test7"]["result"], "pass"); self.assertEqual(b["company"]["label"], "the Company")
         self.assertIn("roe_avg", t)
 
+    def test_defined_terms_and_short_tickers_are_blinded(self):
+        import research
+        txt = ("NioCorp Developments Ltd. (\u201cNioCorp\u201d) is developing the Elk Creek Project (the \u201cProject\u201d), "
+               "known as the \u201cElk Creek Project\u201d, in Nebraska. Our subsidiary Elk Creek Resources Corp. (\u201cECRC\u201d) "
+               "plans to produce niobium. The Elk Creek Project is permitted. Elk Creek drilling continued. The Elk Creek Project "
+               "has a feasibility study. The (\u201cSEC\u201d) requires filings. NB shares trade; NBA is unrelated.")
+        pack = dict(company=dict(name="NioCorp Developments Ltd", ticker="NB"), text=txt, test7=dict(result="fail"))
+        t = json.dumps(research.blind(pack), ensure_ascii=False)
+        for bad in ("Elk Creek", "NioCorp", "ECRC", " NB "):
+            self.assertNotIn(bad, t)
+        for keep in ("Nebraska", "niobium", "SEC", "NBA", "Project D" if "Project D" in t else "Project "):
+            self.assertIn(keep, t)
+
 
 class Evidence(unittest.TestCase):
+
+
     def facts(self):
         def d(y, v, filed, fy_end="09-30"):
             return dict(start=f"{y - 1}-10-01", end=f"{y}-{fy_end}", val=v, form="10-K", filed=filed, fy=y, fp="FY")

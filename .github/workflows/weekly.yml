@@ -29,16 +29,11 @@ jobs:
         env: { BUTTONDOWN_API_KEY: "${{ secrets.BUTTONDOWN_API_KEY }}", SITE_URL: "${{ vars.SITE_URL }}" }
         run: python3 jobs/notify.py
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
-      - name: Timestamp new log lines and complete earlier proofs (OpenTimestamps, Bitcoin)
+      - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
         run: |
-          ls events/[0-9]*.jsonl >/dev/null 2>&1 || exit 0      # test record: nothing permanent to stamp yet
           pip install -q opentimestamps-client
-          for f in events/[0-9]*.jsonl; do
-            git diff --quiet HEAD -- "$f" && continue           # unchanged in this run
-            ots stamp "$f" && mkdir -p proofs && mv "$f.ots" "proofs/$(basename $f).$(date -u +%Y%m%dT%H%M).ots" || echo "stamp failed (retried next run)"
-          done
-          for p in proofs/*.ots; do ots upgrade "$p" >/dev/null 2>&1 || true; done   # adds the Bitcoin attestation once a block confirms
-          rm -f proofs/*.ots.bak
+          python3 tools/stamp.py stamp; python3 tools/stamp.py upgrade
+          python3 tools/tri.py build
       - name: Commit
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"

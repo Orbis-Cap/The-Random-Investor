@@ -161,7 +161,9 @@ def parse_json(text):
     return json.loads(text[text.find("{"): text.rfind("}") + 1])
 
 
-def check(run, kind):
+def check(run, kind, corpus=None):
+    """Protocol shape and house-style checks for one run. corpus: the normalised text the model was
+    given (pack and protocol); a quotation found nowhere in it or in the run's evidence is refused."""
     errs = []
     if not isinstance(run, dict) or not isinstance(run.get("tests", []), list) or not all(isinstance(t, dict) for t in run.get("tests", [])):
         return ["the reply is not the protocol's JSON shape (an object with a list of test objects)"]
@@ -179,6 +181,10 @@ def check(run, kind):
             errs.append(f"test {t.get('id')}: one_liner must be under 20 words")
         if t.get("id") in (1, 2, 4) and not t.get("method_answers"):
             errs.append(f"test {t.get('id')}: method_answers required")
+        if corpus is not None:
+            import style
+            for q in style.unsourced_quotes(t, corpus):
+                errs.append(f"test {t.get('id')}: quotation found in no source: {q[:40]}")
     return errs
 
 
@@ -208,6 +214,64 @@ company corporation incorporated limited industries brands products foods pharma
 properties insurance life mutual home homes car rental motor electric gas water oil petroleum air airlines new old north south east
 west pacific atlantic central southern northern western eastern street square digital network networks solutions software
 entertainment consumer retail stores markets market international""".split())
+
+
+GENERIC_WORDS = set("""a an the of and or for to in on at by with agreement amended amendment restated restatement plan plans rights
+agent board closing date exchange act securities business combination meeting information circular notice internet availability
+materials options option shares share earnout original proposal transaction transactions financing framework notes note credit
+facility facilities loan loans indenture warrants warrant units unit stock common preferred subsidiary subsidiaries merger arrangement
+offering registration statement annual report form proxy committee audit compensation trust trustee directors director officers
+officer chief executive financial operating accounting principles generally accepted internal control reporting code ethics conduct
+policy policies program incentive equity award awards long-term term revolving senior secured convertible debentures bonds purchase
+sale sales services service supply offtake royalty stream lease contract contracts project projects mine mines deposit property
+properties facility plant refinery field mill site operations operation department bank government federal state county city
+fiscal year quarter period effective time record holders holder shareholders stockholders say-on-pay pay vote votes resolution
+amendment restatement ltip lti psu rsu shareholder vested sponsor extension assumed equity standby say nobos obos""".split())
+GENERIC_ACR = set("""SEC GAAP IFRS IRS CEO CFO COO CTO CODM EPS EBITDA MD&A NYSE NASDAQ FASB PCAOB US USA U.S. LLC LP INC ESG EPC
+FEED PEA PFS DFS NI SK S-K S-X ESOP RSU PSU LTIP ROU NOL OTC TSX ASX AMEX OSHA MSHA EPA FDA DOE DOD DOJ FTC FCC NRC
+COSO ERISA FICA ATM IPO SPAC PIPE NAV""".split())
+TAILS = ("Project", "Mine", "Deposit", "Property", "Facility", "Plant", "Refinery", "Field", "Mill", "Site", "Brand", "Platform")
+
+
+def defined_terms(pack):
+    """[(term, label)] for names the pack's own text defines or keeps repeating (see blind)."""
+    import re
+    text = json.dumps(pack, ensure_ascii=False).replace("\\n", " ").replace('\\"', '"')
+    found = set(re.findall(r'[(]\s*(?:the\s+)?[“"]([A-Z][^”"]{1,60})[”"]\s*[)]', text))
+    found |= set(re.findall(r'(?:known as|referred to as|called)\s+(?:the\s+)?[“"]([A-Z][^”"]{1,60})[”"]', text))
+    tail = "|".join(TAILS)
+    for m in re.findall(r"\b((?:[A-Z][a-z]+ ){1,3})(" + tail + r")\b", text):
+        phrase = (m[0] + m[1]).strip()
+        if text.count(phrase) >= 3:
+            found.add(phrase)
+
+    def distinctive(w):
+        parts = [x for x in re.split(r"-", w) if x]
+        if len(parts) > 1:
+            return any(distinctive(x) for x in parts)
+        if re.fullmatch(r"[A-Z][A-Za-z&.]*[A-Z][A-Za-z&.]*s?|[A-Z]{2,}", w):      # acronym such as SEG, ECRC, DoW, OTPs
+            return w.upper().rstrip("S") not in GENERIC_ACR and w.upper() not in GENERIC_ACR and w.lower() not in GENERIC_WORDS
+        return w[:1].isupper() and w.lower().strip(".,") not in GENERIC_WORDS and w.lower().strip(".,") not in COMMON
+
+    out, letter_of = {}, {}
+    for term in sorted(found, key=len, reverse=True):
+        words = re.split(r"[\s/]+", term.strip())
+        if not any(distinctive(w) for w in words):
+            continue
+        core = words[:]
+        while core and not distinctive(core[-1]):
+            core.pop()
+        while core and not distinctive(core[0]):
+            core.pop(0)
+        core = " ".join(core)
+        if core not in letter_of:
+            n = len(letter_of)
+            letter_of[core] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[n] if n < 26 else str(n)
+        L = letter_of[core]
+        out.setdefault(term, f"{words[-1]} {L}" if words[-1] in TAILS else f"Name {L}")
+        if len(core) >= 3:
+            out.setdefault(core, f"Name {L}")
+    return sorted(out.items(), key=lambda kv: len(kv[0]), reverse=True)
 
 
 def blind(pack):
@@ -243,10 +307,19 @@ def blind(pack):
         pats.append(re.compile(r"(?<![\w])" + re.escape(w) + tail, re.I))
     for t in sorted(tickers, key=len, reverse=True):
         pats.append(re.compile(r"(?<![\w$])" + re.escape(t) + r"(?![\w])"))
+    # Short tickers too (GE, F, T): whole word, case-sensitive.
+    for t in {t for t in ([co.get("ticker")] + list(co.get("tickers") or [])) if t and len(t) < 3}:
+        pats.append(re.compile(r"(?<![\w$&-])" + re.escape(t) + r"(?![\w&-])"))
+    # Brand-like names the filings define (P7): “Elk Creek Project”, (“SEG”), known as the “X”,
+    # and capitalised names of a project, mine or plant that recur. Each becomes a neutral label
+    # ("Project A"); its distinctive part ("Elk Creek") is hidden everywhere too. Geography and the
+    # commodity stay, since the business has to be understood (protocol, "what can't be fully blinded").
+    for term, label in defined_terms(pack):
+        pats.append((re.compile(r"(?<![\w])" + re.escape(term) + r"(?![\w])"), label))
     def scrub(o):        # on each string value, so JSON escapes such as \n never hide a word boundary
         if isinstance(o, str):
             for p in pats:
-                o = p.sub("the Company", o)
+                o = p[0].sub(p[1], o) if isinstance(p, tuple) else p.sub("the Company", o)
             return o
         if isinstance(o, dict):
             return {k: scrub(v) for k, v in o.items()}
@@ -271,6 +344,8 @@ def run_models(prompt, kind, with_specs=False):
     import models
     chain = models.choose()["chain"]
     second = next((i for i, c in enumerate(chain) if c.startswith("openrouter:")), 0)
+    import style
+    corpus = style._norm(prompt.replace("\\n", " "))
     runs, used = [], []
     # Free models can be slow. The whole job gets TRI_RESEARCH_MINUTES (default 75); when it runs
     # out, the runs that answered are used and the rest count as missing (fewer than 2 = no verdict).
@@ -288,7 +363,7 @@ def run_models(prompt, kind, with_specs=False):
                 try:
                     time.sleep(float(os.environ.get("TRI_PAUSE", "4")))   # stay under free-tier requests-per-minute
                     run = parse_json(ask(prov, model, prompt))
-                    errs = check(run, kind)
+                    errs = check(run, kind, corpus)
                     if errs:
                         raise ValueError("; ".join(errs))
                     actual = LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
