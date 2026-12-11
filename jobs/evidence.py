@@ -355,6 +355,9 @@ def _cagr(series):
     return (b / a) ** (1 / n) - 1
 
 
+MIN_KNOWN = 7   # Test 6 step 2: years (of 10) with an operating income figure needed to judge (TRI working threshold)
+
+
 def metrics(h):
     yrs = h["years"]
     roe = {y: _div(h["net_income"].get(y), h["equity"].get(y)) for y in yrs}
@@ -412,6 +415,11 @@ def metrics(h):
         # only the years in the 10-year window count; a year with no figure is missing, not a loss
         operating_income_positive_years=sum(1 for y in yrs if (h["operating_income"].get(y) or 0) > 0),
         operating_income_years_known=sum(1 for y in yrs if h["operating_income"].get(y) is not None),
+        # Test 6 step 2 compares like with like: the profitable share of the years that have a figure,
+        # and only when at least MIN_KNOWN of the window's years have one (else the row is a data gap).
+        operating_income_profitable_share=(round(sum(1 for y in yrs if (h["operating_income"].get(y) or 0) > 0)
+                                                 / sum(1 for y in yrs if h["operating_income"].get(y) is not None), 4)
+                                           if sum(1 for y in yrs if h["operating_income"].get(y) is not None) >= MIN_KNOWN else None),
         operating_income_by_year={y: h["operating_income"][y] for y in yrs if y in h["operating_income"]},
         worst_revenue_fall=round(worst, 4), turnaround=turnaround,
         net_debt=net_debt, net_debt_in_years_of_owner_earnings=(_div(net_debt, avg_oe5) if net_debt is not None and net_debt > 0 and avg_oe5 and avg_oe5 > 0
@@ -935,7 +943,7 @@ def build(cik, date, price=None, ticker=None):
     s_roe, s_oep = ps("roe_10y_avg", m["roe_10y_avg"]), ps("owner_earnings_positive_years", m["owner_earnings_positive_years"])
     s_nd = ps("net_debt_in_years_of_owner_earnings", m["net_debt_in_years_of_owner_earnings"])
     s_ic = ps("interest_cover", m["interest_cover"])
-    s_opy, s_wf = ps("operating_income_positive_years", m["operating_income_positive_years"]), ps("worst_revenue_fall", m["worst_revenue_fall"])
+    s_opy, s_wf = ps("operating_income_profitable_share", m["operating_income_profitable_share"]), ps("worst_revenue_fall", m["worst_revenue_fall"])
     s_om = ps("operating_margin_10y_avg", m["operating_margin_10y_avg"])
     if m["gross_margin_10y_avg"] is None and m["operating_margin_10y_avg"] is not None:
         # No cost of revenue reported (a payment network, a registry): section 1c, operating margin stands in,
@@ -976,9 +984,15 @@ def build(cik, date, price=None, ticker=None):
             m["cash_plus_1y_oe_covers_2y_debt"], dict(debt_due_2y=m["debt_due_2y"]), basis="fact"),
         row(5, "diluted_shares_change_3y", m["diluted_share_change_3y"], "value <= 0.10 unless an acquisition explains it",
             None if m["diluted_share_change_3y"] is None else m["diluted_share_change_3y"] <= 0.10, basis="fact"),
-        row(6, "operating_income_positive_years", m["operating_income_positive_years"], "value >= peer_p75",
-            ge(m["operating_income_positive_years"], s_opy, "peer_p75"), s_opy,
-            calc=f"years with positive operating income in the 10-year window; {m['operating_income_years_known']} of {len(yrs)} years have a figure (a missing year is not counted as a loss, but cannot count as profitable either)"),
+        row(6, "operating_income_profitable_share", m["operating_income_profitable_share"],
+            f"value >= peer_p75; needs an operating income figure for at least {MIN_KNOWN} of the 10 years (TRI working threshold)",
+            ge(m["operating_income_profitable_share"], s_opy, "peer_p75"), s_opy,
+            basis="peer" if m["operating_income_profitable_share"] is not None else "data gap",
+            calc=(f"years with positive operating income / years with a figure, in the 10-year window; {m['operating_income_positive_years']} of "
+                  f"{m['operating_income_years_known']} known years were profitable"
+                  + ("" if m["operating_income_profitable_share"] is not None else
+                     f". DATA GAP, not losses: only {m['operating_income_years_known']} of {len(yrs)} years have a figure, so this step cannot be "
+                     "judged; missing evidence counts as a Fail (P6)"))),
         row(6, "worst_revenue_fall_from_peak", m["worst_revenue_fall"], "value <= peer_median", le(m["worst_revenue_fall"], s_wf, "peer_median"), s_wf),
         row(6, "turnaround", m["turnaround"], "value == false (losses in 2 of the 3 years before the latest profitable year)", not m["turnaround"], basis="fact"),
         row(6, "peer_median_operating_income_negative_in_any_year", opinc_med_negative, "context for step 4 rubric", None, basis="peer"),
