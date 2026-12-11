@@ -537,7 +537,15 @@ function votesText(votes) {
 function fillResearch(p, r) {
   const box = $("#coBody"); if (!box || !box.querySelector(".vs")) return;
   const short = m => String(m).replace(/^[a-z]+:/, "").replace(/:free$/, "");
-  const sums = r.plain_summary ? `<p>${esc(r.plain_summary)}</p>` : (r.summaries || []).map((x, i) => `<p><small class="note">Run ${i + 1}</small><br>${esc(x.text)}</p>`).join("");
+  const PS = r.plain_summary;
+  const plainSum = !PS ? "" : typeof PS === "string" ? `<p>${esc(PS)}</p>` :
+    `<p><b>${esc(PS.headline)}</b></p><ul class="ai-points">${(PS.points || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>${PS.closer ? `<p class="ai-closer">${esc(PS.closer)}</p>` : ""}`;
+  // every source any test relied on, numbered once, as footnotes under the commentary
+  const allSrc = [], srcKey = x => [x.url, x.where, x.page].join("|");
+  for (const t of Object.values(r.tests || {})) for (const x of t.sources || []) if (!allSrc.some(y => srcKey(y) === srcKey(x))) allSrc.push(x);
+  const srcLine = x => `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}${x.where ? ", " + esc(x.where) : ""}${x.page ? ", p. " + esc(x.page) : ""}`;
+  const footnotes = list => list.length ? `<ol class="src">${list.map(x => `<li>${srcLine(x)}</li>`).join("")}</ol>` : "";
+  const sums = plainSum ? plainSum + (allSrc.length ? `<p class="src-h">Sources</p>${footnotes(allSrc)}` : "") : (r.summaries || []).map((x, i) => `<p><small class="note">Run ${i + 1}</small><br>${esc(x.text)}</p>`).join("");
   box.querySelector(".ai-sum").innerHTML = sums || '<p class="note">The AI gave no overall commentary.</p>';
   if (r.plain_summary && (r.summaries || []).length) box.querySelector(".ai-sum").insertAdjacentHTML("beforeend", `<details class="vs-why"><summary>Each run's own words</summary><div class="vs-text">${r.summaries.map((x, i) => `<p><small class="note">Run ${i + 1}</small><br>${esc(x.text)}</p>`).join("")}</div></details>`);
   for (const [k, t] of Object.entries(r.tests || {})) {
@@ -545,7 +553,11 @@ function fillResearch(p, r) {
     const v = votesText(t.votes);
     if (t.tag) { const tg = row.querySelector(".vs-tag"); tg.hidden = false; tg.textContent = t.tag; }
     if (t.plain) row.querySelector(".vs-one")?.remove();   // the plain words say it better than the one-liner
-    if (t.plain || v) { const pl = row.querySelector(".vs-plain"); pl.hidden = false; pl.innerHTML = `${t.plain ? `<p>${esc(t.plain)}</p>` : ""}${v ? `<p class="note">${esc(v)}</p>` : ""}`; }
+    if (t.plain || v) {
+      const pl = row.querySelector(".vs-plain"); pl.hidden = false;
+      const [first, ...rest] = (t.plain || "").split(/(?<=[.?])\s+/);   // the verdict sentence in bold, the rest after it
+      pl.innerHTML = `${t.plain ? `<p><b>${esc(first)}</b> ${esc(rest.join(" "))}</p>` : ""}${(t.sources || []).length ? `<p class="note src-inline">Source: ${t.sources.map(srcLine).join("; ")}</p>` : ""}${v ? `<p class="note">${esc(v)}</p>` : ""}`;
+    }
     if (t.reasoning) {
       const w = row.querySelector(".vs-why"); w.hidden = false;
       w.querySelector(".vs-text").innerHTML = `<p>${esc(t.reasoning)}</p>${(t.missing || []).length ? `<p class="note">Evidence it could not find: ${t.missing.map(esc).join("; ")}</p>` : ""}`;
