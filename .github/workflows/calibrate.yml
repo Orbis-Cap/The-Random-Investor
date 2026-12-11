@@ -1,0 +1,29 @@
+name: Calibration (drift check)
+# Run when the model, provider or protocol version changes, and once a year.
+on:
+  workflow_dispatch:
+    inputs:
+      models: { description: "TRI_MODELS to test (provider:model,...)", required: false }
+  schedule:
+    - cron: "0 12 15 1 *"
+permissions: { contents: write }
+jobs:
+  calibrate:
+    runs-on: ubuntu-latest
+    env:
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      TRI_MODELS: ${{ inputs.models || vars.TRI_MODELS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic; fi
+      - run: python3 jobs/calibrate.py
+      - if: always()
+        run: |
+          git config user.name "tri-bot"; git config user.email "tri-bot@users.noreply.github.com"
+          git add research/calibration; git diff --cached --quiet || (git commit -m "Calibration results [skip ci]" && git push)

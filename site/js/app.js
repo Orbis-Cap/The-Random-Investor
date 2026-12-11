@@ -80,8 +80,9 @@ $$("[data-sheet]").forEach(b => b.addEventListener("click", e => { e.preventDefa
 $("[data-close-sheet]").addEventListener("click", closeSheet);
 addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden && !document.querySelector("dialog[open]")) closeSheet(); });
 $$(".seg [data-pane]").forEach(b => b.addEventListener("click", () => {
-  $$(".seg [data-pane]").forEach(x => x.setAttribute("aria-pressed", x === b));
-  $$("[data-pane-body]").forEach(x => x.hidden = x.dataset.paneBody !== b.dataset.pane);
+  const box = b.closest(".glass");
+  $$(".seg [data-pane]", box).forEach(x => x.setAttribute("aria-pressed", x === b));
+  $$("[data-pane-body]", box).forEach(x => x.hidden = x.dataset.paneBody !== b.dataset.pane);
   updateChrome();
 }));
 function updateChrome() {
@@ -316,6 +317,40 @@ let filter = "all";
 $("#filters").innerHTML = FILTERS.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${k === filter}">${t} <span class="note" style="color:inherit;opacity:.7">${k === "all" ? PICKS.length : PICKS.filter(p => p.decision === k).length}</span></button>`).join("");
 $("#filters").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; filter = b.dataset.f; $$("#filters button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderArchive(); });
 $("#search").addEventListener("input", renderArchive);
+/* ---------------- Pass/Fail numbers, mistakes, letters ---------------- */
+function renderStats() {
+  const S = LEDGER.stats; if (!S) return;
+  const T = Object.fromEntries(CRITERIA);
+  const bar = (p, f) => { const n = p + f || 1; return `<span class="sbar" role="img" aria-label="${p} pass, ${f} fail"><i class="sp" style="width:${p / n * 100}%"></i><i class="sf" style="width:${f / n * 100}%"></i></span>`; };
+  const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
+  $("#statsPane").innerHTML = `
+    <div class="kpis kpis-4">
+      <div class="kpi"><b>${S.decided}</b><span>Companies judged</span></div>
+      <div class="kpi"><b>${pct(S.passes, S.decided)}</b><span>Passed all seven tests (${S.passes})</span></div>
+      <div class="kpi"><b>${S.overrides} of ${S.decisions}</b><span>Times I overrode the AI verdict</span></div>
+      <div class="kpi"><b>${S.got_away.length}</b><span>Rejects that then beat the S&amp;P by 10+ points</span></div>
+    </div>
+    <h4 class="sub-h">Each test: how often it passes</h4>
+    <table class="stats"><thead><tr><th>Test</th><th class="num">Pass</th><th class="num">Fail</th><th></th><th class="num">Fatal in rejects</th><th class="num">AI runs agreed</th></tr></thead><tbody>
+    ${Object.entries(S.by_test).map(([k, v]) => `<tr><td>${esc(T[k] || k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td><td class="num">${S.fatal[k]}</td><td class="num">${S.agreement[k] != null ? Math.round(S.agreement[k] * 100) + "%" : "—"}</td></tr>`).join("")}
+    </tbody></table>
+    <p class="note">“Fatal in rejects” counts how often a test failed in a company that was turned down. “AI runs agreed” is the share of verdicts where every independent run gave the same answer: low numbers show where judgement does the most work.</p>
+    <h4 class="sub-h">By sector</h4>
+    <table class="stats"><thead><tr><th>Sector</th><th class="num">Pass</th><th class="num">Fail</th><th></th></tr></thead><tbody>
+    ${Object.entries(S.sectors).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td></tr>`).join("")}
+    </tbody></table>
+    ${S.got_away.length ? `<h4 class="sub-h">The ones that got away</h4><ul class="plain">${S.got_away.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}. Their rules don’t promise to catch every winner, only to avoid the big losers.</li>`).join("")}</ul>` : ""}
+    ${IS_SAMPLE ? '<p class="note">Fictional sample data.</p>' : ""}`;
+  $("#mistPane").innerHTML = `<p class="note" style="margin-bottom:12px">Every Warren–Charlie sale is listed here until I write its post-mortem. Mistakes are not erased; they are explained.</p>` +
+    (S.mistakes.length ? S.mistakes.map(m => `<div class="review"><div class="row"><b><button class="linkish" data-open="${esc(m.id)}">${esc(m.ticker)}</button> · ${esc(shortDate(m.date))}</b><span class="chip ${m.kind === "exit" ? "exit" : "hold"}">${m.kind === "exit" ? "Post-mortem due" : "Post-mortem"}</span></div>${m.lesson ? `<p><b>Lesson:</b> ${esc(m.lesson)}</p>` : ""}<p>${esc(m.text)}</p></div>`).join("") : `<p class="note">No mistakes recorded yet. Give it time.</p>`);
+  const L = LEDGER.letters || [];
+  $("#lettersPane").innerHTML = L.length ? L.map(l => `<details class="letter"${l === L[0] ? " open" : ""}><summary><b>${esc(l.title)}</b>${l.draft ? ' <span class="chip">Draft</span>' : ""}</summary><div class="letter-body">${mdLite(l.text)}</div></details>`).join("") : `<p class="note">The first annual letter arrives after the first full year.</p>`;
+}
+function mdLite(t) {
+  return esc(t).split(/\n{2,}/).map(b => /^#+ /.test(b) ? `<h4 class="sub-h">${b.replace(/^#+ /, "")}</h4>` : /^- /m.test(b) ? `<ul class="plain">${b.split(/\n/).map(l => `<li>${l.replace(/^- /, "")}</li>`).join("")}</ul>` : `<p>${b.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, " ")}</p>`).join("");
+}
+renderStats();
+
 function renderArchive() {
   const q = $("#search").value.trim().toLowerCase();
   const list = PICKS.slice().reverse().filter(p => (filter === "all" || p.decision === filter) && (!q || [p.ticker, p.name, p.sector].join(" ").toLowerCase().includes(q)));

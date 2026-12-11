@@ -290,12 +290,18 @@
   <div class="tab-inner">
     <div class="tab-head"><div class="tab-tag">The archive</div><h2>Every company, kept on the record.</h2><p>Every company I’ve looked at stays here, including the ones I rejected. Especially the ones I rejected.</p></div>
     <div class="glass pad arch">
+      <div class="seg arch-seg" role="group" aria-label="View"><button type="button" data-pane="rec" aria-pressed="true">Record</button><button type="button" data-pane="stats" aria-pressed="false">Pass/Fail numbers</button><button type="button" data-pane="mist" aria-pressed="false">Mistakes</button><button type="button" data-pane="letters" aria-pressed="false">Letters</button></div>
+      <div class="pane arch-pane" data-pane-body="rec">
       <div class="arch-tools">
         <label class="search"><span class="sr-only">Search companies</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="search" type="search" placeholder="Company, ticker or sector…" autocomplete="off"></label>
         <div class="filters" id="filters" role="group" aria-label="Filter by decision"></div>
       </div>
       <p class="count" id="coCount" aria-live="polite"></p>
       <div class="co-list scroller" id="coList" data-main></div>
+      </div>
+      <div class="pane scroller" data-pane-body="stats" id="statsPane" hidden></div>
+      <div class="pane scroller" data-pane-body="mist" id="mistPane" hidden></div>
+      <div class="pane scroller" data-pane-body="letters" id="lettersPane" hidden></div>
     </div>
   </div>
 </section>

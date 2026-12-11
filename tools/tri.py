@@ -86,10 +86,61 @@ def to_site(res, evs, sample, as_of, head, data):
                           randomReviews=res["random_reviews"].get(cid, []), dividends=res["dividends"].get(cid, []),
                           history=sorted(res["history"].get(cid, []), key=lambda h: h["date"])))
     spy = data["SPY"]
-    return dict(meta=dict(sample=sample, asOf=as_of, built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+    stats = make_stats(picks, evs, res)
+    letters = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "letters", "sample" if sample else "", "*.md")), reverse=True):
+        txt = open(f, encoding="utf-8").read()
+        title = next((l.lstrip("# ").strip() for l in txt.splitlines() if l.startswith("#")), os.path.basename(f))
+        letters.append(dict(year=os.path.basename(f)[:4], title=title, text=txt, draft="DRAFT" in txt[:200]))
+    return dict(stats=stats, letters=letters, meta=dict(sample=sample, asOf=as_of, built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                           events=len(evs), head=head, note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
                 picks=picks, portfolios=res["portfolios"])
+
+
+def make_stats(picks, evs, res):
+    """Pass/Fail by test and sector, owner overrides, AI agreement, mistakes."""
+    decided = [p for p in picks if p["decision"] in ("pass", "fail")]
+    by_test = {k: {"pass": 0, "fail": 0} for k in TEST_KEYS}
+    fatal = {k: 0 for k in TEST_KEYS}   # tests that failed in companies that failed
+    for p in decided:
+        for k, (r, _) in p["criteria"].items():
+            by_test[k][r] = by_test[k].get(r, 0) + 1
+            if p["decision"] == "fail" and r == "fail":
+                fatal[k] += 1
+    sectors = {}
+    for p in decided:
+        s = sectors.setdefault(p.get("sector") or "Unknown", {"pass": 0, "fail": 0})
+        s[p["decision"]] += 1
+    decisions = [e for e in evs if e["type"] == "owner_decision"]
+    verdicts = [e for e in evs if e["type"] == "ai_verdict"]
+    agree = {}
+    for v in verdicts:
+        for k, t in v["tests"].items():
+            votes = t.get("votes")
+            if votes:
+                a = agree.setdefault(k, [0, 0])
+                a[0] += len(set(votes)) == 1
+                a[1] += 1
+    # Mistake log: owner post-mortems, plus every Warren–Charlie exit (each is an admitted error or a changed business)
+    mistakes = [dict(date=e["date"], id=e["id"], ticker=next((p["ticker"] for p in picks if p["id"] == e["id"]), e["id"]),
+                     lesson=e["lesson"], text=e["text"], kind="post-mortem") for e in evs if e["type"] == "post_mortem"]
+    for pos in res["portfolios"]["wc"]["positions"]:
+        if pos["exit"] and pos["exit"]["rule"] in ("X1", "X2", "X3", "X4") and not any(m["id"] == pos["id"] for m in mistakes):
+            mistakes.append(dict(date=pos["exit"]["date"], id=pos["id"], ticker=pos["ticker"], kind="exit", lesson="",
+                                 text=f"Sold under {pos['exit']['rule']} with a return of {pos['ret']:+.1%} against the S&P 500's {pos['bret']:+.1%}. Post-mortem still to be written." if pos["ret"] is not None and pos["bret"] is not None else "Post-mortem still to be written."))
+    # Rejections that would have beaten the market (the ones that got away), shown honestly
+    got_away = []
+    for p in decided:
+        rpos = next((x for x in res["portfolios"]["random"]["positions"] if x["id"] == p["id"]), None)
+        if p["decision"] == "fail" and rpos and rpos["ret"] is not None and rpos["bret"] is not None and rpos["ret"] - rpos["bret"] > 0.10:
+            got_away.append(dict(id=p["id"], ticker=p["ticker"], ret=rpos["ret"], bret=rpos["bret"],
+                                 failed=[k for k, (r, _) in p["criteria"].items() if r == "fail"]))
+    return dict(decided=len(decided), passes=sum(p["decision"] == "pass" for p in decided), by_test=by_test, fatal=fatal,
+                sectors=dict(sorted(sectors.items(), key=lambda x: -(x[1]["pass"] + x[1]["fail"]))),
+                overrides=sum(not d.get("accepts_ai") for d in decisions), decisions=len(decisions),
+                agreement={k: round(a[0] / a[1], 3) for k, a in agree.items() if a[1]},
+                mistakes=sorted(mistakes, key=lambda m: m["date"], reverse=True), got_away=got_away)
 
 
 def cmd_build(args):
