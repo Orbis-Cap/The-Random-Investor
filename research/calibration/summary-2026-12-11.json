@@ -1,4 +1,6 @@
 {
+ "set": "calibration",
+ "owner_agreed": true,
  "date": "2026-12-11",
  "joined": true,
  "protocol": "2.0",
@@ -193,11 +195,195 @@
     "openrouter:meta/muse-ember-1.1:free",
     "openrouter:openrouter/free"
    ]
+  },
+  {
+   "case": 5,
+   "name": "Moderna",
+   "expected": "fail",
+   "got": "fail",
+   "ok": true,
+   "seconds": 678,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {
+    "understand": "fail",
+    "moat": "fail",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "fail",
+    "predict": "fail",
+    "valuation": "fail"
+   },
+   "one_liners": {
+    "understand": "A complex mRNA platform with one emergency vaccine and an unknown ten-year picture.",
+    "moat": "High reported margin, but one government customer and rivals already authorized erode durability.",
+    "economics": "Negative returns every year, no positive owner earnings in five years.",
+    "management": "Clean controls and large ownership, but no specific mistake owned and insider data missing.",
+    "balance": "No debt and plenty of cash, but funded by issuing shares year after year.",
+    "predict": "Only five years of history, losses in all of them, and revenue fell sharply.",
+    "valuation": "Negative owner earnings and missing peer multiples leave no margin of safety."
+   },
+   "disagreements": [],
+   "file": "results-2026-12-11-cases-5-8.json",
+   "models": [
+    "gemini:gemini-4-neon",
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-carbon",
+    "gemini:gemini-4-argon",
+    "openrouter:google/gemma-4-31b-it:free",
+    "openrouter:google/gemma-4-26b-a4b-it:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter:liquid/lfm-3-1.7b:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:openrouter/free"
+   ]
+  },
+  {
+   "case": 6,
+   "name": "GoPro",
+   "expected": "fail",
+   "got": "fail",
+   "ok": true,
+   "seconds": 842,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {
+    "understand": "fail",
+    "moat": "fail",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "pass",
+    "predict": "fail",
+    "valuation": "fail"
+   },
+   "one_liners": {
+    "understand": "Simple cameras today, but a ten-year technology race tomorrow.",
+    "moat": "A known brand in a crowded market is not yet a moat.",
+    "economics": "Three good years do not make a ten-year earning record.",
+    "management": "No restatement shown, but the full candour record is missing.",
+    "balance": "Net cash and no debt due soon leave little to fear.",
+    "predict": "Three profitable years cannot prove ten-year predictability.",
+    "valuation": "No five-year cash record, so no margin of safety can be shown."
+   },
+   "disagreements": [],
+   "file": "results-2026-12-11-cases-5-8.json",
+   "models": [
+    "gemini:gemini-4-neon",
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-carbon",
+    "gemini:gemini-4-argon",
+    "openrouter:google/gemma-4-31b-it:free",
+    "openrouter:google/gemma-4-26b-a4b-it:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter:liquid/lfm-3-1.7b:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:openrouter/free"
+   ]
+  },
+  {
+   "case": 7,
+   "name": "Valeant Pharmaceuticals",
+   "expected": "fail",
+   "got": "fail",
+   "ok": true,
+   "seconds": 418,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {
+    "understand": "pass",
+    "moat": "fail",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "fail",
+    "predict": "fail",
+    "valuation": "fail"
+   },
+   "one_liners": {
+    "understand": "Pass on Test 1. Drugs and eye devices sold to doctors and pharmacies, costs plainly listed.",
+    "moat": "Fail on Test 2. Brand names are claimed, but margins trail peers and patents expire.",
+    "economics": "Fail on Test 3. Average return on equity is 5.21%, well below the peer top quarter.",
+    "management": "Fail on Test 4. The chief executive's brother-in-law is on payroll, a related-party flag.",
+    "balance": "Fail on Test 5. Debt is fifteen years of owner earnings, far above peers.",
+    "predict": "Fail on Test 6. A turnaround flag and a 29% revenue fall make earnings hard to predict.",
+    "valuation": "Fail on Test 7. Below conservative value, yet not among the cheapest peers."
+   },
+   "disagreements": [],
+   "file": "results-2026-12-11-cases-5-8.json",
+   "models": [
+    "gemini:gemini-4-neon",
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-carbon",
+    "gemini:gemini-4-argon",
+    "openrouter:google/gemma-4-31b-it:free",
+    "openrouter:google/gemma-4-26b-a4b-it:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter:liquid/lfm-3-1.7b:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:openrouter/free"
+   ]
+  },
+  {
+   "case": 8,
+   "name": "Hertz Global",
+   "expected": "fail",
+   "got": "fail",
+   "ok": true,
+   "seconds": 553,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {
+    "understand": "pass",
+    "moat": "fail",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "fail",
+    "predict": "fail",
+    "valuation": "fail"
+   },
+   "one_liners": {
+    "understand": "Pass on Test 1. Renting cars to travellers and insurers, with fleet costs plainly shown.",
+    "moat": "Fail on Test 2. Price competition is intense and margins cannot be shown against peers.",
+    "economics": "Fail on Test 3. Returns are negative on average and owner earnings are not shown positive.",
+    "management": "Fail on Test 4. Candour on past promises and insider dealing cannot be verified from the pack.",
+    "balance": "Fail on Test 5. Debt cover cannot be shown and cash does not clear the debt due.",
+    "predict": "Fail on Test 6. A recent spin-off and turnaround pattern make earnings hard to predict.",
+    "valuation": "Fail on Test 7. The script cannot show price below conservative value or peer multiple."
+   },
+   "disagreements": [],
+   "file": "results-2026-12-11-cases-5-8.json",
+   "models": [
+    "gemini:gemini-4-neon",
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-carbon",
+    "gemini:gemini-4-argon",
+    "openrouter:google/gemma-4-31b-it:free",
+    "openrouter:google/gemma-4-26b-a4b-it:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter:liquid/lfm-3-1.7b:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:openrouter/free"
+   ]
   }
  ],
  "complete": false,
  "overall_ok": false,
- "failing_test_match": 1,
+ "failing_test_match": 1.0,
  "drift_rule_passed": false,
  "calibrated_models": [],
  "part_files_left_out": 1
