@@ -314,12 +314,15 @@ def cmd_build(args):
     open(os.path.join(ROOT, "site", "feed.xml"), "w", encoding="utf-8").write("".join(rss) + "</channel></rss>\n")
     # Approved comments, copied in so the offline archive keeps them; the page asks /api/comments
     # for newer ones. Only name, text and time: the hashed address and moderator notes stay out.
-    comments = {}
-    if not sample:
-        for name, text in comment_files():
+    comments, files = {}, ([] if sample else comment_files())
+    cjs = os.path.join(out, "comments.js")
+    if not sample and not files and os.path.exists(cjs):
+        files = None      # no comments branch in this clone (Vercel's): keep the copy the jobs built
+    if files is not None:
+        for name, text in files:
             rows = [json.loads(l) for l in text.splitlines() if l.strip()]
             comments[name] = [{k: c.get(k) for k in ("id", "name", "body", "at")} for c in rows]
-    open(os.path.join(out, "comments.js"), "w", encoding="utf-8").write("window.TRI_COMMENTS=" + json.dumps(comments, ensure_ascii=False) + ";\n")
+        open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS=" + json.dumps(comments, ensure_ascii=False) + ";\n")
     for k in ("random", "wc"):
         p = res["portfolios"][k]
         print(f"{k:6} value {p['value']:>10,.2f}  in {p['deposits']:>9,.2f}  cash {p['cash']:>9,.2f}  ret {p['ret'] or 0:+.2%}  SPY {p['bret'] or 0:+.2%}  costs {p['totals']['fees']:.2f}")
