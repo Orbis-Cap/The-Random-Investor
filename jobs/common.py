@@ -45,19 +45,35 @@ def drand_at(when_utc):
     return dict(chain=chain, round=r["round"], randomness=r["randomness"])
 
 
-def held(evs, portfolio):
-    """Company ids currently held, replaying buys and exits (light version of the engine)."""
-    h = set()
+def holdings(evs, portfolio, lineage=False):
+    """Company id -> opening date of the current holding, replaying buys, exits and corporate events
+    the same way the engine does. A repeat lot keeps the opening date; a holding sold and bought
+    again starts a new one; acquirer and spun-off shares carry the parent's date unless that company
+    is already held, which keeps its own (M3, M7). With lineage=True, also id -> the ids whose
+    reviews count for it, as (id, until): itself with until None, plus each parent it inherited its
+    date from, up to the day of the merger or spin-off."""
+    h, line = {}, {}
     for e in evs:
-        if e["type"] == "corporate" and e["id"] in h and e["action"] in ("stock_merger", "spinoff"):
-            h.add(e["new_id"])   # the acquirer's or spun-off shares are held from now on (M7)
-        if e["type"] == "buy" and e["portfolio"] == portfolio:
-            h.add(e["id"])
-        elif (e["type"] == "random_review" and portfolio == "random" and e["result"] == "sell") or \
-             (e["type"] == "review" and portfolio == "wc" and e["result"] == "exit") or \
-             (e["type"] == "corporate" and e["action"] != "spinoff"):
-            h.discard(e["id"])
-    return h
+        t = e["type"]
+        if t == "buy" and e["portfolio"] == portfolio:
+            if e["id"] not in h:
+                h[e["id"]], line[e["id"]] = e["date"], [(e["id"], None)]
+        elif t == "corporate" and e["id"] in h:
+            if e["action"] in ("stock_merger", "spinoff") and e["new_id"] not in h:
+                h[e["new_id"]] = h[e["id"]]
+                line[e["new_id"]] = [(e["new_id"], None)] + [(i, min(u or e["date"], e["date"])) for i, u in line[e["id"]]]
+            if e["action"] != "spinoff":
+                h.pop(e["id"]); line.pop(e["id"])
+        elif (t == "random_review" and portfolio == "random" and e["result"] == "sell") or \
+             (t == "review" and portfolio == "wc" and e["result"] == "exit") or \
+             (t == "exit" and e.get("portfolio") == portfolio):
+            h.pop(e["id"], None); line.pop(e["id"], None)
+    return (h, line) if lineage else h
+
+
+def held(evs, portfolio):
+    """Company ids currently held."""
+    return set(holdings(evs, portfolio))
 
 
 def company(evs, cid):

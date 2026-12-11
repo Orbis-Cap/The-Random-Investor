@@ -84,6 +84,9 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <label>New ticker <input id="kTk" placeholder="ABC"></label> <label>New company name <input id="kNm"></label>
 <label>New company's SEC number (CIK) <input id="kCik" inputmode="numeric"></label>
 <label>New shares per old share <input id="kRatio" type="number" step="0.000001" min="0"></label></p>
+<p><label>Cash per share in a cash-and-stock deal (blank if all stock) <input id="kCash" type="number" step="0.0001" min="0"></label>
+<label>Acquirer's close on the effective date (needed with cash) <input id="kNewPx" type="number" step="0.0001" min="0"></label>
+<label>Spin-off: share of the parent's cost, from the company's Form 8937 (for example 0.18) <input id="kCs" type="number" step="0.0001" min="0" max="1"></label></p>
 <p><label>Note (plain, one or two sentences, with the source)<textarea id="kNote"></textarea></label></p>
 <button id="kMake">Prepare entry</button> <span id="kMsg" class="note"></span><pre id="kOut" hidden></pre><p id="kLinks"></p></section>
 <script src="config.js"></script><script src="data/site.js"></script>
@@ -166,6 +169,8 @@ $("#kMake").onclick = () => {
       if (!tk || !(ratio > 0)) return msg("Give the new ticker and the new shares per old share.");
       Object.assign(ev, {new_id: cik ? "CIK" + cik.padStart(10, "0") : "TICKER-" + tk, new_ticker: tk, new_name: $("#kNm").value.trim() || tk, ratio});
       if (cik) ev.new_cik = cik.padStart(10, "0");
+      if (a === "spinoff") { const cs = +$("#kCs").value; if (!(cs > 0 && cs < 1)) return msg("Give the spin-off's share of the parent's cost (between 0 and 1) from the company's Form 8937."); ev.cost_share = cs; }
+      if (a === "stock_merger" && +$("#kCash").value > 0) { if (!(+$("#kNewPx").value > 0)) return msg("A cash-and-stock deal needs the acquirer's close on the effective date."); ev.cash_per_share = +$("#kCash").value; ev.new_price = +$("#kNewPx").value; }
     }
   }
   if (note.length < 10) return msg("Add a short note with the source.");
