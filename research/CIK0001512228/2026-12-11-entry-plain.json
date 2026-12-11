@@ -1,48 +1,54 @@
 {
  "source": "research/CIK0001512228/2026-12-11-entry.json",
  "model": "openrouter:meta/muse-ember-1.1:free",
- "written": "2026-12-11T16:40Z",
+ "written": "2026-12-11T16:44Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
-  "understand": "Fail. The company has no sales and no mine in production, only a plan for one mine. That mine needs about $1.85 billion to build, and the money is not yet secured. It is a drawing of a toll bridge, not a bridge collecting tolls.",
-  "moat": "Fail. The company has no sales, so it has no proven edge over rivals. Better funded rivals could build a similar mine if the project works. A hole in the ground is not a toll bridge others must pay to cross.",
-  "economics": "Fail. The company lost money every year for the past 10 years. Its cash profit after upkeep was minus $69 million in 2026, with no good year to show. A corner shop that loses money daily is not a bargain, it is a leak.",
-  "management": "Fail. The company had to correct its old accounts twice in the past 10 years. Its share count rose 160% in one year without a matching purchase. It is like a shop that rewrites its receipts and hands out extra tickets.",
-  "balance": "Fail. The company has $415 million in cash and no debt, but its share count rose 160% in one year without a matching purchase. The business itself keeps losing money, so the pile is not earned. A piggy bank does not make a leaky shop strong.",
-  "predict": "Fail. The company has had no profitable years in the past 10 years. It has no sales history and depends on a single unbuilt mine and on prices set by others. It is a weather vane, not a clock.",
-  "valuation": "Fail. The company has fewer than 5 years of money history to judge its price. Only two years of cash profit exist, and both were negative. A shop with no till receipts cannot be priced."
+  "understand": "Fail. The company has no sales and no mine in production, only a plan needing $1.85 billion to build. Whether that money, permits, and building ever happen decides everything. It is a blueprint, not a corner shop.",
+  "moat": "Fail. The company has no sales and no edge that lets it charge more or hold customers. Better funded rivals could copy the same mine if it ever opens. A toll bridge needs traffic first.",
+  "economics": "Fail. The company lost money every year for 10 years, with nothing left for owners after upkeep. That shortfall reached $69M in the latest year counted. A leaky boat does not become a toll bridge by wishing.",
+  "management": "Fail. The company had to fix past accounts twice and admitted its bookkeeping checks were weak. Its share count also rose 160% in one year without a matching purchase. Shares treated like loose change soon buy little trust.",
+  "balance": "Fail. The company holds $415M in cash and owes nothing, yet it keeps losing money each year. That cash sits beside a share count that rose 160% in one year. A full piggy bank built from borrowed slices is still thin.",
+  "predict": "Fail. The company has made no profit in 10 years and still has no sales history. Its one mine needs $1.85 billion and outside prices and policy to cooperate. Guessing that future is guessing the weather.",
+  "valuation": "Fail. The company has fewer than 5 years of usable history, so no fair price can be worked out. Its money record is short, negative, and tied to a mine not yet built. Pricing a blueprint is pricing fog."
  },
  "tags": {
   "understand": "Blueprint, not a business.",
-  "moat": "No bridge, no tolls.",
-  "economics": "Losing money, daily.",
-  "management": "Rewritten books, printed tickets.",
-  "balance": "Cash pile, leaky shop.",
-  "predict": "Weather vane, not clock.",
-  "valuation": "No receipts, no price."
+  "moat": "No bridge, no traffic.",
+  "economics": "Leaky boat, dry pockets.",
+  "management": "Loose change, weak locks.",
+  "balance": "Full jar, borrowed slices.",
+  "predict": "Guessing fog, not futures.",
+  "valuation": "Pricing fog, not value."
  },
  "summary": {
-  "headline": "Fail because the company has no sales and needs $1.85 billion to build its mine.",
+  "headline": "Fail because the company has no sales, only a mine plan needing $1.85 billion to build.",
   "points": [
-   "The company has had no profitable years in the past 10 years.",
+   "The company lost money every year for 10 years with no sales.",
    "Its share count rose 160% in one year without a matching purchase.",
-   "Controls over its money records were judged not working in 2026.",
-   "Its single mine needs about $1.85 billion to build and the money is not secured."
+   "Past accounts were fixed twice and bookkeeping checks were called weak.",
+   "The single mine still needs money, permits, building, and buyers."
   ],
-  "closer": "A drawing of a toll bridge collects no tolls."
+  "closer": "A blueprint is not a toll bridge."
  },
  "sources": {
   "understand": [
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 1 (Business), Item 7 (Management's discussion)",
-    "page": null,
+    "page": 40,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    },
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 1A (Risk factors)",
-    "page": null,
+    "page": 9,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 1A (Risk factors)",
+    "page": 11,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    }
   ],
@@ -50,19 +56,19 @@
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 7 (Management's discussion)",
-    "page": null,
+    "page": 40,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    },
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 1 (Business)",
-    "page": null,
+    "page": 4,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    },
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 1A (Risk factors)",
-    "page": null,
+    "page": 11,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    }
   ],
@@ -70,7 +76,7 @@
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 7 (Management's discussion)",
-    "page": null,
+    "page": 11,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    },
    {
@@ -96,7 +102,7 @@
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 9A (Controls and procedures)",
-    "page": null,
+    "page": 14,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    },
    {
@@ -124,7 +130,13 @@
    {
     "label": "Annual report (10-K) for 2026, filed 2026-09-25",
     "where": "Item 1A (Risk factors)",
-    "page": null,
+    "page": 1,
+    "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2026, filed 2026-09-25",
+    "where": "Item 1A (Risk factors)",
+    "page": 18,
     "url": "https://www.sec.gov/Archives/edgar/data/1512228/000119312526402806/nb-20260630.htm"
    }
   ],
