@@ -46,7 +46,8 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <div id="proofs" class="note"></div></section>
 
 <section><h2>3. The draws</h2>
-<p>Each Monday's company comes from public randomness nobody controls (the <a href="https://drand.love" rel="noopener">drand</a> beacon). The recipe, in every <code>draw</code> entry: <code>SHA-256(randomness | "TRI|draw" | date | universe file hash)</code>, read as a number, modulo the number of companies in the frozen universe. The universe file and its hash are in the record, so anyone can recompute the pick.</p>
+<p>In plain words: a public lottery machine, run jointly by universities and companies, throws out a fresh random number every 30 seconds. I don't own it and can't nudge it; I only read it.</p>
+<p>The details. Each Monday's company comes from public randomness nobody controls (the <a href="https://drand.love" rel="noopener">drand</a> beacon). The recipe, in every <code>draw</code> entry: <code>SHA-256(randomness | "TRI|draw" | date | universe file hash)</code>, read as a number, modulo the number of companies in the frozen universe. The universe file and its hash are in the record, so anyone can recompute the pick.</p>
 <p>Random yearly reviews use the same beacon: <code>SHA-256(randomness | "TRI|random-review" | company id | date)</code>; an odd last hex digit means Sell.</p></section>
 
 <section><h2>4. The verdicts</h2>
