@@ -1,28 +1,99 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>A tribute · The Random Investor</title>
-<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Lora:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;min-height:100%;background:#0b231f;color:#f7efe0;font:18px/1.6 Lato,system-ui,sans-serif}
-.bg{position:fixed;inset:0;z-index:-1}.bg img{width:100%;height:100%;object-fit:cover;filter:brightness(.45)}
-main{max-width:760px;margin:0 auto;padding:clamp(40px,8vh,90px) 20px;display:flex;flex-direction:column;gap:22px;align-items:center;text-align:center}
-h1{font:600 clamp(32px,5vw,52px)/1.15 Lora,serif;margin:0}.k{letter-spacing:.3em;font-size:12px;color:#e9c98b;text-transform:uppercase}
-p{margin:0;max-width:620px}.vid{width:min(360px,80vw);aspect-ratio:9/16;border-radius:18px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#000}
-video,iframe{width:100%;height:100%;border:0;display:block}a{color:#e9c98b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;color:#fff8ec;font:16px/1.6 Lato,system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b231f}
+/* Background: a quiet sunset over the sea, cut from the main site's own art */
+.bg{position:fixed;inset:0;z-index:0;background:#0b231f}
+.bg img{width:100%;height:100%;object-fit:cover;object-position:20% 70%}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,28,25,.62) 0%,rgba(7,28,25,.34) 42%,rgba(7,28,25,.05) 75%),linear-gradient(180deg,rgba(7,28,25,.45) 0%,transparent 16%,transparent 78%,rgba(7,28,25,.35) 100%)}
+.top{position:fixed;inset:0 0 auto;z-index:3;height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(14px,3vw,40px)}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:600 clamp(16px,1.6vw,20px)/1 Lora,serif;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.brand svg{width:clamp(30px,3vw,38px);height:auto}
+.back{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid rgba(255,255,255,.7);border-radius:12px;background:rgba(11,50,43,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;text-decoration:none;font:700 14px Lato,sans-serif;white-space:nowrap;transition:background .2s}
+.back:hover,.back:focus-visible{background:rgba(11,50,43,.9)}
+:focus-visible{outline:3px solid #e9c98b;outline-offset:3px}
+main{position:fixed;inset:68px 0 0;z-index:1;display:grid;grid-template-columns:minmax(0,1.1fr) auto;align-items:center;gap:clamp(24px,5vw,80px);padding:clamp(8px,2vh,24px) clamp(18px,6vw,110px) clamp(16px,4vh,48px)}
+.copy{max-width:640px}
+.k{letter-spacing:.32em;font:900 clamp(10px,1vw,12px) Lato,sans-serif;color:#e9c98b;text-transform:uppercase;margin-bottom:clamp(8px,1.6vh,16px)}
+h1{font:500 clamp(30px,min(4.6vw,8.5vh),68px)/1.08 Lora,serif;margin:0 0 clamp(10px,2vh,20px);letter-spacing:-.015em;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.rule{width:96px;height:3px;border-radius:2px;background:#b58a3d;margin:0 0 clamp(12px,2.2vh,22px)}
+p{margin:0 0 clamp(8px,1.6vh,14px);font:400 clamp(15px,min(1.3vw,2.4vh),19px)/1.6 Lora,serif;color:#f6eddc;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+p.small{font:400 clamp(12px,1vw,14px)/1.5 Lato,sans-serif;color:#d9cdb6}
+a{color:#e9c98b}
+/* The video: 9:16, as tall as the screen allows */
+.vid{position:relative;height:min(calc(100dvh - 68px - 9vh),calc((50vw) * 16 / 9),760px);aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#0b231f;box-shadow:0 24px 70px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35)}
+.vid video,.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
+.poster{position:absolute;inset:0;width:100%;border:0;padding:0;cursor:pointer;color:#fff;background:#0b231f}
+.poster img{width:100%;height:100%;object-fit:cover;object-position:68% 40%;filter:brightness(.85)}
+.poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(7,28,25,.8))}
+.play{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:1;width:76px;height:76px;border-radius:50%;background:rgba(11,50,43,.85);border:2px solid rgba(255,255,255,.85);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .2s}
+.poster:hover .play,.poster:focus-visible .play{transform:translate(-50%,-50%) scale(1.07)}
+.play svg{width:30px;height:30px;margin-left:5px}
+.cap{position:absolute;left:0;right:0;bottom:18px;z-index:1;text-align:center;font:600 16px Lora,serif;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.cap small{display:block;font:400 12px Lato,sans-serif;color:#e9dcc4;margin-top:2px}
+/* Portrait screens: stack, and let the video take the rest of the height */
+@media (max-aspect-ratio:1/1){
+  main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-items:start;justify-items:center;text-align:center;gap:clamp(12px,2.4vh,24px);padding:8px 18px 18px}
+  .copy{max-width:620px}
+  .rule{margin-left:auto;margin-right:auto}
+  h1{font-size:clamp(26px,min(8vw,5vh),52px)}
+  p{font-size:clamp(13px,min(3.6vw,2vh),18px)}
+  .vid{height:100%;max-height:100%;width:auto;max-width:92vw;align-self:stretch}
+  .bg img{object-position:15% 75%}
+  .bg::after{background:linear-gradient(180deg,rgba(7,28,25,.62) 0%,rgba(7,28,25,.42) 45%,rgba(7,28,25,.15) 100%)}
+}
+.back .short{display:none}
+@media (max-width:480px){.back .long{display:none}.back .short{display:inline}.back{padding:7px 12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div class="bg"><img src="img/hero.webp" alt=""></div>
+<div class="bg" aria-hidden="true"><img src="img/tribute.webp" alt=""></div>
+<header class="top">
+  <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>The Random Investor</a>
+  <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
+</header>
 <main>
-  <div class="k">A tribute</div>
-  <h1>For Warren and Charlie</h1>
-  <p>I built this site as a tribute to Warren Buffett and Charlie Munger. Their letters taught me that investing is mostly patience, plain arithmetic and admitting mistakes in public. This experiment tries to do all three, for as long as I can.</p>
-  <div class="vid">
-    <!-- Self-hosted copy (my own video): put it at site/media/tribute.mp4 and it plays here; otherwise the YouTube Short loads. -->
-    <video id="v" controls playsinline preload="metadata" src="media/tribute.mp4" hidden></video>
-    <iframe id="yt" src="https://www.youtube-nocookie.com/embed/kMD6weHY6Ow" title="Tribute video" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+  <div class="copy">
+    <div class="k">A tribute</div>
+    <h1>For Warren and Charlie</h1>
+    <div class="rule"></div>
+    <p>I built this site as a tribute to Warren Buffett and Charlie Munger. Their letters taught me that investing is mostly patience, plain arithmetic and admitting mistakes in public. This experiment tries to do all three, for as long as I can.</p>
+    <p class="small" id="ytNote">The video is my own. If it doesn't play here, <a id="ytLink" href="https://www.youtube.com/shorts/kMD6weHY6Ow" target="_blank" rel="noopener">it is also on YouTube</a>.</p>
   </div>
-  <p><a href="./">← Back to the experiment</a></p>
+  <div class="vid" id="vid">
+    <!-- A self-hosted copy at site/media/tribute.mp4 plays here when present; otherwise the YouTube Short loads on click. -->
+    <button class="poster" id="poster" type="button" aria-label="Play the tribute video">
+      <img src="img/portrait.webp" alt="">
+      <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
+      <span class="cap">The tribute<small>Play the video</small></span>
+    </button>
+  </div>
 </main>
 <script>
-fetch("media/tribute.mp4", {method: "HEAD"}).then(r => { if (r.ok) { document.getElementById("v").hidden = false; document.getElementById("yt").remove(); } }).catch(() => {});
+const YT = "kMD6weHY6Ow", vid = document.getElementById("vid"), poster = document.getElementById("poster");
+// "Back" returns to wherever the visitor came from on this site, else to the home page.
+document.getElementById("back").addEventListener("click", e => {
+  if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); }
+});
+function useYouTube() {
+  const f = document.createElement("iframe");
+  f.src = `https://www.youtube-nocookie.com/embed/${YT}?autoplay=1&playsinline=1&rel=0&modestbranding=1&origin=${encodeURIComponent(location.origin)}`;
+  f.title = "Tribute video"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";   // YouTube refuses embeds that send no referrer
+  poster.replaceWith(f);
+}
+function useOwnCopy() {
+  const v = document.createElement("video");
+  Object.assign(v, {src: "media/tribute.mp4", controls: true, playsInline: true, autoplay: true, preload: "auto"});
+  v.setAttribute("poster", "img/portrait.webp");
+  v.addEventListener("error", useYouTube, {once: true});   // a broken file falls back to YouTube
+  poster.replaceWith(v);
+}
+let own = false;
+fetch("media/tribute.mp4", {method: "HEAD"}).then(r => { own = r.ok && /video/.test(r.headers.get("content-type") || ""); }).catch(() => {});
+poster.addEventListener("click", () => own ? useOwnCopy() : useYouTube());
 </script>
 </body></html>
