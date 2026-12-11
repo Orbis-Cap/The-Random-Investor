@@ -3,7 +3,6 @@ name: Verify and build
 on:
   push:
     branches: [main]
-    paths: ["events/**", "data/**", "config/**", "tools/**", "inbox/**", "site/**", "!site/data/**"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -41,3 +40,7 @@ jobs:
           git config user.name "tri-bot"; git config user.email "tri-bot@users.noreply.github.com"
           git add -A site/data site/feed.xml events inbox proofs 2>/dev/null || true
           git diff --cached --quiet || (git commit -m "Build site from ledger [skip ci]" && git pull --rebase -q && git push)
+      - name: Deploy to Vercel (deploy hook)
+        if: always()
+        env: { HOOK: "${{ secrets.VERCEL_DEPLOY_HOOK }}" }
+        run: if [ -n "$HOOK" ]; then curl -fsS -X POST "$HOOK" >/dev/null && echo "deploy requested"; else echo "VERCEL_DEPLOY_HOOK not set"; fi
