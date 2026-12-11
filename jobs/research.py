@@ -98,8 +98,8 @@ def valuation(m, shares, price):
                 rule="margin_of_safety >= 0.25 (TRI working threshold, not Buffett's number)", result="pass" if mos >= 0.25 else "fail")
 
 
-def evidence_pack(cid, date, price):
-    c = company(events(), cid)
+def evidence_pack(cid, date, price, comp=None):
+    c = comp or company(events(), cid)
     cik = c["cik"]
     facts = get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
     sub = get(f"https://data.sec.gov/submissions/CIK{cik}.json")
@@ -215,6 +215,27 @@ def combine(runs, pack, kind):
     return dict(tests=tests, overall=overall, disagreements=disagreements)
 
 
+def build_prompt(pack, kind):
+    return (PROTOCOL + "\n\n# Evidence pack (computed by the script; do not recalculate)\n```json\n" + json.dumps(pack) +
+            f"\n```\n\nRun the protocol for kind = {kind}. Reply with the JSON object only.")
+
+
+def run_models(prompt, kind, with_specs=False):
+    runs, used = [], []
+    for spec in os.environ.get("TRI_MODELS", DEFAULT_MODELS).split(","):
+        prov, model = spec.split(":", 1)
+        for attempt in range(2):
+            try:
+                run = parse_json(ask(prov, model, prompt))
+                errs = check(run, kind)
+                if errs:
+                    raise ValueError("; ".join(errs))
+                runs.append(run); used.append(spec); break
+            except Exception as e:
+                print(f"{spec} attempt {attempt + 1} failed: {e}")
+    return (runs, used) if with_specs else runs
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("id"); ap.add_argument("--kind", default="entry"); ap.add_argument("--date", default=dt.date.today().isoformat())
@@ -226,20 +247,8 @@ def main():
     json.dump(pack, open(os.path.join(outdir, f"{a.date}-pack.json"), "w"), indent=1)
     if a.pack_only:
         print("pack written; paste PROTOCOL.md + the pack into any chatbot (manual path)"); return
-    prompt = (PROTOCOL + "\n\n# Evidence pack (computed by the script; do not recalculate)\n```json\n" + json.dumps(pack) +
-              f"\n```\n\nRun the protocol for kind = {a.kind}. Reply with the JSON object only.")
-    runs, used = [], []
-    for spec in os.environ.get("TRI_MODELS", DEFAULT_MODELS).split(","):
-        prov, model = spec.split(":", 1)
-        for attempt in range(2):
-            try:
-                run = parse_json(ask(prov, model, prompt))
-                errs = check(run, a.kind)
-                if errs:
-                    raise ValueError("; ".join(errs))
-                runs.append(run); used.append(spec); break
-            except Exception as e:
-                print(f"{spec} attempt {attempt + 1} failed: {e}")
+    prompt = build_prompt(pack, a.kind)
+    runs, used = run_models(prompt, a.kind, with_specs=True)
     if len(runs) < 2 or len({u.split(':')[1] for u in used}) < 2 and len(runs) < 3:
         sys.exit("Not enough valid runs (need 3 runs on 2+ models, or at least 2 valid). Nothing recorded.")
     combo = combine(runs, pack, a.kind)

@@ -27,6 +27,7 @@ REQUIRED = {
     "split": ["id", "ratio"],
     "ticker_change": ["id", "ticker"],
     "note": ["text"],
+    "post_mortem": ["id", "lesson", "text"],
     "correction": ["target_seq", "reason"],
     "archive": ["file", "sha256"],
     "letter": ["year", "file"],
