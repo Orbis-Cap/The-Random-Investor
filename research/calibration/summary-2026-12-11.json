@@ -2,12 +2,185 @@
  "date": "2026-12-11",
  "joined": true,
  "protocol": "1.3",
- "code": "8ad67cbb55b4",
- "top_gemini": null,
- "top_openrouter": null,
- "results": [],
+ "code": "361e7ba0f08e",
+ "top_gemini": "gemini:gemini-4-neon",
+ "top_openrouter": "openrouter:google/gemma-4-31b-it:free",
+ "results": [
+  {
+   "case": 1,
+   "name": "Apple",
+   "expected": "pass",
+   "got": "fail",
+   "ok": false,
+   "seconds": 1835,
+   "answered_by": [
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "tests": {
+    "understand": "pass",
+    "moat": "pass",
+    "economics": "pass",
+    "management": "fail",
+    "balance": "pass",
+    "predict": "fail",
+    "valuation": "pass"
+   },
+   "one_liners": {
+    "understand": "A plain business: iPhones, Macs, services, sold globally with high margins.",
+    "moat": "Ecosystem moat: switching costs, brand, network effect, pricing power.",
+    "economics": "ROE 32% avg, owner earnings positive every year, no financial engineering.",
+    "management": "Restatement in 2006 (Item 4.02) triggers automatic fail.",
+    "balance": "Net debt 0.6x owner earnings, interest cover 97x, ample liquidity.",
+    "predict": "A speedboat in a hurricane \u2014 you know it's fast, not where it'll land.",
+    "valuation": "Price below conservative DCF value and in cheapest quartile of peers."
+   },
+   "disagreements": [
+    6
+   ],
+   "file": "results-2026-12-11-cases-1-4.json",
+   "models": [
+    "gemini:gemini-4-neon",
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-carbon",
+    "gemini:gemini-4-argon",
+    "openrouter:google/gemma-4-31b-it:free",
+    "openrouter:google/gemma-4-26b-a4b-it:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter:liquid/lfm-3-1.7b:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:openrouter/free"
+   ]
+  },
+  {
+   "case": 2,
+   "name": "Visa",
+   "expected": "pass",
+   "got": "fail",
+   "ok": false,
+   "seconds": 1729,
+   "answered_by": [
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "tests": {
+    "understand": "pass",
+    "moat": "fail",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "pass",
+    "predict": "fail",
+    "valuation": "fail"
+   },
+   "one_liners": {
+    "understand": "A toll bridge for digital money that anyone can understand.",
+    "moat": "A great moat, but the protocol's gross margin gauge is broken.",
+    "economics": "Good returns, but not top-quartile versus peers.",
+    "management": "No candid admission of the 2007 blow-up in the main letter.",
+    "balance": "A fortress balance sheet: net cash, 64x interest cover, maturities covered 200x.",
+    "predict": "Revenue never fell, but one loss year flunks the peer profitable-years test.",
+    "valuation": "Script says price above conservative value and above peer cheapness threshold."
+   },
+   "disagreements": [
+    2
+   ],
+   "file": "results-2026-12-11-cases-1-4.json",
+   "models": [
+    "gemini:gemini-4-neon",
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-carbon",
+    "gemini:gemini-4-argon",
+    "openrouter:google/gemma-4-31b-it:free",
+    "openrouter:google/gemma-4-26b-a4b-it:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter:liquid/lfm-3-1.7b:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:openrouter/free"
+   ]
+  },
+  {
+   "case": 3,
+   "name": "Mastercard",
+   "expected": "pass",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 1988,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "file": "results-2026-12-11-cases-1-4.json",
+   "models": [
+    "gemini:gemini-4-neon",
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-carbon",
+    "gemini:gemini-4-argon",
+    "openrouter:google/gemma-4-31b-it:free",
+    "openrouter:google/gemma-4-26b-a4b-it:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter:liquid/lfm-3-1.7b:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:openrouter/free"
+   ]
+  },
+  {
+   "case": 4,
+   "name": "VeriSign",
+   "expected": "pass",
+   "got": "fail",
+   "ok": false,
+   "seconds": 609,
+   "answered_by": [
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {
+    "understand": "pass",
+    "moat": "pass",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "fail",
+    "predict": "fail",
+    "valuation": "fail"
+   },
+   "one_liners": {
+    "understand": "Pass: registry business explained plainly, same products and customers ahead.",
+    "moat": "Pass: exclusive .com licence, rising fees, high stable margins.",
+    "economics": "Excellent returns on equity, but the balance sheet fails the interest-cover test.",
+    "management": "A 2006 restatement (Item 4.02) fails the management test outright.",
+    "balance": "Net cash but interest cover of 2.2x trails peers at 4.9x.",
+    "predict": "Only 3 profitable years in a decade and a 34% revenue drop fail predictability.",
+    "valuation": "Price above conservative value; peer multiples missing for relative check."
+   },
+   "disagreements": [
+    1,
+    2
+   ],
+   "file": "results-2026-12-11-cases-1-4.json",
+   "models": [
+    "gemini:gemini-4-neon",
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-carbon",
+    "gemini:gemini-4-argon",
+    "openrouter:google/gemma-4-31b-it:free",
+    "openrouter:google/gemma-4-26b-a4b-it:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter:liquid/lfm-3-1.7b:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:openrouter/free"
+   ]
+  }
+ ],
  "complete": false,
- "overall_ok": true,
+ "overall_ok": false,
  "failing_test_match": 1,
  "drift_rule_passed": false,
  "calibrated_models": [],
