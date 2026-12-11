@@ -53,7 +53,17 @@ def main():
     seen_div = {(e["id"], e["date"]) for e in evs if e["type"] == "dividend"}
     seen_split = {(e["id"], e["date"]) for e in evs if e["type"] == "split"}
     new_events = []
-    for cid in sorted(ids):
+    # Tiingo's free plan allows about 50 requests an hour. Each run spends at most TRI_TIINGO_BUDGET
+    # requests: Random buys waiting for a close first, then the holdings with the oldest prices.
+    # Every fetch fills all missing days since that holding's last close, so nothing is lost; with
+    # many holdings a few just refresh on a later run (the daily workflow runs three times a night).
+    budget = int(os.environ.get("TRI_TIINGO_BUDGET", "45")) - 2   # SPY and RSP already used two
+    pend_ids = {e["id"] for e in pending}
+    order = sorted(ids, key=lambda c: (c not in pend_ids, last_date(os.path.join(PDIR, c + ".csv"), "0000")))
+    skipped = order[budget:]
+    if skipped:
+        print(f"price budget reached: {len(skipped)} holding(s) refresh on the next run")
+    for cid in sorted(order[:budget]):
         c = company(evs, cid)
         path = os.path.join(PDIR, cid + ".csv")
         data = tiingo(c["ticker"], last_date(path, start0))

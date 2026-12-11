@@ -35,6 +35,9 @@ def main():
     body = "".join(f"{s}|{name}\n" for s, name in u.items())
     os.makedirs(os.path.join(ROOT, "data", "universe"), exist_ok=True)
     path = os.path.join(ROOT, "data", "universe", today() + ".txt")
+    n = 2
+    while os.path.exists(path):        # never overwrite a frozen list another event points to
+        path = os.path.join(ROOT, "data", "universe", f"{today()}-{n}.txt"); n += 1
     open(path, "w").write(body)
     add(dict(type="universe", date=today(), file=os.path.relpath(path, ROOT), file_sha256=hashlib.sha256(body.encode()).hexdigest(),
              count=len(u), source="Nasdaq Trader nasdaqlisted.txt + otherlisted.txt"))
