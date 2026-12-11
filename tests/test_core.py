@@ -693,7 +693,7 @@ class LongVersion(unittest.TestCase):
         import plain
         w = "Fail. Method B: B1 no moat. Revenue 0; capex $1,849 million. Steps 1, 2 fail."
         good = [{"point": "No sales yet.", "detail": "The company sells nothing, and its one mine needs $1,849 million to build."},
-                {"point": "No moat.", "detail": "Better funded rivals could copy the project."},
+                {"point": "No moat.", "detail": "Better funded rivals could copy the project once the rocks are known."},
                 {"point": "A plan, not a business.", "detail": "The filing says \"These other companies may be better capitalized than us.\""}]
         self.assertEqual(plain.long_problems(good, w), [])
         bad = good[:2] + [{"point": "Codes", "detail": "Method B: B1 fails and Steps 1, 2 fail."}]
@@ -701,3 +701,28 @@ class LongVersion(unittest.TestCase):
         longq = good[:2] + [{"point": "Quote", "detail": "\"" + "word " * 15 + "\""}]
         self.assertTrue(any("quote" in e for e in plain.long_problems(longq, w)))
         self.assertTrue(plain.long_problems(good[:2], w))
+
+    def test_no_machinery_or_filler(self):
+        """Owner, 11 Dec: never write like this. No scripts, packs, field names, JSON, section
+        numbers, restated verdicts or stubs like "Neither exists." in what a visitor reads."""
+        import plain
+        w = "Fewer than 5 years of history (section 1). years_of_history: 0. Owner earnings 2025 and 2026 negative."
+        ok = {"point": "Two years of red ink", "detail": "Owner earnings exist only for 2025 and 2026, and both were below zero."}
+        filler = {"point": "Another plain point", "detail": "There is nothing more to say about the price than this."}
+        cases = [
+            {"point": "Short history", "detail": "The script determines the company has fewer than 5 years of history (section 1)."},
+            {"point": "History count", "detail": "The evidence pack shows years_of_history: 0 for this company today."},
+            {"point": "Raw record", "detail": 'The record shows result: "fail" with missing: ["growth"] in the list today.'},
+            {"point": "Neither exists", "detail": "Neither exists."},
+            {"point": "The final word", "detail": "So the company fails on price, as the numbers above make clear."},
+        ]
+        for bad in cases:
+            self.assertTrue(plain.long_problems([ok, filler, bad], w), bad)
+        self.assertEqual(plain.long_problems([ok, filler, {"point": "Nothing to price", "detail": "With two short years of losses, there is no earning power to put a price on."}], w), [])
+
+    def test_gaps(self):
+        import plain
+        self.assertEqual(plain.plain_gap("Insider trading (Form 4) data"), "Insider trading")
+        self.assertEqual(plain.plain_gap("Prior shareholder letters for C1"), "Prior shareholder letters")
+        self.assertTrue(plain.gap_problems(["Peer ROE data"], 1))
+        self.assertEqual(plain.gap_problems(["Sales history", "How rivals price"], 2), [])
