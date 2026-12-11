@@ -2,7 +2,7 @@
 seed = SHA-256(drand randomness | "TRI|draw" | date | universe sha256)
 index = seed (as an integer) mod N. Anyone can re-run it from the ledger."""
 import datetime as dt, os
-from common import ROOT, get, add, events, today, drand_at, sha
+from common import ROOT, get, add, events, today, drand_at, sha, staging
 
 
 def pick(randomness, date, usha, symbols):
@@ -22,7 +22,14 @@ def main():
     d = today()
     if any(e["type"] == "draw" and e["date"] == d for e in evs) and os.environ.get("TRI_FORCE") != "1":
         print("already drawn today; nothing to do"); return
-    beacon = drand_at(dt.datetime.now(dt.timezone.utc).replace(hour=14, minute=0, second=0, microsecond=0))
+    now = dt.datetime.now(dt.timezone.utc)
+    when = now.replace(hour=14, minute=0, second=0, microsecond=0)
+    if when > now:
+        if not staging():
+            raise SystemExit("The draw uses the drand round for 14:00 UTC, which hasn't happened yet. Run it after 14:00 UTC.")
+        when = now.replace(second=0, microsecond=0)   # test record only: a dry run uses the latest round (named in the seed)
+        print("test record: drawing with the drand round for", when.isoformat())
+    beacon = drand_at(when)
     digest, (ticker, name) = pick(beacon["randomness"], d, u["file_sha256"], symbols)
     # SEC CIK is the permanent id; tickers change, CIKs don't.
     tickers = get("https://www.sec.gov/files/company_tickers.json")
