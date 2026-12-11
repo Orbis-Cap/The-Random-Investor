@@ -15,6 +15,7 @@ jobs:
     env:
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -55,6 +56,11 @@ jobs:
           print("METRICS:", json.dumps(p["metrics"], indent=0)[:3000])
           print("PEERS:", p["peer_set"]["sic_level"], [(m["name"], m["revenue"]) for m in p["peer_set"]["members"]])
           print("TEST7:", json.dumps(p["test7"], indent=0))
+          print("SIMFIN (people only):", json.dumps(p.get("audit", {}).get("simfin"), indent=1)[:2500])
+          try:
+              import simfin; print("SIMFIN raw head:", json.dumps(simfin.fetch(p["company"]["ticker"]))[:1200])
+          except Exception as ex:
+              print("SIMFIN raw: error", ex)
           for f in p["figures"]: print("FIG", f)
           d = p["documents"]; ar = d.get("annual_report") or {}
           print("10-K filed", ar.get("filed"), "length", ar.get("length"), "found", ar.get("found"))

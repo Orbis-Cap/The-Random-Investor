@@ -293,6 +293,7 @@ def blind(pack):
     b = json.loads(json.dumps(pack))
     b["company"] = dict(label="the Company", sic=co.get("sic"), sic_description=co.get("sic_description"), bank_or_insurer=co.get("bank_or_insurer"))
     b.pop("price", None)
+    b.pop("audit", None)   # SimFin cross-check: for people only (today's restated data could carry hindsight)
     t7 = pack.get("test7") or {}
     b["test7"] = {k: t7.get(k) for k in ("rule", "result", "reason", "price_at_or_below_value", "multiple_at_or_below_peer_p25", "missing",
                                          "growth_used", "growth_note", "discount_rate", "peer_multiples_n") if k in t7}

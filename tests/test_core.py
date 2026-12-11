@@ -180,9 +180,10 @@ class Blinding(unittest.TestCase):
                     peer_set=dict(members=[dict(cik="1", name="Dell Technologies", revenue=5)]),
                     test7=dict(conservative_value_per_share=120, price=90.5, margin_of_safety=.25, rule="r", result="pass"),
                     filings=[dict(doc="10-K", date="2015-10-28", accession="x", url="https://www.sec.gov/Archives/edgar/data/320193/x/")],
-                    note="Apple figures from SEC XBRL", text="Line one\nApple said\nAppleCare grew")
+                    note="Apple figures from SEC XBRL", text="Line one\nApple said\nAppleCare grew",
+                    audit=dict(simfin=["revenue 2015: filings 1, SimFin 2"]))
         b = research.blind(pack); t = json.dumps(b)
-        for bad in ("Apple", "AAPL", "Dell", "90.5", "320193", "conservative_value"):
+        for bad in ("Apple", "AAPL", "Dell", "90.5", "320193", "conservative_value", "SimFin"):
             self.assertNotIn(bad, t)
         self.assertEqual(b["test7"]["result"], "pass"); self.assertEqual(b["company"]["label"], "the Company")
         self.assertIn("roe_avg", t)
