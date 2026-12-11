@@ -10,8 +10,27 @@ code,pre{background:#0f2e29;color:#e8f3ef;border-radius:6px;padding:2px 6px;font
 button{font:inherit;font-weight:700;padding:10px 18px;border-radius:24px;border:0;background:#0f4a40;color:#fff;cursor:pointer}
 .ok{color:#00806a;font-weight:700}.bad{color:#b5452f;font-weight:700}.note{color:#5a6763;font-size:15px}a{color:#0f4a40}
 table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #eee;text-align:left;font-size:15px;word-break:break-all}
-</style></head><body><main>
-<p><a href="./">← The experiment</a></p>
+
+/* Site look: sunset art behind, the same top bar as the tribute page */
+html{background:#0b322b}
+body{background:transparent;min-height:100vh}
+.art{position:fixed;inset:0;z-index:-1;background:url(img/tribute.webp) center/cover no-repeat}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,50,43,.55),rgba(11,50,43,.25) 30%,rgba(250,246,238,.35))}
+.top{position:fixed;inset:0 0 auto;z-index:3;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(14px,3vw,40px);background:linear-gradient(180deg,rgba(11,50,43,.7),rgba(11,50,43,0))}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:600 clamp(16px,1.6vw,20px)/1 Lora,serif;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.brand svg{width:clamp(30px,3vw,38px);height:auto}
+.back{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid rgba(255,255,255,.7);border-radius:12px;background:rgba(11,50,43,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;text-decoration:none;font:700 14px Lato,sans-serif;white-space:nowrap}
+.back:hover{background:rgba(11,50,43,.8)}
+.back .short{display:none}
+@media (max-width:480px){.back .long{display:none}.back .short{display:inline}.back{padding:7px 12px}}
+main{padding-top:88px!important}
+main>h1,main>p,main>h2{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.45)}
+main>p a,main>p.note,main>p code{color:#fff}main>p.note{opacity:.92}
+section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgba(255,255,255,.6)!important;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+</style></head><body><div class="art" aria-hidden="true"></div><header class="top">
+  <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>The Random Investor</a>
+  <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
+</header><main>
 <h1>Check the record yourself</h1>
 <p>Nothing here asks for trust. Every entry is chained to the one before it, every draw can be re-run, and every month a full copy of the site is put somewhere I can't quietly edit.</p>
 
