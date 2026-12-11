@@ -1,25 +1,25 @@
 {
  "source": "research/CIK0001512228/2026-12-11-entry.json",
  "model": "openrouter:meta/muse-ember-1.1:free",
- "written": "2026-12-11T16:09Z",
+ "written": "2026-12-11T16:15Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
-  "understand": "Fail. The company is still building its mine, with no revenue and no commercial production, and the single Elk Creek project needs about $1.85 billion of capital expenditure, meaning money to build the mine. Filings describe planned niobium, scandium, titanium and rare earths, buyers under offtake agreements, meaning promises to buy output, for 75% of ferroniobium, and defense, EVs and aerospace uses. More than half of expected revenue depends on financing, construction, permits and starting production, none of which filings can show. Costs rose by $708M from the 2022 study to the 2026 study, like a bridge planned before the river is crossed.",
-  "moat": "Fail. The company has no revenue, no gross margin, meaning no profit left after direct production costs, and no pricing power, meaning no ability to raise prices without losing buyers. There is no measurable evidence of a durable advantage, meaning a moat that keeps competitors out, such as market share, contract length, retention or price increases. Better capitalized competitors could replicate the project because the ore body is known and permits are progressing, and financing failure, cost overruns, policy changes and competition threaten any edge. A castle cannot be claimed for a mine that may never reach production.",
-  "economics": "Fail. The company lost money every year from 2017 to 2026, with a 10-year average return on equity, meaning profit compared with owner money in the business, of -269%. Owner earnings, meaning cash profit left for owners after keeping the business running, were negative in both calculated years, at -$18M in 2025 and -$69M in 2026, with 0 years positive. Equity, meaning the stake owned by owners after debts, was -$11M in 2023 and turned positive only in 2024 to 2026 after $467M of new equity was issued in 2026 alone. That is a leaky bucket filled by new shares, not earnings.",
-  "management": "Fail. The company had two restatements in the last 10 years, meaning corrections to accounts already published, on 2022-10-21 and 2023-05-19. It also disclosed a material weakness on June 30, 2026, meaning a serious flaw in internal control, meaning internal checks meant to keep financial reporting accurate. Diluted shares rose from 45.1M to 117.2M, a rise of 160% in 2026, meaning new shares shrank each owner slice, while the only acquisition mentioned was $8.4M. Plain talk about losses cannot offset repeated corrections, like repainting a leaky boat without fixing the hull.",
-  "balance": "Fail. The company holds $415M cash and no debt, a net cash position meaning cash exceeds debt, but owner earnings, meaning cash profit left for owners, were -$69M in 2026. With negative owner earnings, net debt in years of owner earnings is undefined, and interest cover, meaning profit available to pay interest, cannot be computed as profit is negative and interest expense is zero. Cash plus one year of owner earnings equals $346M against zero debt due in 2 years, yet shares rose 160% in one year, from 45.1M to 117.2M, without an acquisition beyond $8.4M. A purse filled by issuing shares is not a purse earned.",
-  "predict": "Fail. The company had 0 years of positive operating income, meaning profit from main operations, in the last 10 years, and it has no revenue history. It depends entirely on the single Elk Creek project, which needs $1.85B of capital expenditure, meaning money to build the mine, and financing has not been secured. The company states it has limited operating history and no history of producing products from any property. Commodity price swings, technology shifts and policy changes on critical minerals could reduce the importance of planned products, like guessing the weather for a harvest not yet planted.",
-  "valuation": "Fail. The company has fewer than 5 years of financial history, with recorded history shown as 0 years, so a valuation cannot be built. Owner earnings, meaning cash profit left for owners, cannot be calculated for 5 years because only 2025 and 2026 are available and both were negative. Growth rate cannot be computed, and a price multiple comparison, meaning price compared with earnings, needs 5 or more peers or 5 or more years of own history. Neither peers nor history exist, like pricing a corner shop that has never opened."
+  "understand": "Fail. The company has no sales and no working mine, only one planned project. That project needs about $1.85 billion to build, and most future sales depend on money, permits, and building that are not yet secured. A plan on paper is not a shop open for business.",
+  "moat": "Fail. The company has no sales and no proven edge over rivals. Better funded rivals could copy the same mine idea, and nothing shows buyers must pay more here. A moat drawn on paper holds no water.",
+  "economics": "Fail. The company lost money every year for 10 years, with no year of positive cash profit. The money left after upkeep was minus $69 million. A shop that loses money each year is not earning its keep.",
+  "management": "Fail. The company had to fix its old accounts twice, and its book checks were weak. The share count rose 160% in a year without a matching purchase. Shares treated like loose change soon buy little trust.",
+  "balance": "Fail. The company holds $415 million in cash and has no debt, yet money left after upkeep was minus $69 million. Its share count also rose 160% in a year without a matching purchase. A full piggy bank does not help if the coins keep leaking out.",
+  "predict": "Fail. The company has never made a profit from running its business, and it has no sales history to judge. Its future rests on a single unbuilt mine needing $1.85 billion that is not yet funded. Guessing the weather is easier than guessing this.",
+  "valuation": "Fail. The company has fewer than 5 years of history, so a fair price cannot be worked out. The money left after upkeep was negative in the years that can be checked, and there are no similar companies to compare. A price tag needs something solid to stick to."
  },
  "tags": {
-  "understand": "Bridge planned, river uncrossed.",
-  "moat": "No castle, no wall.",
-  "economics": "Losses dressed as returns.",
-  "management": "Corrections, not candor, repeated.",
-  "balance": "Cash pile, leaking bucket.",
-  "predict": "Future profits purely guessed.",
+  "understand": "Paper plan, no shop.",
+  "moat": "No toll, no moat.",
+  "economics": "Red ink, every year.",
+  "management": "Loose shares, shaky trust.",
+  "balance": "Full piggy, leaky business.",
+  "predict": "Unbuilt mine, unknowable future.",
   "valuation": "No history, no price."
  },
- "summary": "Fail. The company fails all seven tests as a development-stage mining project with no revenue, no commercial production and a $1.85B capital expenditure need that remains unfunded, meaning money to build the Elk Creek mine has not been secured. It has 10 years of losses, negative cash profit left for owners, two corrections to published accounts, a serious flaw in internal checks, and shares rising 160% in one year from 45.1M to 117.2M. No peers exist for comparison, and the future depends on financing, construction, permits and commodity prices, all uncertain. That leaves a speculative venture in the too hard pile, not a business meeting investment criteria."
+ "summary": "Fail. The company fails every test because it has no sales, no working mine, and years of losses. Its single planned mine needs about $1.85 billion that is not yet funded, while the share count rose 160% in a year. A blueprint is not a business."
 }
