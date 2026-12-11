@@ -21,129 +21,13 @@
    "case": 1,
    "name": "Apple",
    "expected": "pass",
-   "got": "fail",
-   "ok": false,
-   "seconds": 786,
-   "answered_by": [
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
-   ],
-   "tests": {
-    "understand": "fail",
-    "moat": "fail",
-    "economics": "fail",
-    "management": "fail",
-    "balance": "fail",
-    "predict": "fail",
-    "valuation": "fail"
-   },
-   "one_liners": {
-    "understand": "No filing text provided; business cannot be judged understandable.",
-    "moat": "No peer data and no filing text to prove a durable moat.",
-    "economics": "Only 7 years data; owner earnings incalculable; no peer ROE benchmark.",
-    "management": "No proxy, letters, or 8-K item text to judge management candour.",
-    "balance": "Debt maturity, interest cover, and peer benchmarks missing.",
-    "predict": "52% revenue drop in 2010; no peer benchmark; risk factors unread.",
-    "valuation": "Price $93.88 vs conservative value $65.02; no peer multiple benchmark."
-   },
-   "disagreements": []
-  },
-  {
-   "case": 2,
-   "name": "Visa",
-   "expected": "pass",
-   "got": "fail",
-   "ok": false,
-   "seconds": 428,
-   "answered_by": [
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
-   ],
-   "tests": {
-    "understand": "fail",
-    "moat": "fail",
-    "economics": "fail",
-    "management": "fail",
-    "balance": "fail",
-    "predict": "fail",
-    "valuation": "fail"
-   },
-   "one_liners": {
-    "understand": "No filings provided; business cannot be understood.",
-    "moat": "No filings or peer margin data; moat cannot be judged.",
-    "economics": "Only two years of data; ten-year consistency unproven.",
-    "management": "No governance filings; management cannot be assessed.",
-    "balance": "Net cash position but peer comparisons and debt schedule missing.",
-    "predict": "Only two years of data; predictability unproven.",
-    "valuation": "Insufficient data for conservative valuation; script reports fail."
-   },
-   "disagreements": []
-  },
-  {
-   "case": 3,
-   "name": "Mastercard",
-   "expected": "pass",
-   "got": "fail",
-   "ok": false,
-   "seconds": 484,
-   "answered_by": [
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
-   ],
-   "tests": {
-    "understand": "fail",
-    "moat": "fail",
-    "economics": "fail",
-    "management": "fail",
-    "balance": "fail",
-    "predict": "fail",
-    "valuation": "fail"
-   },
-   "one_liners": {
-    "understand": "No filings provided; cannot explain the business.",
-    "moat": "No filings or peer margins to test moat durability.",
-    "economics": "Only two years of data; consistent earning power not shown.",
-    "management": "No proxy, 8-Ks, or letters to judge management.",
-    "balance": "Net cash passes but peer interest cover and debt maturity missing.",
-    "predict": "Two years only; 72% revenue drop; no peer benchmarks.",
-    "valuation": "Price $335 vs. conservative value $136; no margin of safety."
-   },
-   "disagreements": []
-  },
-  {
-   "case": 4,
-   "name": "VeriSign",
-   "expected": "pass",
-   "got": "fail",
-   "ok": false,
-   "seconds": 552,
-   "answered_by": [
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
-   ],
-   "tests": {
-    "understand": "fail",
-    "moat": "fail",
-    "economics": "fail",
-    "management": "fail",
-    "balance": "fail",
-    "predict": "fail",
-    "valuation": "fail"
-   },
-   "one_liners": {
-    "understand": "No filings provided; business cannot be understood from figures alone.",
-    "moat": "No filings to show moat; peer set too small for margin comparison.",
-    "economics": "Only 3 years of data; protocol requires 10 years for Test 3.",
-    "management": "No governance filings provided; management candour cannot be assessed.",
-    "balance": "Net cash strong but peer interest cover missing; cannot confirm all conditions.",
-    "predict": "Only 3 years of history; protocol requires 10 years for predictability.",
-    "valuation": "Price $38.82 vs conservative value $19.24; no margin of safety."
-   },
-   "disagreements": []
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 25,
+   "answered_by": [],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null
   }
  ]
 }
