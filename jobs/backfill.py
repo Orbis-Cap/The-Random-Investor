@@ -39,6 +39,11 @@ ROWS = {   # figure: label patterns (lower-case, after cleaning), first match wi
                        r"^diluted weighted average (common )?shares( outstanding)?$"],
 }
 SHARE_ROWS = {"diluted_shares"}
+# Diluted EPS, per share (no units). With several share classes (Visa) the heading row has no figures
+# and the "Class A common stock" row under it does; Class A is the class that trades.
+EPS_HEAD = re.compile(r"^(net )?(earnings|income|net income)( \(loss\))? per (common )?share[,:]? ?(—|-|–)? ?diluted$|"
+                      r"^diluted( net)? (earnings|income|net income)( \(loss\))? per (common |class a common )?share( \(note \d+\))?:?$")
+CLASS_A = re.compile(r"^class a( common)?( stock| shares)?( \(as[- ]converted\))?$")
 YEAR = re.compile(r"\b(19[89]\d|20[0-3]\d)\b")
 
 
@@ -146,12 +151,27 @@ def parse_doc(html):
             continue
         share_sc = 1e6 if re.search(r"shares in millions|in millions, except per share", (head + t.get("before", "")[-600:]).lower()) else \
                    1e3 if re.search(r"shares in thousands|in thousands, except per share", (head + t.get("before", "")[-600:]).lower()) else None
+        ctx = None   # "eps" after a "Diluted earnings per share" heading row with no numbers (several share classes)
         for r in rows:
             label = clean_label(r[0]) if r else ""
             if not label or len(label) > 90:
                 continue
             nums = [number(c) for c in r[1:]]
             nums = [v for v in nums if v is not None]
+            if EPS_HEAD.match(label) and not nums:
+                ctx = "eps"; continue
+            if ctx == "eps" and CLASS_A.match(label) and len(nums) >= len(years):
+                for y, v in zip(years, nums[:len(years)]):
+                    if abs(v) < 1000:
+                        found.setdefault("eps_diluted", {}).setdefault(y, []).append(v)
+                continue
+            if ctx == "eps" and not re.match(r"^class [b-z]\b", label):
+                ctx = None
+            if EPS_HEAD.match(label) and len(nums) >= len(years):   # one share class: the row carries the figures
+                for y, v in zip(years, nums[:len(years)]):
+                    if abs(v) < 1000:
+                        found.setdefault("eps_diluted", {}).setdefault(y, []).append(v)
+                continue
             if len(nums) < len(years):
                 continue
             nums = nums[:len(years)]
