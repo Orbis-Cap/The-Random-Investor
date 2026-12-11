@@ -90,7 +90,7 @@ def to_site(res, evs, sample, as_of, head, data):
         held_r = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["random"]["positions"])
         held_w = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["wc"]["positions"])
         in_w = any(x["id"] == cid for x in res["portfolios"]["wc"]["positions"])
-        picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), old_tickers=old_t, held=dict(random=held_r, wc=held_w), in_wc=in_w, name=c.get("name"), sector=c.get("sector"), exchange=c.get("exchange"),
+        picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), old_tickers=old_t, held=dict(random=held_r, wc=held_w), in_wc=in_w, name=display_name(c.get("name")), security=c.get("name"), sector=c.get("sector"), exchange=display_exchange(c.get("exchange")),
                           cik=c.get("cik"), market_cap=c.get("market_cap"), seed=e.get("seed"),
                           entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="sample price" if sample else "the next close after the draw"),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
@@ -239,6 +239,25 @@ def comment_files():
     if names:
         return [(os.path.basename(n)[:-6], git("show", f"origin/comments:{n}").stdout) for n in names if n.endswith(".jsonl")]
     return [(os.path.basename(f)[:-6], open(f, encoding="utf-8").read()) for f in sorted(glob.glob(os.path.join(ROOT, "comments", "*.jsonl")))]
+
+
+def display_name(n):
+    """'NioCorp Developments Ltd. - Common Stock' -> 'NioCorp Developments Ltd.' (the record keeps the listed name)."""
+    if not n:
+        return n
+    return re.sub(r"\s+-\s+(Class\s+\w+\s+)?(Common|Ordinary|Subordinate|American Depositary|Voting|Capital)\b.*$", "", n, flags=re.I).strip() or n
+
+
+def display_exchange(x):
+    """Finnhub's 'NASDAQ NMS - GLOBAL MARKET' -> 'Nasdaq Global Market'."""
+    if not x:
+        return x
+    m = re.search(r"(GLOBAL SELECT|GLOBAL|CAPITAL) MARKET", x, re.I)
+    if "NASDAQ" in x.upper():
+        return "Nasdaq " + (m.group(0).title() if m else "").strip() if m else "Nasdaq"
+    if "NEW YORK STOCK EXCHANGE" in x.upper() or x.upper().startswith("NYSE"):
+        return "NYSE American" if "AMERICAN" in x.upper() or "MKT" in x.upper() else "NYSE Arca" if "ARCA" in x.upper() else "NYSE"
+    return x.title() if x.isupper() else x
 
 
 def cmd_build(args):
