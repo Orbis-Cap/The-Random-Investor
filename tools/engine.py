@@ -218,10 +218,15 @@ def run(events, data, params, as_of):
                      + ("" if p.key == "random" else " (decision-day close; Test 7 re-run at this price)"))
             elif t == "ai_verdict":
                 verdicts[cid] = ev
+                hist(cid, d, f"AI verdict: {ev['result'].capitalize()} (advice; the owner's decision is final)")
             elif t == "owner_decision":
                 decisions[cid] = ev
                 word = "Pass" if ev["decision"] == "pass" else "Fail"
-                hist(cid, d, f"Research published: {word}" + ("" if ev.get("accepts_ai") else " (owner overrode the AI verdict: " + ev["reason"] + ")"))
+                v = verdicts.get(cid)
+                how = ("" if ev.get("accepts_ai") else
+                       f" (owner overrode the AI's {v['result'].capitalize()}: " + ev["reason"] + ")" if v and v.get("result") != ev["decision"] else
+                       " (same verdict as the AI, with a test changed: " + ev["reason"] + ")")
+                hist(cid, d, f"Owner's decision (final): {word}" + how)
             elif t == "dividend":
                 for p in pf.values():
                     pos = p.pos.get(cid)

@@ -12,7 +12,7 @@ The build reads events/ + data/ and writes everything the site needs to
 site/data/ (site.js for file:// viewing, site.json, ledger.jsonl, CSVs).
 Without real events (events/YYYY.jsonl) the build falls back to the sample.
 """
-import argparse, csv, datetime as dt, glob, io, json, os, shutil, subprocess, sys
+import argparse, csv, datetime as dt, glob, io, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -61,6 +61,7 @@ def load_data(sample):
 def to_site(res, evs, sample, as_of, head, data):
     """Shape the engine output for the front end (company pages, calendar …)."""
     picks = []
+    RESEARCH_OUT.clear()
     draws = [e for e in evs if e["type"] == "draw"]
     seen = set()
     for e in draws:
@@ -74,7 +75,11 @@ def to_site(res, evs, sample, as_of, head, data):
         rnd = next((t for t in res["portfolios"]["random"]["trades"] if t["id"] == cid and t["side"] == "buy"), None)
         s = data["prices"].get(cid)
         pts = {str(d): v for d, v in zip(s.d, s.v)} if s else {}
-        crit = {k: [ver["tests"][k]["result"], ver["tests"][k].get("one_liner", "")] for k in TEST_KEYS if ver and k in ver["tests"]}
+        base = ai_basis(evs, cid, dec) if dec else ver               # the verdict the decision answered
+        ai_t = {k: base["tests"][k]["result"] for k in TEST_KEYS if base and k in base["tests"]}
+        own_t = (dec.get("tests") or {}) if dec else {}
+        # The owner's decision is final: each test shows the owner's call where one was recorded, else the AI's.
+        crit = {k: [own_t.get(k, ai_t.get(k)), base["tests"][k].get("one_liner", "")] for k in TEST_KEYS if base and k in base["tests"]}
         wc_exit = next((p["exit"] for p in res["portfolios"]["wc"]["positions"] if p["id"] == cid and p["exit"]), None)
         revs = [dict(date=r["date"], type=("Annual review (10-K)" if r["kind"] == "annual" else "Event review (8-K)" if r["kind"] == "event" else r["kind"].capitalize() + " review"),
                      result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(cid, [])]
@@ -88,7 +93,12 @@ def to_site(res, evs, sample, as_of, head, data):
                           cik=c.get("cik"), market_cap=c.get("market_cap"), seed=e.get("seed"),
                           entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="sample price" if sample else "the next close after the draw"),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
-                          ai=dict(model=ver.get("model"), protocol=ver.get("protocol"), result=ver.get("result")) if ver else None,
+                          ai=dict(model=base.get("model"), protocol=base.get("protocol"), result=base.get("result"), date=base["date"],
+                                  calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t,
+                                  research=research_detail(cid, base)) if base else None,
+                          owner=dict(decision=dec["decision"], date=dec["date"], decided_at=dec.get("decided_at"), reason=dec.get("reason", ""),
+                                     commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, tests=own_t) if dec else None,
+                          agreement=agreement(base, dec),
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
                           randomReviews=res["random_reviews"].get(cid, []), dividends=res["dividends"].get(cid, []),
                           history=sorted(res["history"].get(cid, []), key=lambda h: h["date"])))
@@ -103,6 +113,56 @@ def to_site(res, evs, sample, as_of, head, data):
                           events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
                 picks=picks, portfolios=res["portfolios"])
+
+
+def ai_basis(evs, cid, dec):
+    """The AI verdict an owner decision answered: the latest one for the company dated on or before it."""
+    vs = [e for e in evs if e["type"] == "ai_verdict" and e["id"] == cid and e["date"] <= dec["date"]]
+    return vs[-1] if vs else None
+
+
+def agreement(ver, dec):
+    """How the owner's (final) decision compares with the AI verdict.
+    agreed: same overall result and same call on every test. tests_differ: same overall result,
+    one or more tests changed. overridden: a different overall result. awaiting: the AI has
+    spoken, the owner has not. owner_only: decided with no AI verdict on record."""
+    if not ver and not dec:
+        return None
+    if not dec:
+        return "awaiting"
+    if not ver:
+        return "owner_only"
+    if dec["decision"] != ver["result"]:
+        return "overridden"
+    mine = dec.get("tests") or {}
+    changed = [k for k in TEST_KEYS if k in mine and k in ver["tests"] and mine[k] != ver["tests"][k]["result"]]
+    return "tests_differ" if changed or dec.get("tests_overridden") else "agreed"
+
+
+RESEARCH_OUT = {}   # id -> detail, written to site/data/research/ so the main data file stays small
+
+
+def research_detail(cid, ver):
+    """The AI's full reasoning and commentary for one verdict, from its research file. Returns the
+    file name the page loads on demand, or None when the verdict has no research file (samples)."""
+    f = ver.get("file")
+    if not f or not os.path.exists(os.path.join(ROOT, f)):
+        return None
+    r = json.load(open(os.path.join(ROOT, f)))
+    runs = r.get("runs") or ([r["run"]] if r.get("run") else [])
+    models = r.get("models") or [r.get("model")] * len(runs)
+    comb = r.get("combined") or {}
+    tests = {}
+    for t in comb.get("tests", []):
+        k = TEST_KEYS[int(t["id"]) - 1]
+        tests[k] = dict(result=t["result"], one_liner=t.get("one_liner", ""), reasoning=t.get("reasoning", ""),
+                        votes=t.get("votes", []), missing=t.get("missing", []))
+    summaries = [dict(model=(models[i] if i < len(models) else "") or "", text=(run.get("overall") or {}).get("summary", ""))
+                 for i, run in enumerate(runs) if (run.get("overall") or {}).get("summary")]
+    name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + ver["date"] + ".js"
+    RESEARCH_OUT[name] = dict(id=cid, date=ver["date"], file=f, models=[m for m in models if m], calibrated=ver.get("calibrated"),
+                              summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []))
+    return name
 
 
 def make_stats(picks, evs, res):
@@ -150,9 +210,10 @@ def make_stats(picks, evs, res):
             pk = next((p for p in picks if p["id"] == d["id"]), {})
             rpos = next((x for x in res["portfolios"]["random"]["positions"] if x["id"] == d["id"]), None)
             override_list.append(dict(date=d["date"], id=d["id"], ticker=pk.get("ticker"), ai=v["result"] if v else None, owner=d["decision"],
-                                      tests=d.get("tests_overridden", []), reason=d["reason"],
+                                      tests=d.get("tests_overridden", []), reason=d["reason"], commentary=d.get("commentary", ""), flag=agreement(ai_basis(evs, d["id"], d), d),
                                       later=(rpos["ret"] - rpos["bret"]) if rpos and rpos["ret"] is not None and rpos["bret"] is not None else None))
-    return dict(override_list=override_list, decided=len(decided), passes=sum(p["decision"] == "pass" for p in decided), by_test=by_test, fatal=fatal,
+    flags = {k: sum(1 for p in picks if p.get("agreement") == k) for k in ("agreed", "tests_differ", "overridden", "awaiting", "owner_only")}
+    return dict(flags=flags, override_list=override_list, decided=len(decided), passes=sum(p["decision"] == "pass" for p in decided), by_test=by_test, fatal=fatal,
                 sectors=dict(sorted(sectors.items(), key=lambda x: -(x[1]["pass"] + x[1]["fail"]))),
                 overrides=sum(not d.get("accepts_ai") for d in decisions), decisions=len(decisions),
                 agreement={k: round(a[0] / a[1], 3) for k, a in agree.items() if a[1]},
@@ -193,6 +254,13 @@ def cmd_build(args):
         for r in pf["rows"]:
             w.writerow([r["d"], r["v"], r["cash"], r["dep"], r["b"], r["r"]])
         open(os.path.join(out, f"values-{k}.csv"), "w").write(buf.getvalue())
+    # The AI's reasoning, one small script per verdict, loaded when a company record opens (works on file:// too)
+    rdir = os.path.join(out, "research")
+    shutil.rmtree(rdir, ignore_errors=True)
+    os.makedirs(rdir, exist_ok=True)
+    for name, d in RESEARCH_OUT.items():
+        open(os.path.join(rdir, name), "w", encoding="utf-8").write(
+            "(window.TRI_RESEARCH=window.TRI_RESEARCH||{})[" + json.dumps(name) + "]=" + json.dumps(d, separators=(",", ":"), ensure_ascii=False) + ";\n")
     # Proofs (OpenTimestamps) and the archive list, for the Verify page
     pdir = os.path.join(out, "proofs")
     os.makedirs(pdir, exist_ok=True)
