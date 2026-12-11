@@ -18,6 +18,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Price history cache (Tiingo free plan allows about 50 requests an hour)
+        uses: actions/cache/restore@v4
+        with:
+          path: research/cache/tiingo
+          key: tiingo-${{ github.run_id }}
+          restore-keys: tiingo-
       - name: Build pack
         timeout-minutes: 25
         run: python3 jobs/evidence.py "${{ inputs.cik }}" "${{ inputs.date }}" --out pack.json
@@ -43,3 +49,11 @@ jobs:
           bt = json.dumps(b)
           print("BLINDED size", len(bt), "chars; leaks:", {w: bt.count(w) for w in [p["company"]["name"].split()[0], p["company"]["ticker"] or "?"]})
           PY
+      - if: always()
+        run: mkdir -p research/cache/tiingo && touch research/cache/tiingo/.keep
+      - name: Save the price history cache (even if a step failed)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: research/cache/tiingo
+          key: tiingo-${{ github.run_id }}
