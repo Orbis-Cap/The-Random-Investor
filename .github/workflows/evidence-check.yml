@@ -81,7 +81,7 @@ jobs:
           print("--- segment:", (ar.get("segment_note") or "")[:300].replace("\n", " "))
           print("FLAGS", json.dumps(ar.get("fact_flags"), indent=0)[:2500])
           pr = d.get("proxy") or {}
-          print("PROXY filed", pr.get("filed"), {k: len(v) for k, v in pr.items() if isinstance(v, str)})
+          print("PROXY filed", pr.get("filed"), {k: (len(v), v[:240]) for k, v in pr.items() if isinstance(v, str) and len(v) > 40})
           print("8-K count", len(d["eight_k_items_10y"]), "4.02:", d["item_4_02_restatements_10y"], "10-Qs:", d["ten_qs_since_annual"], "spin:", d["form_10_registration"])
           bt = json.dumps(b)
           print("BLINDED size", len(bt), "chars; leaks:", {w: bt.count(w) for w in [p["company"]["name"].split()[0], p["company"]["ticker"] or "?"]})
