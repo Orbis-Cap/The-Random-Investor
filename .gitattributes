@@ -1,0 +1,4 @@
+# Generated files: during a bot's rebase keep main's copy; the bot rebuilds them right after.
+site/data/** merge=ours
+site/feed.xml merge=ours
+site/live/snapshot.json merge=ours
