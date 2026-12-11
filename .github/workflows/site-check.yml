@@ -22,5 +22,5 @@ jobs:
           ok=0
           if [ -n "${{ inputs.find }}" ]; then grep -qF -- "${{ inputs.find }}" app.js && echo "FOUND: ${{ inputs.find }}" || { echo "MISSING: ${{ inputs.find }}"; ok=1; }; fi
           if [ -n "${{ inputs.gone }}" ]; then grep -qF -- "${{ inputs.gone }}" app.js && { echo "STILL THERE: ${{ inputs.gone }}"; ok=1; } || echo "GONE: ${{ inputs.gone }}"; fi
-          if [ -n "${{ inputs.path }}" ]; then echo "--- ${{ inputs.path }}"; curl -fsS "$SITE_URL/${{ inputs.path }}?nocache=$(date +%s)" | head -c 6000; echo; fi
+          if [ -n "${{ inputs.path }}" ]; then echo "--- ${{ inputs.path }}"; curl -fsS "$SITE_URL/${{ inputs.path }}?nocache=$(date +%s)" | head -c 400000; echo; fi
           exit $ok
