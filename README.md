@@ -46,6 +46,7 @@ python3 -m unittest discover -s tests
    - `FINNHUB_API_KEY` – Finnhub (free) for company profiles
    - `GEMINI_API_KEY` (free tier) and optionally `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`
    - optional: `IA_ACCESS_KEY`/`IA_SECRET_KEY` (Internet Archive), `CODEBERG_TOKEN` + variable `CODEBERG_REPO`
+   - `OPENROUTER_API_KEY` (free) so OpenRouter's free models step in when Gemini is busy; optional variable `TRI_FALLBACK` (default `openrouter:openrouter/free`)
    - variable `TRI_MODELS`, e.g. `gemini:gemini-4-hydrogen (add an OpenRouter free model as a second opinion when possible)`
    Vercel project → Settings → Environment Variables: `FINNHUB_API_KEY` (for live prices).
    Keys never go in the code or the browser.
