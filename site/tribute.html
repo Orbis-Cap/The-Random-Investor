@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A tribute · The Random Investor</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Lora:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;min-height:100%;background:#0b231f;color:#f7efe0;font:18px/1.6 Lato,system-ui,sans-serif}
+.bg{position:fixed;inset:0;z-index:-1}.bg img{width:100%;height:100%;object-fit:cover;filter:brightness(.45)}
+main{max-width:760px;margin:0 auto;padding:clamp(40px,8vh,90px) 20px;display:flex;flex-direction:column;gap:22px;align-items:center;text-align:center}
+h1{font:600 clamp(32px,5vw,52px)/1.15 Lora,serif;margin:0}.k{letter-spacing:.3em;font-size:12px;color:#e9c98b;text-transform:uppercase}
+p{margin:0;max-width:620px}.vid{width:min(360px,80vw);aspect-ratio:9/16;border-radius:18px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#000}
+video,iframe{width:100%;height:100%;border:0;display:block}a{color:#e9c98b}
+</style></head><body>
+<div class="bg"><img src="img/hero.webp" alt=""></div>
+<main>
+  <div class="k">A tribute</div>
+  <h1>For Warren and Charlie</h1>
+  <p>I built this site as a tribute to Warren Buffett and Charlie Munger. Their letters taught me that investing is mostly patience, plain arithmetic and admitting mistakes in public. This experiment tries to do all three, for as long as I can.</p>
+  <div class="vid">
+    <!-- Self-hosted copy (my own video): put it at site/media/tribute.mp4 and it plays here; otherwise the YouTube Short loads. -->
+    <video id="v" controls playsinline preload="metadata" src="media/tribute.mp4" hidden></video>
+    <iframe id="yt" src="https://www.youtube-nocookie.com/embed/kMD6weHY6Ow" title="Tribute video" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+  </div>
+  <p><a href="./">← Back to the experiment</a></p>
+</main>
+<script>
+fetch("media/tribute.mp4", {method: "HEAD"}).then(r => { if (r.ok) { document.getElementById("v").hidden = false; document.getElementById("yt").remove(); } }).catch(() => {});
+</script>
+</body></html>
