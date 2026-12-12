@@ -374,13 +374,29 @@ def crawl(site, fetch, log=print):
     return pages, list(docs.values())
 
 
+YEAR = r"(?<!\d)((?:19|20)\d\d)(?!\d)"
+
+
 def classify(d):
-    s = f"{d.get('text', '')} {urllib.parse.unquote(d['url'])}"
+    """(kind, fiscal year). A fourth-quarter or full-year financial report is the year's MD&A and statements
+    (Canadian filers publish them that way); other quarters are not read. The year comes from the link
+    text first, then the file name, then the folders (an upload folder's date is not the fiscal year)."""
+    path = urllib.parse.unquote(urllib.parse.urlsplit(d["url"]).path)
+    name = path.rsplit("/", 1)[-1]
+    s = f"{d.get('text', '')} {path}"
     kind = next((t for t, p in TYPES if re.search(p, s, re.I)), "other")
-    if kind in ("annual_report", "mda", "financial_statements") and QUARTERLY.search(s):
+    full_year = re.search(r"(?i)\bq4\b|[-_ ]q4[-_ ]|\bfy[-_ ]?\d{0,4}\b|full[- ]year|year[- ]end|annual", d.get("text", "") + " " + name)
+    if re.search(r"(?i)press[- ]release|news[- ]release|announces|webcast|transcript", d.get("text", "") + " " + name):
+        return "other", None    # news about a report is not the report
+    if kind in ("other", "financial_statements") and full_year and re.search(r"(?i)financial[-_ ]report|report|results", s):
+        kind = "mda"            # the year's MD&A and financial statements in one report
+    if kind in ("annual_report", "mda", "financial_statements") and QUARTERLY.search(d.get("text", "") + " " + name) and not full_year:
         kind = "quarterly"
-    years = [int(y) for y in re.findall(r"(?<!\d)((?:19|20)\d\d)(?!\d)", s)]
-    return kind, (max(years) if years else None)
+    for src in (d.get("text", ""), name, path):
+        ys = [int(y) for y in re.findall(YEAR, src)]
+        if ys:
+            return kind, max(ys)
+    return kind, None
 
 
 def listing_date(d):
