@@ -387,6 +387,24 @@ def pack_order(path):
     return (m.group(1), int(m.group(2) or 1)) if m else (os.path.basename(path), 0)
 
 
+def reviewed(pack, combo, used, kind, prompt):
+    """Section 4d: a second model questions the verdict, up to 3 rounds, before it is posted.
+    Returns (final combo, review record); raises RuntimeError when no second model answers."""
+    import models, review, style
+    corpus = style._norm(prompt.replace("\\n", " "))
+    chain = [c for c in models.choose()["chain"] if c not in DEAD]
+    return review.review(PROTOCOL, blind(pack), combo, used, kind, chain, ask, parse_json, check, corpus,
+                         pause=float(os.environ.get("TRI_PAUSE", "4")))
+
+
+def review_summary(rec):
+    """The short form of the review that goes on the ai_verdict event and the company page."""
+    return dict(reviewer=rec["reviewer"], rounds=len(rec["rounds"]), outcome=rec["outcome"],
+                disputed=[TEST_KEYS[i - 1] for i in rec["disputed"]], changed=[TEST_KEYS[i - 1] for i in rec["changed"]],
+                objections=sum(len(o["objections"]) for r in rec["rounds"] for o in r["objections"]),
+                overall_before=rec["overall_before"])
+
+
 def build_prompt(pack, kind):
     pack = blind(pack)
     return (PROTOCOL + "\n\n# Evidence pack (computed by the script; do not recalculate)\n```json\n" + json.dumps(pack) +
@@ -472,19 +490,25 @@ def main():
         sys.exit("Not enough valid runs (need 3 valid runs, or 2 on different models). Nothing recorded.")
     if len({u.split(':', 1)[1] for u in used}) < 2:
         print("Note: all runs used one model. The protocol prefers two; add an OpenRouter free model to TRI_MODELS when possible.")
-    combo = combine(runs, pack, a.kind)
+    first = combine(runs, pack, a.kind)
+    try:
+        combo, rev = reviewed(pack, first, used, a.kind, prompt)
+    except RuntimeError as e:
+        sys.exit(f"Review (section 4d): {e}. Nothing recorded; run the research again later.")
     import models
     in_use = json.load(open(os.path.join(ROOT, "research", "models-in-use.json")))
     rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=PROTOCOL_VERSION, kind=a.kind, judged_at=dict(date=a.date, price=a.price),
-               models=used, runs=runs, combined=combo, pack_file=pack_f)
+               models=used, runs=runs, combined=combo, combined_before_review=first, review=rev, pack_file=pack_f)
     fname = f"{a.date}-{a.kind}.json"
     n = 2
     while os.path.exists(os.path.join(outdir, fname)):   # never overwrite an earlier verdict's research file
         fname = f"{a.date}-{a.kind}-{n}.json"; n += 1
     json.dump(rec, open(os.path.join(outdir, fname), "w"), indent=1)
     ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use, used), protocol=PROTOCOL_VERSION, kind=a.kind, result=combo["overall"],
-             tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]},
-             disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}")
+             tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"],
+                                            **({"revised_from": t["revised_from"]} if t.get("revised_from") else {}), **({"disputed": True} if t.get("disputed") else {})}
+                    for t in combo["tests"]},
+             disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}", review=review_summary(rev))
     if earlier and a.kind == "entry":
         ev.update(rerun_reason=a.rerun_reason.strip(), supersedes=dict(date=earlier[-1]["date"], file=earlier[-1].get("file"), result=earlier[-1].get("result")))
     if os.environ.get("TRI_INBOX") == "1":   # CI: the workflow appends it after pulling the latest log (no chain conflicts)

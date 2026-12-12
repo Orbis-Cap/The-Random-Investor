@@ -96,7 +96,8 @@ def to_site(res, evs, sample, as_of, head, data):
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=base.get("model"), protocol=base.get("protocol"), result=base.get("result"), date=base["date"],
                                   calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
-                                  rerun_reason=base.get("rerun_reason"),
+                                  rerun_reason=base.get("rerun_reason"), review=base.get("review"),
+                                  revised={k: v["revised_from"] for k, v in base["tests"].items() if isinstance(v, dict) and v.get("revised_from")},
                                   replaced=[dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"))
                                             for v in evs if v["type"] == "ai_verdict" and v["id"] == cid and v.get("kind", "entry") == "entry" and v is not base
                                             and (v["date"], v.get("_file", ""), v.get("_line", 0)) < (base["date"], base.get("_file", ""), base.get("_line", 0))],
@@ -161,7 +162,9 @@ def research_detail(cid, ver):
     for t in comb.get("tests", []):
         k = TEST_KEYS[int(t["id"]) - 1]
         tests[k] = dict(result=t["result"], one_liner=t.get("one_liner", ""), reasoning=t.get("reasoning", ""),
-                        votes=t.get("votes", []), missing=t.get("missing", []))
+                        votes=t.get("votes", []), missing=t.get("missing", []),
+                        **({"revised_from": t["revised_from"]} if t.get("revised_from") else {}),
+                        **({"disputed": t["disputed"]} if t.get("disputed") else {}))
     summaries = [dict(model=(models[i] if i < len(models) else "") or "", text=(run.get("overall") or {}).get("summary", ""))
                  for i, run in enumerate(runs) if (run.get("overall") or {}).get("summary")]
     pf = os.path.join(ROOT, re.sub(r"\.json$", "-plain.json", f))
@@ -179,10 +182,11 @@ def research_detail(cid, ver):
             t["missing"] = plain["gaps"][k]
         else:                                    # the share price is hidden from the AI on purpose; not a gap
             t["missing"] = [m for m in t["missing"] if "withheld" not in m.lower()]
-    name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + ver["date"] + ".js"
+    # one file per verdict, so a same-day re-run never shares a name with the verdict it replaced
+    name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + re.sub(r"[^A-Za-z0-9_-]", "_", os.path.basename(f)[:-5]) + ".js"
     RESEARCH_OUT[name] = dict(id=cid, date=ver["date"], file=f, models=[m for m in models if m], calibrated=ver.get("calibrated"),
                               summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
-                              plain_summary=plain.get("summary", ""), plain_model=plain.get("model", ""))
+                              plain_summary=plain.get("summary", ""), plain_model=plain.get("model", ""), review=r.get("review"))
     return name
 
 
