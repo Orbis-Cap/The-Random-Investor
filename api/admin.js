@@ -19,6 +19,7 @@ import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { BRANCH, getFile, writeLines, lines, gh as ghc, ensureBranch } from "./comments.js";
+import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded } from "./_ask.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
@@ -138,6 +139,54 @@ async function moderate(thread, id, decision) {
   return decision === "approve" ? "approved" : "rejected";
 }
 
+// ---------------------------------------------------------------- the "Ask the AI" box (see _ask.js)
+async function readMain(p) {
+  const r = await gh(`/repos/${REPO}/contents/${p}?ref=main`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+  const j = await r.json();
+  return Array.isArray(j) ? j : Buffer.from(j.content || "", "base64").toString("utf8");
+}
+async function modelChain() {
+  try { const m = JSON.parse(await readMain("research/models-in-use.json") || "{}"); if ((m.chain || []).length) return m.chain; } catch {}
+  return ["openrouter:openrouter/free"];
+}
+const validId = id => /^[A-Za-z0-9-]{3,40}$/.test(id);
+export async function askAI(b, deps = {}) {
+  const read = deps.read || readMain, run = deps.askChain || askChain, chain = deps.chain || await modelChain();
+  const mode = ["ask", "again", "rephrase"].includes(b.mode) ? b.mode : "ask";
+  const specs = b.model === "auto" || !b.model ? chain : chain.includes(b.model) ? [b.model] : null;
+  if (!specs) throw Object.assign(new Error("That model isn't on the list any more. Reload the desk to see the current list."), { code: 400 });
+  if (mode === "rephrase") {
+    const answer = String(b.answer || "").trim();
+    if (answer.length < 20) throw Object.assign(new Error("There is no answer to rephrase yet."), { code: 400 });
+    const out = await run(specs, rephrasePrompt(answer.slice(0, 20000), STYLES[b.style] ? b.style : "plain"), { temperature: 0.4 });
+    return { answer: out.text.trim(), model: out.model, tried: out.tried };
+  }
+  const id = String(b.id || ""), heading = HEADINGS[b.heading] ? b.heading : "other", question = String(b.question || "").trim();
+  if (!validId(id)) throw Object.assign(new Error("Pick a company first."), { code: 400 });
+  if (heading !== "verdict" && question.length < 5) throw Object.assign(new Error("Type a question first."), { code: 400 });
+  const files = await read(`research/${id}`), name = latestBlinded((files || []).map(f => f.name));
+  if (!name) throw Object.assign(new Error("This company has no evidence file yet. Run the research job with 'pack only' first; it takes a few minutes."), { code: 404 });
+  const [pack, protocol] = await Promise.all([read(`research/${id}/${name}`), read("research/PROTOCOL.md")]);
+  const prompt = heading === "verdict" ? verdictPrompt(protocol, JSON.parse(pack)) : questionPrompt(protocol, JSON.parse(pack), heading, question.slice(0, 4000));
+  const out = await run(specs, prompt, { json: heading === "verdict", temperature: mode === "again" ? 0.7 : 0.2 });
+  return { answer: out.text.trim(), model: out.model, tried: out.tried, pack: name.slice(0, 10) };
+}
+// Private notes: kept on the comments branch (desk/notes/<id>.jsonl), which is never published.
+async function notesFor(id) { return lines((await getFile(`desk/notes/${id}.jsonl`)).text).reverse(); }
+async function addNote(n) {
+  await ensureBranch();
+  const p = `desk/notes/${n.id}.jsonl`;
+  for (let i = 0; i < 4; i++) {
+    const f = await getFile(p), w = await writeLines(p, [...lines(f.text), n], f.sha, `Desk note (${n.id}) [skip ci]`);
+    if (w.ok) return;
+    if (w.status !== 409 && w.status !== 422) throw new Error("GitHub said " + w.status);
+    await new Promise(s => setTimeout(s, 400 * (i + 1)));
+  }
+  throw new Error("storage busy");
+}
+
 async function body(req) {
   if (req.body && typeof req.body === "object") return req.body;
   const s = typeof req.body === "string" ? req.body : "";
@@ -201,6 +250,26 @@ export default async function handler(req, res) {
     const b = await body(req);
     try { return res.status(200).json({ ok: true, result: await moderate(String(b.thread || ""), String(b.comment || ""), b.decision) }); }
     catch (e) { return res.status(502).json({ error: "Couldn't save: " + e.message }); }
+  }
+  if (req.method === "GET" && action === "models") return res.status(200).json({ models: modelList(await modelChain()), headings: Object.entries(HEADINGS).map(([k, h]) => ({ key: k, title: h.title })) });
+  if (req.method === "POST" && action === "ask") {
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
+    try { return res.status(200).json(await askAI(await body(req))); }
+    catch (e) { return res.status(e.code || 502).json({ error: e.message, tried: e.tried || [] }); }
+  }
+  if (req.method === "GET" && action === "notes") {
+    const id = String(q.id || "");
+    if (!validId(id)) return res.status(400).json({ error: "bad company" });
+    try { return res.status(200).json({ notes: await notesFor(id) }); } catch (e) { return res.status(502).json({ error: e.message }); }
+  }
+  if (req.method === "POST" && action === "note") {
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    const b = await body(req), id = String(b.id || ""), answer = String(b.answer || "").trim();
+    if (!validId(id) || answer.length < 10) return res.status(400).json({ error: "There is nothing to save yet." });
+    const n = { at: new Date().toISOString(), id, heading: HEADINGS[b.heading] ? b.heading : "other", question: String(b.question || "").slice(0, 4000),
+      model: String(b.model || "").slice(0, 120), answer: answer.slice(0, 30000), names_company: Boolean(b.names_company), pasted: Boolean(b.pasted) };
+    try { await addNote(n); return res.status(200).json({ ok: true }); } catch (e) { return res.status(502).json({ error: "Couldn't save: " + e.message }); }
   }
   if (req.method === "POST" && action === "draw") {   // "Draw now": starts the draw job; the job records the request first
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });

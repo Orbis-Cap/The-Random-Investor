@@ -29,7 +29,7 @@ Done
   - Calendar day chips are readable and never clipped; tribute art is 4K.
   - Clipping check at 3840x2160, 2560x1440, 1920x1080, 2037x760, 1366x657, 1024x1366, 844x390 and 360x780: nothing clipped (the 360 px expand "overlap" is the heading's padding, not text).
   - Keyboard and labels: every control has a name; scrolling panels show a focus ring.
-  - The owner desk has a "Verdict from any chatbot" box (the second research path).
+  - The owner desk has an "Ask the AI about a company" box: company, heading (a test, the full verdict, or anything else) and model dropdowns, a question box, Ask again and Rephrase, and "Save it to" (the verdict queue for full verdicts only, private notes on the comments branch, or a draft in the decision form). It sends only the blinded pack; a full verdict uses the protocol's own instruction unchanged. Pasting another chatbot's answer (the second research path) still works.
 
 Now and open
 - ○ Check every tab again with the empty test record once the first test buy lands. Inputs: mouse, touch and keyboard.
