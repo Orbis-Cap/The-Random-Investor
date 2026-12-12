@@ -36,7 +36,7 @@ jobs:
           TRI_MODELS: ${{ vars.TRI_MODELS }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "$(python3 jobs/models.py --needs-calibration | tail -1)" = yes ] && ! gh run list --workflow calibrate.yml --status in_progress --json databaseId --jq '.[0]' | grep -q .; then
+          if [ "$(python3 jobs/models.py --needs-calibration | tail -1)" = yes ] && ! gh run list --workflow calibrate.yml --json status --jq '.[] | select(.status != "completed") | .status' | grep -q .; then
             gh workflow run calibrate.yml && echo "calibration started"
           fi
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
