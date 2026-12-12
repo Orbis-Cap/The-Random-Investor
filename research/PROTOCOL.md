@@ -1,6 +1,6 @@
 # TRI Warren–Charlie Research Protocol
 
-Protocol version: 2.0 (draft, 11 December 2026; changes in section 5b). Output schema version: 1.3.
+Protocol version: 2.1 (draft, 12 December 2026; changes in section 5b). Output schema version: 1.3.
 
 This protocol is the single source of truth for how a company is judged for the Warren–Charlie Portfolio. Any researcher can run it: a human, or any AI model. The tests are Buffett and Munger's, taken from their letters and remarks. Wherever a number is needed and they never gave one, the company is compared with a **peer set** of similar companies (section 1b) instead of a fixed number. Where peer data is not enough, the researcher uses documented best judgement (section 1c).
 
@@ -369,6 +369,7 @@ These remain matters of judgement, even with every rule above. Each is shown on 
 6. **Imperfect blinding:** filings often reveal which company it is, through products, places or history. The script hides names, tickers of any length, and the names the filings define or keep repeating for a project, mine, plant, product, partner or adviser (they become neutral labels such as "Project D"). Geography and the commodity or product category stay, because the business can't be understood without them.
 7. **Owner overrides:** these are judgement by design. They are kept separate, counted and published.
 8. **The future:** every test estimates something that has not happened yet. An objective process can still reach a wrong answer.
+9. **Foreign filers** (a 20-F or 40-F instead of a 10-K): the script reads the filing's own parts (a 20-F's Items 4, 3.D, 5 and 15; a 40-F's Annual Information Form, MD&A and statements exhibits) as the 10-K Items they stand for. They file no 8-K or DEF 14A, so restatement notices and pay details sit in 6-K reports and the management circular, which the script does not yet read; Test 4's steps on those can come back as missing evidence. XBRL figures are read in U.S. dollars only, so a company reporting in another currency has no script figures. Each gap is listed in the pack as missing, never guessed.
 
 ## 5. Changing this protocol
 
@@ -382,5 +383,6 @@ The protocol and schema are never edited in place. A change creates a new versio
 | 2.0 | 11 Dec 2026 | Test 5 step 3 also passes with net cash. | TRI working rule | Consistency with step 2, which already passes net cash: interest that cash can pay is no burden. |
 | 2.0 | 11 Dec 2026 | Test 2 steps 3 and 4 use operating margin when no cost of revenue is reported. | Bug fix (section 1c already allowed it) | The script did not apply 1c, so payment networks showed a missing gross margin. |
 | 2.0 | 11 Dec 2026 | Test 6 step 2 compares the profitable share of the years that have a figure (peers likewise), inside the 10-year window, and needs 7 of 10 years with a figure; fewer is a labelled data gap (still a Fail under P6), never counted as losses. | Bug fix, plus a TRI working threshold (7 of 10) | Calibration: VeriSign 2012 has operating income for 5 of 10 years in XBRL (older years were restated for sold businesses and are not comparable), and was scored as if unprofitable. |
+| 2.1 | 12 Dec 2026 | Foreign filers: the 20-F and 40-F parts are read as the 10-K Items they stand for, more IFRS figure names are tried after the U.S. GAAP ones, and section 4c lists what is still missing for them. | Wording and script (no test or rule changed) | The first foreign filer drawn on the test record (a 40-F) came back with every text section empty |
 
-The output schema stays at 1.3 for protocol 2.0: the JSON a researcher returns did not change, only the rules and the script's figures.
+The output schema stays at 1.3 for protocol 2.0 and 2.1: the JSON a researcher returns did not change, only the rules and the script's figures.
