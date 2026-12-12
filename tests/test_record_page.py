@@ -38,6 +38,16 @@ class RecordPage(unittest.TestCase):
         self.assertEqual(len(self.evs), 4)
         self.assertIn("\u2028", self.evs[-1]["text"])
 
+    def test_stamp_embedded(self):
+        import base64, hashlib
+        e = self.evs[2]; text = f"The Random Investor ledger 2027.jsonl entry {e['seq']} hash {e['hash']}\n"
+        ots = b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94\x01\x08" + hashlib.sha256(text.encode()).digest()
+        st = dict(seq=e["seq"], hash=e["hash"], text=text, ots_b64=base64.b64encode(ots).decode(), bitcoin=True, file="x.txt")
+        self.page = record_html.make(self.lines, self.evs[-1]["hash"], "2027-02-02", "live", {}, "", st)
+        self.assertEqual(self.embedded("meta")["stamp"], st)
+        self.assertIn("Does this copy match the Bitcoin stamp?", self.page)
+        self.assertNotIn("would show where", self.page)
+
     def test_build_stops_on_mismatch(self):
         src = open(os.path.join(ROOT, "tools", "tri.py"), encoding="utf-8").read()
         self.assertIn('sys.exit("Build stopped: the public record page would not match the ledger.")', src)

@@ -145,3 +145,4 @@ Every rule the portfolio engine (item 1.9) follows. All rules approved by the ow
 | Fund expenses | SPY, RSP | None added: their expense ratios are already in their prices | Fund prices |
 
 Every cost is recorded on the trade event and shown on the company record and the Portfolios page, with total costs per portfolio. Benchmarks pay the buy spread on each purchase and no sale costs, since they are never sold.
+- [ ] One-page record copies (reviewer, 12 Dec): once a monthly copy in site/archive passes a few MB, move older copies to releases on a publicly reachable host and keep only the latest one or two on the site, so the repo and the deploy don't grow by about 12 full records a year.
