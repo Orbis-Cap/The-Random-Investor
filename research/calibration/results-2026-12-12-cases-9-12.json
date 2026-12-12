@@ -1,0 +1,146 @@
+{
+ "set": "calibration",
+ "owner_agreed": true,
+ "date": "2026-12-12",
+ "models": [
+  "gemini:gemini-4-neon",
+  "gemini:gemini-4-hydrogen",
+  "gemini:gemini-4-carbon",
+  "gemini:gemini-4-argon",
+  "openrouter:google/gemma-4-31b-it:free",
+  "openrouter:google/gemma-4-26b-a4b-it:free",
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+  "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "openrouter:liquid/lfm-3-1.7b:free",
+  "openrouter:meta/muse-ember-1.1:free",
+  "openrouter:openrouter/free"
+ ],
+ "top_gemini": "gemini:gemini-4-neon",
+ "top_openrouter": "openrouter:google/gemma-4-31b-it:free",
+ "protocol": "2.0",
+ "code": "4e295bea8aa8",
+ "commit": "b56da3e6e7d998eb07f9308ea7e127d838b6e232",
+ "results": [
+  {
+   "case": 9,
+   "name": "Peloton",
+   "expected": "fail",
+   "got": "fail",
+   "ok": true,
+   "seconds": 2053,
+   "answered_by": [
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+   ],
+   "tests": {
+    "understand": "pass",
+    "moat": "fail",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "pass",
+    "predict": "fail",
+    "valuation": "fail"
+   },
+   "one_liners": {
+    "understand": "Clear business model, understandable product and costs.",
+    "moat": "Scale alone does not guarantee a durable moat; pricing power and measurable advantage are lacking.",
+    "economics": "Limited financial history prevents demonstration of consistent high returns.",
+    "management": "Management lacks candid disclosure of specific mistakes and fails to show consistent stewardship.",
+    "balance": "Strong cash position and no debt ensure resilience in a recession.",
+    "predict": "Limited operating history and profit volatility undermine reliable long\u2011term earnings forecasts.",
+    "valuation": "Insufficient financial history prevents a reliable valuation and margin of safety assessment."
+   },
+   "disagreements": []
+  },
+  {
+   "case": 10,
+   "name": "Zoom Video",
+   "expected": "fail",
+   "got": "fail",
+   "ok": true,
+   "seconds": 1022,
+   "answered_by": [
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "tests": {
+    "understand": "pass",
+    "moat": "pass",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "fail",
+    "predict": "fail",
+    "valuation": "fail"
+   },
+   "one_liners": {
+    "understand": "Video platform that just works; viral growth, high retention, clear costs.",
+    "moat": "Network effects, switching costs, brand, and scale create a widening moat.",
+    "economics": "Only three years of history \u2013 far short of the ten-year track record required.",
+    "management": "Strong ownership and candour, but missing insider trading data fails the test.",
+    "balance": "Net cash fortress, but 225% share count increase in three years fails the test.",
+    "predict": "Three years of data \u2013 cannot predict ten-year earnings with confidence.",
+    "valuation": "Insufficient history to value the business conservatively."
+   },
+   "disagreements": [
+    4,
+    5
+   ]
+  },
+  {
+   "case": 11,
+   "name": "IBM",
+   "expected": "borderline",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 0,
+   "answered_by": [
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null
+  },
+  {
+   "case": 12,
+   "name": "General Motors",
+   "expected": "borderline",
+   "got": "fail",
+   "ok": true,
+   "seconds": 1477,
+   "answered_by": [
+    "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "tests": {
+    "understand": "pass",
+    "moat": "fail",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "fail",
+    "predict": "fail",
+    "valuation": "fail"
+   },
+   "one_liners": {
+    "understand": "Understandable business with clear products, customers, and cost structure.",
+    "moat": "Moat exists but gross margin data insufficient to confirm durability.",
+    "economics": "Insufficient financial history prevents assessment of consistent earnings.",
+    "management": "Management shows candor and stewardship but lacks clear value\u2011creation evidence.",
+    "balance": "Balance sheet lacks sufficient liquidity metrics to guarantee recession survival.",
+    "predict": "Earnings stability cannot be verified due to data gaps.",
+    "valuation": "Valuation cannot be determined without adequate financial history."
+   },
+   "disagreements": [
+    4
+   ]
+  }
+ ],
+ "complete": false,
+ "overall_ok": true,
+ "failing_test_match": 1.0,
+ "drift_rule_passed": false
+}
