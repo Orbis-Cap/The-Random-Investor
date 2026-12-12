@@ -27,7 +27,7 @@ def heads(test=False):
     import ledger
     d = os.path.join(ROOT, "events", "staging" if test else "")
     for f in sorted((f for f in glob.glob(os.path.join(d, "*.jsonl")) if ledger.log_key(f)), key=ledger.log_key):
-        lines = [l for l in open(f, encoding="utf-8").read().splitlines() if l.strip()]
+        lines = [l for l in open(f, encoding="utf-8").read().split("\n") if l.strip()]
         if lines:
             e = json.loads(lines[-1])
             out.append((os.path.basename(f), int(e["seq"]), e["hash"]))
