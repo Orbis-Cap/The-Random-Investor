@@ -399,7 +399,7 @@ def reviewed(pack, combo, used, kind, prompt):
 
 def review_summary(rec):
     """The short form of the review that goes on the ai_verdict event and the company page."""
-    return dict(reviewer=rec["reviewer"], rounds=len(rec["rounds"]), outcome=rec["outcome"],
+    return dict(reviewer=rec["reviewer"], reviewers=rec.get("reviewers") or [rec["reviewer"]], rounds=len(rec["rounds"]), outcome=rec["outcome"],
                 disputed=[TEST_KEYS[i - 1] for i in rec["disputed"]], changed=[TEST_KEYS[i - 1] for i in rec["changed"]],
                 objections=sum(len(o["objections"]) for r in rec["rounds"] for o in r["objections"]),
                 overall_before=rec["overall_before"])
@@ -498,12 +498,23 @@ def main():
     import models
     in_use = json.load(open(os.path.join(ROOT, "research", "models-in-use.json")))
     rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=PROTOCOL_VERSION, kind=a.kind, judged_at=dict(date=a.date, price=a.price),
-               models=used, runs=runs, combined=combo, combined_before_review=first, review=rev, pack_file=pack_f)
+               models=used, runs=runs, combined=combo, combined_before_review=first, review=rev, consensus=rev["outcome"] == "agreed", pack_file=pack_f)
     fname = f"{a.date}-{a.kind}.json"
     n = 2
     while os.path.exists(os.path.join(outdir, fname)):   # never overwrite an earlier verdict's research file
         fname = f"{a.date}-{a.kind}-{n}.json"; n += 1
     json.dump(rec, open(os.path.join(outdir, fname), "w"), indent=1)
+    if rev["outcome"] != "agreed":   # the owner's rule: no consensus, no verdict (section 4d)
+        ev = dict(type="ai_no_consensus", date=a.date, id=a.id, kind=a.kind, protocol=PROTOCOL_VERSION, model=",".join(used),
+                  file=f"research/{a.id}/{fname}", disputed=[TEST_KEYS[i - 1] for i in rev["disputed"]],
+                  reviewers=rev.get("reviewers") or [rev["reviewer"]], rounds=len(rev["rounds"]))
+        if os.environ.get("TRI_INBOX") == "1":
+            os.makedirs(os.path.join(ROOT, "inbox"), exist_ok=True)
+            json.dump(ev, open(os.path.join(ROOT, "inbox", f"ai-{a.id}-{a.date}-no-consensus.json"), "w"), indent=1)
+        else:
+            add(ev)
+        print(f"No consensus after {len(rev['rounds'])} rounds on {ev['disputed']}: no verdict posted; the stalemate is recorded.")
+        return
     ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use, used), protocol=PROTOCOL_VERSION, kind=a.kind, result=combo["overall"],
              tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"],
                                             **({"revised_from": t["revised_from"]} if t.get("revised_from") else {}), **({"disputed": True} if t.get("disputed") else {})}
