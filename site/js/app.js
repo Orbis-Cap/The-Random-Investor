@@ -719,99 +719,145 @@ function sha256(str) {
   }
   return h.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
 }
-// Illustrative sample universe until the real Nasdaq Trader files are loaded.
-const SAMPLE_UNIVERSE = "AAPL Apple Inc.|ADP Automatic Data Processing|AMZN Amazon.com|AXP American Express|BRK.B Berkshire Hathaway Class B|CAT Caterpillar|CL Colgate-Palmolive|COST Costco Wholesale|CVX Chevron|DE Deere & Company|DIS Walt Disney|ECL Ecolab|FAST Fastenal|GIS General Mills|GOOGL Alphabet Class A|HD Home Depot|HSY Hershey|IBM International Business Machines|JNJ Johnson & Johnson|JPM JPMorgan Chase|KO Coca-Cola|LOW Lowe's|MA Mastercard|MCD McDonald's|MCO Moody's|MKL Markel Group|MMM 3M|MSFT Microsoft|NKE Nike|NUE Nucor|ORLY O'Reilly Automotive|PEP PepsiCo|PG Procter & Gamble|ROL Rollins|SHW Sherwin-Williams|SPGI S&P Global|TXN Texas Instruments|UNP Union Pacific|V Visa|WMT Walmart"
-  .split("|").map(s => { const i = s.indexOf(" "); return {symbol: s.slice(0, i), name: s.slice(i + 1)}; });
-let universe = {list: SAMPLE_UNIVERSE, label: `Sample list · ${SAMPLE_UNIVERSE.length} tickers (for show only)`, source: "Built-in sample list (not the real U.S. universe)", created: "n/a", sample: true, flagged: 0};
-let rawFiles = null, lastReceipt = null;
-
-const EXCLUDE = /\b(warrants?|rights?|units?|preferred|pfd|depositary\s+shares?\s+each|notes?\s+due|notes\b|debentures?|% |trust\s+preferred|fund\b|etf\b|etn\b|exchange[- ]traded|when[- ]issued|subordinated|senior\s+notes|capital\s+securities|beneficial\s+interest|closed[- ]end|acquisition\s+corp)/i;
-const ADR = /\b(american\s+depositary|ads\b|adr\b|depositary\s+shares?)\b/i;
-function buildUniverse(files, includeADR) {
-  const out = new Map(); let created = [], skipped = 0;
-  for (const {text} of files) {
-    const lines = text.split(/\r?\n/).filter(Boolean);
-    const head = lines[0].split("|").map(h => h.trim().toLowerCase());
-    const col = n => head.indexOf(n);
-    const sym = col("symbol") >= 0 ? col("symbol") : col("act symbol");
-    if (sym < 0 || col("security name") < 0) throw new Error("they are not Nasdaq Trader symbol files");
-    for (const line of lines.slice(1)) {
-      if (line.startsWith("File Creation Time")) { created.push(line.split(":").slice(1).join(":").replace(/\|+$/, "").trim()); continue; }
-      const f = line.split("|"), symbol = f[sym]?.trim(), name = f[col("security name")]?.trim() || "";
-      const yes = n => col(n) >= 0 && (f[col(n)] || "").trim() === "Y";
-      if (!symbol || yes("test issue") || yes("etf") || yes("nextshares") || /[\$\^]/.test(symbol) || EXCLUDE.test(name) || (!includeADR && ADR.test(name))) { skipped++; continue; }
-      out.set(symbol, {symbol, name});
+/* ---------------- The live draw: the whole list as dots, narrowed to the pick ---------------- */
+(function liveDraw() {
+  let D = window.TRI_DRAW || null, list = null, listSha = null, busy = false, poll = null, tick = null;
+  const cv = $("#ldGrid"), ctx = cv.getContext("2d"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const C = {dot: "rgba(15,74,64,.42)", dim: "rgba(15,74,64,.08)", live: "#b58a3d", win: "#a2412b", sweep: "rgba(181,138,61,.95)"};
+  let G = {cols: 1, cell: 4, n: 0}, S = {shown: 0, lo: 0, hi: 0, sweep: -1, win: -1, pulse: 0};
+  const when = t => t ? new Date(t).toLocaleString(undefined, {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short"}) : "";
+  const num = n => Number(n || 0).toLocaleString();
+  const U = () => (D?.open?.universe) || (D?.last?.universe) || null;
+  function layout() {
+    const n = list ? list.length : (U()?.count || 0); if (!n) return;
+    const W = cv.parentElement.clientWidth - 20 || 600, maxH = Math.max(220, Math.min(innerHeight * .36, 420)), aspect = W / maxH;
+    const cols = Math.ceil(Math.sqrt(n * aspect)), rows = Math.ceil(n / cols), cell = Math.min(W / cols, maxH / rows), dpr = devicePixelRatio || 1;
+    cv.style.width = cols * cell + "px"; cv.style.height = rows * cell + "px"; cv.width = Math.round(cols * cell * dpr); cv.height = Math.round(rows * cell * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); G = {cols, cell, n}; paint();
+  }
+  function paint() {
+    const {cols, cell, n} = G, g = cell > 5 ? 1 : cell > 3 ? .6 : .35, sz = cell - g * 2;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (let i = 0; i < n && i < S.shown; i++) {
+      const inside = i >= S.lo && i < S.hi;
+      ctx.fillStyle = i === S.win ? C.win : S.sweep >= 0 && Math.abs(i - S.sweep) < 3 ? C.sweep : inside ? (S.hi - S.lo < n ? C.live : C.dot) : C.dim;
+      ctx.fillRect((i % cols) * cell + g, Math.floor(i / cols) * cell + g, sz, sz);
+    }
+    if (S.win >= 0) {                                   // the winner, larger, with a ring that pulses and then stays
+      const x = (S.win % cols) * cell + cell / 2, y = Math.floor(S.win / cols) * cell + cell / 2, k = Math.max(cell * 2.2, 9);
+      ctx.fillStyle = C.win; ctx.fillRect(x - k / 2, y - k / 2, k, k);
+      ctx.strokeStyle = C.win; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, k * 1.1, 0, Math.PI * 2); ctx.stroke();
+      if (S.pulse < .99) { ctx.globalAlpha = 1 - (S.pulse % 1); ctx.beginPath(); ctx.arc(x, y, k * 1.1 + (S.pulse % 1) * k * 4, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
     }
   }
-  const list = [...out.values()].sort((a, b) => a.symbol < b.symbol ? -1 : 1);
-  // Flag likely duplicate share classes (same name stem, different symbol) for manual review.
-  const stems = {}; list.forEach(x => { const s = x.name.replace(/\s*-?\s*(class\s+[a-z]|series\s+[a-z]).*$/i, "").replace(/\s+(common stock|ordinary shares).*$/i, "").trim().toLowerCase(); (stems[s] ||= []).push(x); });
-  const flagged = Object.values(stems).filter(a => a.length > 1).reduce((n, a) => n + a.length, 0);
-  return {list, skipped, flagged, created: [...new Set(created)].join(" / ") || "unknown"};
-}
-function setUniverseFromFiles() {
-  if (!rawFiles) return;
-  try {
-    const u = buildUniverse(rawFiles, $("#incADR").checked);
-    if (!u.list.length) throw new Error("no companies in them qualify");
-    universe = {list: u.list, sample: false, flagged: u.flagged, created: u.created,
-      label: `Nasdaq list · ${u.list.length.toLocaleString()} companies in (${u.skipped.toLocaleString()} left out)`,
-      source: `Nasdaq Trader symbol directory: ${rawFiles.map(f => f.name).join(" + ")}`};
-    $("#uniLabel").value = universe.label;
-    toast(`Loaded ${u.list.length.toLocaleString()} companies`);
-  } catch (err) { toast("Those files could not be read: " + err.message); }
-}
-$("#uniFiles").addEventListener("change", async e => {
-  const fs = [...e.target.files]; if (!fs.length) return;
-  rawFiles = await Promise.all(fs.map(async f => ({name: f.name, text: await f.text()})));
-  setUniverseFromFiles();
-});
-$("#incADR").addEventListener("change", setUniverseFromFiles);
-
-function draw(dateStr) {
-  const symbols = universe.list.map(x => x.symbol);
-  const fingerprint = sha256(symbols.join("\n"));
-  const seed = `TRI|${dateStr}|${fingerprint}`;
-  const digest = sha256(seed);
-  const index = Number(BigInt("0x" + digest) % BigInt(symbols.length));
-  return {pick: universe.list[index], index, fingerprint, seed, digest};
-}
-function runDraw() {
-  const dateStr = $("#drawDate").value || iso(today);
-  const r = draw(dateStr);
-  const big = $("#drawTicker"); big.classList.add("rolling");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let ticks = reduce ? 0 : 14;
-  const spin = () => {
-    if (ticks-- > 0) { big.textContent = universe.list[Math.random() * universe.list.length | 0].symbol; setTimeout(spin, 45 + (14 - ticks) * 6); return; }
-    big.classList.remove("rolling");
-    big.textContent = r.pick.symbol;
-    $("#drawName").textContent = r.pick.name;
-    $("#drawMeta").textContent = `${universe.sample ? "Sample list. " : ""}Just a try: it never goes on the record.`;
-    lastReceipt = {
-      method: "TRI reproducible draw v1: index = SHA-256(seed) mod N",
-      drawDate: dateStr, generatedAt: new Date().toISOString(),
-      universe: {source: universe.source, snapshotCreated: universe.created, size: universe.list.length, sha256OfSortedSymbols: r.fingerprint, sample: universe.sample, possibleDuplicateClassesFlagged: universe.flagged},
-      seed: r.seed, seedSha256: r.digest, index: r.index,
-      selected: {ticker: r.pick.symbol, name: r.pick.name},
-      entryPrice: "to be recorded from a public end-of-day source with retrieval date",
-      status: "PREVIEW, not recorded"
-    };
-    $("#receipt").textContent = JSON.stringify(lastReceipt, null, 2);
-    $("#copyReceipt").disabled = false;
-  };
-  spin();
-}
-$("#drawBtn").addEventListener("click", () => {
-  $("#drawDate").value ||= iso(today); $("#uniLabel").value = universe.label;
-  openDialog($("#drawDialog")); runDraw();
-});
-$("#runDraw").addEventListener("click", runDraw);
-$("#copyReceipt").addEventListener("click", async () => {
-  const txt = JSON.stringify(lastReceipt, null, 2);
-  try { await navigator.clipboard.writeText(txt); toast("Receipt copied"); }
-  catch { const r = document.createRange(); r.selectNodeContents($("#receipt")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Receipt selected for copying (Ctrl+C or ⌘C)"); }
-});
+  const sym = i => list ? list[i][0] : "";
+  const setReel = (left, s, name) => { $("#ldLeft").textContent = left; $("#ldSym").textContent = s; $("#ldName").textContent = name || ""; };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const lock = on => { busy = on; $("#ldReplay").disabled = $("#ldTry").disabled = on; };
+  async function countUp() {
+    const n = G.n, t0 = performance.now(), dur = reduce ? 0 : 900;
+    S = {shown: 0, lo: 0, hi: n, sweep: -1, win: -1, pulse: 0};
+    while (true) {
+      const k = dur ? Math.min(1, (performance.now() - t0) / dur) : 1;
+      S.shown = Math.ceil(n * (1 - Math.pow(1 - k, 3))); $("#ldN").textContent = num(S.shown); paint();
+      if (k >= 1) break; await new Promise(requestAnimationFrame);
+    }
+  }
+  async function sweep(ms, stop) {                       // a bright cursor runs along the line-up, reading out tickers
+    const t0 = performance.now();
+    while ((ms && performance.now() - t0 < ms) || (stop && !stop())) {
+      S.sweep = Math.floor(((performance.now() - t0) / 2600 % 1) * G.n);
+      setReel(`${num(G.n)} in the running`, sym(S.sweep), ""); paint(); await new Promise(requestAnimationFrame);
+    }
+    S.sweep = -1;
+  }
+  async function narrow(index, pick) {                    // halve around the chosen place until one stock is left
+    S.lo = 0; S.hi = G.n;
+    while (S.hi - S.lo > 1) {
+      const mid = (S.lo + S.hi) >> 1; if (index < mid) S.hi = mid; else S.lo = mid;
+      setReel(`${num(S.hi - S.lo)} left`, S.hi - S.lo > 1 ? `${sym(S.lo)} … ${sym(S.hi - 1)}` : sym(S.lo), ""); paint();
+      await sleep(reduce ? 0 : 420);
+    }
+    S.win = index; setReel(`No. ${num(index + 1)} of ${num(G.n)}`, pick[0], pick[1]);
+    const t0 = performance.now();
+    while (!reduce && performance.now() - t0 < 2400) { S.pulse = (performance.now() - t0) / 800; paint(); await new Promise(requestAnimationFrame); }
+    S.pulse = .99; paint();
+  }
+  async function loadList(u) {
+    if (!u?.file) return false;
+    if (listSha === u.sha256 && list) return true;
+    try {
+      const t = await (await fetch(u.file)).text();
+      if (sha256(t) !== u.sha256) { $("#ldStatus").textContent = "The list file doesn't match its fingerprint in the record, so it isn't shown."; return false; }
+      list = t.split("\n").filter(Boolean).map(l => { const i = l.indexOf("|"); return [l.slice(0, i), l.slice(i + 1)]; }); listSha = u.sha256; return true;
+    } catch { return false; }
+  }
+  function describe() {
+    const u = U(), l = D?.last, o = D?.open;
+    $("#ldN").textContent = num(u?.count);
+    const created = u?.created && Object.values(u.created)[0];
+    $("#ldSrc").textContent = !u ? "No list on the record yet." : `${u.live ? "Fetched live" : "A list taken"}${u.fetched_at ? " " + when(u.fetched_at) : ""} from ${/^Nasdaq Trader/.test(u.source) ? "Nasdaq Trader's symbol directory, the list the U.S. exchanges publish themselves" : u.source.replace(/\s*\(.*$/, "")}${created ? `, a list the exchanges last refreshed ${created}` : ""}. Funds, warrants, preferred shares and test lines are left out.`;
+    $("#ldReplay").hidden = !l || !!o; $("#ldEyebrow").textContent = o ? "A real draw is under way" : "The live draw";
+    const rows = [];
+    if (u) rows.push(`<p><b>The list.</b> ${num(u.count)} stocks, sorted A to Z. Its fingerprint (SHA-256, a public formula that changes completely if one letter changes) is <code>${esc(u.sha256)}</code>.${u.file ? ` <a href="${esc(u.file)}" download>Download the list</a>.` : ""} It went on the record before the random number existed, so it couldn't be picked to suit the number.</p>`);
+    if (l) rows.push(`<p><b>The random number.</b> drand round ${esc(l.round)}, published by the League of Entropy, a group of independent organisations that no single one controls. Anyone can look it up at <a href="https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/${esc(l.round)}" rel="noopener">api.drand.sh</a>.${l.signature_checked ? " Its signature was checked against the group's public key before use." : ""}</p>
+      <p><b>The sum.</b> Scramble <code>${esc(l.randomness?.slice(0, 12))}…|TRI|draw|${esc(l.date)}|${esc(u?.sha256?.slice(0, 12))}…</code> with SHA-256, read the result as one big number, divide by ${num(l.n)} and keep the remainder: ${num(l.index)}. Counting from zero down the A-to-Z list lands on ${esc(l.ticker)}.</p>`);
+    if (o) rows.push(`<p><b>Under way.</b> Asked for ${esc(when(o.requested_at))}. The random number is drand round ${esc(o.round)}, published ${esc(when(o.round_at))}; nobody could know it when the draw was asked for.</p>`);
+    $("#ldHow").innerHTML = rows.join("") || `<p>Nothing drawn yet.</p>`;
+  }
+  async function replay() {
+    const l = D?.last; if (busy || !l) return; lock(true);
+    $("#ldStatus").textContent = `Replaying the draw of ${shortDate(l.date)}.`;
+    if (await loadList(l.universe)) { layout(); await countUp(); await sweep(reduce ? 0 : 1500); await narrow(l.index, list[l.index]); $("#ldStatus").textContent = `${l.ticker}, drawn ${shortDate(l.date)}. Same list, same number, same company, every time.`; }
+    else { setReel("", l.ticker, l.name); $("#ldStatus").textContent = `${l.ticker}, drawn ${shortDate(l.date)}.`; }
+    lock(false);
+  }
+  async function pretend() {
+    if (busy) return; const u = U(); if (!(await loadList(u))) { $("#ldStatus").textContent = "The list couldn't be loaded here."; return; }
+    lock(true); layout(); await countUp(); await sweep(reduce ? 0 : 1200);
+    const r = new Uint32Array(2); crypto.getRandomValues(r); const idx = Number((BigInt(r[0]) << 32n | BigInt(r[1])) % BigInt(list.length));
+    await narrow(idx, list[idx]); $("#ldStatus").textContent = "A pretend draw with this browser's own randomness. It counts for nothing and never goes on the record.";
+    lock(false);
+  }
+  async function watch() {                                 // a real draw in progress: wait for its random number, then for the result
+    const o = D.open; lock(true); let done = false;
+    const ok = await loadList(o.universe); layout(); if (ok) await countUp();
+    const at = Date.parse(o.round_at);
+    clearInterval(tick); tick = setInterval(() => {
+      const s = Math.round((at - Date.now()) / 1000);
+      $("#ldStatus").textContent = s > 0 ? `The random number arrives in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}. Nobody can know it before then.`
+        : "The random number is out. The result is being written into the record; this view updates by itself.";
+    }, 500);
+    clearInterval(poll); poll = setInterval(async () => {
+      try {
+        const t = await (await fetch("data/draw.js?t=" + Date.now(), {cache: "no-store"})).text();
+        const nd = JSON.parse(t.replace(/^window\.TRI_DRAW=/, "").replace(/;\s*$/, ""));
+        if (nd.last && nd.last.request_seq === o.seq) { D = nd; done = true; }
+      } catch {}
+    }, 15000);
+    if (ok) await sweep(0, () => done || !$("#drawDialog").open); else while (!done && $("#drawDialog").open) await sleep(1000);
+    clearInterval(tick); clearInterval(poll); lock(false);
+    if (done) { describe(); const l = D.last; if (await loadList(l.universe)) await narrow(l.index, list[l.index]); else setReel("", l.ticker, l.name);
+      $("#ldStatus").textContent = `${l.ticker} is the new pick. It's on the record now.`; }
+  }
+  // Hover or tap a dot to see which stock it is
+  const tip = $("#ldTip");
+  cv.addEventListener("pointermove", e => {
+    if (!list) return; const r = cv.getBoundingClientRect(), i = Math.floor((e.clientY - r.top) / G.cell) * G.cols + Math.floor((e.clientX - r.left) / G.cell);
+    if (i < 0 || i >= list.length) { tip.hidden = true; return; }
+    tip.hidden = false; tip.textContent = `${list[i][0]} · ${list[i][1]}`; tip.style.left = Math.min(e.clientX - r.left + 12, r.width - 180) + "px"; tip.style.top = (e.clientY - r.top + 14) + "px";
+  });
+  cv.addEventListener("pointerleave", () => { tip.hidden = true; });
+  addEventListener("resize", () => { if ($("#drawDialog").open) layout(); });
+  $("#ldReplay").addEventListener("click", replay);
+  $("#ldTry").addEventListener("click", pretend);
+  $("#drawBtn").addEventListener("click", async () => {
+    openDialog($("#drawDialog")); describe(); setReel("", "—", ""); $("#ldStatus").textContent = "";
+    await loadList(U()); layout();
+    if (D?.open) watch(); else if (D?.last) replay(); else pretend();
+  });
+})();
 
 /* Responsive canvas: the stage always fills the screen. Layout units grow with
    the screen's own shape (no fixed ratio, no bars); the scale s keeps type fluid. */
@@ -849,7 +895,8 @@ new ResizeObserver(setNavH).observe($("#topbar")); setNavH();
 /* ---------------- Start ---------------- */
 route();
 $("#coDialog").addEventListener("close", () => { if (location.hash.startsWith("#co/")) history.replaceState(null, "", "#" + (current || "companies")); });
-window.TRI = {sha256, draw, buildUniverse, data: LEDGER}; // exposed for verification / testing
+// For anyone checking a draw in the browser console: TRI.pick(randomness, date, listSha256, listSize) gives the index
+window.TRI = {sha256, data: LEDGER, pick: (rnd, date, usha, n) => Number(BigInt("0x" + sha256(`${rnd}|TRI|draw|${date}|${usha}`)) % BigInt(n))};
 
 /* ---------------- View controls (TODO 1.17, 1.18) ---------------- */
 const store = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
