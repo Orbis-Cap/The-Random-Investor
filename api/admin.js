@@ -18,7 +18,7 @@
 import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import path from "node:path";
-import { BRANCH, getFile, writeLines, lines, gh as ghc, ensureBranch } from "./comments.js";
+import { BRANCH, getFile, writeLines, lines, gh as ghc, ensureBranch, bumpCount } from "./comments.js";
 import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig, verdictHash } from "./_ask.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
@@ -117,7 +117,7 @@ async function heldComments() {
   if (!r.ok) return [];
   const out = [];
   for (const f of (await r.json()).filter(f => f.name.endsWith(".jsonl"))) {
-    for (const c of lines((await getFile(f.path)).text)) out.push({ id: c.id, thread: c.thread, name: c.name, body: c.body, at: c.at, why: c.mod?.why || "" });
+    for (const c of lines((await getFile(f.path)).text)) out.push({ id: c.id, thread: c.thread, name: c.name, body: c.body, at: c.at, why: c.mod?.why || "", reply: Boolean(c.parent) });
   }
   return out;
 }
@@ -131,6 +131,7 @@ async function moderate(thread, id, decision) {
     hit.mod = { ...(hit.mod || {}), owner: "approve", owner_at: new Date().toISOString() };
     const w = await writeLines(tp, [...lines(shown.text), hit], shown.sha, `Comment approved by the owner (${thread}) [skip ci]`);
     if (!w.ok) throw new Error("GitHub said " + w.status);
+    await bumpCount(thread).catch(() => {});
   }
   const rest = rows.filter(c => c.id !== id);
   const w2 = rest.length ? await writeLines(hp, rest, held.sha, `Held comment ${decision}d (${thread}) [skip ci]`)
