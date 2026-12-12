@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
+      PYTHONUNBUFFERED: "1"
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
     steps:
       - uses: actions/checkout@v4
