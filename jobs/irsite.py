@@ -407,6 +407,8 @@ def classify(d):
     if kind in ("annual_report", "mda", "financial_statements") and QUARTERLY.search(d.get("text", "") + " " + name) and not full_year:
         kind = "quarterly"
     for src in (d.get("text", ""), name, path):
+        for r in DATE_RES:              # a full date ("published March 3, 2025") says when, not which fiscal year
+            src = r.sub(" ", src)
         ys = [int(y) for y in re.findall(YEAR, src)]
         if ys:
             return kind, max(ys)
