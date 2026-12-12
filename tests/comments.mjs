@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 process.env.GITHUB_TOKEN = "test-token-123456";
 delete process.env.GEMINI_API_KEY; delete process.env.OPENROUTER_API_KEY;
 const files = new Map();   // path -> {text, sha}
-let n = 0;
+let n = 0, puts = [], failNext = 0;
 globalThis.fetch = async (url, opt = {}) => {
   const u = new URL(url), m = u.pathname.match(/\/contents\/(.+)$/), method = opt.method || "GET";
   const res = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
@@ -19,6 +19,8 @@ globalThis.fetch = async (url, opt = {}) => {
     return f ? res(200, { content: Buffer.from(f.text).toString("base64"), sha: f.sha }) : res(404, {});
   }
   if (method === "PUT") {
+    puts.push(p);
+    if (failNext) { failNext--; return res(403, { message: "secondary rate limit" }); }
     const b = JSON.parse(opt.body), f = files.get(p);
     if (f && b.sha !== f.sha) return res(409, {});
     files.set(p, { text: Buffer.from(b.content, "base64").toString("utf8"), sha: "s" + (++n) });
@@ -28,7 +30,15 @@ globalThis.fetch = async (url, opt = {}) => {
 };
 
 const mod = await import("../api/comments.js");
-const { default: handler, applyVote } = mod;
+const { default: handler, applyVote, netKey } = mod;
+
+// IPv6 keys on the /64 one household gets; IPv4 and mapped IPv4 stay as they are
+assert.equal(netKey("2001:db8:1:2:3:4:5:6"), netKey("2001:0db8:0001:0002::9"));
+assert.equal(netKey("2001:db8:1:2::9"), "2001:db8:1:2::/64");
+assert.notEqual(netKey("2001:db8:1:3::9"), netKey("2001:db8:1:2::9"));
+assert.equal(netKey("::ffff:1.2.3.4"), "1.2.3.4");
+assert.equal(netKey(" 1.2.3.4 "), "1.2.3.4");
+assert.equal(netKey("fe80::1%eth0"), "fe80:0:0:0::/64");
 
 // applyVote: toggle and switch
 const v = {};
@@ -48,11 +58,18 @@ const call = async (method, { query = {}, body = null, ip = "1.2.3.4" } = {}) =>
 // An approved comment by someone else, in the general thread
 const author = "9.9.9.9";
 const crypto = await import("node:crypto");
-const hashOf = ip => crypto.createHash("sha256").update(ip + "|" + process.env.GITHUB_TOKEN.slice(-12)).digest("hex").slice(0, 16);
+// The salt is made once and kept on the comments branch (not taken from the token)
+let r = await call("POST", { body: { action: "vote", thread: "general", id: "nosuch000", v: 1 }, ip: "3.3.3.3" });
+assert.equal(r.code, 404);
+const SALT = files.get("desk/salt.txt").text;
+assert.ok(SALT.length >= 32 && !SALT.includes("123456"));
+const hashOf = ip => crypto.createHash("sha256").update(mod.netKey(ip) + "|" + SALT).digest("hex").slice(0, 16);
 files.set("comments/general.jsonl", { text: JSON.stringify({ id: "abc123def", thread: "general", name: "A", body: "First comment here.", at: "2026-12-12T10:00:00Z", iph: hashOf(author) }) + "\n", sha: "s0" });
 
-let r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 } });
+puts = [];
+r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 } });
 assert.equal(r.out.status, "voted"); assert.equal(r.out.u, 1);
+assert.deepEqual(puts, ["comments/votes.json"], "a vote is one commit");
 await new Promise(s => setTimeout(s, 750));
 r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 } });
 assert.equal(r.out.u, 1, "one vote per address");
@@ -63,6 +80,36 @@ r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123d
 assert.equal(r.code, 400, "no voting for your own comment");
 r = await call("POST", { body: { action: "vote", thread: "general", id: "nosuch999", v: 1 }, ip: "6.6.6.6" });
 assert.equal(r.code, 404);
+// A new GitHub token (and a cold start) doesn't reset who has voted
+process.env.GITHUB_TOKEN = "rotated-token-999999"; mod._setSalt(null); mod._resetVotes();
+r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 } });
+assert.equal(r.out.u, 2, "same voter after a token change");
+// Two addresses in the same IPv6 /64 are one voter
+r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 }, ip: "2001:db8:aa:bb::1" });
+assert.equal(r.out.u, 3);
+await new Promise(s => setTimeout(s, 750));
+r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 }, ip: "2001:db8:aa:bb:ffff::2" });
+assert.equal(r.out.u, 3, "same /64, same voter");
+await new Promise(s => setTimeout(s, 750));
+r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 0 }, ip: "2001:db8:aa:bb::3" });
+assert.equal(r.out.u, 2, "and it can take the vote back from another address in the /64");
+// The hourly cap keeps the write budget for comments and the desk
+const nh = JSON.parse(files.get("comments/votes.json").text).m.nh;
+const cap = mod.VOTE_LIMITS.hour; mod.VOTE_LIMITS.hour = nh;
+r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: -1 }, ip: "4.4.4.4" });
+assert.equal(r.code, 429); assert.match(r.out.error, /this hour/);
+mod.VOTE_LIMITS.hour = cap;
+// GitHub says slow down: votes rest instead of hammering it
+failNext = 1;
+r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: -1 }, ip: "4.4.4.5" });
+assert.equal(r.code, 503);
+puts = [];
+r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: -1 }, ip: "4.4.4.6" });
+assert.equal(r.code, 503); assert.match(r.out.error, /resting/); assert.deepEqual(puts, [], "no write while resting");
+mod._resetVotes();
+// Visitor text never addresses the visitor
+const src = (await import("node:fs")).readFileSync(new URL("../api/comments.js", import.meta.url), "utf8");
+for (const m of src.matchAll(/error: "([^"]+)"/g)) assert.ok(!/\b(you|your|you're|please)\b|try again/i.test(m[1]), "voice: " + m[1]);
 r = await call("GET", { query: { thread: "general" } });
 assert.deepEqual(r.out.votes, { abc123def: { u: 2, d: 0 } });
 assert.ok(!JSON.stringify(r.out).includes(hashOf("1.2.3.4")), "who voted never leaves the server");
