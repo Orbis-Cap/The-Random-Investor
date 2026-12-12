@@ -855,9 +855,81 @@ def filing_text(cik, f, pages=False):
         return ""
 
 
+# Foreign issuers file a 20-F or a 40-F, not a 10-K. The same four kinds of text live under other
+# headings: a 20-F has its own Item numbers; a 40-F puts the business and risks in an Annual
+# Information Form exhibit and the MD&A in another exhibit. Each maps to the 10-K Item it stands for.
+FOREIGN_20F = {   # 10-K key: (start heading, [end headings])
+    "1": (r"item\s*4"+SEP+r"information\s*on\s*the\s*company", [r"item\s*4a", r"item\s*5"+SEP]),
+    "1a": (r"risk\s*factors", [r"item\s*4"+SEP+r"information\s*on"]),
+    "3": (r"legal\s*proceedings", [r"\n\s*[a-z]\.\s*\d", r"item\s*\d"]),
+    "7": (r"item\s*5"+SEP+r"operating\s*and\s*financial\s*review", [r"item\s*6"+SEP]),
+    "8": (r"item\s*18"+SEP+r"financial\s*statements", [r"item\s*19"]),
+    "9a": (r"item\s*15"+SEP+r"controls\s*and\s*procedures", [r"item\s*16"]),
+}
+FOREIGN_LABEL = {"20-F": {"1": "Item 4 (Information on the company)", "1a": "Item 3.D (Risk factors)", "3": "Legal proceedings",
+                          "7": "Item 5 (Operating and financial review)", "9a": "Item 15 (Controls and procedures)"},
+                 "40-F": {"1": "Annual information form (Business)", "1a": "Annual information form (Risk factors)",
+                          "3": "Annual information form (Legal proceedings)", "7": "Management's discussion and analysis",
+                          "9a": "Controls and procedures"}}
+
+
+def span(text, start_re, end_res, cap=60000):
+    """Like section(): the longest stretch from a heading at the start of a line to the next end
+    heading (so a contents line, a short hop to the next heading, loses to the real section)."""
+    low = text.lower()
+    starts = [m.start() for m in re.finditer(r"(?m)^[ \t]*(?:[a-z0-9]{1,2}[.)]\s*)?" + start_re, low)
+              if not re.search(r"\.{3,}|\s\d{1,3}\s*$", low[m.start():(low.find("\n", m.start()) + 1 or len(low)) - 1])]   # not a contents line
+    ends = sorted(set(m.start() for r in end_res for m in re.finditer(r"(?m)^[ \t]*" + r, low)) | set(starts))
+    best = ""
+    for st in starts:
+        e = next((x for x in ends if x > st + 40), None)       # a contents line stops at the real heading
+        chunk = text[st:min(e, st + cap) if e else st + cap]
+        if len(chunk) > len(best):
+            best = chunk
+    return best
+
+
+def exhibits(cik, f):
+    """[(name, text)] for the filing's .htm/.txt exhibits (a 40-F's AIF, MD&A, statements)."""
+    base = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{f['accessionNumber'].replace('-', '')}/"
+    out = []
+    try:
+        for i in sec(base + "index.json")["directory"]["item"]:
+            n = i["name"]
+            if n != f.get("primaryDocument") and n.lower().endswith((".htm", ".html", ".txt")) and not n.lower().endswith("-index.htm") \
+                    and re.search(r"ex|99", n, re.I):
+                try:
+                    out.append((n, to_text(sec(base + n, raw=True))))
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    return out
+
+
+def foreign_sections(cik, f, t):
+    """{10-K key: text} for a 20-F or a 40-F."""
+    if f["form"].startswith("20-F"):
+        return {k: span(t, a, b) for k, (a, b) in FOREIGN_20F.items()}
+    ex = exhibits(cik, f)
+    aif = max((x for n, x in ex if re.search(r"annual\s+information\s+form", x[:6000], re.I)), key=len, default="")
+    mda = max((x for n, x in ex if re.search(r"management.{0,3}s\s+discussion\s+and\s+analysis", x[:6000], re.I)), key=len, default="")
+    fs = max((x for n, x in ex if re.search(r"consolidated\s+(balance\s+sheets?|statements?\s+of\s+financial\s+position)", x[:20000], re.I)), key=len, default="")
+    nxt = [r"[a-z][a-z ,&']{2,60}\n"]   # an AIF's next heading: a short title line
+    return {
+        "1": span(aif, r"(general\s+)?description\s+of\s+the\s+business", [r"risk\s+factors", r"dividends", r"description\s+of\s+capital"]),
+        "1a": span(aif, r"risk\s+factors", [r"dividends", r"description\s+of\s+capital", r"market\s+for\s+securities", r"legal\s+proceedings"]),
+        "3": span(aif, r"legal\s+proceedings", [r"interest\s+of\s+management", r"transfer\s+agent", r"material\s+contracts"], cap=8000),
+        "7": mda,
+        "8": fs,
+        "9a": span(t + "\n" + mda, r"(disclosure\s+)?controls\s+and\s+procedures", [r"notices?\s+pursuant", r"code\s+of\s+ethics", r"audit\s+committee"], cap=8000),
+    }
+
+
 def ten_k_sections(cik, f):
     t = filing_text(cik, f)
-    secs = {k: section(t, k) for k in ("1", "1a", "3", "7", "8", "9a")}
+    foreign = f.get("form", "10-K").startswith(("20-F", "40-F"))
+    secs = foreign_sections(cik, f, t) if foreign else {k: section(t, k) for k in ("1", "1a", "3", "7", "8", "9a")}
     item8 = secs.pop("8")
     seg = ""
     for m in re.finditer(r"(?i)\n[^\n]{0,40}segment (information|reporting|data)[^\n]{0,60}\n", item8 or t):
@@ -872,7 +944,8 @@ def ten_k_sections(cik, f):
         non_gaap_adjusted=find_snippets(secs["7"] or "", r"(adjusted|non-gaap|non gaap)\s+(net income|earnings|ebitda|operating income|eps)", width=200, limit=4),
     )
     budget = {"1": 18000, "1a": 16000, "3": 4000, "7": 26000, "9a": 4000}
-    return dict(doc="10-K", filed=f["filingDate"], period=f.get("reportDate"), length=len(t),
+    return dict(doc=f.get("form") if foreign else "10-K", filed=f["filingDate"], period=f.get("reportDate"), length=len(t),
+                labels=FOREIGN_LABEL.get(f.get("form", "")[:4]) if foreign else None,
                 sections={("item_" + k): clip(v, budget[k]) for k, v in secs.items()},
                 segment_note=clip(seg, 6000), fact_flags=flags,
                 found={k: bool(v) for k, v in secs.items()})
