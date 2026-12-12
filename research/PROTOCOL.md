@@ -1,6 +1,6 @@
 # TRI Warren–Charlie Research Protocol
 
-Protocol version: 2.2 (draft, 12 December 2026; changes in section 5b). Output schema version: 1.3.
+Protocol version: 2.3 (draft, 12 December 2026; changes in section 5b). Output schema version: 1.4.
 
 This protocol is the single source of truth for how a company is judged for the Warren–Charlie Portfolio. Any researcher can run it: a human, or any AI model. The tests are Buffett and Munger's, taken from their letters and remarks. Wherever a number is needed and they never gave one, the company is compared with a **peer set** of similar companies (section 1b) instead of a fixed number. Where peer data is not enough, the researcher uses documented best judgement (section 1c).
 
@@ -75,6 +75,7 @@ TRI writes about companies the way Buffett and Munger wrote their letters: plain
 4. If every step answers "Pass", the result is Pass.
 5. A step that cannot be answered from the inputs counts as "Fail", and the missing item goes in `missing`.
 6. Write the reasoning in this order: the answer to each step, with its evidence, then the conclusion. Do not skip steps that passed; show them.
+7. Only the test's own decision steps can fail it. A concern that none of its steps asks about (a lawsuit under a test with no lawsuit step, say) may be mentioned, but it is never a reason to fail. A Fail lists the numbers of the steps that answered Fail in `failed_steps` (Test 4 step 2 is `2`); a run whose Fail names no step, or a step the test does not have, is refused and asked again.
 
 ## 1. Required inputs (as of the draw date)
 
@@ -304,14 +305,14 @@ At each review (after a new 10-K or a material 8-K), run Tests 1 to 6 again with
 - Test 5 now fails: X4
 - Otherwise the result is Hold.
 
-## 4. Output format (JSON, schema version 1.3)
+## 4. Output format (JSON, schema version 1.4)
 
 One JSON per run. The combined verdict adds a `votes` list (each run's result per test) and `disagreements`.
 
 ```json
 {
-  "schema_version": "1.3",
-  "protocol_version": "2.0",
+  "schema_version": "1.4",
+  "protocol_version": "2.3",
   "kind": "entry",
   "company": {"cik": "0000000000", "name": "", "ticker": "", "exchange": "", "sic": ""},
   "judged_at": {"date": "YYYY-MM-DD", "price": 0.0, "price_source": ""},
@@ -329,6 +330,7 @@ One JSON per run. The combined verdict adds a `votes` list (each run's result pe
       "id": 3,
       "name": "Business economics",
       "result": "pass",
+      "failed_steps": [],
       "reasoning": "Verdict sentence first, then at least 150 words…",
       "one_liner": "Under 20 words, House style.",
       "figures": [{
@@ -347,7 +349,7 @@ One JSON per run. The combined verdict adds a `votes` list (each run's result pe
 }
 ```
 
-Rules: `kind` is `entry` or `review`. For a review, `overall.result` is `hold` or `exit` and an `exit_rule` field (X1 to X4) is added. `result` values are lower case. `tests` has exactly seven entries for an entry and six for a review. Every `pass` must have at least one `evidence` item; every `fail` must have either evidence or a non-empty `missing` list. `basis` is `peer`, `fact` (a rule that needs no comparison, such as debt due within 2 years) or `judgement`; a `judgement` figure must have a filled `judgement` object with `compared_with`, `why_fair` and `conclusion`. Every test must have a `one_liner` of under 20 words. Tests 1, 2 and 4 must include `method_answers` with every question of Methods A, B and C answered. `overall.result` is `pass` only if all seven tests are `pass`.
+Rules: `kind` is `entry` or `review`. For a review, `overall.result` is `hold` or `exit` and an `exit_rule` field (X1 to X4) is added. `result` values are lower case. `tests` has exactly seven entries for an entry and six for a review. Every `pass` must have at least one `evidence` item; every `fail` must have either evidence or a non-empty `missing` list, and a non-empty `failed_steps` list of that test's decision-step numbers (section 0c, item 7; Test 7 is decided by the script and needs none). `basis` is `peer`, `fact` (a rule that needs no comparison, such as debt due within 2 years) or `judgement`; a `judgement` figure must have a filled `judgement` object with `compared_with`, `why_fair` and `conclusion`. Every test must have a `one_liner` of under 20 words. Tests 1, 2 and 4 must include `method_answers` with every question of Methods A, B and C answered. `overall.result` is `pass` only if all seven tests are `pass`.
 
 ## 4b. Calibration and staying the same when models change
 
@@ -385,5 +387,6 @@ The protocol and schema are never edited in place. A change creates a new versio
 | 2.0 | 11 Dec 2026 | Test 6 step 2 compares the profitable share of the years that have a figure (peers likewise), inside the 10-year window, and needs 7 of 10 years with a figure; fewer is a labelled data gap (still a Fail under P6), never counted as losses. | Bug fix, plus a TRI working threshold (7 of 10) | Calibration: VeriSign 2012 has operating income for 5 of 10 years in XBRL (older years were restated for sold businesses and are not comparable), and was scored as if unprofitable. |
 | 2.1 | 12 Dec 2026 | Foreign filers: the 20-F and 40-F parts are read as the 10-K Items they stand for, more IFRS figure names are tried after the U.S. GAAP ones, and section 4c lists what is still missing for them. | Wording and script (no test or rule changed) | The first foreign filer drawn on the test record (a 40-F) came back with every text section empty |
 | 2.2 | 12 Dec 2026 | Tests 3 and 7: a year with net income but no capital expenditure figure is a labelled data gap, never a loss, and Test 7's 5-year average uses only the latest 5 years of the window. | Bug fix (no rule changed) | A 40-F filer whose capital spending uses its own tags showed zero years of positive owner earnings, as if it lost money. |
+| 2.3 | 12 Dec 2026 | Section 0c item 7: only a test's own decision steps can fail it, and a Fail names them in `failed_steps` (schema 1.4); quotations may skip words with an ellipsis, each piece still verbatim, and a bracketed change may not add a negation or run past 3 words. | Wording and schema (no test or rule changed) | Calibration: a free model failed Apple's Test 4 on an antitrust case, which no step of Test 4 asks about. |
 
-The output schema stays at 1.3 for protocol 2.0, 2.1 and 2.2: the JSON a researcher returns did not change, only the rules and the script's figures.
+The output schema stayed at 1.3 for protocol 2.0 to 2.2 and is 1.4 from 2.3 (`failed_steps` added).
