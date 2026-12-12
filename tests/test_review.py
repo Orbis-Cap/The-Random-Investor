@@ -70,23 +70,50 @@ class TestReview(unittest.TestCase):
         self.assertEqual([c[1] for c in s.calls], ["review", "answer", "review"])
         self.assertEqual(s.calls[1][0], "gemini:g1")   # the researcher answers
 
-    def test_disputed_after_three_rounds_researcher_stands(self):
+    def test_same_objections_kept_after_answers_is_a_stalemate(self):
         no = {"answers": [{"id": 3, "objection": 0, "accept": False, "reply": "The pack shows it; history.roe."}], "revised_tests": []}
-        start = combo(("fail", "pass", "pass", "pass", "pass", "pass", "pass"))
+        out, rec, s = run({"openrouter:o1": [objecting(3), objecting(3)], "gemini:g1": [no]})
+        self.assertEqual(rec["outcome"], "disputed"); self.assertEqual(rec["disputed"], [3])
+        self.assertTrue(rec["rounds"][-1]["kept_unchanged"]); self.assertTrue(out["tests"][2]["disputed"])
+        self.assertEqual([c[1] for c in s.calls], ["review", "answer", "review"])   # ends early: saves free quota
+        self.assertEqual(review.rounds_of_questions(rec), 1)
+
+    def test_reviewer_has_the_last_word_after_round_five(self):
         n = review.MAX_ROUNDS
-        out, rec, s = run({"openrouter:o1": [objecting(3)] * n, "gemini:g1": [no] * n}, start)
-        self.assertEqual(rec["outcome"], "disputed"); self.assertEqual(rec["disputed"], [3]); self.assertEqual(len(rec["rounds"]), n)
-        self.assertTrue(out["tests"][2]["disputed"])
-        self.assertEqual([c[1] for c in s.calls], ["review", "answer"] * n)
+        no = {"answers": [{"id": 3, "objection": 0, "accept": False, "reply": "No."}], "revised_tests": []}
+        objs = [objecting(3, f"Point {i}.") for i in range(n)]
+        out, rec, s = run({"openrouter:o1": objs + [objecting(3, "Still point 4."), ], "gemini:g1": [no] * n})
+        self.assertEqual([c[1] for c in s.calls], ["review", "answer"] * n + ["review"])
+        self.assertTrue(rec["rounds"][-1]["final"]); self.assertEqual(rec["outcome"], "disputed"); self.assertEqual(rec["disputed"], [3])
+        self.assertEqual(review.rounds_of_questions(rec), n)
+        # the same exchange, but the reviewer withdraws at its final look: agreed
+        out, rec, s = run({"openrouter:o1": [objecting(3, f"Point {i}.") for i in range(n)] + [agree()], "gemini:g1": [no] * n})
+        self.assertEqual(rec["outcome"], "agreed"); self.assertEqual(rec["disputed"], [])
+
+    def test_final_look_cannot_raise_new_objections(self):
+        n = review.MAX_ROUNDS
+        no = {"answers": [{"id": 3, "objection": 0, "accept": False, "reply": "No."}], "revised_tests": []}
+        out, rec, s = run({"openrouter:o1": [objecting(3, f"Point {i}.") for i in range(n)] + [objecting(5, "New point.")], "gemini:g1": [no] * n})
+        self.assertEqual(rec["outcome"], "agreed"); self.assertNotIn("disputed", out["tests"][4])
 
     def test_last_round_objection_accepted_is_not_disputed(self):
         no = {"answers": [{"id": 3, "objection": 0, "accept": False, "reply": "No."}], "revised_tests": []}
         yes = {"answers": [{"id": 3, "objection": 0, "accept": True, "reply": "Right."}],
                "revised_tests": [{"id": 3, "result": "fail", "one_liner": "x", "reasoning": "r", "failed_steps": [2]}]}
         n = review.MAX_ROUNDS
-        out, rec, s = run({"openrouter:o1": [objecting(3)] * n, "gemini:g1": [no] * (n - 1) + [yes]})
+        out, rec, s = run({"openrouter:o1": [objecting(3, f"Point {i}.") for i in range(n)] + [agree()], "gemini:g1": [no] * (n - 1) + [yes]})
         self.assertEqual(rec["outcome"], "agreed"); self.assertEqual(rec["disputed"], []); self.assertEqual(rec["changed"], [3])
         self.assertNotIn("disputed", out["tests"][2])
+
+    def test_a_lost_reviewer_or_researcher_is_incomplete_not_a_stalemate(self):
+        no = {"answers": [{"id": 3, "objection": 0, "accept": False, "reply": "No."}], "revised_tests": []}
+        with self.assertRaises(review.Incomplete):   # every reviewer out of quota in round 2
+            run({"openrouter:o1": [objecting(3)], "gemini:g1": [no]})
+        with self.assertRaises(review.Incomplete):   # the researcher can't answer
+            run({"openrouter:o1": [objecting(3)], "gemini:g1": [RuntimeError("429")]})
+        with self.assertRaises(review.Incomplete):   # no final look possible
+            n = review.MAX_ROUNDS
+            run({"openrouter:o1": [objecting(3, f"Point {i}.") for i in range(n)], "gemini:g1": [no] * n})
 
     def test_every_reviewer_is_named(self):
         out, rec, s = run({"openrouter:o1": [objecting(2), RuntimeError("429")], "gemini:g2": [agree()],

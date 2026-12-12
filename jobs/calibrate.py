@@ -74,7 +74,7 @@ def main():
             if combo:   # the same second-AI review as a live verdict (section 4d)
                 try:
                     combo, rev = research.reviewed(pack, combo, used, "entry", research.build_prompt(pack, "entry"))
-                    print(f"  review: {rev['outcome']}, {len(rev['rounds'])} round(s), changed {rev['changed']}, disputed {rev['disputed']}", flush=True)
+                    print(f"  review: {rev['outcome']}, {research._rounds(rev)} round(s) of questions, changed {rev['changed']}, disputed {rev['disputed']}", flush=True)
                 except RuntimeError as e:
                     combo = None
                     print(f"  review could not run: {e}", flush=True)

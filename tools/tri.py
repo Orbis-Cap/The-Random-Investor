@@ -72,7 +72,7 @@ def to_site(res, evs, sample, as_of, head, data):
         seen.add(cid)
         c = res["companies"][cid]
         dec = res["decisions"].get(cid)
-        ver = res["verdicts"].get(cid)
+        ver = current_ai(evs, cid) if res["verdicts"].get(cid) else None
         rnd = next((t for t in res["portfolios"]["random"]["trades"] if t["id"] == cid and t["side"] == "buy"), None)
         s = data["prices"].get(cid)
         pts = {str(d): v for d, v in zip(s.d, s.v)} if s else {}
@@ -106,6 +106,7 @@ def to_site(res, evs, sample, as_of, head, data):
                                      commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
                           agreement=agreement(base, dec),
                           stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []),
+                                           rerun_reason=s.get("rerun_reason"), set_aside=s.get("supersedes"),
                                            research=research_detail(cid, s)) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
                           randomReviews=res["random_reviews"].get(cid, []), dividends=res["dividends"].get(cid, []),
@@ -124,9 +125,16 @@ def to_site(res, evs, sample, as_of, head, data):
 
 
 def ai_basis(evs, cid, dec):
-    """The AI verdict an owner decision answered: the latest one for the company dated on or before it."""
-    vs = [e for e in evs if e["type"] == "ai_verdict" and e["id"] == cid and e["date"] <= dec["date"]]
-    return vs[-1] if vs else None
+    """The AI verdict an owner decision answered: the latest one for the company dated on or before it.
+    None when the latest AI word on the entry was a stalemate (section 4d): no AI verdict stands then."""
+    return current_ai(evs, cid, dec["date"])
+
+
+def current_ai(evs, cid, upto=None):
+    """The AI verdict that stands for a company now (or on a date). A stalemate on the entry verdict,
+    including one on a re-run, leaves no AI verdict standing; the verdict it set aside is kept in the record."""
+    vs = [e for e in evs if e["type"] in ("ai_verdict", "ai_no_consensus") and e["id"] == cid and (upto is None or e["date"] <= upto)]
+    return vs[-1] if vs and vs[-1]["type"] == "ai_verdict" else None
 
 
 def agreement(ver, dec):
@@ -431,8 +439,8 @@ def chatbot_verdict(item):
     sys.path.insert(0, os.path.join(ROOT, "jobs"))
     import research
     cid, date = item["id"], item["date"]
-    if any(e.get("type") == "ai_verdict" and e.get("id") == cid for e in ledger.load(ROOT)):
-        sys.exit(f"chatbot verdict refused: {cid} already has an AI verdict, and the first one stands (P8).")
+    if any(e.get("type") in ("ai_verdict", "ai_no_consensus") and e.get("id") == cid for e in ledger.load(ROOT)):
+        sys.exit(f"chatbot verdict refused: {cid} already has an AI verdict or a stalemate, and the first AI word stands (P8).")
     run = item["verdict"] if isinstance(item["verdict"], dict) else research.parse_json(item["verdict"])
     packs = sorted((f for f in glob.glob(os.path.join(ROOT, "research", cid, "*-pack.json"))
                     if os.path.basename(f)[:10] <= date), key=research.pack_order)   # the latest run's pack, -2, -3 included

@@ -409,7 +409,7 @@ $("#pending").innerHTML = pend.length ? pend.map(p => `<div class="qitem"><div c
   <div class="right">${pill(p.ai.result, "AI says ")}<button class="btn small" type="button" data-id="${esc(p.id)}">Decide</button></div></div>`).join("")
   : '<p class="empty">Nothing is waiting. A new verdict appears here a little while after each draw.</p>';
 if (stuck.length) $("#pending").insertAdjacentHTML("beforeend", stuck.map(p => { const s = p.stalemates.at(-1);
-  return `<div class="qitem"><div class="who"><b>${label(p)}</b><small>The two AIs couldn't agree on ${s.disputed.map(k => (TESTS.find(t => t[0] === k) || [, k])[1]).join(", ")} after ${s.rounds} rounds, so no AI verdict was posted.</small></div>
+  return `<div class="qitem"><div class="who"><b>${label(p)}</b><small>The two AIs couldn't agree on ${s.disputed.map(k => (TESTS.find(t => t[0] === k) || [, k])[1]).join(", ")} after ${s.rounds} round${s.rounds === 1 ? "" : "s"} of questions, so no AI verdict was posted.</small></div>
   <div class="right"><span class="pill flag">No consensus</span><button class="btn small ghost" type="button" data-rerun="${esc(p.id)}">Run the research again</button><button class="btn small" type="button" data-id="${esc(p.id)}">Decide on my own</button></div></div>`; }).join("") + '<div class="status" id="rerunStatus" role="status"></div>');
 $("#tDecide b").textContent = pend.length + stuck.length; $("#tDecide").classList.toggle("alert", pend.length + stuck.length > 0);
 document.addEventListener("click", async e => {
@@ -434,18 +434,18 @@ function openForm() {
   $("#reasonBox>span").textContent = A ? "Why I disagree with the AI" : "Why I decided this way";
   $("#fSub").textContent = `Drawn ${fmt(cur.date)}${cur.sector ? " · " + cur.sector : ""}${A && A.calibrated === false ? " · the AI models are still being tested on past companies" : ""}${A ? "" : " · the two AIs couldn't agree, so this is my call alone"}`;
   $("#fAiPill").innerHTML = A ? pill(A.result, "AI says ") : noAi;
-  $("#fTests").innerHTML = TESTS.map(([k, name, q], i) => { const c = A ? (cur.criteria[k] || ["fail", "No evidence found."]) : ["fail", "The two AIs couldn't agree, so no AI view was posted. The full exchange is above."]; return `<li class="test" data-k="${k}">
+  $("#fTests").innerHTML = TESTS.map(([k, name, q], i) => { const c = A ? (cur.criteria[k] || ["fail", "No evidence found."]) : ["", "No AI view: the two AIs couldn't agree, so none was posted. The full exchange is above."]; return `<li class="test" data-k="${k}">
     <div class="thead" data-tfold><div class="name"><b>${i + 1}. ${name}</b><small>${q}</small></div>
-      <div class="tcalls">${A ? pill(c[0], "AI: ") : noAi}<span class="mycall">${pill(c[0], "Me: ")}</span><button class="mini" type="button" data-tbtn aria-expanded="true">${chev}<span>Close</span></button></div></div>
+      <div class="tcalls">${A ? pill(c[0], "AI: ") : '<span class="pill flag">No AI view</span>'}<span class="mycall">${c[0] ? pill(c[0], "Me: ") : '<span class="pill">Me: not chosen yet</span>'}</span><button class="mini" type="button" data-tbtn aria-expanded="true">${chev}<span>Close</span></button></div></div>
     <section class="part ai-part"><div class="phead"><span class="ptitle">What the AI says</span><button class="mini pfold" type="button" aria-expanded="true">${chev}<span>Hide</span></button></div>
       <div class="pbody"><p>${esc(c[1])}</p><details data-why="${k}" hidden><summary>Why the AI thinks so</summary><div></div></details></div></section>
     <section class="part my-part"><div class="phead"><span class="ptitle">My call</span><div class="seg" role="radiogroup" aria-label="My call on ${name}">
       <input type="radio" name="t-${k}" id="t-${k}-p" value="pass" ${c[0] === "pass" ? "checked" : ""}><label for="t-${k}-p">Pass</label>
-      <input type="radio" name="t-${k}" id="t-${k}-f" value="fail" ${c[0] !== "pass" ? "checked" : ""}><label for="t-${k}-f">Fail</label></div>
+      <input type="radio" name="t-${k}" id="t-${k}-f" value="fail" ${c[0] === "fail" ? "checked" : ""}><label for="t-${k}-f">Fail</label></div>
       <button class="mini pfold" type="button" aria-expanded="true">${chev}<span>Hide</span></button></div>
       <div class="pbody"><textarea class="grow" data-n="${k}" placeholder="My note on this test (optional). Write freely; the AI can tidy it up after." aria-label="My note on ${name}"></textarea></div></section></li>`; }).join("");
   $$("#fTests textarea, #fReason, #fComment").forEach(addPolish);
-  $(A && A.result === "pass" ? "#oPass" : "#oFail").checked = true;
+  if (A) $(A.result === "pass" ? "#oPass" : "#oFail").checked = true; else $$('input[name="overall"]').forEach(x => x.checked = false);   // no AI view: nothing is pre-chosen
   $("#fReason").value = ""; $("#fComment").value = "";
   $$("#form .suggest").forEach(x => x.classList.add("hide")); $$("#form .pstat").forEach(x => x.textContent = "");
   showFlag();
@@ -465,8 +465,8 @@ function openForm() {
       if (V) {
         const tn = id => (TESTS[id - 1] || [, "Test " + id])[1];
         $("#fRevHead").innerHTML = (V.outcome === "agreed" ? '<span class="pill pass">Agreed</span>' : '<span class="pill fail">Still disputed</span>') +
-          ` <small>${esc((V.reviewers || [V.reviewer]).map(labelOf).join(", "))} · ${V.rounds.length} round${V.rounds.length > 1 ? "s" : ""}${V.changed.length ? " · corrected " + V.changed.map(tn).join(", ") : ""}</small>`;
-        $("#fRevBody").innerHTML = V.rounds.map(rd => `<div class="round"><b>Round ${rd.round}</b>${rd.summary ? ` <small>${esc(rd.summary)}</small>` : ""}
+          ` <small>${esc((V.reviewers || [V.reviewer]).map(labelOf).join(", "))} · ${V.rounds.filter(x => x.answers).length || 1} round${(V.rounds.filter(x => x.answers).length || 1) > 1 ? "s" : ""} of questions${V.changed.length ? " · corrected " + V.changed.map(tn).join(", ") : ""}</small>`;
+        $("#fRevBody").innerHTML = V.rounds.map(rd => `<div class="round"><b>${rd.final ? "Final look" : "Round " + rd.round}</b>${rd.kept_unchanged ? " <small>(kept the same objections after reading the answers)</small>" : ""}${rd.summary ? ` <small>${esc(rd.summary)}</small>` : ""}
           ${rd.objections.length ? rd.objections.map(o => o.objections.map((x, j) => {
             const a = (rd.answers || []).find(y => +y.id === o.id && (+y.objection || 0) === j);
             return `<p class="obj"><b>${esc(tn(o.id))}:</b> ${esc(x.detail)}${x.where ? ` <small>(${esc(x.where)})</small>` : ""}</p>${a ? `<p class="ans">${a.accept ? "Accepted" : "Rejected"}: ${esc(a.reply)}</p>` : ""}`; }).join("")).join("") : "<p class='obj'>No objections.</p>"}
@@ -518,6 +518,8 @@ async function save(obj, el, name, done) {
 }
 $("#make").onclick = () => {
   const st = $("#fStatus"), m = mine(), decision = radio("overall"), reason = $("#fReason").value.trim();
+  if (KEYS.some(k => !m[k])) { status(st, "err", "Make my call on every test first (Pass or Fail)."); return; }
+  if (!decision) { status(st, "err", "Choose Pass or Fail overall."); return; }
   const changed = cur.ai ? KEYS.filter(k => (cur.criteria[k] || [])[0] !== m[k]) : [];
   const accepts = Boolean(cur.ai) && !changed.length && decision === cur.ai.result;
   if (!accepts && reason.length < 20) { status(st, "err", cur.ai ? "Say why I disagree with the AI, in at least 20 characters." : "Say why I decided this way, in at least 20 characters."); $("#fReason").focus(); return; }
@@ -669,7 +671,7 @@ function refreshSaveTo() {
   const k = heading(), id = $("#cId").value, ans = $("#cJson").value.trim();
   const opts = [];
   const p = pickById(id);
-  if (k === "verdict" && p && !p.ai && undecided.some(x => x.id === id)) opts.push(["verdict", "Verdicts waiting for my decision, as the AI's verdict"]);
+  if (k === "verdict" && p && !p.ai && !(p.stalemates || []).length && undecided.some(x => x.id === id)) opts.push(["verdict", "Verdicts waiting for my decision, as the AI's verdict"]);
   opts.push(["notes", "My private notes on this company (never on the site)"]);
   if (isPending(id)) opts.push(["form", k === "verdict" || k === "nutshell" || k === "other" ? "My decision form: my commentary, as a draft to edit" : `My decision form: my note on ${headTitle(k).replace(/^Test \d: /, "")}, as a draft to edit`]);
   const was = $("#cSaveTo").value;
