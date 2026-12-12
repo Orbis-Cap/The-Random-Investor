@@ -8,7 +8,7 @@ body{font:16px/1.5 Lato,system-ui,sans-serif;margin:0;color:#1d2b28}
 main{max-width:900px;margin:0 auto;padding:30px 16px 60px}
 h1,h2{font-family:Lora,Georgia,serif}section{background:#fff;border:1px solid #e3dccb;border-radius:12px;padding:16px 20px;margin:16px 0}
 table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
-select,textarea,input{font:inherit;padding:6px;border:1px solid #ccc;border-radius:8px}textarea{width:100%;min-height:80px}
+*,*::before,*::after{box-sizing:border-box}select,textarea,input{font:inherit;padding:6px;border:1px solid #ccc;border-radius:8px;max-width:100%}#fTests{display:block;overflow-x:auto;max-width:100%}@media(max-width:600px){#fTests,#fTests tbody,#fTests tr,#fTests td{display:block;width:100%!important}#fTests tr:first-child{display:none}#fTests tr{padding:10px 0;border-bottom:1px solid #ddd}#fTests td{padding:3px 0}#fTests td:nth-child(2)::before{content:"AI: ";color:#5a6763}#fTests td:nth-child(3)::before{content:"My call: ";color:#5a6763}#fTests td:nth-child(4)::before{content:"My note (optional)";display:block;color:#5a6763}#fTests textarea{min-width:0!important;width:100%}}textarea{width:100%;min-height:80px}
 button{font:inherit;padding:10px 16px;border-radius:24px;border:0;background:#0f4a40;color:#fff;cursor:pointer}pre{background:#0f2e29;color:#e8f3ef;padding:12px;border-radius:8px;overflow:auto;white-space:pre-wrap}
 .note{color:#5a6763;font-size:14px}
 
@@ -116,7 +116,8 @@ function open() {
   showFlag();
   if (cur.ai.research) {
     const fill = r => {
-      $("#fAiSum").innerHTML = "<b>The AI's commentary</b>" + (r.plain_summary ? `<p>${esc(r.plain_summary)}</p>` : (r.summaries || []).map((x, i) => `<p>Run ${i + 1}: ${esc(x.text)}</p>`).join(""));
+      $("#fAiSum").innerHTML = "<b>The AI's commentary</b>" + (r.plain_summary ? (typeof r.plain_summary === "string" ? `<p>${esc(r.plain_summary)}</p>`
+        : `<p><b>${esc(r.plain_summary.headline)}</b></p><ul>${(r.plain_summary.points || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>${r.plain_summary.closer ? `<p>${esc(r.plain_summary.closer)}</p>` : ""}`) : (r.summaries || []).map((x, i) => `<p>Run ${i + 1}: ${esc(x.text)}</p>`).join(""));
       for (const [k, t] of Object.entries(r.tests || {})) { const d = document.querySelector(`[data-why="${k}"]`); if (d && (t.reasoning || t.plain)) { d.hidden = false; d.querySelector("div").innerHTML = (t.plain ? `<p><b>${esc(t.plain)}</b></p>` : "") + `<p>${esc(t.reasoning || "")}</p>`; } }
     };
     const R = window.TRI_RESEARCH ||= {};
