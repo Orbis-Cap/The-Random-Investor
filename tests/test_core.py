@@ -259,6 +259,13 @@ class Evidence(unittest.TestCase):
         h["operating_income"] = {y: (5.0 if y != 2004 else -1.0) for y in yrs[2:]}   # 8 known, 7 profitable
         self.assertEqual(evidence.metrics(h)["operating_income_profitable_share"], 0.875)
 
+    def test_quotes_with_skipped_words(self):
+        import style
+        corpus = style._norm("Interchange fees are subject to regulation. We guarantee the settlement of many transactions.")
+        t = dict(reasoning='It says "Interchange fees... subject to regulation" and "guarantee[s] the settlement of many," '
+                           'but also "we overpaid for X" and "fees ... invented words follow here".')
+        self.assertEqual(style.unsourced_quotes(t, corpus), ["we overpaid for X", "fees ... invented words follow here"])
+
     def test_calibration_name_check(self):
         from calibrate import name_matches as m
         self.assertTrue(m("IBM", "INTERNATIONAL BUSINESS MACHINES CORP"))
