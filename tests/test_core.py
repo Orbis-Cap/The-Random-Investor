@@ -259,6 +259,36 @@ class Evidence(unittest.TestCase):
         h["operating_income"] = {y: (5.0 if y != 2004 else -1.0) for y in yrs[2:]}   # 8 known, 7 profitable
         self.assertEqual(evidence.metrics(h)["operating_income_profitable_share"], 0.875)
 
+    def test_owner_earnings_gap_is_not_a_loss(self):
+        import evidence
+        yrs = list(range(2002, 2012))
+        h = dict(years=yrs, revenue={y: 100.0 for y in yrs}, net_income={y: 10.0 for y in yrs}, equity={y: 50.0 for y in yrs},
+                 gross_profit_calc={}, owner_earnings={2002: 8.0, 2003: 9.0, 2004: 9.5}, debt={}, cash_total={}, due_1y={}, due_2y={},
+                 debt_current={}, ltd_current={}, st_borrowings={}, interest={}, diluted_shares={}, acquisitions={},
+                 goodwill_impairment={}, assets={}, operating_income={y: 5.0 for y in yrs})
+        m = evidence.metrics(h)
+        self.assertTrue(m["owner_earnings_gap"])
+        self.assertIsNone(m["owner_earnings_positive_years"])           # 3 of 10 known: a data gap, not 3 good years and 7 bad
+        self.assertIsNone(m["owner_earnings_5y_avg"])                   # old years never stand in for the latest five
+        h["owner_earnings"] = {y: 8.0 for y in yrs[:9]}                  # only the latest year missing
+        m = evidence.metrics(h)
+        self.assertFalse(m["owner_earnings_gap"]); self.assertEqual(m["owner_earnings_positive_years"], 9)
+        self.assertEqual(m["owner_earnings_last5_known"], 4)
+
+    def test_test7_names_a_data_gap(self):
+        import evidence
+        m = dict(years=[2010, 2011], owner_earnings_5y_avg=None, owner_earnings_growth_10y=None, owner_earnings_last5_known=1, years_of_history=9)
+        h = dict(diluted_shares={2011: 10.0}, diluted_shares_filed={}, owner_earnings={2011: 1.0})
+        orig = evidence.treasury_10y
+        evidence.treasury_10y = lambda d: 0.04
+        try:
+            t = evidence.test7(m, h, 20.0, "2012-01-01", {}, [])
+        finally:
+            evidence.treasury_10y = orig
+        self.assertEqual(t["result"], "fail")
+        self.assertIn("DATA GAP, not losses", t["data_gap"])
+        self.assertIn("5-year owner earnings", t["missing"])
+
     def test_value_and_sections(self):
         import evidence
         v = evidence.value_per_share(100, 0.0, 0.05, 10)

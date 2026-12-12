@@ -389,8 +389,13 @@ def metrics(h):
     om = {y: v for y, v in om.items() if v is not None}
     oe = h["owner_earnings"]
     last = yrs[-1] if yrs else None
-    oe5 = [oe[y] for y in sorted(oe)[-5:]]
+    # the latest 5 years of the window, not the latest 5 years that happen to have a figure
+    oe5 = [oe[y] for y in yrs[-5:] if y in oe]
     avg_oe5 = statistics.mean(oe5) if len(oe5) >= 3 else None
+    oe_known = sum(1 for y in yrs if y in oe)
+    ni_known = sum(1 for y in yrs if h["net_income"].get(y) is not None)
+    # a year with net income but no capital expenditure figure is missing, not a loss
+    oe_gap = oe_known < min(MIN_KNOWN, ni_known)
     # worst fall in revenue from a previous peak
     peak, worst = None, 0.0
     for y in yrs:
@@ -431,7 +436,8 @@ def metrics(h):
         gross_margin_fall=(statistics.mean(gm.values()) - gm[max(gm)]) if len(gm) >= 3 else None,
         operating_margin_10y_avg=statistics.mean(om.values()) if len(om) >= 3 else None,
         operating_margin_fall=(statistics.mean(om.values()) - om[max(om)]) if len(om) >= 3 else None,
-        owner_earnings_by_year=oe, owner_earnings_positive_years=sum(1 for v in oe.values() if v > 0),
+        owner_earnings_by_year=oe, owner_earnings_positive_years=None if oe_gap else sum(1 for y in yrs if (oe.get(y) or 0) > 0),
+        owner_earnings_years_known=oe_known, owner_earnings_last5_known=len(oe5), owner_earnings_gap=oe_gap,
         owner_earnings_5y_avg=avg_oe5, owner_earnings_growth_10y=_cagr(oe),
         # only the years in the 10-year window count; a year with no figure is missing, not a loss
         operating_income_positive_years=sum(1 for y in yrs if (h["operating_income"].get(y) or 0) > 0),
@@ -741,6 +747,9 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None):
                missing=missing, result=result,
                margin_of_safety=round(1 - price / vps, 3) if price and vps else None)
     out.pop("_ticker", None)
+    if base is None:
+        out["data_gap"] = (f"DATA GAP, not losses: only {m.get('owner_earnings_last5_known', 0)} of the latest 5 years have both net income and "
+                           "capital expenditure, so owner earnings and the value per share cannot be worked out; missing evidence counts as a Fail (P6)")
     if m["years_of_history"] < 5:
         out.update(result="fail", reason="fewer than 5 years of financial history (section 1)")
     return out
@@ -1082,7 +1091,11 @@ def build(cik, date, price=None, ticker=None):
             calc="net income / year-end equity; years with negative equity excluded"),
         row(3, "roe_years_below_peer_median", below, "value <= 2", below <= 2 if roe_med else None, dict(years_compared=len(roe_med)), basis="peer"),
         row(3, "owner_earnings_positive_years", m["owner_earnings_positive_years"], "value >= peer_median",
-            ge(m["owner_earnings_positive_years"], s_oep, "peer_median"), s_oep, calc=h["owner_earnings_note"]),
+            ge(m["owner_earnings_positive_years"], s_oep, "peer_median"), s_oep,
+            basis="data gap" if m["owner_earnings_gap"] else "peer",
+            calc=h["owner_earnings_note"] + ("" if not m["owner_earnings_gap"] else
+                 f". DATA GAP, not losses: only {m['owner_earnings_years_known']} of {len(yrs)} years have both net income and capital "
+                 "expenditure, so this step cannot be judged; missing evidence counts as a Fail (P6)")),
         row(4, "acquisition_over_10pct_assets_written_down_25pct", m["acquisition_written_down"], "value == false",
             not m["acquisition_written_down"], basis="fact",
             calc="acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"),
