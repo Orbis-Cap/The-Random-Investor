@@ -345,48 +345,112 @@ $(".pf-switch").addEventListener("keydown", e => { if (["ArrowLeft","ArrowRight"
 renderPortfolios();
 
 /* ---------------- Discussion threads ---------------- */
-{ const n = id => ((window.TRI_COMMENTS || {})[id] || []).length, word = k => `${k} comment${k === 1 ? "" : "s"}`;
+const CCOUNT = {};   // live counts from /api/comments?counts=1; the built-in copy until they arrive
+const ccWord = k => `${k} comment${k === 1 ? "" : "s"}`;
+function drawThreads() {
+  const n = id => CCOUNT[id] ?? ((window.TRI_COMMENTS || {})[id] || []).length;
   $("#threads").innerHTML = `<h4 class="sub-h" style="margin-bottom:6px">Threads</h4>` +
     [["general", "General", "Anything about the experiment"], ...PICKS.slice().reverse().map(p => [p.id, p.ticker, p.name])].map(([id, a, b]) =>
-      `<button type="button" class="thread linkish" data-thread="${esc(id)}"><span><b>${esc(a)}</b> · ${esc(b)}</span><span class="note">${word(n(id))}</span></button>`).join("");
-  $("#threads").addEventListener("click", e => { const t = e.target.closest("[data-thread]"); if (t && window.TRI_discuss) TRI_discuss(t.dataset.thread); }); }
+      `<button type="button" class="thread linkish" data-thread="${esc(id)}"><span><b>${esc(a)}</b> · ${esc(b)}</span><span class="note">${ccWord(n(id))}</span></button>`).join("");
+}
+drawThreads();
+$("#threads").addEventListener("click", e => { const t = e.target.closest("[data-thread]"); if (t && window.TRI_discuss) TRI_discuss(t.dataset.thread); });
 
 /* ---------------- Comments (self-hosted, AI-moderated: api/comments.js) ---------------- */
 (function comments() {
   const STATIC = window.TRI_COMMENTS || {};
   $("#thread").innerHTML = `<option value="general">General</option>` + PICKS.slice().reverse().map(p => `<option value="${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`).join("");
-  let opened = Date.now();
-  const draw = list => {
-    $("#cList").innerHTML = list.length ? list.map(c => `<article class="c-item"><div class="c-meta"><b>${esc(c.name)}</b> · ${esc(shortDate(String(c.at).slice(0, 10)))}</div><p>${esc(c.body)}</p></article>`).join("")
-      : `<p class="note">No comments here yet. The floor is open.</p>`;
+  let opened = Date.now(), live = false, cur = "general", votes = {};
+  const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "") ?? d; } catch { return d; } };
+  const mine = store("tri-votes", {});
+  const nameKept = () => { try { return localStorage.getItem("tri-name") || ""; } catch { return ""; } };   // which way this browser voted, so the button shows it
+  const thumb = up => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ${up ? "" : 'style="transform:rotate(180deg)"'}><path fill="currentColor" d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z"/></svg>`;
+  const item = (c, kids = "") => {
+    const t = votes[c.id] || {u: 0, d: 0}, my = mine[c.id] || 0;
+    const btn = (v, n, lab) => live ? `<button type="button" class="c-vote" data-v="${v}" aria-pressed="${my === v}" aria-label="${lab}, ${n} so far">${thumb(v === 1)}<span>${n}</span></button>`
+      : `<span class="c-vote off" aria-label="${lab}: ${n}">${thumb(v === 1)}<span>${n}</span></span>`;
+    return `<article class="c-item${c.parent ? " c-reply" : ""}" data-cid="${esc(c.id)}"><div class="c-meta"><b>${esc(c.name)}</b> · ${esc(shortDate(String(c.at).slice(0, 10)))}</div><p>${esc(c.body)}</p>
+      <div class="c-acts">${btn(1, t.u, "Thumbs up")}${btn(-1, t.d, "Thumbs down")}${live && !c.parent ? `<button type="button" class="c-rbtn linkish" data-reply="${esc(c.id)}">Reply</button>` : ""}<span class="c-note" role="status"></span></div>${kids}</article>`;
   };
+  const draw = list => {
+    const top = list.filter(c => !c.parent || !list.some(x => x.id === c.parent));
+    const kids = id => list.filter(c => c.parent === id);
+    $("#cList").innerHTML = list.length ? top.map(c => { const k = kids(c.id); return item(c, k.length ? `<div class="c-replies">${k.map(x => item(x)).join("")}</div>` : ""); }).join("")
+      : `<p class="note">No comments here yet. The floor is open.</p>`;
+    CCOUNT[cur] = list.length; drawThreads();
+  };
+  let shown = [];
   const load = async thread => {
-    draw(STATIC[thread] || []);
+    cur = thread; votes = {}; shown = STATIC[thread] || []; draw(shown);
     try {
       const r = await fetch("/api/comments?thread=" + encodeURIComponent(thread));
-      if (r.ok) { const j = await r.json(); if (j.comments?.length || !STATIC[thread]) draw(j.comments || []); }
+      if (r.ok) { const j = await r.json(); if (thread !== cur) return; votes = j.votes || {}; if (j.comments?.length || !STATIC[thread]) shown = j.comments || []; draw(shown); }
     } catch { /* offline copy: the built-in comments stand */ }
   };
   fetch("/api/comments?status=1").then(r => r.ok ? r.json() : {}).then(j => {
     if (!j.enabled) return;
-    $("#discOff").hidden = true; $("#cForm").hidden = false; opened = Date.now();
+    live = true; $("#discOff").hidden = true; $("#cForm").hidden = false; opened = Date.now(); draw(shown);
+    fetch("/api/comments?counts=1").then(r => r.ok ? r.json() : {}).then(k => { Object.assign(CCOUNT, k.counts || {}); CCOUNT[cur] = Math.max(CCOUNT[cur] || 0, shown.length); drawThreads(); }).catch(() => {});
   }).catch(() => {});
+  const send = async (payload, msg, done) => {
+    try {
+      const r = await fetch("/api/comments", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
+      const j = await r.json().catch(() => ({}));
+      if (j.status === "posted") { msg("Posted."); done(); load(cur); }
+      else if (j.status === "held") { msg(j.message || "Thanks. It will appear once it has been read."); done(); }
+      else msg(j.error || "Something went wrong. It usually clears in a minute.");
+    } catch { msg("The comment box couldn't be reached. It usually clears in a minute."); }
+  };
   $("#cForm").addEventListener("submit", async e => {
     e.preventDefault();
     const msg = t => { $("#cMsg").textContent = t; };
     $("#cPost").disabled = true; msg("Posting…");
-    try {
-      const r = await fetch("/api/comments", {method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({thread: $("#thread").value, name: $("#cName").value, body: $("#cBody").value, website: $("#cSite").value, opened})});
-      const j = await r.json().catch(() => ({}));
-      if (j.status === "posted") { $("#cBody").value = ""; msg("Posted."); load($("#thread").value); }
-      else if (j.status === "held") { $("#cBody").value = ""; msg(j.message || "Thanks. It will appear once it has been read."); }
-      else msg(j.error || "Something went wrong. It usually clears in a minute.");
-    } catch { msg("The comment box couldn't be reached. It usually clears in a minute."); }
+    try { localStorage.setItem("tri-name", $("#cName").value.trim()); } catch {}
+    await send({thread: cur, name: $("#cName").value, body: $("#cBody").value, website: $("#cSite").value, opened}, msg, () => { $("#cBody").value = ""; });
     $("#cPost").disabled = false; opened = Date.now() - 5000;
+  });
+  // Thumbs up / down: one per comment per person; a second press on the same thumb takes it back
+  $("#cList").addEventListener("click", async e => {
+    const b = e.target.closest(".c-vote[data-v]"), rb = e.target.closest("[data-reply]"), cancel = e.target.closest("[data-cancel]");
+    if (cancel) { cancel.closest("form").remove(); return; }
+    if (rb) {
+      const art = rb.closest(".c-item");
+      if (art.querySelector(":scope > .c-rform")) { art.querySelector(":scope > .c-rform textarea").focus(); return; }
+      const f = document.createElement("form"); f.className = "c-rform"; f.dataset.opened = Date.now(); f.setAttribute("aria-label", "Reply");
+      f.innerHTML = `<input class="field" name="name" placeholder="Name" maxlength="40" autocomplete="nickname" required aria-label="Name" value="${esc(nameKept() || $("#cName").value || "")}">
+        <textarea class="field" name="body" placeholder="A reply, with a source if you have one…" maxlength="2000" required aria-label="Reply"></textarea>
+        <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <div><button class="btn btn-primary btn-small">Post reply</button> <button type="button" class="linkish" data-cancel>Cancel</button> <span class="note" role="status"></span></div>`;
+      art.querySelector(":scope > .c-acts").after(f); f.querySelector("textarea").focus();
+      f.addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const m = t => { f.querySelector("[role=status]").textContent = t; }, go = f.querySelector("button");
+        go.disabled = true; m("Posting…");
+        try { localStorage.setItem("tri-name", f.elements.name.value.trim()); } catch {}
+        await send({thread: cur, parent: art.dataset.cid, name: f.elements.name.value, body: f.elements.body.value, website: f.elements.website.value, opened: Number(f.dataset.opened)},
+          m, () => { f.elements.body.value = ""; });
+        go.disabled = false;
+      });
+      return;
+    }
+    if (!b) return;
+    const art = b.closest(".c-item"), id = art.dataset.cid, val = Number(b.dataset.v), v = (mine[id] || 0) === val ? 0 : val;
+    const note = art.querySelector(":scope > .c-acts .c-note"); note.textContent = "";
+    art.querySelectorAll(":scope > .c-acts .c-vote").forEach(x => x.disabled = true);
+    try {
+      const r = await fetch("/api/comments", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "vote", thread: cur, id, v})});
+      const j = await r.json().catch(() => ({}));
+      if (j.status === "voted") {
+        votes[id] = {u: j.u, d: j.d}; if (v) mine[id] = v; else delete mine[id];
+        try { localStorage.setItem("tri-votes", JSON.stringify(mine)); } catch {}
+        draw(shown);
+      } else note.textContent = j.error || "The vote didn't go through.";
+    } catch { note.textContent = "The vote didn't go through. Try again in a minute."; }
+    art.querySelectorAll(":scope > .c-acts .c-vote").forEach(x => x.disabled = false);
   });
   $("#thread").addEventListener("change", e => load(e.target.value));
   window.TRI_discuss = id => { if ($("#coDialog").open) $("#coDialog").close(); show("discussion"); $("#thread").value = id; load(id); $("#thread").focus(); };
+  if (!$("#cName").value) $("#cName").value = nameKept();
   load("general");
 })();
 
