@@ -24,7 +24,9 @@ NAME = re.compile(r"^(\d{4})-(\d{6})-([0-9a-f]{12})\.txt\.ots$")
 
 def heads(test=False):
     out = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "events", "staging" if test else "", "[0-9][0-9][0-9][0-9].jsonl"))):
+    import ledger
+    d = os.path.join(ROOT, "events", "staging" if test else "")
+    for f in sorted((f for f in glob.glob(os.path.join(d, "*.jsonl")) if ledger.log_key(f)), key=ledger.log_key):
         lines = [l for l in open(f, encoding="utf-8").read().splitlines() if l.strip()]
         if lines:
             e = json.loads(lines[-1])
