@@ -187,6 +187,8 @@ export default async function handler(req, res) {
     res.setHeader("Location", "/" + secretPath()); return res.status(303).end();
   }
   if (action === "logout") {
+    // Only a POST from the desk itself signs out, so another site can't sign the owner out with a link or image.
+    if (req.method !== "POST" || !sameOrigin(req)) { res.setHeader("Location", "/"); return res.status(303).end(); }
     res.setHeader("Set-Cookie", "tri_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0");
     res.setHeader("Location", "/"); return res.status(303).end();
   }

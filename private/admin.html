@@ -47,10 +47,6 @@ main{position:fixed;inset:64px 0 0 0;overflow-y:auto;overscroll-behavior:contain
 .card h2{font-size:clamp(21px,2.4vw,26px)}
 .lead{color:var(--muted);max-width:68ch}
 .empty{padding:14px 16px;border-radius:12px;background:rgba(15,74,64,.06);color:var(--muted)}
-details.card>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
-details.card>summary::-webkit-details-marker{display:none}
-details.card>summary::after{content:"Show";font:700 14px Lato,sans-serif;color:var(--green);border:1px solid var(--green);border-radius:20px;padding:4px 12px;flex:none}
-details.card[open]>summary::after{content:"Hide"}
 
 /* Forms */
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 16px}
@@ -125,9 +121,23 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
 .citem .why{font-size:14px;background:var(--warn-bg);border-radius:8px;padding:6px 10px}
 
 [hidden],.hide{display:none!important}
+/* Fold: every card opens and shuts from its title bar */
+.card>header{position:relative;padding-right:120px}
+.fold{position:absolute;top:0;right:0;font:700 14px Lato,sans-serif;color:var(--green);background:transparent;border:1px solid var(--green);border-radius:20px;padding:6px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.fold:hover{background:rgba(15,74,64,.08)}
+.fold svg{width:12px;height:12px;transition:transform .2s}
+.card.shut .fold svg{transform:rotate(-90deg)}
+.card.shut>:not(header),.card.shut>header .lead{display:none!important}
+.card.shut{gap:0}
+.card>header h2{cursor:pointer}
+.foldall{display:flex;gap:10px;flex-wrap:wrap}
+.foldall .btn{background:rgba(250,246,238,.92);color:var(--green);border:1px solid rgba(255,255,255,.7)}
+.foldall .btn:hover{background:#fff}
+.whyall{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+@media (max-width:520px){.card>header{padding-right:0}.fold{position:static;justify-self:start;margin-top:4px}}
 </style></head><body><div class="art" aria-hidden="true"></div><header class="top">
   <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>The Random Investor</a>
-  <div class="topbtns"><a class="back" href="./">← <span class="long">Back to the experiment</span><span class="short">Site</span></a><a class="back" href="/api/admin?action=logout">Log out</a></div>
+  <div class="topbtns"><a class="back" href="./">← <span class="long">Back to the experiment</span><span class="short">Site</span></a><form method="post" action="/api/admin?action=logout" style="margin:0"><button class="back" type="submit" style="cursor:pointer">Log out</button></form></div>
 </header><main><div class="wrap">
 
 <div class="intro">
@@ -142,6 +152,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
   <a class="tile" href="#review" id="tHeld"><b>0</b><span>Warren–Charlie holdings</span></a>
 </nav>
 
+<div class="foldall"><button class="btn small" type="button" id="openAll">Expand all</button><button class="btn small" type="button" id="shutAll">Collapse all</button></div>
+
 <section class="card" id="decide">
   <header><h2>Verdicts waiting for my decision</h2>
   <p class="lead">The AI reads the annual reports and suggests Pass or Fail for each of the seven tests. That is advice. My decision is final, and the company's page shows both side by side.</p></header>
@@ -149,6 +161,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
   <div class="decide" id="form" hidden>
     <div class="dhead"><div><h3 id="fTitle"></h3><small id="fSub"></small></div><span id="fAiPill"></span></div>
     <div class="aisum" id="fAiSum" hidden></div>
+    <div class="whyall"><button class="btn small ghost" type="button" id="whyOpen">Show all the AI's reasons</button><button class="btn small ghost" type="button" id="whyShut">Hide them all</button></div>
     <ol class="tests" id="fTests"></ol>
     <div class="overall">
       <div class="row"><b>My overall decision</b>
@@ -219,9 +232,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
   </div>
 </section>
 
-<details class="card" id="chatbot">
-  <summary><h2>Add a verdict from another chatbot</h2></summary>
-  <p class="lead">For when I'd rather ask a chatbot myself. I give it the research rules and the company's evidence file (with the names hidden), then paste its whole answer here. The figures and the price test still come from my own calculations; the chatbot only gives its opinion. Once saved, it waits under "Verdicts waiting for my decision" like any other.</p>
+<section class="card" id="chatbot" data-start="closed">
+  <header><h2>Add a verdict from another chatbot</h2>
+  <p class="lead">For when I'd rather ask a chatbot myself. I give it the research rules and the company's evidence file (with the names hidden), then paste its whole answer here. The figures and the price test still come from my own calculations; the chatbot only gives its opinion. Once saved, it waits under "Verdicts waiting for my decision" like any other.</p></header>
   <div class="fields">
     <label class="field"><span>Company</span><select id="cId"></select></label>
     <label class="field"><span>Which chatbot and model</span><input id="cModel" placeholder="For example: Gemini 3 Pro, on the web"></label>
@@ -229,7 +242,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
     <div class="actions field wide"><button class="btn" id="cCheck" type="button">Check and save</button></div>
     <div class="status field wide" id="cStatus" role="status"></div>
   </div>
-</details>
+</section>
 
 </div></main>
 <script src="config.js"></script><script src="data/site.js"></script>
@@ -257,6 +270,32 @@ const clear = el => { el.className = "status" + (el.classList.contains("field") 
 const radio = name => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
 const label = p => `${esc(p.name)} (${esc(p.ticker)})`;
 
+// ---------- Fold: each card opens and shuts; the choice is remembered on this device
+const FOLD_KEY = "tri-desk-fold";
+const foldState = (() => { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || "{}"); } catch { return {}; } })();
+const chev = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function setShut(card, shut, remember = true) {
+  card.classList.toggle("shut", shut);
+  const b = card.querySelector(".fold"), t = card.querySelector(":scope>header h2").textContent;
+  b.setAttribute("aria-expanded", String(!shut)); b.setAttribute("aria-label", (shut ? "Expand " : "Collapse ") + t);
+  b.innerHTML = chev + (shut ? "Expand" : "Collapse");
+  if (remember) { foldState[card.id] = shut; try { localStorage.setItem(FOLD_KEY, JSON.stringify(foldState)); } catch {} }
+}
+$$("main .card").forEach(card => {
+  const h = card.querySelector(":scope>header"), t = h.querySelector("h2");
+  const b = document.createElement("button"); b.type = "button"; b.className = "fold"; b.setAttribute("aria-controls", card.id);
+  h.appendChild(b);
+  b.onclick = () => setShut(card, !card.classList.contains("shut"));
+  t.onclick = () => setShut(card, !card.classList.contains("shut"));
+  setShut(card, card.id in foldState ? foldState[card.id] : card.dataset.start === "closed", false);
+});
+$("#openAll").onclick = () => $$("main .card").forEach(c => setShut(c, false));
+$("#shutAll").onclick = () => $$("main .card").forEach(c => setShut(c, true));
+// A tile opens its card before jumping to it
+$$(".tile").forEach(a => a.addEventListener("click", () => { const c = document.querySelector(a.getAttribute("href")); if (c) setShut(c, false); }));
+$("#whyOpen").onclick = () => $$("#fTests details:not([hidden])").forEach(d => d.open = true);
+$("#whyShut").onclick = () => $$("#fTests details").forEach(d => d.open = false);
+
 // ---------- At a glance
 const pend = D.picks.filter(p => p.ai && p.decision === "pending");
 const wcHeld = D.portfolios.wc.positions.filter(p => !p.exit);
@@ -274,7 +313,7 @@ let cur = null;
 document.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (!b) return; cur = D.picks.find(p => p.id === b.dataset.id); openForm(); });
 $("#fCancel").onclick = () => { $("#form").hidden = true; cur = null; };
 function openForm() {
-  const f = $("#form"); f.hidden = false; clear($("#fStatus"));
+  const f = $("#form"); f.hidden = false; clear($("#fStatus")); setShut($("#decide"), false);
   $("#fTitle").textContent = `${cur.name} (${cur.ticker})`;
   $("#fSub").textContent = `Drawn ${fmt(cur.date)}${cur.sector ? " · " + cur.sector : ""}${cur.ai.calibrated === false ? " · the AI models are still being tested on past companies" : ""}`;
   $("#fAiPill").innerHTML = pill(cur.ai.result, "AI says ");
@@ -341,7 +380,7 @@ $("#make").onclick = () => {
   const st = $("#fStatus"), m = mine(), decision = radio("overall"), reason = $("#fReason").value.trim();
   const changed = KEYS.filter(k => (cur.criteria[k] || [])[0] !== m[k]);
   const accepts = !changed.length && decision === cur.ai.result;
-  if (!accepts && reason.length < 20) { status(st, "err", "Please say why I disagree with the AI, in at least 20 characters."); $("#fReason").focus(); return; }
+  if (!accepts && reason.length < 20) { status(st, "err", "Say why I disagree with the AI, in at least 20 characters."); $("#fReason").focus(); return; }
   if (decision === "pass" && KEYS.some(k => m[k] !== "pass")) { status(st, "err", "A Pass needs all seven tests to pass. One fatal weakness makes it a Fail."); return; }
   const commentary = $("#fComment").value.trim();
   const test_notes = Object.fromEntries($$("[data-n]").map(t => [t.dataset.n, t.value.trim()]).filter(([, v]) => v));
@@ -396,7 +435,7 @@ $$('input[name="rRes"]').forEach(x => x.addEventListener("change", rSync)); rSyn
 $("#rMake").onclick = () => {
   const st = $("#rStatus"), sell = radio("rRes") === "sell", rule = $("#rRule").value, note = $("#rNote").value.trim();
   if (sell && !rule) { status(st, "err", "A sale needs one of the four reasons. A falling price alone is never one."); return; }
-  if (note.length < 10) { status(st, "err", "Please add a short note for the company's page."); return; }
+  if (note.length < 10) { status(st, "err", "Add a short note for the company's page."); return; }
   const ev = {type: "review", date: today, portfolio: "wc", id: $("#rId").value, kind: $("#rKind").value, result: sell ? "exit" : "hold", note};
   if (sell) ev.rule = rule; else { ev.test7 = radio("rT7"); ev.margin_of_safety = Math.round((+$("#rMos").value || 0) * 10) / 1000; }
   if (+$("#rPx").value) ev.price = +$("#rPx").value;
@@ -418,24 +457,24 @@ $("#kAct").addEventListener("change", kSync); kSync();
 $("#kMake").onclick = () => {
   const st = $("#kStatus"), err = t => status(st, "err", t), a = $("#kAct").value, id = $("#kId").value, px = $("#kPx").value, tk = $("#kTk").value.trim().toUpperCase();
   const date = $("#kDate").value, note = $("#kNote").value.trim(), cik = $("#kCik").value.replace(/\D/g, ""), ratio = +$("#kRatio").value;
-  if (!date) return err("Please give the date it took effect.");
+  if (!date) return err("Give the date it took effect.");
   let ev;
   if (a === "ticker_change") {
-    if (!tk) return err("Please give the new ticker.");
+    if (!tk) return err("Give the new ticker.");
     ev = {type: "ticker_change", date, id, ticker: tk, note};
   } else {
     ev = {type: "corporate", date, id, action: a, note};
-    if (a === "cash_takeover") { if (!(+px > 0)) return err("Please give the price paid per share."); ev.price = +px; }
-    if (a === "delisting") { if (px === "") return err("Please give the last trade price (0 if there was none)."); ev.price = +px; }
+    if (a === "cash_takeover") { if (!(+px > 0)) return err("Give the price paid per share."); ev.price = +px; }
+    if (a === "delisting") { if (px === "") return err("Give the last trade price (0 if there was none)."); ev.price = +px; }
     if (a === "stock_merger" || a === "spinoff") {
-      if (!tk || !(ratio > 0)) return err("Please give the new ticker and how many new shares came for each old share.");
+      if (!tk || !(ratio > 0)) return err("Give the new ticker and how many new shares came for each old share.");
       Object.assign(ev, {new_id: cik ? "CIK" + cik.padStart(10, "0") : "TICKER-" + tk, new_ticker: tk, new_name: $("#kNm").value.trim() || tk, ratio});
       if (cik) ev.new_cik = cik.padStart(10, "0");
-      if (a === "spinoff") { const cs = +$("#kCs").value / 100; if (!(cs > 0 && cs < 1)) return err("Please give the share of the original cost that moved to the new company, between 0% and 100%."); ev.cost_share = cs; }
+      if (a === "spinoff") { const cs = +$("#kCs").value / 100; if (!(cs > 0 && cs < 1)) return err("Give the share of the original cost that moved to the new company, between 0% and 100%."); ev.cost_share = cs; }
       if (a === "stock_merger" && +$("#kCash").value > 0) { if (!(+$("#kNewPx").value > 0)) return err("When part of the deal was cash, I also need the buyer's closing price that day."); ev.cash_per_share = +$("#kCash").value; ev.new_price = +$("#kNewPx").value; }
     }
   }
-  if (note.length < 10) return err("Please add a short note with the source.");
+  if (note.length < 10) return err("Add a short note with the source.");
   save(ev, st, `${ev.type}-${id}-${date}.json`);
 };
 
@@ -448,7 +487,7 @@ $("#cCheck").onclick = () => {
   catch { return err("That answer isn't in the format the research rules ask for. Paste the chatbot's whole reply, including the opening and closing braces."); }
   const tests = v.tests || [];
   if (!$("#cId").value) return err("No company is waiting for a verdict.");
-  if (!$("#cModel").value.trim()) return err("Please say which chatbot and model gave the answer.");
+  if (!$("#cModel").value.trim()) return err("Say which chatbot and model gave the answer.");
   if (tests.length < 6) return err(`The answer should cover tests 1 to 6; it covers ${tests.length}.`);
   if (tests.some(t => !["pass", "fail"].includes(t.result))) return err("Every test in the answer must be a Pass or a Fail.");
   const thin = tests.filter(t => t.id <= 6 && String(t.reasoning || "").split(/\s+/).length < 150);
