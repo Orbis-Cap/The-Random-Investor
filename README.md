@@ -116,7 +116,9 @@ Comments use [Giscus](https://giscus.app): each company gets its own thread, sto
 
 There is no `/admin` and no link to the desk anywhere. Every path that matches no file goes to
 `api/admin.js`, which answers with the site's own 404 page unless the path is the secret
-`ADMIN_PATH`. There the owner signs in with a password and a 6-digit authenticator code; the desk
+`ADMIN_PATH`. There the owner signs in with a password alone (owner's choice). Three wrong tries in a row
+lock sign-in for an hour; the count lives on the `comments` branch (`desk/lock.json`), so it holds across
+Vercel's instances and cold starts. The desk
 page (`private/admin.html`) is sent only after that. Saving writes a JSON entry into `inbox/` through
 the GitHub API; the build workflow checks it, appends it to the chain, deletes the inbox file and
 rebuilds. The same entry can be added with `tri.py add`.
@@ -127,11 +129,10 @@ Set up once in Vercel → Settings → Environment Variables (Production), then 
 |---|---|
 | `GITHUB_TOKEN` | fine-grained token, this repo only: Contents, Issues and Actions, read and write (Actions lets the desk's Draw now start the draw) |
 | `ADMIN_PATH` | the secret address: 24+ letters, digits, `-` or `_` |
-| `ADMIN_PASSWORD` | 16+ characters |
-| `ADMIN_TOTP_SECRET` | authenticator key; open `/<ADMIN_PATH>?setup=1` to make one |
+| `ADMIN_PASSWORD` | 16+ characters (a passphrase is best; it is the only lock) |
 | `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | the comment moderator |
 
-Change any of them in Vercel and redeploy; a new password or key signs every session out.
+Change any of them in Vercel and redeploy; a new password signs every session out.
 
 ## Comments
 

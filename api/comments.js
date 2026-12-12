@@ -52,7 +52,7 @@ export async function writeLines(p, rows, sha, message) {
   const r = await gh(`/repos/${REPO}/contents/${p}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
   return r;
 }
-export { getFile, gh, lines };
+export { getFile, gh, lines, ensureBranch };
 
 async function appendLine(p, obj, message) {
   await ensureBranch();
