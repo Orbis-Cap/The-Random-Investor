@@ -15,9 +15,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: python3 tools/tri.py go-live "${{ inputs.confirm }}"
-      - name: The first draw needs a universe frozen in the live record
-        env: { SEC_CONTACT: "${{ secrets.SEC_CONTACT }}" }
-        run: python3 jobs/universe.py
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
       - name: Timestamp the genesis (OpenTimestamps)
         run: |
