@@ -1,6 +1,6 @@
 # TRI Warren–Charlie Research Protocol
 
-Protocol version: 2.4 (draft, 12 December 2026; changes in section 5b). Output schema version: 1.4.
+Protocol version: 2.5 (draft, 12 December 2026; changes in section 5b). Output schema version: 1.4.
 
 This protocol is the single source of truth for how a company is judged for the Warren–Charlie Portfolio. Any researcher can run it: a human, or any AI model. The tests are Buffett and Munger's, taken from their letters and remarks. Wherever a number is needed and they never gave one, the company is compared with a **peer set** of similar companies (section 1b) instead of a fixed number. Where peer data is not enough, the researcher uses documented best judgement (section 1c).
 
@@ -85,8 +85,9 @@ TRI writes about companies the way Buffett and Munger wrote their letters: plain
 | The 9 annual reports before it, or the SEC XBRL financial data covering 10 years, as last reported (restated) by the draw date | SEC EDGAR / XBRL "company facts" | Tests 3, 5, 6, 7 |
 | Latest 10-Q filings since the last 10-K | SEC EDGAR | Tests 3, 5 |
 | 8-K filings from the last 10 years (item numbers) and the last 24 months (full text) | SEC EDGAR | Tests 4, 5 |
-| Latest proxy statement (DEF 14A) | SEC EDGAR | Test 4 |
-| Last 3 shareholder letters, if published | Company investor site or 10-K exhibits | Test 4 |
+| Latest proxy statement (DEF 14A) | SEC EDGAR; for a filer with none, the management information circular from the company's website (section 1e) | Test 4 |
+| Last 3 shareholder letters, if published | Company website (section 1e) or 10-K exhibits | Test 4 |
+| Any annual report text EDGAR lacks | Company website (section 1e) | All tests |
 | SEC litigation releases and administrative proceedings naming the company or its officers | SEC website | Test 4 |
 | Peer set figures (section 1b) | Script, from SEC XBRL | Tests 2, 3, 5, 6, 7 |
 | Closing price on the draw date and the 10-year Treasury yield on that date | Price source; U.S. Treasury | Test 7 (script only) |
@@ -114,6 +115,17 @@ If fewer than 5 peers exist even at the 2-digit level, or a metric cannot be cal
 3. Mark that figure `"basis": "judgement"` in the JSON.
 
 Any test that relies on judgement is flagged for the owner to look at before accepting. If no fair comparison can be named, the test is a Fail.
+
+## 1e. The company's own website, where EDGAR falls short
+
+The owner asked for this on 12 December 2026: when a document isn't on SEC EDGAR, or EDGAR's copy is incomplete, the script finds the company's website, goes through its investor pages, and reads the reports there. The models never browse. The script does the finding and reading, so every run and the reviewer judge the same documents, and every document can be checked afterwards.
+
+1. **What it fills.** Annual report text that EDGAR lacks, the proxy's place for filers with none (a management information circular), and letters to shareholders, which EDGAR holds only inside an annual report. Where an SEC filing covers the same ground, the filing is the source of record and the website's copy is not added.
+2. **Only the company's own site.** The domain must be the one the company gives the SEC or names in its own filings. A web search is used to find pages, and a domain found only by search is used only if the filings name it. Pages are read over https only; a document may sit on an investor-site provider's file store only when a page on the company's own site links to it. robots.txt is obeyed.
+3. **No hindsight.** A document is read only if a published date on or before the judging date can be shown from the page that lists it or from the file itself (its PDF dates). The day it was fetched never counts. If any date found is later than the judging date, it is not used. Undated documents are listed as not used, with the reason.
+4. **Kept as read.** Each document read is hashed (sha256). Its page-numbered text is kept with the research, and the original file is kept in the project's GitHub release "web-sources" under its hash, so the source can't change under a verdict.
+5. **Labelled.** In the pack, website documents have ids W1, W2..., with pages marked [p. N]. Cite them as `{"doc": "W1", "location": "p. 12"}`. The site shows each one as "from the company's website, not filed with the SEC".
+6. **Blinded like the rest.** The blinded pack shows only each document's id, kind, year, published date and page count. Names, web addresses and every line that quotes the share price or market value are removed.
 
 ## 1d. Judging the reading questions the way Buffett and Munger did
 
@@ -226,7 +238,7 @@ Answer in writing:
 
 **Source:** 1977 letter ("operated by honest and competent people"); Berkshire Owner's Manual on candour and capital allocation.
 
-**Evidence to read:** proxy statement, shareholder letters, 8-K item list, 10-K Item 9A, SEC litigation releases, cash flow statement.
+**Evidence to read:** proxy statement (or the circular from the company's website, section 1e), shareholder letters, 8-K item list, 10-K Item 9A, SEC litigation releases, cash flow statement.
 
 **Decision steps:** (1) Any restatement in the last 5 years: an 8-K Item 4.02 filing dated within 5 years of the judging date (fact; the pack lists these as `item_4_02_restatements_5y`, and older ones as context only)? *TRI working rule (owner, 11 Dec 2026), not Buffett's or Munger's.* (2) Any SEC enforcement action naming the company or a current executive officer in 10 years (fact)? (3) A material weakness reported in Item 9A of the latest 10-K (fact)? (4) Related-party transactions with officers or directors over 1% of revenue, or any with the CEO's family, in the proxy (fact, with the researcher checking the proxy text)? (5) Did total CEO pay rise in a year when return on equity fell by more than a quarter (script)? (6) In 3 or more of the last 5 years, did the company headline an "adjusted" profit that excludes costs it also reported in the previous year (script flags, researcher checks)? (7) Was an acquisition larger than 10% of total assets written down by more than a quarter of its price within 5 years (script)? A "yes" to any of 1 to 7 is a Fail. (8) Are buybacks, dividends and acquisitions each explained in the 10-K or letter? (9) Do the letters or MD&A name at least one specific mistake, problem or bad result and its cause? A "no" to 8 or 9 is a Fail. (10) Does Method C (section 1d) give a Pass? If not, Fail.
 
@@ -400,5 +412,7 @@ The protocol and schema are never edited in place. A change creates a new versio
 | 2.2 | 12 Dec 2026 | Tests 3 and 7: a year with net income but no capital expenditure figure is a labelled data gap, never a loss, and Test 7's 5-year average uses only the latest 5 years of the window. | Bug fix (no rule changed) | A 40-F filer whose capital spending uses its own tags showed zero years of positive owner earnings, as if it lost money. |
 | 2.3 | 12 Dec 2026 | Section 0c item 7: only a test's own decision steps can fail it, and a Fail names them in `failed_steps` (schema 1.4); quotations may skip words with an ellipsis, each piece still verbatim, and a bracketed change may not add a negation or run past 3 words. | Wording and schema (no test or rule changed) | Calibration: a free model failed Apple's Test 4 on an antitrust case, which no step of Test 4 asks about. |
 | 2.4 | 12 Dec 2026 | Section 4d: a second AI model reviews every verdict before it is posted, with up to 5 rounds of questions and answers and a final look by the reviewer. Only an agreed verdict is posted; without agreement nothing is posted and the stalemate is recorded. A review cut short by quota or an outage records nothing. | New step (owner's request); the 5-round cap is a TRI working rule | Owner, 12 Dec 2026: "a reviewer and then question the AI and only after back and forth, will final decision be posted"; "the consensus between both the AI must be reached". |
+
+| 2.5 | 12 Dec 2026 | Section 1e: when EDGAR lacks a document or part of one, the script reads the company's own website (found from the SEC record, its filings and a web search), going through its investor pages. Only documents dated on or before the judging date are read; each is hashed, kept, cited by id and page, and labelled as not filed with the SEC. | New input source (owner's request); no test or rule changed | Owner, 12 Dec 2026: "if its not avaialble on SEC or edgar, AI must navigate to website via search, go through entire ir site and then make a judegement using reports there". |
 
 The output schema stayed at 1.3 for protocol 2.0 to 2.2 and is 1.4 from 2.3 (`failed_steps` added).

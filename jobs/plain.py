@@ -467,6 +467,38 @@ def figure_sources(test_id, cik, pack, find, text):
     return refs
 
 
+WEB_KIND = {"annual_report": "Annual report", "annual_information_form": "Annual information form", "mda": "Management's discussion and analysis",
+            "circular": "Management information circular", "letter": "Letter to shareholders", "financial_statements": "Financial statements"}
+
+
+def web_ref(d, loc, q, docs, folder):
+    """A document read from the company's own website (protocol 1e): its title, page and link, labelled as not filed with the SEC."""
+    web = (docs.get("company_website") or {}).get("documents") or []
+    m = re.match(r"(?i)\s*(W\d+)", d)
+    doc = next((x for x in web if m and x["id"].upper() == m.group(1).upper()), None)
+    if not doc:
+        return None
+    page = None
+    pm = re.search(r"(?i)\bp(?:age|\.)?\s*(\d+)", loc)
+    try:
+        text = open(os.path.join(folder, doc["text_file"])).read()
+    except Exception:
+        text = ""
+    if q and text:                      # the page that really holds the quote wins over the one cited
+        words = q.replace("…", " ").replace("...", " ").split()[:12]
+        mm = re.search(r"\s+".join(map(re.escape, words)), text, re.I) if len(words) >= 4 else None
+        at = mm.start() if mm else -1
+        if at >= 0:
+            i = text.rfind("[p. ", 0, at + 1)
+            pg = re.match(r"\[p\. (\d+)\]", text[i:i + 12]) if i >= 0 else None
+            page = int(pg.group(1)) if pg else None
+    if page is None and pm:
+        page = int(pm.group(1))
+    kind = WEB_KIND.get(doc["type"], "Document")
+    return dict(label=f"{kind}{' for ' + str(doc['year']) if doc.get('year') else ''}, published {doc['published']}, from the company's website (not filed with the SEC)",
+                where="", page=page, url=doc["url"] + (f"#page={page}" if page and doc["url"].lower().split("?")[0].endswith(".pdf") else ""), web=True)
+
+
 def sources(path):
     """Per test: the filings the full working relied on, with a link and, where the quoted text
     can be found, the printed page. Figures computed by the script point to the annual report's
@@ -518,6 +550,10 @@ def sources(path):
                 ref = dict(label=f"Annual report ({tenk['form']}) for {year}, filed {tenk['filingDate']}", where=where, page=page, url=evidence.doc_url(cik, tenk))
             elif d.startswith(("DEF 14A", "proxy")) and proxy:
                 ref = dict(label=f"Proxy statement filed {proxy['filingDate']}", where=loc, page=_page_of(text(proxy), q), url=evidence.doc_url(cik, proxy))
+            elif re.match(r"(?i)^\s*W\d+\b", d) or "website" in d.lower():
+                ref = web_ref(d, loc, q, docs, os.path.dirname(path))
+                if not ref:
+                    continue
             elif d.startswith("8-K"):
                 lst = docs.get("item_4_02_restatements_5y") or docs.get("item_4_02_restatements_10y") or [] if "4_02" in loc else []
                 for x in lst:
