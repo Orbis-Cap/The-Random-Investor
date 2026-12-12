@@ -1,0 +1,29 @@
+{
+  "type": "owner_decision",
+  "date": "2026-12-12",
+  "decided_at": "2026-12-12T08:57:28.018Z",
+  "id": "CIK0001512228",
+  "decision": "fail",
+  "accepts_ai": true,
+  "reason": "Same as AI",
+  "tests_overridden": [],
+  "tests": {
+    "understand": "fail",
+    "moat": "fail",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "fail",
+    "predict": "fail",
+    "valuation": "fail"
+  },
+  "commentary": "Same as AI",
+  "test_notes": {
+    "understand": "No money coming into the company",
+    "moat": "Same",
+    "economics": "Same",
+    "management": "Same",
+    "balance": "Same",
+    "predict": "Same",
+    "valuation": "Same"
+  }
+}
