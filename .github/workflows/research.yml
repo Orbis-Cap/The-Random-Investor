@@ -33,6 +33,8 @@ jobs:
           path: research/cache/tiingo
           key: tiingo-${{ github.run_id }}
           restore-keys: tiingo-
+      - name: Reader for the company's website (protocol 1e)
+        run: pip install -q pypdf playwright && python -m playwright install --with-deps chromium
       - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic; fi
       - name: Calibrate first if the best free model has changed (not for a pack-only run, and never a second one alongside a running one)
         if: inputs.pack_only != 'yes'
@@ -49,12 +51,25 @@ jobs:
         if: inputs.pack_only == 'yes'
         run: |
           python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}" --pack-only
-          git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          tools/push.sh "Evidence pack for ${{ inputs.id }} (chatbot path) [skip ci]" research/"${{ inputs.id }}"
       - name: Research (3 runs, 2+ free models); the verdict goes to inbox/
         if: inputs.pack_only != 'yes'
         env: { TRI_INBOX: "1", TRI_RERUN_REASON: "${{ inputs.rerun_reason }}" }
         run: python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}"
+      - name: Keep the website documents read (originals to the release "web-sources", named by sha256)
+        if: always()
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          shopt -s nullglob; files=(research/*/web/files/*)
+          if [ ${#files[@]} -gt 0 ]; then
+            gh release view web-sources >/dev/null 2>&1 || gh release create web-sources --title "Company website documents" --notes "Original files read from companies' own websites (protocol section 1e), named by their sha256. Never changed or deleted."
+            for f in "${files[@]}"; do n=$(basename "$f"); gh release view web-sources --json assets --jq '.assets[].name' | grep -qx "$n" || gh release upload web-sources "$f"; done
+            rm -rf research/*/web/files
+          fi
+      - name: "Pack only: save the packs to main"
+        if: inputs.pack_only == 'yes'
+        run: |
+          git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
+          tools/push.sh "Evidence pack for ${{ inputs.id }} (chatbot path) [skip ci]" research/"${{ inputs.id }}"
       - name: Plain words for the site (house style; never changes the verdict)
         if: inputs.pack_only != 'yes'
         continue-on-error: true

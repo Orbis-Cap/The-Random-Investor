@@ -1006,6 +1006,43 @@ def proxy_sections(cik, f):
                 ownership=grab(r"(security ownership of certain beneficial owners|beneficial ownership of)", 3000))
 
 
+def website_gaps(docs):
+    """What the SEC filings didn't give (protocol 1e): the company's website is read for these."""
+    ar, gaps = docs.get("annual_report"), []
+    if not ar:
+        gaps.append("no annual report on EDGAR before the judging date")
+    else:
+        gaps += [f"annual report text not found on EDGAR: item_{k}" for k, v in (ar.get("found") or {}).items() if not v]
+    if not docs.get("proxy"):
+        gaps.append("no proxy statement on EDGAR (pay, related parties, ownership)")
+    gaps.append("letters to shareholders (EDGAR holds them only inside an annual report)")
+    return gaps
+
+
+def website(cik, sub, date, tenk, docs):
+    """The company's own investor website, read for what EDGAR lacked (protocol 1e). Off with TRI_WEBSITE=0."""
+    if os.environ.get("TRI_WEBSITE", "1") == "0":
+        return dict(skipped="TRI_WEBSITE=0")
+    import irsite
+    gaps = website_gaps(docs)
+    try:
+        t = filing_text(cik, tenk) if tenk else ""
+        if tenk and tenk["form"].startswith("40-F"):
+            t += "\n".join(x for _, x in exhibits(cik, tenk))[:3_000_000]
+        res = irsite.gather(cik, sub, date, t, gaps, log=lambda m: print(m, flush=True))
+    except Exception as e:
+        return dict(error=f"the company website could not be read: {str(e)[:200]}", why=gaps)
+    # Keep the website's text only where it fills a gap; the SEC filing stays the source of record
+    ar = docs.get("annual_report") or {}
+    have = {("item_" + k) for k, v in (ar.get("found") or {}).items() if v}
+    if docs.get("proxy"):
+        have |= {"summary_compensation", "related_party", "ownership"}
+    res["sections"] = {k: v for k, v in res.get("sections", {}).items() if k not in have}
+    res["note"] = ("Documents from the company's own website, not filed with the SEC. They fill what EDGAR lacked (listed under why). "
+                   "Cite them by id (W1, W2...) with the page shown as [p. N]. Where an SEC filing covers the same ground, the filing is the source of record.")
+    return res
+
+
 def clean(o):
     if isinstance(o, float) and math.isinf(o):
         return "infinite (no interest expense)"
@@ -1141,9 +1178,9 @@ def build(cik, date, price=None, ticker=None):
         item_4_02_restatements_5y=[e for e in eightks if "4.02" in (e["items"] or "") and e["date"] >= (dt.date.fromisoformat(date) - dt.timedelta(days=1826)).isoformat()],
         ten_qs_since_annual=tenqs,
         form_10_registration=spin_off, spin_off_within_5y=bool(spin_off and spin_off >= (dt.date.fromisoformat(date) - dt.timedelta(days=1826)).isoformat()),
-        not_collected=["shareholder letters (read MD&A instead; letters inside the 10-K or proxy are included when present)",
-                       "SEC litigation releases (read Item 3 Legal Proceedings; an action disclosed there counts)"],
+        not_collected=["SEC litigation releases (read Item 3 Legal Proceedings; an action disclosed there counts)"],
     )
+    docs["company_website"] = website(cik, sub, date, tenk, docs)
     sic = str(sub.get("sic") or "")
     bank = sic[:2] in ("60", "61", "62", "63") or sic == "6411"
     return clean(dict(

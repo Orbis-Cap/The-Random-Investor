@@ -120,8 +120,12 @@ class Fetcher:
                 time.sleep(wait)
             pg = self.browser.new_page(user_agent=UA)
             try:
-                pg.goto(url, wait_until="networkidle", timeout=45000)
-                pg.wait_for_timeout(800)
+                pg.goto(url, wait_until="load", timeout=45000)
+                try:
+                    pg.wait_for_load_state("networkidle", timeout=8000)
+                except Exception:
+                    pass                     # sites that keep polling never go idle; what loaded is enough
+                pg.wait_for_timeout(1000)
                 if not pg.url.startswith("https://"):
                     raise ValueError("redirected to http")
                 return pg.content(), pg.url
@@ -334,7 +338,9 @@ def crawl(site, fetch, log=print):
         if "pdf" in (hd.get("Content-Type") or "").lower():
             docs.setdefault(final, dict(url=final, text="", context="", found_on=url)); continue
         links, title = parse_links(raw, final)
-        if b"<script" in raw[:2_000_000]:
+        path = urllib.parse.urlsplit(final).path
+        # Run the page's scripts only where document lists live: report, filing and investor index pages
+        if b"<script" in raw[:2_000_000] and (DOCS_PATH.search(path) or (IR_PATH.search(path) and path.strip("/").count("/") <= 2)):
             try:
                 r = fetch.render(final)
                 if r:
@@ -458,6 +464,16 @@ def sections(kind, text):
 
 
 # ------------------------------------------------------------------ the whole step
+KEEP = {}   # sha256 -> (text file, page-marked text, archive name, original bytes), saved by save()
+
+
+def save(outdir):
+    """Write what was read: page-marked text to <outdir>/web/ (kept in the repository) and the original
+    files to <outdir>/web/files/ (the job uploads these to the GitHub release "web-sources", then drops them)."""
+    for sha, (tf, text, arch, raw) in KEEP.items():
+        os.makedirs(os.path.join(outdir, "web", "files"), exist_ok=True)
+        open(os.path.join(outdir, tf), "w").write(text)
+        open(os.path.join(outdir, "web", "files", arch), "wb").write(raw)
 WANT = {"annual_report": 1, "annual_information_form": 1, "mda": 1, "circular": 1, "letter": 3}
 
 
@@ -521,10 +537,9 @@ def gather(cik, sub, as_of, filing_text, gaps, outdir=None, log=print):
         res["documents"].append(doc)
         for k, v in secs.items():
             res["sections"].setdefault(k, []).append(dict(doc=wid, type=c["type"], year=c["year"], text=v))
+        KEEP[sha] = (doc["text_file"], text, doc["archive"].split(": ", 1)[1], raw)
         if outdir:
-            os.makedirs(os.path.join(outdir, "web", "files"), exist_ok=True)
-            open(os.path.join(outdir, doc["text_file"]), "w").write(text)
-            open(os.path.join(outdir, "web", "files", doc["archive"].split(": ", 1)[1]), "wb").write(raw)   # uploaded to the release by the job
+            save(outdir)
         taken[c["type"]] = taken.get(c["type"], 0) + 1
         log(f"  read {wid} {c['type']} {c['year']} ({npages} pages, published {doc['published']} by {', '.join(dates)}): {sorted(secs)}")
     fetch.close()

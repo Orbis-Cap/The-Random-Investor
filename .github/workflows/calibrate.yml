@@ -35,6 +35,8 @@ jobs:
           path: research/cache/tiingo
           key: tiingo-${{ github.run_id }}
           restore-keys: tiingo-
+      - name: Reader for the company's website (protocol 1e)
+        run: pip install -q pypdf playwright && python -m playwright install --with-deps chromium
       - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic; fi
       - run: python3 jobs/calibrate.py
         timeout-minutes: 315
