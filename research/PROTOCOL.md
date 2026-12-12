@@ -1,6 +1,6 @@
 # TRI Warren–Charlie Research Protocol
 
-Protocol version: 2.3 (draft, 12 December 2026; changes in section 5b). Output schema version: 1.4.
+Protocol version: 2.4 (draft, 12 December 2026; changes in section 5b). Output schema version: 1.4.
 
 This protocol is the single source of truth for how a company is judged for the Warren–Charlie Portfolio. Any researcher can run it: a human, or any AI model. The tests are Buffett and Munger's, taken from their letters and remarks. Wherever a number is needed and they never gave one, the company is compared with a **peer set** of similar companies (section 1b) instead of a fixed number. Where peer data is not enough, the researcher uses documented best judgement (section 1c).
 
@@ -359,6 +359,17 @@ Rules: `kind` is `entry` or `review`. For a review, `overall.result` is `hold` o
 - **Drift rule.** A new model or protocol version goes live only if it matches the expected overall verdict on all 12 cases and the expected result on at least 95% of individual tests. Any mismatch is listed with both reasonings; the owner either fixes the protocol wording (new version) or rejects the model.
 - **Agreement statistics.** The site publishes how often the independent runs agreed, per test, so readers can see where the protocol is least objective.
 
+## 4d. Second-AI review before a verdict is posted
+
+The combined verdict (section 4) is not posted until a second AI model has reviewed it. The owner asked for this on 12 December 2026.
+
+1. **Who reviews.** A model that wrote none of the runs, from another provider when one is available. If no second model can answer, nothing is posted, and the research is run again later.
+2. **What it checks, test by test.** Every rule or threshold is in this protocol. Every figure matches the evidence pack. Every quotation is in the pack word for word. The result follows from the decision steps (section 0c, item 7). Evidence is called missing only when the pack lacks it. It objects only where it can point to the place in the pack or the protocol, and never to style.
+3. **The answer.** The model that wrote the verdict answers each objection. It either accepts and corrects the test (in the section 4 shape, so the result may change), or rejects and says why. A correction must pass the same checks as any run, or it is not applied. Test 7's result is the script's and never changes.
+4. **Rounds.** The reviewer then looks again, and keeps only the objections the answers did not settle. There are at most **3 rounds** of questions (a TRI working rule).
+5. **Outcome.** If no objection is left, the verdict is posted as *reviewed and agreed*. If objections are still open after round 3, the researcher's (corrected) call stands, because the reviewer may question but not overrule. Each test still under objection is marked *disputed* on the record and the company page, with both sides, and the owner decides as always.
+6. **Record.** Every objection, answer and correction is kept in the research file, along with the verdict before and after review. Calibration (section 4b) runs the same review, so it certifies the whole pipeline.
+
 ## 4c. What cannot be made fully objective
 
 These remain matters of judgement, even with every rule above. Each is shown on the site so readers know where judgement enters.
@@ -388,5 +399,6 @@ The protocol and schema are never edited in place. A change creates a new versio
 | 2.1 | 12 Dec 2026 | Foreign filers: the 20-F and 40-F parts are read as the 10-K Items they stand for, more IFRS figure names are tried after the U.S. GAAP ones, and section 4c lists what is still missing for them. | Wording and script (no test or rule changed) | The first foreign filer drawn on the test record (a 40-F) came back with every text section empty |
 | 2.2 | 12 Dec 2026 | Tests 3 and 7: a year with net income but no capital expenditure figure is a labelled data gap, never a loss, and Test 7's 5-year average uses only the latest 5 years of the window. | Bug fix (no rule changed) | A 40-F filer whose capital spending uses its own tags showed zero years of positive owner earnings, as if it lost money. |
 | 2.3 | 12 Dec 2026 | Section 0c item 7: only a test's own decision steps can fail it, and a Fail names them in `failed_steps` (schema 1.4); quotations may skip words with an ellipsis, each piece still verbatim, and a bracketed change may not add a negation or run past 3 words. | Wording and schema (no test or rule changed) | Calibration: a free model failed Apple's Test 4 on an antitrust case, which no step of Test 4 asks about. |
+| 2.4 | 12 Dec 2026 | Section 4d: a second AI model reviews every verdict before it is posted, with up to 3 rounds of questions and answers. Unsettled objections mark the test as disputed, and the researcher's call stands. | New step (owner's request); the 3-round cap is a TRI working rule | Owner, 12 Dec 2026: "a reviewer and then question the AI and only after back and forth, will final decision be posted". |
 
 The output schema stayed at 1.3 for protocol 2.0 to 2.2 and is 1.4 from 2.3 (`failed_steps` added).

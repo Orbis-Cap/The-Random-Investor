@@ -60,6 +60,7 @@ Done
   - ✓ Draw timing (owner, 11 Dec): whenever the owner has time (desk Draw now), at least one a week (Monday fallback). Request pushed first naming a drand round 5 min ahead; voided in public if GitHub's push log shows it landed late. ○ End-to-end test of the new flow on the test record after midnight UTC (today already has its draw).
   - Ledger context rules: a buy needs a draw; a Warren–Charlie buy needs a Pass decided on or after the latest draw; no second buy while held; a Pass is used once.
   - Owner decisions are stamped with `decided_at` (never earlier than when they arrived); the Warren–Charlie buy uses the first close after that, half days included, and re-runs Test 7 first.
+  - Second-AI review (protocol 2.4, section 4d, owner 12 Dec): a different model questions every verdict, the researcher answers or corrects, up to 3 rounds; unsettled tests are marked disputed and the researcher's call stands; the exchange is kept in the research file, summarised on the company page and shown in full on the desk. Calibration runs the same review.
   - Research results go to `inbox/` and one "record" job writes them to the log (a GitHub App may not open pull requests that touch workflows). Chatbot verdicts go through the same checks.
   - All bot pushes use `tools/push.sh`: generated files take main's copy and are rebuilt; a clash in `events/` stops the push. One "ledger" lock covers daily, weekly, research record, reset and go-live.
 

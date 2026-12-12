@@ -70,6 +70,14 @@ def main():
                   f"value/share {t7.get('conservative_value_per_share')}, price {t7.get('price')}); asking the model(s)…", flush=True)
             runs, used = research.run_models(research.build_prompt(pack, "entry"), "entry", with_specs=True)
             combo = research.combine(runs, pack, "entry") if len(runs) >= 2 else None
+            rev = None
+            if combo:   # the same second-AI review as a live verdict (section 4d)
+                try:
+                    combo, rev = research.reviewed(pack, combo, used, "entry", research.build_prompt(pack, "entry"))
+                    print(f"  review: {rev['outcome']}, {len(rev['rounds'])} round(s), changed {rev['changed']}, disputed {rev['disputed']}", flush=True)
+                except RuntimeError as e:
+                    combo = None
+                    print(f"  review could not run: {e}", flush=True)
             got = combo["overall"] if combo else "incomplete"
         except Exception as e:
             combo, got = None, "incomplete"
@@ -85,7 +93,8 @@ def main():
                             answered_by=locals().get("used", []),
                             tests={research.TEST_KEYS[t["id"] - 1]: t["result"] for t in (combo or {}).get("tests", [])},
                             one_liners={research.TEST_KEYS[t["id"] - 1]: t.get("one_liner", "") for t in (combo or {}).get("tests", [])},
-                            disagreements=(combo or {}).get("disagreements")))
+                            disagreements=(combo or {}).get("disagreements"),
+                            review=research.review_summary(rev) if rev else None))
         if combo:
             print("  tests: " + ", ".join(f"{research.TEST_KEYS[t['id'] - 1]}={t['result']}" for t in combo["tests"]), flush=True)
             for t in combo["tests"]:
