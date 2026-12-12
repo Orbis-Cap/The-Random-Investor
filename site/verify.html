@@ -58,12 +58,13 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <li>If both hold for every entry, nothing has been edited, removed or slipped in between.</li>
 </ol>
 <p class="note">The same check from a computer's terminal, with nothing to install beyond Python: <code>python3 tools/tri.py verify</code>.</p>
+<p class="note">Every entry can also be read one by one, with search and filters, on <a href="ledger.html">the record, entry by entry</a>.</p>
 </details></section>
 
 <section><h2>2. Proof of the date, written into Bitcoin</h2>
 <p>A chain of seals shows nothing was changed, but not when it was written. So once a day the newest fingerprint is written into Bitcoin, the most closely watched public ledger in the world, through a free service called <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>. After that, nobody, me included, can claim the record looked different on that day. Each stamp takes a few hours to be confirmed.</p>
 <div id="proofs"></div>
-<details><summary>How to check a stamp yourself</summary>
+<details><summary>How anyone can check a stamp</summary>
 <p class="note">Download a stamp's proof and the small text file beside it, then drop both on <a href="https://opentimestamps.org" rel="noopener">opentimestamps.org</a>, or run <code>ots verify</code>. It shows the Bitcoin block and its date. The fingerprint in the text file is the same one written on that entry in the downloaded record.</p>
 </details></section>
 
@@ -90,7 +91,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 
 <section><h2>6. Download everything</h2>
 <ul class="dl">
-<li><a href="data/ledger.jsonl" download>The full record</a>: every entry, one per line, exactly as checked above.</li>
+<li><a href="ledger.html">Read the record entry by entry</a>, with search and filters, or <a href="data/ledger.jsonl" download>download the full record</a>: every entry, one per line, exactly as checked above.</li>
 <li><a href="data/site.json" download>Everything the site shows</a>, in one file.</li>
 <li>The Random Portfolio: <a href="data/trades-random.csv" download>every trade</a> and <a href="data/values-random.csv" download>its value each day</a> (open in any spreadsheet).</li>
 <li>The Warren–Charlie Portfolio: <a href="data/trades-wc.csv" download>every trade</a> and <a href="data/values-wc.csv" download>its value each day</a>.</li>
