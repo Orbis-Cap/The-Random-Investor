@@ -95,10 +95,10 @@ def to_site(res, evs, sample, as_of, head, data):
                           entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="sample price" if sample else "the next close after the draw"),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=base.get("model"), protocol=base.get("protocol"), result=base.get("result"), date=base["date"],
-                                  calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t,
+                                  calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
                                   research=research_detail(cid, base)) if base else None,
                           owner=dict(decision=dec["decision"], date=dec["date"], decided_at=dec.get("decided_at"), reason=dec.get("reason", ""),
-                                     commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, tests=own_t) if dec else None,
+                                     commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
                           agreement=agreement(base, dec),
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
                           randomReviews=res["random_reviews"].get(cid, []), dividends=res["dividends"].get(cid, []),
@@ -421,6 +421,8 @@ def chatbot_verdict(item):
     sys.path.insert(0, os.path.join(ROOT, "jobs"))
     import research
     cid, date = item["id"], item["date"]
+    if any(e.get("type") == "ai_verdict" and e.get("id") == cid for e in ledger.load(ROOT)):
+        sys.exit(f"chatbot verdict refused: {cid} already has an AI verdict, and the first one stands (P8).")
     run = item["verdict"] if isinstance(item["verdict"], dict) else research.parse_json(item["verdict"])
     packs = sorted(f for f in glob.glob(os.path.join(ROOT, "research", cid, "*-pack.json"))
                    if os.path.basename(f)[:10] <= date and not f.endswith("-blinded.json"))
@@ -441,6 +443,7 @@ def chatbot_verdict(item):
               open(os.path.join(ROOT, fname), "w", encoding="utf-8"), indent=1)
     return dict(type="ai_verdict", date=date, id=cid, model=item["model"], source="chatbot", calibrated=False, protocol=research.PROTOCOL_VERSION, kind="entry",
                 result=combo["overall"], disagreements=[], test7=pack["test7"], file=fname,
+                **({"asked": item["desk_asks"]} if isinstance(item.get("desk_asks"), dict) else {}), pasted=bool(item.get("pasted")),
                 tests={research.TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]})
 
 
