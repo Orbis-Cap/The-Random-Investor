@@ -38,13 +38,15 @@ jobs:
       - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic; fi
       - run: python3 jobs/calibrate.py
         timeout-minutes: 315
-      - name: Join part runs into one result (drift rule decided once all 12 cases are in)
-        if: always() && (inputs.set == 'calibration' || inputs.set == '')
-        run: python3 jobs/calibrate.py --summary
-      - if: always()
+      - name: Save this run's results (a cancelled run saves nothing)
+        if: "!cancelled()"
+        run: tools/push.sh "Calibration results [skip ci]" research/calibration
+      - name: Join part runs into one result, from main as it is now (drift rule decided once all 12 cases are in)
+        if: "!cancelled() && (inputs.set == 'calibration' || inputs.set == '')"
         run: |
-          git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          tools/push.sh "Calibration results [skip ci]" research/calibration
+          git pull -q --rebase origin main
+          python3 jobs/calibrate.py --summary
+          tools/push.sh "Calibration summary [skip ci]" research/calibration
       - if: always()
         run: mkdir -p research/cache/tiingo && touch research/cache/tiingo/.keep
       - name: Save the price history cache (even if a step failed)
