@@ -67,6 +67,11 @@ C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
                     ("ifrs-full", "CashFlowsFromUsedInOperatingActivities", "USD")]),
     "capex": (D, [("us-gaap", c, "USD") for c in ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets",
                   "PaymentsForCapitalImprovements")] + [("ifrs-full", "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", "USD")]),
+    # Royalty, streaming and mining companies: buying mineral, stream and royalty interests is their capital
+    # spending when no property-and-equipment figure is reported (TRI working rule, owner, 12 Dec 2026)
+    "capex_mineral": (D, [("ifrs-full", "PurchaseOfExplorationAndEvaluationAssets", "USD")] +
+                      [("us-gaap", c, "USD") for c in ("PaymentsToAcquireMiningAssets", "PaymentsToAcquireMineralRights",
+                                                        "PaymentsToAcquireRoyaltyInterestsInMiningProperties")]),
     "interest": (D, [("us-gaap", c, "USD") for c in ("InterestExpense", "InterestExpenseDebt", "InterestPaidNet", "InterestPaid")]),
     "buybacks": (D, [("us-gaap", "PaymentsForRepurchaseOfCommonStock", "USD")]),
     "dividends": (D, [("us-gaap", c, "USD") for c in ("PaymentsOfDividends", "PaymentsOfDividendsCommonStock")]),
@@ -293,13 +298,23 @@ def history(facts, asof, cik=None):
             debt[y], debt_basis[y] = (noncur or 0) + (cur or 0), "reported"
     h["debt"], h["debt_basis"] = debt, debt_basis
     h["cash_total"] = {y: v + (h["st_investments"].get(y) or 0) for y, v in h["cash"].items()}
-    oe = {}
+    oe, oe_basis = {}, {}
     for y in years:
-        ni, da, cx = h["net_income"].get(y), h["da"].get(y), h["capex"].get(y)
-        if ni is not None and cx is not None:
+        if h["capex"].get(y) is None and h["capex_mineral"].get(y) is not None:
+            h["capex"][y] = h["capex_mineral"][y]
+            h.setdefault("_source", {}).setdefault("capex", {})[y] = ("purchases of mineral, stream and royalty interests (no property-and-equipment "
+                                                                       "figure reported; TRI working rule)")
+        ni, da, cx, ocf = h["net_income"].get(y), h["da"].get(y), h["capex"].get(y), h["op_cash"].get(y)
+        if cx is None:
+            continue
+        if da is None and ocf is not None:
+            # No depreciation or depletion figure: operating cash flow (which adds them back) minus capital spending
+            oe[y], oe_basis[y] = ocf - cx, "operating cash flow - capital spending (no depreciation or depletion figure; TRI working rule)"
+        elif ni is not None:
             oe[y] = ni + (da or 0) - cx
     h["owner_earnings"] = oe
-    h["owner_earnings_note"] = "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)"
+    h["owner_earnings_note"] = "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)" + (
+        "; " + ", ".join(f"{y}: {b}" for y, b in sorted(oe_basis.items())) if oe_basis else "")
     h["years"] = years
     h["diluted_shares_filed"] = dict(FILED.get((id(facts), "diluted_shares"), {}))
     sh = h["diluted_shares"]
