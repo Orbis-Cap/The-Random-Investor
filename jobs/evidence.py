@@ -99,7 +99,8 @@ C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
 IFRS_MORE = {
     "cost_of_revenue": ["CostOfSales"],
     "net_income": ["ProfitLoss"],
-    "da": ["AdjustmentsForDepreciationAndAmortisationExpense", "DepreciationExpense", "AdjustmentsForDepreciationExpense"],
+    "da": ["AdjustmentsForDepreciationAndAmortisationExpense", "DepreciationExpense", "AdjustmentsForDepreciationExpense",
+           "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss"],
     "capex": ["PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets"],
     "interest": ["InterestExpense", "FinanceCosts", "InterestPaidClassifiedAsOperatingActivities", "InterestPaidClassifiedAsFinancingActivities"],
     "buybacks": ["PaymentsToAcquireOrRedeemEntitysShares"],
@@ -937,7 +938,8 @@ def foreign_sections(cik, f, t):
     fs = max((x for n, x in ex if re.search(r"consolidated\s+(balance\s+sheets?|statements?\s+of\s+financial\s+position)", x[:20000], re.I)), key=len, default="")
     nxt = [r"[a-z][a-z ,&']{2,60}\n"]   # an AIF's next heading: a short title line
     return {
-        "1": span(aif, r"(general\s+)?description\s+of\s+the\s+business", [r"risk\s+factors", r"dividends", r"description\s+of\s+capital"]),
+        "1": span(aif, r"(general\s+development\s+of\s+the\s+business|(general\s+)?description\s+of\s+(the|our)\s+business|our\s+business|business\s+overview)",
+                  [r"risk\s+factors", r"dividends", r"description\s+of\s+capital"]),
         "1a": span(aif, r"risk\s+factors", [r"dividends", r"description\s+of\s+capital", r"market\s+for\s+securities", r"legal\s+proceedings"]),
         "3": span(aif, r"legal\s+proceedings", [r"interest\s+of\s+management", r"transfer\s+agent", r"material\s+contracts"], cap=8000),
         "7": mda,
