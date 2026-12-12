@@ -16,7 +16,8 @@ const ABOUT = {
   live: [null, ""]
 }[MODE];
 if (MODE === "live") $$(".preview-badge, .sample-flag").forEach(el => el.remove());
-else { $("#previewBadge span").textContent = ABOUT[0]; $$(".sample-flag").forEach(el => el.textContent = MODE === "staging" ? "Test run" : "Sample numbers"); }
+else { $("#previewBadge span").textContent = ABOUT[0];
+  if (MODE === "staging") $("#previewBadge")?.remove(); /* owner (12 Dec): no test-run badge by the logo; the record stays a resettable test until Go live */ $$(".sample-flag").forEach(el => el.textContent = MODE === "staging" ? "Test run" : "Sample numbers"); }
 $("#aboutBody").innerHTML = ABOUT[1] + `<p class="note">Nothing on this site is investment advice. All portfolios are virtual.</p>`;
 const CRITERIA = [
   ["understand","Understandability","Can I explain how the company makes money in plain language?"],
