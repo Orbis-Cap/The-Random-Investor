@@ -61,7 +61,11 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;bor
 <div class="kpis"><span><b>__N__</b> entries</span><span>Newest fingerprint <code>__HEAD16__…</code></span></div>
 <p><button id="check">Check every entry now</button></p>
 <p id="res" class="result" role="status"></p>
-<p class="note">Every entry carries a fingerprint (SHA-256, a public formula) worked out from its exact words, and each fingerprint includes the one before. The button works every fingerprint out again, right here, and confirms the chain is unbroken. If anyone edited this file, the check would show where.</p>
+<p class="note">Every entry carries a fingerprint (SHA-256, a public formula) worked out from its exact words, and each fingerprint includes the one before. The button works every fingerprint out again, right here, and confirms the chain is unbroken.</p>
+<p class="note">That catches a careless edit. A careful forger could rework every fingerprint after the change, so the check below matters more: the newest fingerprint must match the one stamped into Bitcoin and the one printed on the site's verify page. A change anywhere earlier would alter it.</p>
+</section>
+<section><h2>Does this copy match the Bitcoin stamp?</h2>
+<div id="stamp"></div>
 </section>
 <section>
 <div class="bar"><input id="q" type="search" placeholder="Search: a ticker, a company, a word, a date…" aria-label="Search"><select id="type" aria-label="Kind of entry"></select><select id="yr" aria-label="Year"></select><select id="ord" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>
@@ -118,17 +122,33 @@ $("#check").onclick = () => {
       if (e.prev !== prev || e.seq !== i) { r.className = "result bad"; r.textContent = `Entry ${e.seq} doesn't point to the entry before it, so something was removed or slipped in between.`; return; }
       prev = m[1];
     }
-    r.className = "result ok"; r.textContent = `All ${num(LINES.length)} entries check out. Nothing has been changed. Newest fingerprint: ${prev.slice(0, 16)}…` + (prev === META.head ? "" : " (this differs from the fingerprint printed on the page, so the page text was altered)");
+    r.className = "result ok"; r.textContent = `All ${num(LINES.length)} entries check out and the chain is unbroken. Newest fingerprint: ${prev.slice(0, 16)}…` + (prev === META.head ? "" : " (this differs from the fingerprint printed on the page, so the page text was altered)");
+    stampCheck();
   }, 30);
 };
+function stampCheck() {
+  const S = META.stamp, box = $("#stamp");
+  if (!S) { box.innerHTML = `<p class="note">${META.mode === "live" ? "No entry had been stamped into Bitcoin yet when this copy was made." : "The test record is not stamped into Bitcoin. Stamps start with the real record."} Compare this copy's newest fingerprint, <code>${esc(META.head)}</code>, with the one on the site's verify page.</p>`; return; }
+  const e = ALL[S.seq], line = LINES[S.seq] || "", m = line.match(/"hash":"([0-9a-f]{64})"/);
+  const same = !!(e && m && m[1] === S.hash);
+  const ots = Uint8Array.from(atob(S.ots_b64), c => c.charCodeAt(0));
+  const dig = Array.from(ots.slice(33, 65), b => b.toString(16).padStart(2, "0")).join("");
+  const bound = ots[32] === 0x08 && dig === sha256(S.text) && S.text.includes("hash " + S.hash);
+  const blob = (data, type) => URL.createObjectURL(new Blob([data], {type}));
+  box.innerHTML = `<p class="result ${same && bound ? "ok" : "bad"}">${same && bound ? `Yes. Entry ${S.seq} in this copy has the fingerprint that was stamped.` : `No. Entry ${S.seq} in this copy does not have the fingerprint that was stamped, so this copy differs from the record as it stood.`}</p>
+  <p class="note">Stamped: entry ${S.seq}, fingerprint <code>${esc(S.hash)}</code>. ${S.bitcoin ? "The stamp is confirmed in a Bitcoin block." : "The stamp was still waiting for its Bitcoin block when this copy was made; the proof on the verify page is updated once it is confirmed."}</p>
+  <p class="note">To see the Bitcoin block and its date, download <a download="${esc(S.file)}" href="${blob(S.text, "text/plain")}">the stamped text</a> and <a download="${esc(S.file)}.ots" href="${blob(ots, "application/octet-stream")}">its proof</a>, then drop both on opentimestamps.org, or run <code>ots verify</code>. Entries after ${S.seq} are newer than the stamp; the next stamp covers them.</p>`;
+}
+stampCheck();
 </script></body></html>
 """
 
 
-def make(lines, head, as_of, mode, companies, format_text=""):
-    """lines: the stored lines, in chain order, exactly as in the log files."""
+def make(lines, head, as_of, mode, companies, format_text="", stamp=None):
+    """lines: the stored lines, in chain order, exactly as in the log files. stamp: the newest
+    OpenTimestamps-stamped head, dict(seq, hash, text, ots_b64, bitcoin, file), or None."""
     j = lambda o: json.dumps(o, ensure_ascii=False).replace("<", "\\u003c")   # no "</script" or "<!--" can end the data early
-    meta = dict(head=head, as_of=as_of, mode=mode, companies=companies, format=format_text, events=len(lines))
+    meta = dict(head=head, as_of=as_of, mode=mode, companies=companies, format=format_text, events=len(lines), stamp=stamp)
     fill = {"__SHA__": SHA_JS, "__ROWS__": j(lines), "__META__": j(meta), "__AS_OF__": html.escape(as_of), "__N__": f"{len(lines):,}",
             "__HEAD16__": head[:16] if head else "", "__HEAD__": head or ""}
     # One pass over the template only, so nothing inside an entry is ever touched by a later replacement.

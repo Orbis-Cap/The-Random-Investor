@@ -331,9 +331,24 @@ def write_ledger_view(evs, out, sample, head, site):
     chk = [json.loads(l) for l in lines]
     if [e["hash"] for e in chk] != [e["hash"] for e in evs] or (lines and ledger.ev_hash(chk[-1]) != head):
         sys.exit("Build stopped: the public record page would not match the ledger.")
-    page = record_html.make(lines, head, dt.date.today().isoformat(), "sample" if sample else ledger.mode(ROOT), names, fmt_text)
+    stamp = None
+    if not sample:   # the newest stamped head (a Bitcoin-confirmed one if there is one), so a copy can be held against it
+        import stamp as _st, base64
+        sts = [x for x in _st.status() if x["seq"] < len(chk)]
+        best = ([x for x in sts if x["bitcoin"]] or sts)[-1:]
+        for x in best:
+            pt, po = os.path.join(ROOT, "proofs", x["text"]), os.path.join(ROOT, "proofs", x["proof"])
+            if os.path.exists(pt) and os.path.exists(po):
+                txt = open(pt, encoding="utf-8").read()
+                m = re.search(r"hash ([0-9a-f]{64})", txt)
+                if m:
+                    stamp = dict(seq=x["seq"], hash=m[1], text=txt, ots_b64=base64.b64encode(open(po, "rb").read()).decode(), bitcoin=x["bitcoin"], file=x["text"])
+                    if chk[x["seq"]]["hash"] != m[1]:
+                        sys.exit(f"Build stopped: entry {x['seq']} does not match its Bitcoin stamp.")
+    page = record_html.make(lines, head, dt.date.today().isoformat(), "sample" if sample else ledger.mode(ROOT), names, fmt_text, stamp)
     open(os.path.join(ldir, "tri-record.html"), "w", encoding="utf-8").write(page)
-    record = dict(file="data/ledger/tri-record.html", sha256=hashlib.sha256(page.encode()).hexdigest(), bytes=len(page.encode()), events=len(lines), head=head)
+    record = dict(file="data/ledger/tri-record.html", sha256=hashlib.sha256(page.encode()).hexdigest(), bytes=len(page.encode()), events=len(lines), head=head,
+                  stamped=dict(seq=stamp["seq"], hash=stamp["hash"], bitcoin=stamp["bitcoin"]) if stamp else None)
     view = dict(files=idx, events=len(evs), head=head, mode="sample" if sample else ledger.mode(ROOT), schema=ledger.SCHEMA_VERSION,
                 part_bytes=ledger.PART_BYTES, companies=names, record=record)
     open(os.path.join(ldir, "index.json"), "w").write(json.dumps(view, separators=(",", ":"), ensure_ascii=False))
