@@ -1,0 +1,135 @@
+"""The whole record as ONE self-contained HTML file: every entry exactly as stored, a reader (search,
+filters, every detail) and a fingerprint check that runs offline in any browser. No server, no internet,
+no other files. Built with the site (site/data/ledger/tri-record.html) and kept as a dated copy each month.
+
+The entries are embedded as the exact stored lines, so the file's check is the same check as on the
+record itself; the build confirms the embedded lines match the ledger before writing the file."""
+import html, re, json, os
+
+SHA_JS = r"""
+function sha256(str) {
+  const K = [], H = []; let n = 2, c = 0;
+  const frac = x => (x - Math.floor(x)) * 4294967296 | 0;
+  while (c < 64) { let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break; } if (p) { if (c < 8) H[c] = frac(Math.pow(n, 1/2)); K[c++] = frac(Math.pow(n, 1/3)); } n++; }
+  const bytes = new TextEncoder().encode(str), l = bytes.length, words = [];
+  for (let i = 0; i < l; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);
+  words[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+  const total = ((l + 8 >> 6) + 1) * 16; for (let i = words.length; i < total; i++) words[i] = words[i] | 0;
+  words[total - 1] = l * 8; words[total - 2] = Math.floor(l * 8 / 4294967296);
+  const r = (x, y) => x >>> y | x << (32 - y), h = H.slice(), w = [];
+  for (let j = 0; j < total; j += 16) {
+    let [a, b, cc, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i++) {
+      w[i] = i < 16 ? words[j + i] | 0 : (r(w[i-2],17) ^ r(w[i-2],19) ^ w[i-2] >>> 10) + w[i-7] + (r(w[i-15],7) ^ r(w[i-15],18) ^ w[i-15] >>> 3) + w[i-16] | 0;
+      const t1 = hh + (r(e,6) ^ r(e,11) ^ r(e,25)) + (e & f ^ ~e & g) + K[i] + w[i] | 0;
+      const t2 = (r(a,2) ^ r(a,13) ^ r(a,22)) + (a & b ^ a & cc ^ b & cc) | 0;
+      hh = g; g = f; f = e; e = d + t1 | 0; d = cc; cc = b; b = a; a = t1 + t2 | 0;
+    }
+    [a, b, cc, d, e, f, g, hh].forEach((v, i) => h[i] = h[i] + v | 0);
+  }
+  return h.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
+}
+"""
+
+PAGE = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Random Investor: the complete record, __AS_OF__</title>
+<style>
+:root{--sea:#0f4a40;--ink:#1d2b28;--ink2:#3f4843;--muted:#5d655f;--line:#e7dfcd;--paper:#faf6ee;--gold:#8a7650}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 18px 60px}h1,h2{font-family:Georgia,"Times New Roman",serif;line-height:1.2}h1{font-size:34px;margin:.2em 0 .3em}h2{font-size:22px;margin:0 0 8px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:16px 0}
+.note{color:var(--muted);font-size:14px}code{font:13px ui-monospace,Menlo,Consolas,monospace;background:#f1ece0;padding:1px 5px;border-radius:5px;word-break:break-all}
+button{font:inherit;font-weight:700;padding:9px 18px;border-radius:22px;border:0;background:var(--sea);color:#fff;cursor:pointer}
+.result{font-weight:700;min-height:1.4em}.ok{color:#1f6b4f}.bad{color:#a2412b}
+.bar{display:flex;flex-wrap:wrap;gap:8px}.bar input,.bar select{font:inherit;font-size:15px;padding:8px 11px;border:1px solid #d9cfba;border-radius:10px;background:#fff;color:var(--ink)}.bar input{flex:1 1 220px}
+ul.list{list-style:none;padding:0;margin:10px 0 0}
+details.e{border:1px solid var(--line);border-radius:11px;margin:7px 0;background:#fff;overflow:hidden}
+details.e>summary{list-style:none;display:grid;grid-template-columns:58px 108px 1fr;gap:10px;padding:9px 13px;cursor:pointer}details.e>summary::-webkit-details-marker{display:none}
+details.e[open]>summary{background:var(--paper);border-bottom:1px solid var(--line)}
+.seq{font:700 13px ui-monospace,Menlo,monospace;color:var(--gold)}.when{color:var(--muted);font-size:14px}.tag{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin-right:8px}
+table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #f0eadc;vertical-align:top;font-size:14px;word-break:break-word}td:first-child{width:30%;color:var(--muted);font-weight:700}
+pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;border-radius:6px;font-size:13px;margin:0}
+.fields{padding:8px 13px 12px}.more{margin-top:10px}.btn2{background:#fff;color:var(--sea);border:1px solid var(--sea)}
+.kpis{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px}.kpis b{color:var(--sea);font-size:18px}
+@media (max-width:560px){details.e>summary{grid-template-columns:44px 1fr}details.e>summary .what{grid-column:1/-1}h1{font-size:28px}}
+</style></head><body><main>
+<h1>The Random Investor: the complete record</h1>
+<p>Every draw, purchase, verdict, decision and sale, exactly as stored, up to __AS_OF__. This one file is the whole record. It opens in any browser, with no internet and nothing else to download.</p>
+<p class="note" id="test" hidden>This copy is of the test record, which will be wiped before the experiment officially starts.</p>
+<section>
+<div class="kpis"><span><b>__N__</b> entries</span><span>Newest fingerprint <code>__HEAD16__…</code></span></div>
+<p><button id="check">Check every entry now</button></p>
+<p id="res" class="result" role="status"></p>
+<p class="note">Every entry carries a fingerprint (SHA-256, a public formula) worked out from its exact words, and each fingerprint includes the one before. The button works every fingerprint out again, right here, and confirms the chain is unbroken. If anyone edited this file, the check would show where.</p>
+</section>
+<section>
+<div class="bar"><input id="q" type="search" placeholder="Search: a ticker, a company, a word, a date…" aria-label="Search"><select id="type" aria-label="Kind of entry"></select><select id="yr" aria-label="Year"></select><select id="ord" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>
+<p class="note" id="count"></p><ul class="list" id="list"></ul><p class="more"><button id="more" class="btn2" hidden>Show more</button></p>
+</section>
+<section><h2>How the record is kept</h2><details><summary>The format, in full</summary><pre id="fmt"></pre></details>
+<p class="note">The master copy is kept privately. This file is a public copy, checked against the master before it was made: __N__ entries, newest fingerprint <code>__HEAD__</code>.</p></section>
+</main>
+<script type="application/json" id="rows">__ROWS__</script>
+<script type="application/json" id="meta">__META__</script>
+<script>
+__SHA__
+const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LINES = JSON.parse($("#rows").textContent), META = JSON.parse($("#meta").textContent), ALL = LINES.map(l => JSON.parse(l));
+$("#fmt").textContent = META.format || "";
+if (META.mode === "staging") $("#test").hidden = false;
+const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought", ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review", random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split", ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made", letter: "Letter", seal: "Year sealed", config_change: "Settings change"};
+const CO = META.companies || {}, tick = id => (CO[id] || {}).ticker || id, num = n => Number(n || 0).toLocaleString();
+const r1 = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
+function says(e) {
+  const t = e.id ? `<b>${esc(e.ticker || tick(e.id))}</b>` : "";
+  return ({universe: () => `${num(e.count)} U.S.-listed stocks`, draw_request: () => `Random number to come from drand round ${esc(e.round)}`, draw_void: () => `Cancelled: ${esc(e.reason)}`,
+    draw: () => `${t}, ${esc(e.name)}`, buy: () => `${t} at $${esc(e.price)}`, ai_verdict: () => `${t}: ${r1(e.result)}`, ai_no_consensus: () => `${t}: the two AIs disagreed`,
+    owner_decision: () => `${t}: ${r1(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`, exit: () => `${t} sold (rule ${esc(e.rule)})`, review: () => `${t}: ${esc(e.result)}`,
+    random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, seal: () => `${esc(e.year)} closed for good`, archive: () => esc(e.file),
+    correction: () => `Corrects entry ${esc(e.target_seq)}`, note: () => esc(e.text)}[e.type] || (() => t))();
+}
+const types = {}; ALL.forEach(e => types[e.type] = (types[e.type] || 0) + 1);
+$("#type").innerHTML = `<option value="">Every kind</option>` + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<option value="${esc(k)}">${esc(KIND[k] || k)} (${num(n)})</option>`).join("");
+$("#yr").innerHTML = `<option value="">Every year</option>` + [...new Set(ALL.map(e => String(e.date).slice(0, 4)))].sort().reverse().map(y => `<option>${y}</option>`).join("");
+let shown = 100;
+const val = v => v && typeof v === "object" ? `<pre>${esc(JSON.stringify(v, null, 2))}</pre>` : esc(typeof v === "boolean" ? (v ? "yes" : "no") : v);
+function render() {
+  const q = $("#q").value.trim().toLowerCase(), ty = $("#type").value, yr = $("#yr").value;
+  let rows = ALL.map((e, i) => [e, i]).filter(([e, i]) => (!ty || e.type === ty) && (!yr || String(e.date).startsWith(yr)) && (!q || (LINES[i] + " " + (KIND[e.type] || "") + " " + (e.id ? tick(e.id) + " " + ((CO[e.id] || {}).name || "") : "")).toLowerCase().includes(q)));
+  if ($("#ord").value === "new") rows.reverse();
+  $("#count").textContent = rows.length === ALL.length ? `Showing all ${num(rows.length)} entries.` : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
+  const META_K = ["seq", "v", "prev", "hash"];
+  $("#list").innerHTML = rows.slice(0, shown).map(([e, i]) => `<li><details class="e"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(e.date)}</span><span class="what"><span class="tag">${esc(KIND[e.type] || e.type)}</span>${says(e)}</span></summary>
+    <div class="fields"><table>${["date", ...Object.keys(e).filter(k => !["type", "date", ...META_K].includes(k)).sort(), ...META_K].filter(k => k in e).map(k => `<tr><td>${esc(r1(k).replace(/_/g, " "))}</td><td>${val(e[k])}</td></tr>`).join("")}</table>
+    <p class="note" style="margin:10px 0 4px">The line exactly as stored:</p><pre>${esc(LINES[i])}</pre></div></details></li>`).join("") || `<li class="note">Nothing matches.</li>`;
+  $("#more").hidden = rows.length <= shown;
+}
+["q", "type", "yr", "ord"].forEach(id => $("#" + id).addEventListener(id === "q" ? "input" : "change", () => { shown = 100; render(); }));
+$("#more").onclick = () => { shown += 100; render(); }; render();
+$("#check").onclick = () => {
+  const r = $("#res"); r.className = "result"; r.textContent = "Checking…";
+  setTimeout(() => {
+    let prev = "0".repeat(64);
+    for (let i = 0; i < LINES.length; i++) {
+      const line = LINES[i], m = line.match(/"hash":"([0-9a-f]{64})"/), e = ALL[i];
+      const body = line.replace(/,"hash":"[0-9a-f]{64}"/, "").replace(/"hash":"[0-9a-f]{64}",?/, "");
+      if (!m || sha256(body) !== m[1]) { r.className = "result bad"; r.textContent = `Entry ${e.seq} no longer matches its own fingerprint, so it was changed after it was written.`; return; }
+      if (e.prev !== prev || e.seq !== i) { r.className = "result bad"; r.textContent = `Entry ${e.seq} doesn't point to the entry before it, so something was removed or slipped in between.`; return; }
+      prev = m[1];
+    }
+    r.className = "result ok"; r.textContent = `All ${num(LINES.length)} entries check out. Nothing has been changed. Newest fingerprint: ${prev.slice(0, 16)}…` + (prev === META.head ? "" : " (this differs from the fingerprint printed on the page, so the page text was altered)");
+  }, 30);
+};
+</script></body></html>
+"""
+
+
+def make(lines, head, as_of, mode, companies, format_text=""):
+    """lines: the stored lines, in chain order, exactly as in the log files."""
+    j = lambda o: json.dumps(o, ensure_ascii=False).replace("<", "\\u003c")   # no "</script" or "<!--" can end the data early
+    meta = dict(head=head, as_of=as_of, mode=mode, companies=companies, format=format_text, events=len(lines))
+    fill = {"__SHA__": SHA_JS, "__ROWS__": j(lines), "__META__": j(meta), "__AS_OF__": html.escape(as_of), "__N__": f"{len(lines):,}",
+            "__HEAD16__": head[:16] if head else "", "__HEAD__": head or ""}
+    # One pass over the template only, so nothing inside an entry is ever touched by a later replacement.
+    return re.sub("|".join(sorted(map(re.escape, fill), key=len, reverse=True)), lambda m: fill[m.group(0)], PAGE)

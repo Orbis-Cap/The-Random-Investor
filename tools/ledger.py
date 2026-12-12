@@ -255,7 +255,7 @@ def year_head(root, year):
     """The hash of the last entry dated in a year's files (for the yearly seal), or None."""
     fs = [f for f in files(root) if log_key(f)[0] == int(year)]
     for f in reversed(fs):
-        lines = [l for l in open(f, encoding="utf-8").read().splitlines() if l.strip()]
+        lines = [l for l in open(f, encoding="utf-8").read().split("\n") if l.strip()]
         if lines:
             return json.loads(lines[-1])["hash"]
     return None

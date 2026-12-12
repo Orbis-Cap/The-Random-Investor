@@ -306,7 +306,7 @@ def write_ledger_view(evs, out, sample, head, site):
     srcs = ledger.files(ROOT, sample)
     idx = []
     for f in srcs:
-        rows = [json.loads(l) for l in open(f, encoding="utf-8").read().splitlines() if l.strip()]
+        rows = [json.loads(l) for l in open(f, encoding="utf-8").read().split("\n") if l.strip()]
         name = os.path.basename(f)
         text = "".join(ledger.canon(r) + "\n" for r in rows)
         open(os.path.join(ldir, name), "w", encoding="utf-8").write(text)
@@ -320,11 +320,22 @@ def write_ledger_view(evs, out, sample, head, site):
                         first_prev=rows[0]["prev"] if rows else None, head=rows[-1]["hash"] if rows else None, bytes=len(text.encode()),
                         sha256=hashlib.sha256(text.encode()).hexdigest(), types=types))
     names = {p["id"]: dict(ticker=p.get("ticker"), name=p.get("name")) for p in site.get("picks", [])}
-    view = dict(files=idx, events=len(evs), head=head, mode="sample" if sample else ledger.mode(ROOT), schema=ledger.SCHEMA_VERSION,
-                part_bytes=ledger.PART_BYTES, companies=names)
     fmt = os.path.join(ROOT, "events", "FORMAT.md")
-    if os.path.exists(fmt):
+    fmt_text = open(fmt, encoding="utf-8").read() if os.path.exists(fmt) else ""
+    if fmt_text:
         shutil.copy(fmt, os.path.join(ldir, "FORMAT.md"))   # the format, written up, travels with every copy of the site
+    # The whole record as one self-contained page for anyone to download (the master copy stays private).
+    # Its lines are the stored lines; they are checked against the chain before the page is written.
+    import record_html
+    lines = [l for f in srcs for l in open(f, encoding="utf-8").read().split("\n") if l.strip()]
+    chk = [json.loads(l) for l in lines]
+    if [e["hash"] for e in chk] != [e["hash"] for e in evs] or (lines and ledger.ev_hash(chk[-1]) != head):
+        sys.exit("Build stopped: the public record page would not match the ledger.")
+    page = record_html.make(lines, head, dt.date.today().isoformat(), "sample" if sample else ledger.mode(ROOT), names, fmt_text)
+    open(os.path.join(ldir, "tri-record.html"), "w", encoding="utf-8").write(page)
+    record = dict(file="data/ledger/tri-record.html", sha256=hashlib.sha256(page.encode()).hexdigest(), bytes=len(page.encode()), events=len(lines), head=head)
+    view = dict(files=idx, events=len(evs), head=head, mode="sample" if sample else ledger.mode(ROOT), schema=ledger.SCHEMA_VERSION,
+                part_bytes=ledger.PART_BYTES, companies=names, record=record)
     open(os.path.join(ldir, "index.json"), "w").write(json.dumps(view, separators=(",", ":"), ensure_ascii=False))
     open(os.path.join(ldir, "index.js"), "w").write("window.TRI_LEDGER_INDEX=" + json.dumps(view, separators=(",", ":"), ensure_ascii=False) + ";\n")
 
@@ -411,7 +422,7 @@ def cmd_build(args):
     for name, d in RESEARCH_OUT.items():
         open(os.path.join(rdir, name), "w", encoding="utf-8").write(
             "(window.TRI_RESEARCH=window.TRI_RESEARCH||{})[" + json.dumps(name) + "]=" + json.dumps(d, separators=(",", ":"), ensure_ascii=False) + ";\n")
-    # Proofs (OpenTimestamps) and the archive list, for the Verify page
+    # Proofs (OpenTimestamps) and the archive list, for the Verify page (and the dated monthly record pages)
     pdir = os.path.join(out, "proofs")
     os.makedirs(pdir, exist_ok=True)
     import stamp as _stamp
@@ -426,7 +437,8 @@ def cmd_build(args):
     archives = json.load(open(arch_f)) if os.path.exists(arch_f) else []
     open(os.path.join(out, "verify.js"), "w").write("window.TRI_VERIFY=" + json.dumps(dict(
         head=head, events=len(evs), proofs=proofs,
-        archives=archives, sample=sample)) + ";\n")
+        archives=archives, sample=sample,
+        record=json.load(open(os.path.join(out, "ledger", "index.json")))["record"])) + ";\n")
     write_draw(evs, out, sample)
     # RSS feed of record entries (newest 50)
     from xml.sax.saxutils import escape
@@ -450,7 +462,7 @@ def cmd_build(args):
         files = None      # no comments branch in this clone (Vercel's): keep the copy the jobs built
     if files is not None:
         for name, text in files:
-            rows = [json.loads(l) for l in text.splitlines() if l.strip()]
+            rows = [json.loads(l) for l in text.split("\n") if l.strip()]
             comments[name] = [{k: c.get(k) for k in ("id", "name", "body", "at", "parent") if c.get(k) is not None} for c in rows]
         open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS=" + json.dumps(comments, ensure_ascii=False) + ";\n")
     for k in ("random", "wc"):
