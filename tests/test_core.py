@@ -259,6 +259,12 @@ class Evidence(unittest.TestCase):
         h["operating_income"] = {y: (5.0 if y != 2004 else -1.0) for y in yrs[2:]}   # 8 known, 7 profitable
         self.assertEqual(evidence.metrics(h)["operating_income_profitable_share"], 0.875)
 
+    def test_calibration_name_check(self):
+        from calibrate import name_matches as m
+        self.assertTrue(m("IBM", "INTERNATIONAL BUSINESS MACHINES CORP"))
+        self.assertTrue(m("Domino's Pizza", "DOMINOS PIZZA INC"))
+        self.assertFalse(m("Apple", "Visa Inc."))
+
     def test_owner_earnings_gap_is_not_a_loss(self):
         import evidence
         yrs = list(range(2002, 2012))
