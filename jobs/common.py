@@ -1,6 +1,6 @@
 """Shared helpers for the scheduled jobs (standard library only)."""
 import hashlib, json, os, sys, urllib.request, datetime as dt
-PROTOCOL_VERSION = "2.4"   # research/PROTOCOL.md; a changed rule is a new major version (section 5)
+PROTOCOL_VERSION = "2.5"   # research/PROTOCOL.md; a changed rule is a new major version (section 5)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import ledger  # noqa: E402

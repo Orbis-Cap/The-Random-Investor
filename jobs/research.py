@@ -302,6 +302,17 @@ def defined_terms(pack):
     return sorted(out.items(), key=lambda kv: len(kv[0]), reverse=True)
 
 
+MARKET = re.compile(r"(?i)share\s*price|stock\s*price|closing\s*price|market\s*capitali[sz]ation|market\s*value\s*of|trading\s*(price|range|volume)|price\s*range|"
+                    r"52[- ]week|total\s*shareholder\s*return|\bTSR\b|traded\s*at|per\s*share\s*price|price\s*per\s*(common\s*)?share|enterprise\s*value")
+
+
+def no_market_data(text):
+    """Website documents (annual reports especially) quote the share price; blinding removes every
+    line that does, and web addresses (they name the company)."""
+    out = [("[market data removed]" if MARKET.search(l) else l) for l in text.split("\n")]
+    return re.sub(r"(?i)\b(https?://\S+|www\.\S+)", "[web address]", "\n".join(out))
+
+
 def blind(pack):
     """Protocol rule 6: the researcher sees no name, ticker, price or market data.
     Names become "the Company" / "Peer n"; the price and every price-based number are removed and
@@ -328,6 +339,14 @@ def blind(pack):
     b["test7"]["note"] = "Decided by the script from the price; the price and every price-based number are withheld."
     ps = b.get("peer_set") or {}
     ps["members"] = [dict(label=f"Peer {i + 1}", revenue=m.get("revenue")) for i, m in enumerate(ps.get("members") or [])]
+    web = (b.get("documents") or {}).get("company_website")
+    if isinstance(web, dict):   # protocol 1e: ids, kinds and dates only (titles and addresses name the company)
+        b["documents"]["company_website"] = {k: v for k, v in dict(
+            source=web.get("source"), why=web.get("why"), note=web.get("note"), error=web.get("error"), skipped=web.get("skipped"),
+            documents=[dict(id=d["id"], type=d["type"], year=d.get("year"), published=d.get("published"), pages=d.get("pages"))
+                       for d in web.get("documents") or []],
+            sections={k: [dict(doc=x["doc"], type=x["type"], year=x.get("year"), text=no_market_data(x["text"])) for x in v]
+                      for k, v in (web.get("sections") or {}).items()}).items() if v}
     if "filings" in b:   # pack 1.x
         b["filings"] = [dict(doc=f["doc"], date=f["date"]) for f in b.get("filings") or []]
     pats = []
@@ -484,6 +503,8 @@ def main():
     pack = evidence_pack(a.id, a.date, a.price)
     outdir = os.path.join(ROOT, "research", a.id)
     os.makedirs(outdir, exist_ok=True)
+    import irsite
+    irsite.save(outdir)   # the website documents read for the pack: text kept here, originals to the release
     pack_f, blind_f = pack_names(outdir, a.date)
     json.dump(pack, open(os.path.join(outdir, pack_f), "w"), indent=1)
     json.dump(blind(pack), open(os.path.join(outdir, blind_f), "w"), indent=1)   # the one to paste into a chatbot
