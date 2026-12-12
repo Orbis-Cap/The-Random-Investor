@@ -2,44 +2,60 @@
 // Every path that matches no file is routed here (vercel.json), and every one of them gets the
 // site's ordinary "not found" page, except the secret address in ADMIN_PATH. So a guessed address
 // looks exactly like a missing page. At the secret address the owner signs in; the desk page
-// (private/admin.html) is sent only after sign-in. Sign-in needs the owner's password AND the 6-digit code from an
-// authenticator app. A signed, HttpOnly cookie keeps the owner in for 12 hours.
+// (private/admin.html) is sent only after sign-in. Sign-in is the owner's password alone (owner's choice,
+// 12 Dec 2026). Three wrong tries in a row lock the desk for an hour, for everyone: the count is kept on
+// the comments branch (desk/lock.json), so it survives cold starts and holds across Vercel's instances.
+// A signed, HttpOnly cookie keeps the owner in for 12 hours.
 // Signed in, the desk saves entries straight into inbox/ on GitHub; the "Verify and build" job
 // checks each one with the same rules as always, appends it to the record and rebuilds the site.
 //
 // Vercel env vars (server only):
 //   ADMIN_PATH          the secret address, at least 24 letters and digits (the desk is at /<ADMIN_PATH>)
-//   ADMIN_PASSWORD      the owner's password, 16 characters or more (a passphrase is best)
-//   ADMIN_TOTP_SECRET   authenticator secret, base32. /<ADMIN_PATH>?setup=1 makes a fresh one while it is
-//                       unset, or any time while signed in (to change phones). Change any of the three in
-//                       Vercel and redeploy; changing the password or secret signs every session out.
+//   ADMIN_PASSWORD      the owner's password, 16 characters or more (a passphrase is best). Change it in
+//                       Vercel and redeploy; that signs every session out.
 //   GITHUB_TOKEN        fine-grained, this repo only: Contents read/write, Issues read/write
 //   TRI_REPO            optional, default Orbis-Cap/The-Random-Investor
 import { readFile } from "node:fs/promises";
-import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import path from "node:path";
-import { BRANCH, getFile, writeLines, lines, gh as ghc } from "./comments.js";
+import { BRANCH, getFile, writeLines, lines, gh as ghc, ensureBranch } from "./comments.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
 const HOURS = 12;
-const fails = new Map();   // per warm instance: address -> {n, until}
+export const MAX_TRIES = 3, LOCK_MINUTES = 60;
+const LOCK = "desk/lock.json";
 const INBOX_TYPES = new Set(["owner_decision", "review", "corporate", "ticker_change", "chatbot_verdict", "note"]);
 
-// ---------------------------------------------------------------- one-time codes (RFC 6238)
-const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-export function base32(buf) { let bits = "", out = ""; for (const b of buf) bits += b.toString(2).padStart(8, "0"); for (let i = 0; i < bits.length; i += 5) out += B32[parseInt(bits.slice(i, i + 5).padEnd(5, "0"), 2)]; return out; }
-function unbase32(s) { const bits = s.toUpperCase().replace(/[^A-Z2-7]/g, "").split("").map(c => B32.indexOf(c).toString(2).padStart(5, "0")).join(""); const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(out); }
-export function totp(secret, t = Date.now(), step = 0) {
-  const c = Buffer.alloc(8); c.writeBigUInt64BE(BigInt(Math.floor(t / 30000) + step));
-  const h = createHmac("sha1", unbase32(secret)).update(c).digest(); const o = h[h.length - 1] & 15;
-  return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, "0");
-}
+// ---------------------------------------------------------------- password
 const same = (a, b) => { const x = createHash("sha256").update(String(a)).digest(), y = createHash("sha256").update(String(b)).digest(); return timingSafeEqual(x, y); };
-export function codeOk(secret, code, t = Date.now()) { return /^\d{6}$/.test(code) && [-1, 0, 1].some(s => same(totp(secret, t, s), code)); }
+
+// The lockout: three wrong tries in a row lock sign-in for an hour; a right one clears the count.
+export function lockState(rec, now = Date.now()) {
+  const r = rec || {};
+  return { fails: +r.fails || 0, until: +r.until || 0, locked: (+r.until || 0) > now };
+}
+export function afterTry(rec, ok, now = Date.now()) {
+  if (ok) return { fails: 0, until: 0 };
+  const f = (+(rec || {}).fails || 0) + 1;              // a lock, when set, already reset the count to 0
+  return f >= MAX_TRIES ? { fails: 0, until: now + LOCK_MINUTES * 60000 } : { fails: f, until: 0 };
+}
+async function readLock() {
+  const r = await ghc(`/repos/${REPO}/contents/${LOCK}?ref=${BRANCH}`);
+  if (r.status === 404) return { rec: {}, sha: null };
+  if (!r.ok) throw new Error("lock read " + r.status);
+  const j = await r.json();
+  return { rec: JSON.parse(Buffer.from(j.content || "", "base64").toString("utf8") || "{}"), sha: j.sha };
+}
+async function writeLock(rec, sha) {
+  const body = { message: "Desk sign-in count [skip ci]", content: Buffer.from(JSON.stringify(rec) + "\n").toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+  if (sha) body.sha = sha;
+  const r = await ghc(`/repos/${REPO}/contents/${LOCK}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error("lock write " + r.status);
+}
 
 // ---------------------------------------------------------------- session cookie
-const key = () => createHash("sha256").update("tri-admin|" + process.env.ADMIN_PASSWORD + "|" + process.env.ADMIN_TOTP_SECRET).digest();
+const key = () => createHash("sha256").update("tri-admin|" + process.env.ADMIN_PASSWORD).digest();
 export function token(exp) { return exp + "." + createHmac("sha256", key()).update(String(exp)).digest("hex"); }
 export function valid(tok, now = Date.now()) {
   const [exp, sig] = String(tok || "").split("."); if (!exp || !sig || +exp < now) return false;
@@ -47,8 +63,8 @@ export function valid(tok, now = Date.now()) {
 }
 const cookie = req => Object.fromEntries(String(req.headers.cookie || "").split(";").map(x => x.trim().split("=")).filter(x => x[0]));
 const signedIn = req => configured() && valid(cookie(req).tri_admin);
-// A cold start forgets the lockout counter, so the password must stand on its own: 16+ characters.
-const configured = () => String(process.env.ADMIN_PASSWORD || "").length >= 16 && Boolean(process.env.ADMIN_TOTP_SECRET);
+// The password stands alone, so it must be long: 16+ characters.
+const configured = () => String(process.env.ADMIN_PASSWORD || "").length >= 16;
 const secretPath = () => { const k = process.env.ADMIN_PATH || ""; return /^[A-Za-z0-9_-]{24,}$/.test(k) ? k : null; };
 const atSecret = req => { const k = secretPath(); return Boolean(k) && same(String((req.query || {}).p || "").replace(/^\/+|\/+$/g, ""), k); };
 const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
@@ -66,14 +82,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const LOGIN = msg => SHELL("The Random Investor", `<form method="post" action="/${secretPath()}?action=login">
 <h1>Sign in</h1>
 <label>Password<br><input type="password" name="password" autocomplete="current-password" required style="width:100%"></label>
-<label>Code from the authenticator app<br><input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required style="width:100%"></label>
 ${msg ? `<p class="err" role="alert">${esc(msg)}</p>` : ""}<button>Sign in</button><p class="note"><a href="/">Back to the experiment</a></p></form>`);
-const SETUP = () => { const s = base32(randomBytes(20)); const uri = `otpauth://totp/The%20Random%20Investor:owner?secret=${s}&issuer=The%20Random%20Investor`;
-  return SHELL("Set up sign-in", `<div class="card"><h1>Set up sign-in</h1>
-<p class="note">Sign-in is off until two values are saved in Vercel. This page makes a fresh authenticator key on every visit; only the one you save in Vercel ever works.</p>
-<p><b>1.</b> In the authenticator app, add an account by setup key. Name: The Random Investor. Key:</p><p><code>${s}</code></p>
-<p class="note">On a phone, this link may open the app directly: <a href="${uri}">add to authenticator</a></p>
-<p><b>2.</b> In Vercel, set <code>ADMIN_TOTP_SECRET</code> to that same key (and <code>ADMIN_PASSWORD</code>, if not set yet). Then redeploy. The old code stops working at once.</p></div>`); };
 let NOT_FOUND = null;
 async function notFound(res) {
   NOT_FOUND ??= await readFile(path.join(process.cwd(), "site", "404.html"), "utf8").catch(() => "<!doctype html><title>Not found</title><h1>Nothing here</h1>");
@@ -132,22 +141,30 @@ export default async function handler(req, res) {
   if (!atSecret(req) && !signedIn(req)) return notFound(res);
   if (req.method === "GET" && !action) {
     if (!atSecret(req)) return notFound(res);
-    if (q.setup && (!configured() || signedIn(req))) return html(200, SETUP());
-    if (!configured()) return html(200, LOGIN("Sign-in isn't set up yet (the password needs 16+ characters). Add ?setup=1 to this address for the steps."));
+    if (!configured()) return html(200, LOGIN("Sign-in isn't set up yet: ADMIN_PASSWORD in Vercel needs 16+ characters, then a redeploy."));
     if (!signedIn(req)) return html(200, LOGIN(""));
     return html(200, await readFile(path.join(process.cwd(), "private", "admin.html"), "utf8"));
   }
   if (action === "login" && req.method === "POST") {
-    const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-    const f = fails.get(ip) || { n: 0, until: 0 };
-    if (Date.now() < f.until) return html(429, LOGIN("Too many wrong tries. Wait fifteen minutes."));
     const b = await body(req);
     await new Promise(s => setTimeout(s, 400));                         // slow every try a little
-    if (!configured() || !sameOrigin(req) || !same(b.password || "", process.env.ADMIN_PASSWORD) || !codeOk(process.env.ADMIN_TOTP_SECRET, String(b.code || "").trim())) {
-      f.n += 1; if (f.n >= 5) { f.until = Date.now() + 15 * 60000; f.n = 0; } fails.set(ip, f);
-      return html(401, LOGIN("That password and code didn't match."));
+    if (!configured() || !sameOrigin(req)) return html(401, LOGIN("That password didn't match."));
+    let lock;
+    try { await ensureBranch(); lock = await readLock(); }
+    catch { return html(503, LOGIN("Sign-in can't check its lock right now (GitHub didn't answer). Try again in a minute.")); }
+    const st = lockState(lock.rec);
+    if (st.locked) return html(429, LOGIN(`Locked after ${MAX_TRIES} wrong tries. Try again after ${new Date(st.until).toISOString().slice(11, 16)} UTC.`));
+    const ok = same(b.password || "", process.env.ADMIN_PASSWORD);
+    const next = afterTry(lock.rec, ok);
+    if (ok ? st.fails : true) {
+      try { await writeLock(next, lock.sha); }
+      catch { if (!ok) return html(503, LOGIN("Sign-in can't record the try right now. Try again in a minute.")); }
     }
-    fails.delete(ip);
+    if (!ok) {
+      const left = MAX_TRIES - next.fails;
+      return html(401, LOGIN(next.until ? `Wrong password. Sign-in is locked for ${LOCK_MINUTES} minutes.`
+        : `Wrong password. ${left} ${left === 1 ? "try" : "tries"} left before a ${LOCK_MINUTES}-minute lock.`));
+    }
     res.setHeader("Set-Cookie", `tri_admin=${token(Date.now() + HOURS * 3600000)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${HOURS * 3600}`);
     res.setHeader("Location", "/" + secretPath()); return res.status(303).end();
   }
