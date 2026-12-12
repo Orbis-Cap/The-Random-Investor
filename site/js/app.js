@@ -526,7 +526,8 @@ function openCompany(id) {
 function verdictBlock(p) {
   const A = p.ai, O = p.owner;
   if (!A && !O) return `<h4 class="sub-h">The verdict</h4><p class="note" style="margin-bottom:22px">No research yet. When it comes, the AI's verdict and mine will sit here side by side.</p>`;
-  const notes = O?.test_notes || {};
+  const notes = O?.test_notes || {}, aiHelp = O?.drafted_with_ai || {};
+  const helped = f => aiHelp[f] ? ' <span class="note">(drafted with AI help)</span>' : "";
   const mini = (who, r) => `<span class="vs-v"><small>${who}</small>${r ? chip(r) : '<span class="chip wait">Waiting</span>'}</span>`;
   const rows = CRITERIA.map(([k, t]) => {
     const ai = A?.tests?.[k], mine = O ? (O.tests?.[k] || ai) : null, diff = O && ai && mine && ai !== mine;
@@ -535,7 +536,7 @@ function verdictBlock(p) {
       <header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5><span class="vs-tag" hidden></span></div>
         <div class="vs-calls">${mini("AI", ai)}${mini("Me", mine)}${diff ? '<span class="vs-changed">I changed it</span>' : ""}</div></header>
       <div class="vs-plain">${one ? `<p>${esc(one)}</p>` : ""}</div>
-      ${notes[k] ? `<p class="vs-note"><b>My note:</b> ${esc(notes[k])}</p>` : ""}
+      ${notes[k] ? `<p class="vs-note"><b>My note:</b> ${esc(notes[k])}${helped(k)}</p>` : ""}
       <div class="vs-runs" hidden></div>
       <details class="vs-why" hidden><summary>The long version</summary><div class="vs-text"></div></details>
       <footer class="vs-srcs" hidden></footer>
@@ -551,12 +552,17 @@ function verdictBlock(p) {
     <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
     <p class="note">${A ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}. ` : "Nothing is bought until I decide. "}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
   const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">Judged by ${esc(models.length > 1 ? models.slice(0, -1).join(", ") + " and " + models.at(-1) : models[0])}, free AI models${A.calibrated === false ? " still being tested on past companies" : ""}.</p>` : "";
+  // A verdict I asked for by hand says so, with every answer I got, so a favourable one can't be picked quietly
+  const ord = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+  const ak = A?.asked, times = n => ["once", "twice", "three times"][n - 1] || n + " times";
+  const askedHtml = A?.source === "chatbot" ? `<p class="note vs-foot">${A.pasted ? "I asked another chatbot for this verdict myself and pasted in its answer." : ""}${ak?.count
+    ? `${A.pasted ? " Before that, I" : "I"} asked the AI for a full verdict ${times(ak.count)}: ${ak.results.map((r, i) => `<span class="run ${r === "pass" ? "pass" : "fail"}">${ord[i] || i + 1 + "th"} ${r === "pass" ? "Pass" : r === "fail" ? "Fail" : "Unreadable"}</span>`).join(" ")}${ak.chosen ? ` The ${ord[ak.chosen - 1] || ak.chosen + "th"} is the one shown here.` : ""}` : ""}</p>` : "";
   const changed = p.agreement === "overridden" || p.agreement === "tests_differ";
-  const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}</p>` : ""}${changed ? `<p><b>Why I changed it:</b> ${esc(O.reason)}</p>` : ""}${!O.commentary && !changed ? `<p class="note">Nothing to add. The AI got it right.</p>` : ""}` : `<p class="note">Still thinking. Their rules say there is no hurry.</p>`;
+  const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}${helped("commentary")}</p>` : ""}${changed ? `<p><b>Why I changed it:</b> ${esc(O.reason)}</p>` : ""}${!O.commentary && !changed ? `<p class="note">Nothing to add. The AI got it right.</p>` : ""}` : `<p class="note">Still thinking. Their rules say there is no hurry.</p>`;
   return `<section class="verdict"><h4 class="sub-h">The verdict: the AI and me</h4>${head}
     <div class="comment ai-comment"><h5>What the AI thinks</h5><div class="ai-sum">${A?.research ? '<p class="note">Loading…</p>' : '<p class="note">Only the one-line notes below were kept for this verdict.</p>'}</div></div>
     <div class="comment my-comment"><h5>What I think</h5>${mineText}</div>
-    <div class="vs">${rows}</div>${foot}</section>`;
+    <div class="vs">${rows}</div>${foot}${askedHtml}</section>`;
 }
 function loadResearch(name, cb) {
   const R = window.TRI_RESEARCH ||= {};
