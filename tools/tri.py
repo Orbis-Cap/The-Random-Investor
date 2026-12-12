@@ -428,8 +428,8 @@ def chatbot_verdict(item):
     if any(e.get("type") == "ai_verdict" and e.get("id") == cid for e in ledger.load(ROOT)):
         sys.exit(f"chatbot verdict refused: {cid} already has an AI verdict, and the first one stands (P8).")
     run = item["verdict"] if isinstance(item["verdict"], dict) else research.parse_json(item["verdict"])
-    packs = sorted(f for f in glob.glob(os.path.join(ROOT, "research", cid, "*-pack.json"))
-                   if os.path.basename(f)[:10] <= date and not f.endswith("-blinded.json"))
+    packs = sorted((f for f in glob.glob(os.path.join(ROOT, "research", cid, "*-pack.json"))
+                    if os.path.basename(f)[:10] <= date), key=research.pack_order)   # the latest run's pack, -2, -3 included
     if not packs:
         sys.exit(f"chatbot verdict refused: no script pack for {cid}. Run the research workflow with 'pack only' first.")
     pack = json.load(open(packs[-1], encoding="utf-8"))

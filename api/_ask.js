@@ -148,5 +148,7 @@ export function verdictHash(v) {
 
 // The latest blinded pack file name in a directory listing
 export function latestBlinded(names) {
-  return names.filter(n => /^\d{4}-\d{2}-\d{2}-pack-blinded\.json$/.test(n)).sort().pop() || null;
+  // <date>-pack-blinded.json is run 1 of that day; <date>-2-pack-blinded.json is run 2, and so on
+  const key = n => { const m = n.match(/^(\d{4}-\d{2}-\d{2})(?:-(\d+))?-pack-blinded\.json$/); return m ? [m[1], +(m[2] || 1)] : null; };
+  return names.filter(key).sort((a, b) => { const x = key(a), y = key(b); return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] - y[1]; }).pop() || null;
 }
