@@ -54,7 +54,7 @@ jobs:
               for name, c in cs.items():
                   if probe in name.lower():
                       for unit, vals in c.get("units", {}).items():
-                          fy = [v for v in vals if v.get("form", "").startswith("10-K")]
+                          fy = [v for v in vals if v.get("form", "").startswith(("10-K", "20-F", "40-F")) and v.get("fp") == "FY"]
                           print(f"{ns}:{name} [{unit}] n={len(vals)} 10-K={len(fy)}", [(v.get("end"), v.get("val"), v.get("filed")) for v in fy[-4:]])
           PY
       - name: Build pack
