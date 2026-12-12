@@ -34,7 +34,13 @@ SOURCE = "company website (not filed with the SEC)"
 NOT_COMPANY = re.compile(r"(^|\.)(sec\.gov|sedar(plus)?\.ca|w3\.org|xbrl\.org|fasb\.org|ifrs\.org|pcaobus\.org|nyse\.com|nasdaq\.com|tsx\.com|tmx\.com|"
                          r"computershare\.com|astfinancial\.com|equiniti\.com|broadridge\.com|proxyvote\.com|google\.com|linkedin\.com|twitter\.com|x\.com|"
                          r"facebook\.com|youtube\.com|instagram\.com|bloomberg\.com|reuters\.com|businesswire\.com|globenewswire\.com|prnewswire\.com|"
-                         r"newswire\.ca|cnw\.ca|gov|gc\.ca|europa\.eu|iso\.org|who\.int|un\.org|microsoft\.com|adobe\.com|apple\.com\.au)$")
+                         r"newswire\.ca|cnw\.ca|gov|gc\.ca|europa\.eu|iso\.org|who\.int|un\.org|microsoft\.com|adobe\.com|apple\.com\.au|"
+                         r"kpmg\.\w+|pwc\.\w+|ey\.com|deloitte\.\w+|bdo\.\w+|grantthornton\.\w+|mnp\.ca|rsmus\.com|bakertilly\.\w+|"
+                         r"tsxtrust\.com|odysseytrust\.com|continentalstock\.com|amstock\.com|vstocktransfer\.com|q4inc\.com|q4cdn\.com|notified\.com|"
+                         r"issuerdirect\.com|gcs-web\.com|edgar-online\.com|sedi\.ca|osc\.ca|bcsc\.bc\.ca|asx\.com\.au|lse\.co\.uk|"
+                         r"blakes\.com|osler\.com|torys\.com|mccarthy\.ca|stikeman\.com|dentons\.com|bennettjones\.com|goodmans\.ca|fasken\.com|"
+                         r"skadden\.com|sullcrom\.com|davispolk\.com|cravath\.com|lw\.com|kirkland\.com|weil\.com|sidley\.com|"
+                         r"spglobal\.com|moodys\.com|fitchratings\.com|investing\.com|yahoo\.com|morningstar\.com|wikipedia\.org)$")
 TWO_PART = {"co.uk", "com.au", "co.jp", "com.br", "co.za", "com.mx", "co.nz", "com.sg", "com.hk", "co.in", "com.cn", "co.il", "com.ar"}
 IR_PATH = re.compile(r"invest|/ir(/|$|-)|^ir\.|financial|report|filing|document|annual|governance|circular|proxy|agm|meeting|shareholder|stockholder|"
                      r"letter|archive|results|quarterly|disclosure|sustainab|esg", re.I)
@@ -308,7 +314,15 @@ def find_site(name, sub, filing_text, fetch, log=print):
                 raw, final, _ = fetch.get(root)
                 if site_of(urllib.parse.urlsplit(final).netloc) != d:
                     continue
-                return dict(domain=d, how=how[d], home=final, start=[u for u in starts if site_of(urllib.parse.urlsplit(u).netloc) == d] + [final],
+                page_text = re.sub(r"<[^>]+>", " ", raw.decode("utf-8", "replace")).lower()
+                words = [w for w in re.findall(r"[a-z]{4,}", clean.lower()) if w not in ("corp", "corporation", "company", "group", "holdings", "international", "the")]
+                if d not in sec_named:      # named only in the filing: its home page must name the company too
+                    if not words or not all(w in page_text for w in words[:2]):
+                        log(f"  {d}: home page doesn't name the company; not trusted"); break
+                    hw = how[d] + f"; its home page names the company ({' '.join(words[:2])})"
+                else:
+                    hw = how[d]
+                return dict(domain=d, how=hw, home=final, start=[u for u in starts if site_of(urllib.parse.urlsplit(u).netloc) == d] + [final],
                             searched=searched, other_domains=[x for x in trusted if x != d][:5])
             except Exception as e:
                 log(f"  {root}: {e}")
@@ -399,10 +413,29 @@ def classify(d):
     return kind, None
 
 
+PERIOD = re.compile(r"(?i)(ended|ending|as\s+at|as\s+of|year[- ]end(ed)?|for\s+the\s+(period|year|quarter)|period|through|to)\W{0,3}$")
+
+
+def not_period(text, found):
+    """Drop dates that are a period's end ("for the year ended December 31, 2024"): they say what a document
+    covers, not when it came out."""
+    return [(i, d) for i, d in found if not PERIOD.search(text[max(0, i - 30):i])]
+
+
+def period_end(d, year):
+    """The end of the period a document covers: the latest period-end date written by the link, else the
+    end of its fiscal year (31 December, the latest a year can end)."""
+    s = d.get("text", "") + " " + d.get("context", "")
+    ends = [x for i, x in dates_in(s) if PERIOD.search(s[max(0, i - 30):i])]
+    if year:
+        ends.append(f"{year}-12-31")
+    return max(ends) if ends else None
+
+
 def listing_date(d):
-    """The date shown next to the link on the listing page (closest to the link text)."""
+    """The date shown next to the link on the listing page (closest to the link text), never a period end."""
     ctx, txt = d.get("context", ""), d.get("text", "")
-    found = dates_in(txt) or dates_in(ctx)
+    found = not_period(txt, dates_in(txt)) or not_period(ctx, dates_in(ctx))
     if not found:
         return None
     at = ctx.find(txt[:40]) if txt else -1
@@ -541,8 +574,12 @@ def gather(cik, sub, as_of, filing_text, gaps, outdir=None, log=print):
         except Exception as e:
             res["not_used"].append(dict(title=c["text"][:120], url=c["url"], type=c["type"], why=f"could not be read ({str(e)[:80]})")); continue
         dates = {k: v for k, v in dict(listed=c["listed"], **fdates).items() if v}
-        if not dates:
-            res["not_used"].append(dict(title=c["text"][:120], url=final, type=c["type"], why="no published date on the page or in the file, so it can't be shown to predate the judging date"))
+        # A circular's title year is its meeting's year; it reports on the fiscal year before
+        end = period_end(c, (c["year"] - 1) if c["year"] and c["type"] == "circular" else c["year"])
+        proof = {k: v for k, v in dates.items() if not end or v > end}   # a date on or before the period's end proves nothing
+        if not proof:
+            res["not_used"].append(dict(title=c["text"][:120], url=final, type=c["type"], dates=dates, period_end=end,
+                                        why="no published date after the period it covers, on the page or in the file, so it can't be shown to predate the judging date"))
             continue
         if max(dates.values()) > as_of:
             res["not_used"].append(dict(title=c["text"][:120], url=final, type=c["type"], dates=dates, why="dated after the judging date (published or changed later)"))
@@ -553,8 +590,8 @@ def gather(cik, sub, as_of, filing_text, gaps, outdir=None, log=print):
         sha = hashlib.sha256(raw).hexdigest()
         wid = f"W{len(res['documents']) + 1}"
         secs = sections(c["type"], text)
-        doc = dict(id=wid, type=c["type"], title=c["text"][:160], year=c["year"], url=final, found_on=c["found_on"], published=max(dates.values()),
-                   date_basis=dates, pages=npages, sha256=sha, bytes=len(raw), text_file=f"web/{sha[:16]}.txt", sections=sorted(secs),
+        doc = dict(id=wid, type=c["type"], title=c["text"][:160], year=c["year"], url=final, found_on=c["found_on"], published=max(proof.values()),
+                   date_basis=dates, period_end=end, pages=npages, sha256=sha, bytes=len(raw), text_file=f"web/{sha[:16]}.txt", sections=sorted(secs),
                    archive=f"release web-sources: {sha}{os.path.splitext(urllib.parse.urlsplit(final).path)[1][:5] or '.bin'}", source=SOURCE)
         res["documents"].append(doc)
         for k, v in secs.items():
