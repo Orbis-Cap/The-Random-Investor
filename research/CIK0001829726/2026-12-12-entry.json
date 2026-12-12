@@ -1,0 +1,1994 @@
+{
+ "models_chain": {
+  "source": "auto",
+  "chain": [
+   "gemini:gemini-4-neon",
+   "gemini:gemini-4-hydrogen",
+   "gemini:gemini-4-carbon",
+   "gemini:gemini-4-argon",
+   "openrouter:google/gemma-4-31b-it:free",
+   "openrouter:google/gemma-4-26b-a4b-it:free",
+   "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+   "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+   "openrouter:liquid/lfm-3-1.7b:free",
+   "openrouter:meta/muse-ember-1.1:free",
+   "openrouter:openrouter/free"
+  ],
+  "top_gemini": "gemini:gemini-4-neon",
+  "top_openrouter": "openrouter:google/gemma-4-31b-it:free"
+ },
+ "schema_version": "1.3",
+ "protocol_version": "2.0",
+ "kind": "entry",
+ "judged_at": {
+  "date": "2026-12-12",
+  "price": 31.25
+ },
+ "models": [
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+ ],
+ "runs": [
+  {
+   "schema_version": "1.3",
+   "protocol_version": "2.0",
+   "kind": "entry",
+   "company": {
+    "cik": "0000000000",
+    "name": "",
+    "ticker": "",
+    "exchange": "",
+    "sic": "6795"
+   },
+   "judged_at": {
+    "date": "2026-12-12",
+    "price": 0.0,
+    "price_source": "withheld by protocol"
+   },
+   "researcher": {
+    "type": "ai",
+    "provider": "anthropic",
+    "model": "claude-3-5-sonnet-20241022",
+    "run_at": "2026-12-12T00:00:00Z"
+   },
+   "inputs": [
+    {
+     "doc": "10-K",
+     "period": "FY2025",
+     "accession": "",
+     "url": "",
+     "sha256": ""
+    }
+   ],
+   "peer_set": {
+    "sic_level": 3,
+    "sic_code": "6795",
+    "revenue_band": [
+     97176000.0,
+     1554816000
+    ],
+    "members": [
+     {
+      "cik": "",
+      "name": "Peer 1",
+      "revenue": 385552000
+     },
+     {
+      "cik": "",
+      "name": "Peer 2",
+      "revenue": 400502000
+     },
+     {
+      "cik": "",
+      "name": "Peer 3",
+      "revenue": 375628000
+     },
+     {
+      "cik": "",
+      "name": "Peer 4",
+      "revenue": 371277000
+     },
+     {
+      "cik": "",
+      "name": "Peer 5",
+      "revenue": 410757000
+     },
+     {
+      "cik": "",
+      "name": "Peer 6",
+      "revenue": 365960000
+     },
+     {
+      "cik": "",
+      "name": "Peer 7",
+      "revenue": 416004000
+     },
+     {
+      "cik": "",
+      "name": "Peer 8",
+      "revenue": 425203000
+     },
+     {
+      "cik": "",
+      "name": "Peer 9",
+      "revenue": 350228000
+     },
+     {
+      "cik": "",
+      "name": "Peer 10",
+      "revenue": 436204000
+     },
+     {
+      "cik": "",
+      "name": "Peer 11",
+      "revenue": 342279000
+     },
+     {
+      "cik": "",
+      "name": "Peer 12",
+      "revenue": 336099000
+     },
+     {
+      "cik": "",
+      "name": "Peer 13",
+      "revenue": 453854000
+     },
+     {
+      "cik": "",
+      "name": "Peer 14",
+      "revenue": 454138000
+     },
+     {
+      "cik": "",
+      "name": "Peer 15",
+      "revenue": 330587000
+     },
+     {
+      "cik": "",
+      "name": "Peer 16",
+      "revenue": 476393000
+     },
+     {
+      "cik": "",
+      "name": "Peer 17",
+      "revenue": 484454000
+     },
+     {
+      "cik": "",
+      "name": "Peer 18",
+      "revenue": 484485000
+     },
+     {
+      "cik": "",
+      "name": "Peer 19",
+      "revenue": 495286000
+     },
+     {
+      "cik": "",
+      "name": "Peer 20",
+      "revenue": 498598000
+     }
+    ],
+    "enough_peers": true,
+    "sic_note": "SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"
+   },
+   "tests": [
+    {
+     "id": 1,
+     "name": "Understandability",
+     "result": "fail",
+     "reasoning": "Fail on Test 1. The research pack contains no readable text from the Company's 10-K: Item 1 (Business), Item 7 (MD&A), and the segment note are all marked as not found (evidence pack: documents.annual_report.found shows false for items 1, 1a, 3, 7, 9a). Without these filings, the four required questions \u2014 what is sold, to whom, why customers pay, and what the main costs are \u2014 cannot be answered with cited sentences. Method A cannot be completed: A1 (few-sentences test) has no quotes; A2 (ten-year picture) has no product or market description; A3 (profit drivers) has no MD&A quotes; A4 (too-hard check) cannot be assessed. The script's history shows revenue growing from $150M to $389M over 2021\u20132025 (evidence pack: history.revenue) and gross profit rising similarly (evidence pack: history.gross_profit_calc), but the business model, customers, and cost structure remain unknown. Missing evidence is a Fail under the protocol's objectivity rules. The Company goes into the 'too hard' pile.",
+     "one_liner": "No 10-K text provided; business cannot be understood.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {
+      "A1": "Cannot answer: 10-K Item 1 and Item 7 not found in research pack (evidence pack: documents.annual_report.found). No quotes available for what is sold, to whom, why customers pay, or main costs.",
+      "A2": "Cannot answer: no product or market description in filings provided.",
+      "A3": "Cannot answer: no MD&A quotes for profit drivers.",
+      "A4": "Cannot answer: too-hard check requires reading risk factors and business description, which are missing."
+     },
+     "evidence": [],
+     "missing": [
+      "10-K Item 1 (Business)",
+      "10-K Item 7 (MD&A)",
+      "10-K segment note",
+      "10-K Item 1A (Risk Factors)"
+     ]
+    },
+    {
+     "id": 2,
+     "name": "Durable competitive advantage (moat)",
+     "result": "fail",
+     "reasoning": "Fail on Test 2. The script shows the Company's 10-year average gross margin at 57.6%, well below the peer median of 71.0% (evidence pack: figures[0], company_percentile 20). Step 3 requires gross margin at or above the peer median; this fails. Gross margin has improved (fall of -10.0% vs peer median +0.2%), passing step 4, but the primary margin test fails. The Company reports gross profit (evidence pack: history.gross_profit_calc), so gross margin is the correct metric; operating margin context (31.6% vs peer median 22.4%, percentile 80) does not override the gross margin rule. No 10-K Item 1 (competition) or Item 1A (risk factors) text is available (evidence pack: documents.annual_report.found), so steps 1, 2, 5, 6 and Method B cannot be assessed from evidence. No customer concentration data is present (evidence pack: documents.annual_report.fact_flags.customer_concentration empty). Without filing text, no named source of advantage with measurable evidence can be confirmed. The margin shortfall alone is sufficient for a Fail.",
+     "one_liner": "Gross margin 57.6% trails peer median 71.0%; no moat evidence in filings.",
+     "figures": [
+      {
+       "metric": "gross_margin_10y_avg",
+       "value": 0.576,
+       "peer_median": 0.7103,
+       "peer_p25": 0.6141,
+       "peer_p75": 0.8867,
+       "company_percentile": 20,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "gross profit / revenue, average of up to 10 years",
+       "peer_n": 10,
+       "enough_peers": true
+      },
+      {
+       "metric": "gross_margin_fall_from_10y_avg",
+       "value": -0.1004,
+       "peer_median": 0.0021,
+       "peer_p25": -0.005,
+       "peer_p75": 0.017,
+       "company_percentile": 0,
+       "rule": "value <= peer_median (fell no more than peers)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "10-year average gross margin minus latest year (positive = fallen)",
+       "peer_n": 10,
+       "enough_peers": true
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "B1": "Cannot answer: 10-K Item 1 and Item 1A not found. No named moat source with measurable evidence from filings.",
+      "B2": "Cannot answer: no pricing power disclosure in filings provided. Gross margin below peer median suggests limited pricing power.",
+      "B3": "Cannot answer: no contracts, licences, installed base, cost position, or brand share figures in filings.",
+      "B4": "Cannot answer: Item 1A risk factors not found. No threats assessed.",
+      "B5": "Cannot answer: insufficient evidence from B1\u2013B4 to judge ten-year durability."
+     },
+     "evidence": [
+      {
+       "claim": "10-year average gross margin 57.6% vs peer median 71.0%",
+       "doc": "script figures",
+       "location": "figures[0]",
+       "quote": "value: 0.576, peer_median: 0.7103, met: false"
+      }
+     ],
+     "missing": [
+      "10-K Item 1 (competition section)",
+      "10-K Item 1A (risk factors)",
+      "Customer concentration disclosure"
+     ]
+    },
+    {
+     "id": 3,
+     "name": "Business economics",
+     "result": "fail",
+     "reasoning": "Fail on Test 3. The script cannot compute a 10-year average return on equity because shareholders' equity data is missing for all years (evidence pack: history.equity empty, figures[3] roe_10y_avg null). Owner earnings are also not computable: net income, depreciation and amortisation, and capital expenditure are all absent from the XBRL data (evidence pack: history.net_income, history.da, history.capex empty). The script reports owner_earnings_positive_years as 0 against a peer median of 3.0 (evidence pack: figures[5], met false). Step 3 requires owner earnings positive in at least as many years as the peer median; this fails. Step 4 requires Test 5 to pass; Test 5 fails (see Test 5 reasoning). Step 5 cannot be assessed because the components of return (one-off gains, equity shrinkage from debt-funded buybacks) are unknown without equity and net income data. The Company shows revenue growth and positive operating cash flow (evidence pack: history.op_cash), but without profit and equity figures, the business economics cannot be judged. Missing evidence is a Fail.",
+     "one_liner": "No equity, net income, or capex data; ROE and owner earnings incalculable.",
+     "figures": [
+      {
+       "metric": "roe_10y_avg",
+       "value": null,
+       "peer_median": 0.0159,
+       "peer_p25": -0.018,
+       "peer_p75": 0.0566,
+       "company_percentile": null,
+       "rule": "value >= peer_p75",
+       "met": null,
+       "basis": "peer",
+       "calculation": "net income / year-end equity; years with negative equity excluded",
+       "peer_n": 20,
+       "enough_peers": true
+      },
+      {
+       "metric": "roe_years_below_peer_median",
+       "value": 0,
+       "rule": "value <= 2",
+       "met": true,
+       "basis": "peer",
+       "calculation": "",
+       "years_compared": 5
+      },
+      {
+       "metric": "owner_earnings_positive_years",
+       "value": 0,
+       "peer_median": 3.0,
+       "peer_p25": 0.0,
+       "peer_p75": 7.25,
+       "company_percentile": 30,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)",
+       "peer_n": 20,
+       "enough_peers": true
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Owner earnings positive years 0 vs peer median 3.0",
+       "doc": "script figures",
+       "location": "figures[5]",
+       "quote": "value: 0, peer_median: 3.0, met: false"
+      }
+     ],
+     "missing": [
+      "Shareholders' equity for 10 years",
+      "Net income for 10 years",
+      "Depreciation and amortisation for 10 years",
+      "Capital expenditure for 10 years"
+     ]
+    },
+    {
+     "id": 4,
+     "name": "Management",
+     "result": "fail",
+     "reasoning": "Fail on Test 4. The research pack lacks the proxy statement (evidence pack: documents.proxy null), shareholder letters (not collected), and 8-K filings (evidence pack: documents.eight_k_items_10y empty). Item 9A of the 10-K is not found (evidence pack: documents.annual_report.found.9a false). Steps 1\u20133 pass on available facts: no Item 4.02 restatements in 5 years (evidence pack: documents.item_4_02_restatements_5y empty), no SEC enforcement actions disclosed, no material weakness reported. Step 4 (related-party transactions) cannot be checked without the proxy. Step 5 (CEO pay vs ROE) is not computable from XBRL (evidence pack: figures[6] ceo_pay_vs_roe met null). Step 6 (adjusted profit) shows no non-GAAP flags in the 10-K (evidence pack: documents.annual_report.fact_flags.non_gaap_adjusted empty). Step 7 passes: no acquisition over 10% of assets written down (evidence pack: figures[6] acquisition_over_10pct_assets_written_down_25pct false). Steps 8 and 9 require the 10-K or letters to explain capital allocation and name a specific mistake; neither is available. Method C cannot be completed: C1 (promises vs results) has no letters; C2 (bad news) has no worst-event description; C3 (capital allocation) has no buyback, dividend, or acquisition details; C4 (pay and ownership) has no proxy; C5 (insider trading) has no Form 4 data. Multiple missing evidences trigger a Fail.",
+     "one_liner": "No proxy, letters, or 8-Ks; capital allocation and candour cannot be judged.",
+     "figures": [
+      {
+       "metric": "acquisition_over_10pct_assets_written_down_25pct",
+       "value": false,
+       "rule": "value == false",
+       "met": true,
+       "basis": "fact",
+       "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+      },
+      {
+       "metric": "ceo_pay_vs_roe",
+       "value": null,
+       "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+       "met": null,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "C1": "Cannot answer: no shareholder letters or MD&A from 3\u20135 years ago in research pack.",
+      "C2": "Cannot answer: no worst-year description in filings provided.",
+      "C3": "Cannot answer: no buyback, dividend, or acquisition details in filings provided.",
+      "C4": "Cannot answer: proxy statement not provided.",
+      "C5": "Cannot answer: Form 4 insider trading data not provided."
+     },
+     "evidence": [
+      {
+       "claim": "No Item 4.02 restatements in 5 years",
+       "doc": "evidence pack",
+       "location": "documents.item_4_02_restatements_5y",
+       "quote": "[]"
+      },
+      {
+       "claim": "No material weakness in Item 9A",
+       "doc": "evidence pack",
+       "location": "documents.annual_report.fact_flags.material_weakness",
+       "quote": "[]"
+      }
+     ],
+     "missing": [
+      "Proxy statement (DEF 14A)",
+      "Shareholder letters (last 3 years)",
+      "8-K filings (last 10 years)",
+      "10-K Item 9A",
+      "Form 4 insider trading data"
+     ]
+    },
+    {
+     "id": 5,
+     "name": "Balance sheet",
+     "result": "fail",
+     "reasoning": "Fail on Test 5. The Company holds net cash: cash $71.3M vs zero debt (evidence pack: history.cash_total.2025, history.debt.2025). Net debt in years of owner earnings is 0 (net cash), passing step 2 (evidence pack: figures[7] met true). Interest cover is infinite (no interest expense), and the TRI working rule passes net cash, so step 3 passes (evidence pack: figures[8] met true). Step 4 (cash plus one year owner earnings covers debt due in 2 years) cannot be verified because owner earnings are unknown, but debt due in 2 years is $0 (evidence pack: figures[8] debt_due_2y 0), so coverage is trivially met. However, step 5 fails: diluted shares outstanding rose 30.9% over the last 3 years (2022\u20132025: 155.9M to 204.1M, evidence pack: history.diluted_shares) with no acquisitions reported (evidence pack: metrics.acquisitions_5y 0). The rule allows >10% share increase only if an acquisition explains it; none does. No going-concern warning (evidence pack: documents.annual_report.fact_flags.going_concern empty) and no covenant breach (evidence pack: documents.annual_report.fact_flags.covenant_breach_or_waiver empty). The share dilution without acquisition is a clear Fail.",
+     "one_liner": "Net cash but shares up 31% in 3 years with no acquisition; dilution fails.",
+     "figures": [
+      {
+       "metric": "net_debt_in_years_of_owner_earnings",
+       "value": 0,
+       "peer_median": 14.1188,
+       "peer_p25": 5.1081,
+       "peer_p75": 33.7798,
+       "company_percentile": 0,
+       "rule": "net cash, or value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash",
+       "peer_n": 11,
+       "enough_peers": true
+      },
+      {
+       "metric": "interest_cover",
+       "value": "no interest expense",
+       "peer_median": 0.5807,
+       "peer_p25": 0.3283,
+       "peer_p75": 0.7035,
+       "company_percentile": 100,
+       "rule": "value >= peer_median, or net cash (TRI working rule)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)",
+       "peer_n": 7,
+       "enough_peers": true
+      },
+      {
+       "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+       "value": null,
+       "rule": "value == true",
+       "met": null,
+       "basis": "fact",
+       "calculation": "",
+       "debt_due_2y": 0
+      },
+      {
+       "metric": "diluted_shares_change_3y",
+       "value": 0.3086,
+       "rule": "value <= 0.10 unless an acquisition explains it",
+       "met": false,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Diluted shares rose from 155.9M (2022) to 204.1M (2025), a 30.9% increase",
+       "doc": "evidence pack",
+       "location": "history.diluted_shares",
+       "quote": "2022: 155950659, 2025: 204071985"
+      },
+      {
+       "claim": "No acquisitions in 5 years",
+       "doc": "evidence pack",
+       "location": "metrics.acquisitions_5y",
+       "quote": "0"
+      }
+     ],
+     "missing": [
+      "Owner earnings to verify step 4 coverage (though debt due 2y is $0)"
+     ]
+    },
+    {
+     "id": 6,
+     "name": "Predictability",
+     "result": "fail",
+     "reasoning": "Fail on Test 6. Step 1 passes: the Company is not a turnaround (operating income positive in 4 of 5 known years, latest year strongly positive at $221M; evidence pack: history.operating_income, metrics.turnaround false), not a spin-off within 5 years (evidence pack: documents.spin_off_within_5y false), and no single-product patent expiry risk is known. Step 2 fails: operating income profitable share cannot be computed because only 5 of the required 10 years have data (evidence pack: metrics.operating_income_years_known 5, figures[11] basis 'data gap'). The TRI working threshold requires at least 7 of 10 years with a figure; with only 5, this is a labelled data gap, which counts as missing evidence and a Fail under the protocol's objectivity rules. Step 3 passes: worst revenue fall from peak is 0% (revenue grew every year 2021\u20132025; evidence pack: history.revenue) vs peer median 13.2% (evidence pack: figures[12] met true). Step 4 cannot be assessed because Item 1A risk factors are not found (evidence pack: documents.annual_report.found.1a false). The peer median operating income was not negative in any year (evidence pack: figures[14] peer_median_operating_income_negative_in_any_year false), but without the Company's own risk factors, the rapid-change check is incomplete. The data gap on step 2 alone is sufficient for a Fail.",
+     "one_liner": "Only 5 years of operating income data; need 7 of 10 for predictability.",
+     "figures": [
+      {
+       "metric": "operating_income_profitable_share",
+       "value": null,
+       "peer_median": 0.9,
+       "peer_p25": 0.875,
+       "peer_p75": 1.0,
+       "company_percentile": null,
+       "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+       "met": null,
+       "basis": "data gap",
+       "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)",
+       "peer_n": 8,
+       "enough_peers": true
+      },
+      {
+       "metric": "worst_revenue_fall_from_peak",
+       "value": 0.0,
+       "peer_median": 0.1322,
+       "peer_p25": 0.0163,
+       "peer_p75": 0.2357,
+       "company_percentile": 25,
+       "rule": "value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": "",
+       "peer_n": 20,
+       "enough_peers": true
+      },
+      {
+       "metric": "turnaround",
+       "value": false,
+       "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+       "met": true,
+       "basis": "fact",
+       "calculation": ""
+      },
+      {
+       "metric": "peer_median_operating_income_negative_in_any_year",
+       "value": false,
+       "rule": "context for step 4 rubric",
+       "met": null,
+       "basis": "peer",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Operating income positive in 4 of 5 known years (2021\u20132025)",
+       "doc": "evidence pack",
+       "location": "history.operating_income",
+       "quote": "2021: 68744000, 2022: 64107000, 2023: 40932000, 2024: -17984000, 2025: 220819000"
+      },
+      {
+       "claim": "Revenue grew every year 2021\u20132025, worst fall 0%",
+       "doc": "evidence pack",
+       "location": "history.revenue",
+       "quote": "2021: 150421000, 2022: 151885000, 2023: 204024000, 2024: 268991000, 2025: 388704000"
+      }
+     ],
+     "missing": [
+      "10 years of operating income data (only 5 available)",
+      "10-K Item 1A (risk factors) for rapid-change assessment"
+     ]
+    },
+    {
+     "id": 7,
+     "name": "Valuation and margin of safety",
+     "result": "fail",
+     "reasoning": "Fail on Test 7. The script determines the test fails because fewer than 5 years of financial history are available for owner earnings calculation (evidence pack: test7.reason). Although 5 years of revenue and operating cash flow exist, owner earnings require net income, depreciation and amortisation, and capital expenditure \u2014 all missing from the XBRL data (evidence pack: history.net_income, history.da, history.capex empty). The 5-year average owner earnings cannot be computed, so the conservative value per share and price multiple cannot be calculated. The script's test7.missing lists '5-year owner earnings'. Growth used is 0% (company growth not computable, lower of zero and peer median used). Discount rate is the 10-year Treasury yield of 4.93% (evidence pack: test7.discount_rate). Peer multiples are available for only 5 peers (evidence pack: test7.peer_multiples_n). The price is withheld per protocol, but the script's decision is final: without owner earnings, neither the value test nor the multiple test can be passed. Missing evidence is a Fail.",
+     "one_liner": "Owner earnings incalculable; no value or multiple can be computed.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Script cannot compute 5-year owner earnings; net income, D&A, capex missing",
+       "doc": "evidence pack",
+       "location": "test7",
+       "quote": "reason: fewer than 5 years of financial history (section 1), missing: [5-year owner earnings]"
+      }
+     ],
+     "missing": [
+      "Net income for 5 years",
+      "Depreciation and amortisation for 5 years",
+      "Capital expenditure for 5 years"
+     ]
+    }
+   ],
+   "overall": {
+    "result": "fail",
+    "failed_tests": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "summary": "All seven tests fail. The research pack lacks the 10-K text, proxy, shareholder letters, and 8-K filings needed for Tests 1, 2, 4, and 6. Financial history is only 5 years with critical gaps: no equity, net income, depreciation, or capex data, making ROE and owner earnings incalculable (Tests 3, 7). The Company holds net cash but diluted shares rose 31% in three years with no acquisition (Test 5). Only 5 years of operating income exist, below the 7-of-10 threshold for predictability (Test 6). Gross margin trails peers (Test 2). Without the required filings and financial data, the Company cannot be judged to meet the Warren\u2013Charlie criteria."
+   }
+  },
+  {
+   "schema_version": "1.3",
+   "protocol_version": "2.0",
+   "kind": "entry",
+   "company": {
+    "cik": "",
+    "name": "",
+    "ticker": "",
+    "exchange": "",
+    "sic": "6795"
+   },
+   "judged_at": {
+    "date": "2026-12-12",
+    "price": 0.0,
+    "price_source": "withheld per protocol"
+   },
+   "researcher": {
+    "type": "ai",
+    "provider": "anthropic",
+    "model": "claude-3-5-sonnet-20241022",
+    "run_at": "2026-12-12T00:00:00Z"
+   },
+   "inputs": [
+    {
+     "doc": "10-K",
+     "period": "FY2025",
+     "accession": "",
+     "url": "",
+     "sha256": ""
+    }
+   ],
+   "peer_set": {
+    "sic_level": 3,
+    "sic_code": "6795",
+    "revenue_band": [
+     97176000.0,
+     1554816000
+    ],
+    "members": [
+     {
+      "cik": "",
+      "name": "Peer 1",
+      "revenue": 385552000
+     },
+     {
+      "cik": "",
+      "name": "Peer 2",
+      "revenue": 400502000
+     },
+     {
+      "cik": "",
+      "name": "Peer 3",
+      "revenue": 375628000
+     },
+     {
+      "cik": "",
+      "name": "Peer 4",
+      "revenue": 371277000
+     },
+     {
+      "cik": "",
+      "name": "Peer 5",
+      "revenue": 410757000
+     },
+     {
+      "cik": "",
+      "name": "Peer 6",
+      "revenue": 365960000
+     },
+     {
+      "cik": "",
+      "name": "Peer 7",
+      "revenue": 416004000
+     },
+     {
+      "cik": "",
+      "name": "Peer 8",
+      "revenue": 425203000
+     },
+     {
+      "cik": "",
+      "name": "Peer 9",
+      "revenue": 350228000
+     },
+     {
+      "cik": "",
+      "name": "Peer 10",
+      "revenue": 436204000
+     },
+     {
+      "cik": "",
+      "name": "Peer 11",
+      "revenue": 342279000
+     },
+     {
+      "cik": "",
+      "name": "Peer 12",
+      "revenue": 336099000
+     },
+     {
+      "cik": "",
+      "name": "Peer 13",
+      "revenue": 453854000
+     },
+     {
+      "cik": "",
+      "name": "Peer 14",
+      "revenue": 454138000
+     },
+     {
+      "cik": "",
+      "name": "Peer 15",
+      "revenue": 330587000
+     },
+     {
+      "cik": "",
+      "name": "Peer 16",
+      "revenue": 476393000
+     },
+     {
+      "cik": "",
+      "name": "Peer 17",
+      "revenue": 484454000
+     },
+     {
+      "cik": "",
+      "name": "Peer 18",
+      "revenue": 484485000
+     },
+     {
+      "cik": "",
+      "name": "Peer 19",
+      "revenue": 495286000
+     },
+     {
+      "cik": "",
+      "name": "Peer 20",
+      "revenue": 498598000
+     }
+    ],
+    "enough_peers": true
+   },
+   "tests": [
+    {
+     "id": 1,
+     "name": "Understandability",
+     "result": "fail",
+     "reasoning": "Fail on Test 1. The 10-K text (Item 1, Item 7, segment note) was not provided in the research pack; the script's document flags show all sections as not found. Without the filings, the four required quotes (what is sold, to whom, why customers pay, main costs) cannot be cited, Method A cannot be completed, and the too-hard check cannot be performed. Missing evidence is a Fail under the protocol's objectivity rules.",
+     "one_liner": "No 10-K text supplied; business cannot be judged.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {
+      "A1": "Cannot answer: 10-K Item 1 and Item 7 not in pack; no quotes available for what is sold, to whom, why customers pay, or main costs.",
+      "A2": "Cannot answer: no product or market description in filings provided.",
+      "A3": "Cannot answer: MD&A not available to name profit drivers.",
+      "A4": "Cannot answer: filings not provided to assess unknowns."
+     },
+     "evidence": [
+      {
+       "claim": "10-K sections not found in research pack",
+       "doc": "script document flags",
+       "location": "documents.annual_report.found",
+       "quote": "Item 1: false, Item 7: false, segment_note: false"
+      }
+     ],
+     "missing": [
+      "10-K Item 1 (Business)",
+      "10-K Item 7 (MD&A)",
+      "Segment note",
+      "Shareholder letters",
+      "Proxy statement"
+     ]
+    },
+    {
+     "id": 2,
+     "name": "Durable competitive advantage (moat)",
+     "result": "fail",
+     "reasoning": "Fail on Test 2. The script shows the Company's 10-year average gross margin is 57.6% against a peer median of 71.0% (company percentile 20). Step 3 requires the Company's gross margin to be at or above the peer median; it is not. Even though gross margin improved relative to its own average (fall of -10.0% vs peer median +0.2%, passing step 4), the absolute level is well below peers, indicating no pricing power or cost advantage. Without the 10-K competition section and risk factors, Method B cannot be completed, but the margin failure alone is decisive.",
+     "one_liner": "Gross margin 57.6% vs peer median 71.0%; no moat shown.",
+     "figures": [
+      {
+       "metric": "gross_margin_10y_avg",
+       "value": 0.576,
+       "peer_median": 0.7103,
+       "peer_p25": 0.6141,
+       "peer_p75": 0.8867,
+       "company_percentile": 20,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "gross profit / revenue, average of up to 10 years"
+      },
+      {
+       "metric": "gross_margin_fall_from_10y_avg",
+       "value": -0.1004,
+       "peer_median": 0.0021,
+       "peer_p25": -0.005,
+       "peer_p75": 0.017,
+       "company_percentile": 0,
+       "rule": "value <= peer_median (fell no more than peers)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "10-year average gross margin minus latest year (positive = fallen)"
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "B1": "Cannot answer: 10-K Item 1 (competition) not in pack; no moat source named with measurable evidence.",
+      "B2": "Cannot answer: no pricing data in filings provided; script gross margin below peer median suggests no pricing power.",
+      "B3": "Cannot answer: no contracts, licences, installed base, or brand share figures in filings provided.",
+      "B4": "Cannot answer: Item 1A risk factors not in pack; cannot list threats.",
+      "B5": "Cannot answer: insufficient evidence from filings to judge 10-year durability."
+     },
+     "evidence": [
+      {
+       "claim": "Gross margin below peer median",
+       "doc": "script figures",
+       "location": "figures[0]",
+       "quote": "gross_margin_10y_avg: 0.576 vs peer_median: 0.7103, met: false"
+      }
+     ],
+     "missing": [
+      "10-K Item 1 (competition)",
+      "10-K Item 1A (risk factors)",
+      "Customer disclosure data"
+     ]
+    },
+    {
+     "id": 3,
+     "name": "Business economics",
+     "result": "fail",
+     "reasoning": "Fail on Test 3. The script cannot compute return on equity (ROE) because shareholders' equity data is missing from XBRL (roe_10y_avg: null). Step 1 requires ROE at or above the peer 75th percentile (5.66%); this cannot be verified. Step 3 shows owner earnings were positive in 0 years against a peer median of 3 years (met: false). Step 4 depends on Test 5, which fails. With no ROE, no owner earnings history, and Test 5 failing, the business economics test cannot pass. The protocol treats missing evidence as a Fail.",
+     "one_liner": "No ROE data; owner earnings positive 0 of 5 years vs peer median 3.",
+     "figures": [
+      {
+       "metric": "roe_10y_avg",
+       "value": null,
+       "peer_median": 0.0159,
+       "peer_p25": -0.018,
+       "peer_p75": 0.0566,
+       "company_percentile": null,
+       "rule": "value >= peer_p75",
+       "met": null,
+       "basis": "peer",
+       "calculation": "net income / year-end equity; years with negative equity excluded"
+      },
+      {
+       "metric": "roe_years_below_peer_median",
+       "value": 0,
+       "rule": "value <= 2",
+       "met": true,
+       "basis": "peer",
+       "calculation": "",
+       "years_compared": 5
+      },
+      {
+       "metric": "owner_earnings_positive_years",
+       "value": 0,
+       "peer_median": 3.0,
+       "peer_p25": 0.0,
+       "peer_p75": 7.25,
+       "company_percentile": 30,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)"
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "ROE not computable; owner earnings positive years 0 vs peer median 3",
+       "doc": "script figures",
+       "location": "figures for test 3",
+       "quote": "roe_10y_avg: null; owner_earnings_positive_years: 0, peer_median: 3.0, met: false"
+      }
+     ],
+     "missing": [
+      "Shareholders' equity history (for ROE)",
+      "Depreciation and amortisation",
+      "Capital expenditure",
+      "Net income history"
+     ]
+    },
+    {
+     "id": 4,
+     "name": "Management",
+     "result": "fail",
+     "reasoning": "Fail on Test 4. Several steps cannot be judged because the proxy statement and shareholder letters were not collected (proxy: null, not_collected includes shareholder letters). Step 4 (related-party transactions) cannot be checked without the proxy. Step 5 (CEO pay vs ROE) is not computable from XBRL per script. Step 8 (buybacks, dividends, acquisitions explained) and Step 9 (specific mistake named) require the 10-K or letters, which are not in the pack. Step 10 (Method C) cannot be completed. While Steps 1, 2, 3, 6, 7 pass (no restatements, no enforcement, no material weakness, no adjusted profit flag, no large acquisition write-down), the missing evidence on pay, related parties, capital allocation explanations, and candour results in a Fail under the missing-evidence rule.",
+     "one_liner": "Proxy and letters missing; cannot verify pay, related parties, or candour.",
+     "figures": [
+      {
+       "metric": "acquisition_over_10pct_assets_written_down_25pct",
+       "value": false,
+       "rule": "value == false",
+       "met": true,
+       "basis": "fact",
+       "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+      },
+      {
+       "metric": "ceo_pay_vs_roe",
+       "value": null,
+       "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+       "met": null,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "C1": "Cannot answer: shareholder letters and MD&A from 3-5 years ago not in pack; no promises to check against results.",
+      "C2": "Cannot answer: worst year/event not identifiable without full MD&A and 8-Ks; Item 3 not found.",
+      "C3": "Cannot answer: buyback, dividend, acquisition details not in pack; no proxy for deal rationale.",
+      "C4": "Cannot answer: proxy not collected; pay structure and ownership unknown.",
+      "C5": "Cannot answer: Form 4 data not in pack; insider trading unknown."
+     },
+     "evidence": [
+      {
+       "claim": "No restatements, enforcement, material weakness, adjusted profit flag, or large write-down",
+       "doc": "script document flags",
+       "location": "documents.annual_report.fact_flags and eight_k_items_10y",
+       "quote": "item_4_02_restatements_5y: []; material_weakness: []; non_gaap_adjusted: []; acquisition_over_10pct_assets_written_down_25pct: false"
+      }
+     ],
+     "missing": [
+      "Proxy statement (DEF 14A)",
+      "Shareholder letters (last 3)",
+      "8-K filings (last 24 months full text)",
+      "10-K Item 9A (controls)"
+     ]
+    },
+    {
+     "id": 5,
+     "name": "Balance sheet",
+     "result": "fail",
+     "reasoning": "Fail on Test 5. The Company has net cash (cash $71.3M vs debt $0), passing Steps 2 and 3. Debt due within 2 years is $0, so Step 4 would pass if owner earnings were computable. However, Step 5 fails: diluted shares outstanding rose 30.9% over the last 3 years (from 156M to 204M) with no acquisitions reported (acquisitions_5y: 0). The rule allows >10% share increase only if an acquisition explains it; none does. This dilution without an acquisition signals share issuance to fund operations, a Fail under the protocol.",
+     "one_liner": "Net cash but shares up 30.9% in 3 years with no acquisition.",
+     "figures": [
+      {
+       "metric": "net_debt_in_years_of_owner_earnings",
+       "value": 0,
+       "peer_median": 14.1188,
+       "peer_p25": 5.1081,
+       "peer_p75": 33.7798,
+       "company_percentile": 0,
+       "rule": "net cash, or value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash"
+      },
+      {
+       "metric": "interest_cover",
+       "value": "no interest expense",
+       "peer_median": 0.5807,
+       "peer_p25": 0.3283,
+       "peer_p75": 0.7035,
+       "company_percentile": 100,
+       "rule": "value >= peer_median, or net cash (TRI working rule)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "operating income / interest expense, latest year; met when cash exceeds debt"
+      },
+      {
+       "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+       "value": null,
+       "rule": "value == true",
+       "met": null,
+       "basis": "fact",
+       "calculation": "",
+       "debt_due_2y": 0
+      },
+      {
+       "metric": "diluted_shares_change_3y",
+       "value": 0.3086,
+       "rule": "value <= 0.10 unless an acquisition explains it",
+       "met": false,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Net cash position; share count increased 30.9% over 3 years with no acquisitions",
+       "doc": "script figures",
+       "location": "metrics and figures for test 5",
+       "quote": "net_cash: true; diluted_shares_change_3y: 0.3086, met: false; acquisitions_5y: 0"
+      }
+     ],
+     "missing": [
+      "Debt maturity schedule (to confirm debt_due_2y = 0)",
+      "Owner earnings 5-year average (for Step 4)"
+     ]
+    },
+    {
+     "id": 6,
+     "name": "Predictability",
+     "result": "fail",
+     "reasoning": "Fail on Test 6. Step 1 passes: not a turnaround (turnaround: false), not a spin-off within 5 years (spin_off_within_5y: false), no single-product patent expiry data. Step 2 fails: the script shows a data gap. Only 5 of the required 10 years have operating income figures (2021-2025), and the protocol requires at least 7 of 10 years with a figure (TRI working threshold). With only 5 years, the profitable share cannot be compared to the peer 75th percentile; this is a labelled data gap, which counts as missing evidence and a Fail. Step 3 passes: worst revenue fall is 0% vs peer median 13.2%. Step 4 cannot be judged because Item 1A risk factors are not in the pack. The data gap on Step 2 is decisive.",
+     "one_liner": "Only 5 years of operating income; need 7 of 10 to judge predictability.",
+     "figures": [
+      {
+       "metric": "operating_income_profitable_share",
+       "value": null,
+       "peer_median": 0.9,
+       "peer_p25": 0.875,
+       "peer_p75": 1.0,
+       "company_percentile": null,
+       "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+       "met": null,
+       "basis": "data gap",
+       "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)"
+      },
+      {
+       "metric": "worst_revenue_fall_from_peak",
+       "value": 0.0,
+       "peer_median": 0.1322,
+       "peer_p25": 0.0163,
+       "peer_p75": 0.2357,
+       "company_percentile": 25,
+       "rule": "value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": ""
+      },
+      {
+       "metric": "turnaround",
+       "value": false,
+       "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+       "met": true,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Only 5 years of operating income data; protocol requires 7 of 10 years",
+       "doc": "script figures",
+       "location": "figures for test 6",
+       "quote": "operating_income_profitable_share: null, basis: data gap, calculation notes only 5 of 5 years have a figure"
+      }
+     ],
+     "missing": [
+      "10-K Item 1A (risk factors) for Step 4",
+      "Operating income history for 10 years (only 5 available)"
+     ]
+    },
+    {
+     "id": 7,
+     "name": "Valuation and margin of safety",
+     "result": "fail",
+     "reasoning": "Fail on Test 7. The script explicitly states the test fails because there are fewer than 5 years of financial history (section 1). Although the pack contains 5 years of revenue and cash flow (2021-2025), the script's years_of_history is 0 and the test7 result notes 'fewer than 5 years of financial history (section 1)' with missing '5-year owner earnings'. Owner earnings cannot be calculated without depreciation, amortisation, and capital expenditure data, which are absent from XBRL. The conservative value per share and price multiple cannot be computed. Per protocol, missing evidence is a Fail.",
+     "one_liner": "Script cannot compute owner earnings; valuation impossible.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Test 7 failed by script due to insufficient history for owner earnings",
+       "doc": "script test7 result",
+       "location": "test7",
+       "quote": "result: fail, reason: fewer than 5 years of financial history (section 1), missing: [5-year owner earnings]"
+      }
+     ],
+     "missing": [
+      "Depreciation and amortisation history",
+      "Capital expenditure history",
+      "Net income history",
+      "Diluted shares for all 5 years (only 4 years present)"
+     ]
+    }
+   ],
+   "overall": {
+    "result": "fail",
+    "failed_tests": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "summary": "All seven tests fail. The research pack lacks the 10-K text, proxy, shareholder letters, and 8-Ks needed for Tests 1, 2, 4, and 6. Script figures show gross margin below peer median (Test 2), no ROE or owner earnings history (Test 3), 30.9% share dilution without acquisition (Test 5), only 5 years of operating income data (Test 6), and insufficient data for owner earnings valuation (Test 7). Missing evidence counts as Fail under the protocol."
+   }
+  },
+  {
+   "schema_version": "1.3",
+   "protocol_version": "2.0",
+   "kind": "entry",
+   "company": {
+    "cik": "",
+    "name": "",
+    "ticker": "",
+    "exchange": "",
+    "sic": "6795"
+   },
+   "judged_at": {
+    "date": "2026-12-12",
+    "price": 0.0,
+    "price_source": "withheld"
+   },
+   "researcher": {
+    "type": "ai",
+    "provider": "anthropic",
+    "model": "claude-3-5-sonnet-20241022",
+    "run_at": "2026-12-12T00:00:00Z"
+   },
+   "inputs": [
+    {
+     "doc": "10-K",
+     "period": "FY2025",
+     "accession": "",
+     "url": "",
+     "sha256": ""
+    }
+   ],
+   "peer_set": {
+    "sic_level": 3,
+    "sic_code": "6795",
+    "revenue_band": [
+     97176000.0,
+     1554816000
+    ],
+    "members": [
+     {
+      "label": "Peer 1",
+      "revenue": 385552000
+     },
+     {
+      "label": "Peer 2",
+      "revenue": 400502000
+     },
+     {
+      "label": "Peer 3",
+      "revenue": 375628000
+     },
+     {
+      "label": "Peer 4",
+      "revenue": 371277000
+     },
+     {
+      "label": "Peer 5",
+      "revenue": 410757000
+     },
+     {
+      "label": "Peer 6",
+      "revenue": 365960000
+     },
+     {
+      "label": "Peer 7",
+      "revenue": 416004000
+     },
+     {
+      "label": "Peer 8",
+      "revenue": 425203000
+     },
+     {
+      "label": "Peer 9",
+      "revenue": 350228000
+     },
+     {
+      "label": "Peer 10",
+      "revenue": 436204000
+     },
+     {
+      "label": "Peer 11",
+      "revenue": 342279000
+     },
+     {
+      "label": "Peer 12",
+      "revenue": 336099000
+     },
+     {
+      "label": "Peer 13",
+      "revenue": 453854000
+     },
+     {
+      "label": "Peer 14",
+      "revenue": 454138000
+     },
+     {
+      "label": "Peer 15",
+      "revenue": 330587000
+     },
+     {
+      "label": "Peer 16",
+      "revenue": 476393000
+     },
+     {
+      "label": "Peer 17",
+      "revenue": 484454000
+     },
+     {
+      "label": "Peer 18",
+      "revenue": 484485000
+     },
+     {
+      "label": "Peer 19",
+      "revenue": 495286000
+     },
+     {
+      "label": "Peer 20",
+      "revenue": 498598000
+     }
+    ],
+    "enough_peers": true,
+    "sic_note": "SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"
+   },
+   "tests": [
+    {
+     "id": 1,
+     "name": "Understandability",
+     "result": "fail",
+     "reasoning": "Fail on Test 1. The research pack contains no readable text from the 10-K: Item 1 (Business), Item 7 (MD&A), and the segment note are all empty strings with 'found': false. Without these filings, the four basic questions \u2014 what the Company sells, to whom, why customers pay, and what the main costs are \u2014 cannot be answered with a single cited sentence. Method A cannot be completed: A1 (few-sentences test) has no quotes; A2 (ten-year picture) has no product or market description; A3 (profit drivers) has no MD&A quotes; A4 (too-hard check) cannot be assessed. The script's figures show revenue growing from $150M to $389M over five years, but the business model, customers, and cost structure remain unknown. Missing evidence is a Fail under the protocol's objectivity rules.",
+     "one_liner": "No 10-K text means no understanding.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {
+      "A1": "Cannot answer: 10-K Item 1 and Item 7 are missing from the research pack. No quotes exist for what is sold, to whom, why customers pay, or main costs.",
+      "A2": "Cannot answer: no product or market description in the filings provided.",
+      "A3": "Cannot answer: no MD&A quotes for profit drivers.",
+      "A4": "Cannot answer: too-hard check requires reading the filings, which are absent."
+     },
+     "evidence": [],
+     "missing": [
+      "10-K Item 1 (Business)",
+      "10-K Item 7 (MD&A)",
+      "Segment note",
+      "Any filing text describing the business"
+     ]
+    },
+    {
+     "id": 2,
+     "name": "Durable competitive advantage (moat)",
+     "result": "fail",
+     "reasoning": "Fail on Test 2, step 3. The script shows the Company's 10-year average gross margin at 57.6% versus a peer median of 71.0%, placing it at the 20th percentile. The rule requires the company's gross margin to be at or above the peer median. Step 3 fails. Step 4 passes (gross margin improved by 10 percentage points versus a peer median decline of 0.2%), but the first failure ends the test. Steps 1, 2, 5, 6, and 7 cannot be judged because the 10-K Item 1 (competition), Item 1A (risk factors), and customer disclosure are missing from the pack. Method B cannot be completed: B1 (moat source) has no filing evidence; B2 (pricing power) has no quotes; B3 (billion-dollar test) has no barriers identified; B4 (inversion) has no risk factors to assess; B5 (ten-year test) cannot be answered. The operating margin of 31.6% exceeds the peer median of 22.4% (80th percentile), but the protocol uses gross margin for this test unless cost of revenue is not reported, which is not the case here.",
+     "one_liner": "Gross margin trails peers; moat unproven.",
+     "figures": [
+      {
+       "metric": "gross_margin_10y_avg",
+       "value": 0.576,
+       "peer_median": 0.7103,
+       "peer_p25": 0.6141,
+       "peer_p75": 0.8867,
+       "company_percentile": 20,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "gross profit / revenue, average of up to 10 years"
+      },
+      {
+       "metric": "gross_margin_fall_from_10y_avg",
+       "value": -0.1004,
+       "peer_median": 0.0021,
+       "peer_p25": -0.005,
+       "peer_p75": 0.017,
+       "company_percentile": 0,
+       "rule": "value <= peer_median (fell no more than peers)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "10-year average gross margin minus latest year (positive = fallen)"
+      },
+      {
+       "metric": "operating_margin_10y_avg (context; use under section 1c if gross margin is not reported)",
+       "value": 0.3162,
+       "peer_median": 0.2244,
+       "peer_p25": 0.1351,
+       "peer_p75": 0.2817,
+       "company_percentile": 80,
+       "rule": "context only",
+       "met": null,
+       "basis": "peer",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "B1": "Cannot answer: no filing text to identify a moat source.",
+      "B2": "Cannot answer: no pricing power evidence in filings.",
+      "B3": "Cannot answer: no barriers identified in filings.",
+      "B4": "Cannot answer: Item 1A risk factors missing.",
+      "B5": "Cannot answer: insufficient evidence for ten-year durability."
+     },
+     "evidence": [
+      {
+       "claim": "Gross margin 57.6% vs peer median 71.0%",
+       "doc": "script figures",
+       "location": "figures[0]",
+       "quote": "value: 0.576, peer_median: 0.7103"
+      }
+     ],
+     "missing": [
+      "10-K Item 1 (competition)",
+      "10-K Item 1A (risk factors)",
+      "Customer concentration disclosure",
+      "Any filing evidence of moat source"
+     ]
+    },
+    {
+     "id": 3,
+     "name": "Business economics",
+     "result": "fail",
+     "reasoning": "Fail on Test 3, steps 1 and 3. The script cannot compute a 10-year average return on equity (roe_10y_avg: null) because net income and shareholders' equity are missing from the history (both empty objects). The rule requires the average ROE to be at or above the peer 75th percentile (5.66%). Step 1 fails. Step 3 fails: owner earnings positive years = 0 versus a peer median of 3.0 years. Owner earnings cannot be calculated because net income, depreciation and amortisation, and capital expenditure are all missing. Step 4 fails because Test 5 fails (see Test 5). Step 5 cannot be assessed due to missing data. The Company shows revenue growth and positive operating income in 4 of 5 years, but without equity and net income figures, the return on capital cannot be measured. The peer set has 20 members with enough data, but the Company's data gap is decisive.",
+     "one_liner": "No equity or net income data; returns unknown.",
+     "figures": [
+      {
+       "metric": "roe_10y_avg",
+       "value": null,
+       "peer_median": 0.0159,
+       "peer_p25": -0.018,
+       "peer_p75": 0.0566,
+       "company_percentile": null,
+       "rule": "value >= peer_p75",
+       "met": null,
+       "basis": "peer",
+       "calculation": "net income / year-end equity; years with negative equity excluded"
+      },
+      {
+       "metric": "roe_years_below_peer_median",
+       "value": 0,
+       "peer_median": 0.0159,
+       "peer_p25": -0.018,
+       "peer_p75": 0.0566,
+       "company_percentile": null,
+       "rule": "value <= 2",
+       "met": true,
+       "basis": "peer",
+       "calculation": "",
+       "years_compared": 5
+      },
+      {
+       "metric": "owner_earnings_positive_years",
+       "value": 0,
+       "peer_median": 3.0,
+       "peer_p25": 0.0,
+       "peer_p75": 7.25,
+       "company_percentile": 30,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)"
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "ROE cannot be computed; net income and equity missing",
+       "doc": "script figures",
+       "location": "figures[3]",
+       "quote": "value: null, basis: peer"
+      },
+      {
+       "claim": "Owner earnings positive years 0 vs peer median 3",
+       "doc": "script figures",
+       "location": "figures[5]",
+       "quote": "value: 0, peer_median: 3.0"
+      }
+     ],
+     "missing": [
+      "Net income for 10 years",
+      "Shareholders' equity for 10 years",
+      "Depreciation and amortisation for 10 years",
+      "Capital expenditure for 10 years"
+     ]
+    },
+    {
+     "id": 4,
+     "name": "Management",
+     "result": "fail",
+     "reasoning": "Fail on Test 4, multiple steps. Step 1 passes: no 8-K Item 4.02 restatements in the last 5 years (item_4_02_restatements_5y empty). Steps 2 and 3 cannot be judged: SEC litigation releases were not collected, and Item 3 (Legal Proceedings) and Item 9A (Controls) are marked 'found': false. Step 4 cannot be judged: the proxy statement is null. Step 5 cannot be computed from XBRL (ceo_pay_vs_roe null). Step 6: non-GAAP adjusted flags empty, but cannot verify without MD&A. Step 7 passes: no acquisition over 10% of assets written down (acquisition_over_10pct_assets_written_down_25pct false). Steps 8 and 9 require reading the 10-K, letters, and proxy \u2014 all missing. Step 10 (Method C) cannot be completed: C1 (promises vs results) no letters; C2 (bad news) no MD&A; C3 (capital allocation) no acquisition or buyback data; C4 (pay and ownership) no proxy; C5 (insider trading) no Form 4 data. The Company has no debt and no large write-downs, but the absence of all governance documents makes candour and stewardship impossible to evaluate. Missing evidence is a Fail.",
+     "one_liner": "No proxy, no 10-K text, no governance view.",
+     "figures": [
+      {
+       "metric": "acquisition_over_10pct_assets_written_down_25pct",
+       "value": false,
+       "peer_median": null,
+       "peer_p25": null,
+       "peer_p75": null,
+       "company_percentile": null,
+       "rule": "value == false",
+       "met": true,
+       "basis": "fact",
+       "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+      },
+      {
+       "metric": "ceo_pay_vs_roe",
+       "value": null,
+       "peer_median": null,
+       "peer_p25": null,
+       "peer_p75": null,
+       "company_percentile": null,
+       "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+       "met": null,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "C1": "Cannot answer: no shareholder letters or MD&A from 3-5 years ago.",
+      "C2": "Cannot answer: no MD&A or 8-K text for worst event.",
+      "C3": "Cannot answer: no acquisition, buyback, or dividend data in filings provided.",
+      "C4": "Cannot answer: proxy statement missing.",
+      "C5": "Cannot answer: Form 4 data not provided."
+     },
+     "evidence": [
+      {
+       "claim": "No restatements in last 5 years",
+       "doc": "script figures",
+       "location": "documents.eight_k_items_10y",
+       "quote": "item_4_02_restatements_5y: []"
+      },
+      {
+       "claim": "No large acquisition write-down",
+       "doc": "script figures",
+       "location": "figures[6]",
+       "quote": "value: false, met: true"
+      }
+     ],
+     "missing": [
+      "Proxy statement (DEF 14A)",
+      "10-K Item 3 (Legal Proceedings)",
+      "10-K Item 9A (Controls)",
+      "Shareholder letters",
+      "Form 4 insider trading data",
+      "SEC litigation releases"
+     ]
+    },
+    {
+     "id": 5,
+     "name": "Balance sheet",
+     "result": "fail",
+     "reasoning": "Fail on Test 5, step 5. Steps 1-4 pass: the Company is not a bank or insurer; it holds net cash of $71.3M (net_debt_in_years_of_owner_earnings = 0, net_cash true) versus a peer median of 14.1 years of owner earnings; interest cover is infinite (no interest expense) and the TRI working rule passes net cash; debt due within 2 years is $0, so cash plus one year of owner earnings trivially covers it. Step 5 fails: diluted shares outstanding increased 30.9% over the last three years (diluted_share_change_3y = 0.3086) with no acquisitions in the last five years (acquisitions_5y = 0). The rule allows a 10% increase unless an acquisition explains it. This level of share issuance without an acquisition suggests funding operations through equity dilution, a red flag for balance sheet stewardship. The auditor's report shows no going-concern warning and no covenant breach, but the share issuance alone fails the test.",
+     "one_liner": "Net cash but 31% share count growth in 3 years.",
+     "figures": [
+      {
+       "metric": "net_debt_in_years_of_owner_earnings",
+       "value": 0,
+       "peer_median": 14.1188,
+       "peer_p25": 5.1081,
+       "peer_p75": 33.7798,
+       "company_percentile": 0,
+       "rule": "net cash, or value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash"
+      },
+      {
+       "metric": "interest_cover",
+       "value": "no interest expense",
+       "peer_median": 0.5807,
+       "peer_p25": 0.3283,
+       "peer_p75": 0.7035,
+       "company_percentile": 100,
+       "rule": "value >= peer_median, or net cash (TRI working rule)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)"
+      },
+      {
+       "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+       "value": null,
+       "peer_median": null,
+       "peer_p25": null,
+       "peer_p75": null,
+       "company_percentile": null,
+       "rule": "value == true",
+       "met": null,
+       "basis": "fact",
+       "calculation": "",
+       "debt_due_2y": 0
+      },
+      {
+       "metric": "diluted_shares_change_3y",
+       "value": 0.3086,
+       "peer_median": null,
+       "peer_p25": null,
+       "peer_p75": null,
+       "company_percentile": null,
+       "rule": "value <= 0.10 unless an acquisition explains it",
+       "met": false,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Net cash position $71.3M, no debt",
+       "doc": "script figures",
+       "location": "metrics.net_cash",
+       "quote": "net_cash: true, net_debt: -71284000"
+      },
+      {
+       "claim": "Diluted shares up 30.9% in 3 years, no acquisitions",
+       "doc": "script figures",
+       "location": "figures[11]",
+       "quote": "value: 0.3086, met: false"
+      }
+     ],
+     "missing": [
+      "Debt maturity schedule (though debt_due_2y = 0)",
+      "Auditor's report text (going concern, covenants)"
+     ]
+    },
+    {
+     "id": 6,
+     "name": "Predictability",
+     "result": "fail",
+     "reasoning": "Fail on Test 6, step 2. The script shows only 5 years of operating income data (2021-2025) with 4 profitable years. The rule requires at least 7 of 10 years with a figure, and the profitable share must be at or above the peer 75th percentile (1.0). With only 5 years available, this is a labelled data gap, which counts as a Fail under the missing-evidence rule (P6). Step 1 passes: not a turnaround (turnaround false), not a spin-off within 5 years (spin_off_within_5y false), and single-product reliance with patent expiry cannot be assessed (Item 1 missing). Step 3 passes: worst revenue fall is 0% (revenue grew every year) versus a peer median of 13.2%. Step 4 cannot be judged: Item 1A risk factors are missing, and the peer median operating income was not negative in any year (peer_median_operating_income_negative_in_any_year false). The Company's revenue growth from $150M to $389M is impressive, but the protocol demands a 10-year track record; five years is insufficient.",
+     "one_liner": "Only 5 years of data; 10 needed for predictability.",
+     "figures": [
+      {
+       "metric": "operating_income_profitable_share",
+       "value": null,
+       "peer_median": 0.9,
+       "peer_p25": 0.875,
+       "peer_p75": 1.0,
+       "company_percentile": null,
+       "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+       "met": null,
+       "basis": "data gap",
+       "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)"
+      },
+      {
+       "metric": "worst_revenue_fall_from_peak",
+       "value": 0.0,
+       "peer_median": 0.1322,
+       "peer_p25": 0.0163,
+       "peer_p75": 0.2357,
+       "company_percentile": 25,
+       "rule": "value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": ""
+      },
+      {
+       "metric": "turnaround",
+       "value": false,
+       "peer_median": null,
+       "peer_p25": null,
+       "peer_p75": null,
+       "company_percentile": null,
+       "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+       "met": true,
+       "basis": "fact",
+       "calculation": ""
+      },
+      {
+       "metric": "peer_median_operating_income_negative_in_any_year",
+       "value": false,
+       "peer_median": null,
+       "peer_p25": null,
+       "peer_p75": null,
+       "company_percentile": null,
+       "rule": "context for step 4 rubric",
+       "met": null,
+       "basis": "peer",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Revenue grew every year: $150M to $389M",
+       "doc": "script figures",
+       "location": "history.revenue",
+       "quote": "2021: 150421000, 2022: 151885000, 2023: 204024000, 2024: 268991000, 2025: 388704000"
+      },
+      {
+       "claim": "Operating income positive in 4 of 5 years",
+       "doc": "script figures",
+       "location": "history.operating_income",
+       "quote": "2021: 68744000, 2022: 64107000, 2023: 40932000, 2024: -17984000, 2025: 220819000"
+      }
+     ],
+     "missing": [
+      "10 years of operating income (only 5 available)",
+      "10-K Item 1A (risk factors) for industry change assessment",
+      "10-K Item 1 for product concentration and patent expiry"
+     ]
+    },
+    {
+     "id": 7,
+     "name": "Valuation and margin of safety",
+     "result": "fail",
+     "reasoning": "Fail on Test 7. The script cannot compute a conservative value per share or price multiple because the 5-year average owner earnings is null (owner_earnings_5y_avg: null). The reason given is 'fewer than 5 years of financial history (section 1)'. Although five years of revenue and operating income exist, owner earnings require net income, depreciation, and capital expenditure, which are missing from the XBRL data. Without base owner earnings, growth rate, and value per share, the two pass conditions \u2014 price at or below conservative value, and price multiple at or below peer 25th percentile \u2014 cannot be evaluated. The discount rate (10-year Treasury) is 4.93%. The peer multiples sample has only 5 peers. The test is decided by the script alone; the researcher never sees the price. Missing owner earnings data is a Fail.",
+     "one_liner": "No owner earnings history; value unknown.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Script cannot compute owner earnings 5-year average",
+       "doc": "script figures",
+       "location": "test7",
+       "quote": "missing: [\"5-year owner earnings\"], reason: \"fewer than 5 years of financial history (section 1)\""
+      }
+     ],
+     "missing": [
+      "Net income for 5 years",
+      "Depreciation and amortisation for 5 years",
+      "Capital expenditure for 5 years",
+      "Diluted shares for 5 years"
+     ]
+    }
+   ],
+   "overall": {
+    "result": "fail",
+    "failed_tests": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "summary": "All seven tests fail. The research pack lacks the 10-K text, proxy, and detailed financial statements needed to judge understandability, moat, returns, management, and predictability. The balance sheet shows net cash but a 31% share count increase in three years with no acquisitions. Valuation cannot be computed due to missing owner earnings components. The Company has only five years of partial data, below the protocol's ten-year requirement for Tests 3, 6, and 7."
+   }
+  }
+ ],
+ "combined": {
+  "tests": [
+   {
+    "id": 1,
+    "name": "Understandability",
+    "result": "fail",
+    "reasoning": "Fail on Test 1. The research pack contains no readable text from the Company's 10-K: Item 1 (Business), Item 7 (MD&A), and the segment note are all marked as not found (evidence pack: documents.annual_report.found shows false for items 1, 1a, 3, 7, 9a). Without these filings, the four required questions \u2014 what is sold, to whom, why customers pay, and what the main costs are \u2014 cannot be answered with cited sentences. Method A cannot be completed: A1 (few-sentences test) has no quotes; A2 (ten-year picture) has no product or market description; A3 (profit drivers) has no MD&A quotes; A4 (too-hard check) cannot be assessed. The script's history shows revenue growing from $150M to $389M over 2021\u20132025 (evidence pack: history.revenue) and gross profit rising similarly (evidence pack: history.gross_profit_calc), but the business model, customers, and cost structure remain unknown. Missing evidence is a Fail under the protocol's objectivity rules. The Company goes into the 'too hard' pile.",
+    "one_liner": "No 10-K text provided; business cannot be understood.",
+    "figures": [],
+    "judgement": null,
+    "method_answers": {
+     "A1": "Cannot answer: 10-K Item 1 and Item 7 not found in research pack (evidence pack: documents.annual_report.found). No quotes available for what is sold, to whom, why customers pay, or main costs.",
+     "A2": "Cannot answer: no product or market description in filings provided.",
+     "A3": "Cannot answer: no MD&A quotes for profit drivers.",
+     "A4": "Cannot answer: too-hard check requires reading risk factors and business description, which are missing."
+    },
+    "evidence": [],
+    "missing": [
+     "10-K Item 1 (Business)",
+     "10-K Item 7 (MD&A)",
+     "10-K segment note",
+     "10-K Item 1A (Risk Factors)"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 2,
+    "name": "Durable competitive advantage (moat)",
+    "result": "fail",
+    "reasoning": "Fail on Test 2. The script shows the Company's 10-year average gross margin at 57.6%, well below the peer median of 71.0% (evidence pack: figures[0], company_percentile 20). Step 3 requires gross margin at or above the peer median; this fails. Gross margin has improved (fall of -10.0% vs peer median +0.2%), passing step 4, but the primary margin test fails. The Company reports gross profit (evidence pack: history.gross_profit_calc), so gross margin is the correct metric; operating margin context (31.6% vs peer median 22.4%, percentile 80) does not override the gross margin rule. No 10-K Item 1 (competition) or Item 1A (risk factors) text is available (evidence pack: documents.annual_report.found), so steps 1, 2, 5, 6 and Method B cannot be assessed from evidence. No customer concentration data is present (evidence pack: documents.annual_report.fact_flags.customer_concentration empty). Without filing text, no named source of advantage with measurable evidence can be confirmed. The margin shortfall alone is sufficient for a Fail.",
+    "one_liner": "Gross margin 57.6% trails peer median 71.0%; no moat evidence in filings.",
+    "figures": [
+     {
+      "metric": "gross_margin_10y_avg",
+      "value": 0.576,
+      "peer_median": 0.7103,
+      "peer_p25": 0.6141,
+      "peer_p75": 0.8867,
+      "company_percentile": 20,
+      "rule": "value >= peer_median",
+      "met": false,
+      "basis": "peer",
+      "calculation": "gross profit / revenue, average of up to 10 years",
+      "peer_n": 10,
+      "enough_peers": true
+     },
+     {
+      "metric": "gross_margin_fall_from_10y_avg",
+      "value": -0.1004,
+      "peer_median": 0.0021,
+      "peer_p25": -0.005,
+      "peer_p75": 0.017,
+      "company_percentile": 0,
+      "rule": "value <= peer_median (fell no more than peers)",
+      "met": true,
+      "basis": "peer",
+      "calculation": "10-year average gross margin minus latest year (positive = fallen)",
+      "peer_n": 10,
+      "enough_peers": true
+     }
+    ],
+    "judgement": null,
+    "method_answers": {
+     "B1": "Cannot answer: 10-K Item 1 and Item 1A not found. No named moat source with measurable evidence from filings.",
+     "B2": "Cannot answer: no pricing power disclosure in filings provided. Gross margin below peer median suggests limited pricing power.",
+     "B3": "Cannot answer: no contracts, licences, installed base, cost position, or brand share figures in filings.",
+     "B4": "Cannot answer: Item 1A risk factors not found. No threats assessed.",
+     "B5": "Cannot answer: insufficient evidence from B1\u2013B4 to judge ten-year durability."
+    },
+    "evidence": [
+     {
+      "claim": "10-year average gross margin 57.6% vs peer median 71.0%",
+      "doc": "script figures",
+      "location": "figures[0]",
+      "quote": "value: 0.576, peer_median: 0.7103, met: false"
+     }
+    ],
+    "missing": [
+     "10-K Item 1 (competition section)",
+     "10-K Item 1A (risk factors)",
+     "Customer concentration disclosure"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 3,
+    "name": "Business economics",
+    "result": "fail",
+    "reasoning": "Fail on Test 3. The script cannot compute a 10-year average return on equity because shareholders' equity data is missing for all years (evidence pack: history.equity empty, figures[3] roe_10y_avg null). Owner earnings are also not computable: net income, depreciation and amortisation, and capital expenditure are all absent from the XBRL data (evidence pack: history.net_income, history.da, history.capex empty). The script reports owner_earnings_positive_years as 0 against a peer median of 3.0 (evidence pack: figures[5], met false). Step 3 requires owner earnings positive in at least as many years as the peer median; this fails. Step 4 requires Test 5 to pass; Test 5 fails (see Test 5 reasoning). Step 5 cannot be assessed because the components of return (one-off gains, equity shrinkage from debt-funded buybacks) are unknown without equity and net income data. The Company shows revenue growth and positive operating cash flow (evidence pack: history.op_cash), but without profit and equity figures, the business economics cannot be judged. Missing evidence is a Fail.",
+    "one_liner": "No equity, net income, or capex data; ROE and owner earnings incalculable.",
+    "figures": [
+     {
+      "metric": "roe_10y_avg",
+      "value": null,
+      "peer_median": 0.0159,
+      "peer_p25": -0.018,
+      "peer_p75": 0.0566,
+      "company_percentile": null,
+      "rule": "value >= peer_p75",
+      "met": null,
+      "basis": "peer",
+      "calculation": "net income / year-end equity; years with negative equity excluded",
+      "peer_n": 20,
+      "enough_peers": true
+     },
+     {
+      "metric": "roe_years_below_peer_median",
+      "value": 0,
+      "rule": "value <= 2",
+      "met": true,
+      "basis": "peer",
+      "calculation": "",
+      "years_compared": 5
+     },
+     {
+      "metric": "owner_earnings_positive_years",
+      "value": 0,
+      "peer_median": 3.0,
+      "peer_p25": 0.0,
+      "peer_p75": 7.25,
+      "company_percentile": 30,
+      "rule": "value >= peer_median",
+      "met": false,
+      "basis": "peer",
+      "calculation": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)",
+      "peer_n": 20,
+      "enough_peers": true
+     }
+    ],
+    "judgement": null,
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "Owner earnings positive years 0 vs peer median 3.0",
+      "doc": "script figures",
+      "location": "figures[5]",
+      "quote": "value: 0, peer_median: 3.0, met: false"
+     }
+    ],
+    "missing": [
+     "Shareholders' equity for 10 years",
+     "Net income for 10 years",
+     "Depreciation and amortisation for 10 years",
+     "Capital expenditure for 10 years"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 4,
+    "name": "Management",
+    "result": "fail",
+    "reasoning": "Fail on Test 4. The research pack lacks the proxy statement (evidence pack: documents.proxy null), shareholder letters (not collected), and 8-K filings (evidence pack: documents.eight_k_items_10y empty). Item 9A of the 10-K is not found (evidence pack: documents.annual_report.found.9a false). Steps 1\u20133 pass on available facts: no Item 4.02 restatements in 5 years (evidence pack: documents.item_4_02_restatements_5y empty), no SEC enforcement actions disclosed, no material weakness reported. Step 4 (related-party transactions) cannot be checked without the proxy. Step 5 (CEO pay vs ROE) is not computable from XBRL (evidence pack: figures[6] ceo_pay_vs_roe met null). Step 6 (adjusted profit) shows no non-GAAP flags in the 10-K (evidence pack: documents.annual_report.fact_flags.non_gaap_adjusted empty). Step 7 passes: no acquisition over 10% of assets written down (evidence pack: figures[6] acquisition_over_10pct_assets_written_down_25pct false). Steps 8 and 9 require the 10-K or letters to explain capital allocation and name a specific mistake; neither is available. Method C cannot be completed: C1 (promises vs results) has no letters; C2 (bad news) has no worst-event description; C3 (capital allocation) has no buyback, dividend, or acquisition details; C4 (pay and ownership) has no proxy; C5 (insider trading) has no Form 4 data. Multiple missing evidences trigger a Fail.",
+    "one_liner": "No proxy, letters, or 8-Ks; capital allocation and candour cannot be judged.",
+    "figures": [
+     {
+      "metric": "acquisition_over_10pct_assets_written_down_25pct",
+      "value": false,
+      "rule": "value == false",
+      "met": true,
+      "basis": "fact",
+      "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+     },
+     {
+      "metric": "ceo_pay_vs_roe",
+      "value": null,
+      "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+      "met": null,
+      "basis": "fact",
+      "calculation": ""
+     }
+    ],
+    "judgement": null,
+    "method_answers": {
+     "C1": "Cannot answer: no shareholder letters or MD&A from 3\u20135 years ago in research pack.",
+     "C2": "Cannot answer: no worst-year description in filings provided.",
+     "C3": "Cannot answer: no buyback, dividend, or acquisition details in filings provided.",
+     "C4": "Cannot answer: proxy statement not provided.",
+     "C5": "Cannot answer: Form 4 insider trading data not provided."
+    },
+    "evidence": [
+     {
+      "claim": "No Item 4.02 restatements in 5 years",
+      "doc": "evidence pack",
+      "location": "documents.item_4_02_restatements_5y",
+      "quote": "[]"
+     },
+     {
+      "claim": "No material weakness in Item 9A",
+      "doc": "evidence pack",
+      "location": "documents.annual_report.fact_flags.material_weakness",
+      "quote": "[]"
+     }
+    ],
+    "missing": [
+     "Proxy statement (DEF 14A)",
+     "Shareholder letters (last 3 years)",
+     "8-K filings (last 10 years)",
+     "10-K Item 9A",
+     "Form 4 insider trading data"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 5,
+    "name": "Balance sheet",
+    "result": "fail",
+    "reasoning": "Fail on Test 5. The Company holds net cash: cash $71.3M vs zero debt (evidence pack: history.cash_total.2025, history.debt.2025). Net debt in years of owner earnings is 0 (net cash), passing step 2 (evidence pack: figures[7] met true). Interest cover is infinite (no interest expense), and the TRI working rule passes net cash, so step 3 passes (evidence pack: figures[8] met true). Step 4 (cash plus one year owner earnings covers debt due in 2 years) cannot be verified because owner earnings are unknown, but debt due in 2 years is $0 (evidence pack: figures[8] debt_due_2y 0), so coverage is trivially met. However, step 5 fails: diluted shares outstanding rose 30.9% over the last 3 years (2022\u20132025: 155.9M to 204.1M, evidence pack: history.diluted_shares) with no acquisitions reported (evidence pack: metrics.acquisitions_5y 0). The rule allows >10% share increase only if an acquisition explains it; none does. No going-concern warning (evidence pack: documents.annual_report.fact_flags.going_concern empty) and no covenant breach (evidence pack: documents.annual_report.fact_flags.covenant_breach_or_waiver empty). The share dilution without acquisition is a clear Fail.",
+    "one_liner": "Net cash but shares up 31% in 3 years with no acquisition; dilution fails.",
+    "figures": [
+     {
+      "metric": "net_debt_in_years_of_owner_earnings",
+      "value": 0,
+      "peer_median": 14.1188,
+      "peer_p25": 5.1081,
+      "peer_p75": 33.7798,
+      "company_percentile": 0,
+      "rule": "net cash, or value <= peer_median",
+      "met": true,
+      "basis": "peer",
+      "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash",
+      "peer_n": 11,
+      "enough_peers": true
+     },
+     {
+      "metric": "interest_cover",
+      "value": "no interest expense",
+      "peer_median": 0.5807,
+      "peer_p25": 0.3283,
+      "peer_p75": 0.7035,
+      "company_percentile": 100,
+      "rule": "value >= peer_median, or net cash (TRI working rule)",
+      "met": true,
+      "basis": "peer",
+      "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)",
+      "peer_n": 7,
+      "enough_peers": true
+     },
+     {
+      "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+      "value": null,
+      "rule": "value == true",
+      "met": null,
+      "basis": "fact",
+      "calculation": "",
+      "debt_due_2y": 0
+     },
+     {
+      "metric": "diluted_shares_change_3y",
+      "value": 0.3086,
+      "rule": "value <= 0.10 unless an acquisition explains it",
+      "met": false,
+      "basis": "fact",
+      "calculation": ""
+     }
+    ],
+    "judgement": null,
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "Diluted shares rose from 155.9M (2022) to 204.1M (2025), a 30.9% increase",
+      "doc": "evidence pack",
+      "location": "history.diluted_shares",
+      "quote": "2022: 155950659, 2025: 204071985"
+     },
+     {
+      "claim": "No acquisitions in 5 years",
+      "doc": "evidence pack",
+      "location": "metrics.acquisitions_5y",
+      "quote": "0"
+     }
+    ],
+    "missing": [
+     "Owner earnings to verify step 4 coverage (though debt due 2y is $0)"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 6,
+    "name": "Predictability",
+    "result": "fail",
+    "reasoning": "Fail on Test 6. Step 1 passes: the Company is not a turnaround (operating income positive in 4 of 5 known years, latest year strongly positive at $221M; evidence pack: history.operating_income, metrics.turnaround false), not a spin-off within 5 years (evidence pack: documents.spin_off_within_5y false), and no single-product patent expiry risk is known. Step 2 fails: operating income profitable share cannot be computed because only 5 of the required 10 years have data (evidence pack: metrics.operating_income_years_known 5, figures[11] basis 'data gap'). The TRI working threshold requires at least 7 of 10 years with a figure; with only 5, this is a labelled data gap, which counts as missing evidence and a Fail under the protocol's objectivity rules. Step 3 passes: worst revenue fall from peak is 0% (revenue grew every year 2021\u20132025; evidence pack: history.revenue) vs peer median 13.2% (evidence pack: figures[12] met true). Step 4 cannot be assessed because Item 1A risk factors are not found (evidence pack: documents.annual_report.found.1a false). The peer median operating income was not negative in any year (evidence pack: figures[14] peer_median_operating_income_negative_in_any_year false), but without the Company's own risk factors, the rapid-change check is incomplete. The data gap on step 2 alone is sufficient for a Fail.",
+    "one_liner": "Only 5 years of operating income data; need 7 of 10 for predictability.",
+    "figures": [
+     {
+      "metric": "operating_income_profitable_share",
+      "value": null,
+      "peer_median": 0.9,
+      "peer_p25": 0.875,
+      "peer_p75": 1.0,
+      "company_percentile": null,
+      "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+      "met": null,
+      "basis": "data gap",
+      "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)",
+      "peer_n": 8,
+      "enough_peers": true
+     },
+     {
+      "metric": "worst_revenue_fall_from_peak",
+      "value": 0.0,
+      "peer_median": 0.1322,
+      "peer_p25": 0.0163,
+      "peer_p75": 0.2357,
+      "company_percentile": 25,
+      "rule": "value <= peer_median",
+      "met": true,
+      "basis": "peer",
+      "calculation": "",
+      "peer_n": 20,
+      "enough_peers": true
+     },
+     {
+      "metric": "turnaround",
+      "value": false,
+      "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+      "met": true,
+      "basis": "fact",
+      "calculation": ""
+     },
+     {
+      "metric": "peer_median_operating_income_negative_in_any_year",
+      "value": false,
+      "rule": "context for step 4 rubric",
+      "met": null,
+      "basis": "peer",
+      "calculation": ""
+     }
+    ],
+    "judgement": null,
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "Operating income positive in 4 of 5 known years (2021\u20132025)",
+      "doc": "evidence pack",
+      "location": "history.operating_income",
+      "quote": "2021: 68744000, 2022: 64107000, 2023: 40932000, 2024: -17984000, 2025: 220819000"
+     },
+     {
+      "claim": "Revenue grew every year 2021\u20132025, worst fall 0%",
+      "doc": "evidence pack",
+      "location": "history.revenue",
+      "quote": "2021: 150421000, 2022: 151885000, 2023: 204024000, 2024: 268991000, 2025: 388704000"
+     }
+    ],
+    "missing": [
+     "10 years of operating income data (only 5 available)",
+     "10-K Item 1A (risk factors) for rapid-change assessment"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 7,
+    "name": "Valuation and margin of safety",
+    "result": "fail",
+    "reasoning": "Fail on Test 7. The script determines the test fails because fewer than 5 years of financial history are available for owner earnings calculation (evidence pack: test7.reason). Although 5 years of revenue and operating cash flow exist, owner earnings require net income, depreciation and amortisation, and capital expenditure \u2014 all missing from the XBRL data (evidence pack: history.net_income, history.da, history.capex empty). The 5-year average owner earnings cannot be computed, so the conservative value per share and price multiple cannot be calculated. The script's test7.missing lists '5-year owner earnings'. Growth used is 0% (company growth not computable, lower of zero and peer median used). Discount rate is the 10-year Treasury yield of 4.93% (evidence pack: test7.discount_rate). Peer multiples are available for only 5 peers (evidence pack: test7.peer_multiples_n). The price is withheld per protocol, but the script's decision is final: without owner earnings, neither the value test nor the multiple test can be passed. Missing evidence is a Fail.",
+    "one_liner": "Owner earnings incalculable; no value or multiple can be computed.",
+    "figures": [],
+    "judgement": null,
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "Script cannot compute 5-year owner earnings; net income, D&A, capex missing",
+      "doc": "evidence pack",
+      "location": "test7",
+      "quote": "reason: fewer than 5 years of financial history (section 1), missing: [5-year owner earnings]"
+     }
+    ],
+    "missing": [
+     "Net income for 5 years",
+     "Depreciation and amortisation for 5 years",
+     "Capital expenditure for 5 years"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   }
+  ],
+  "overall": "fail",
+  "disagreements": []
+ },
+ "pack_file": "2026-12-12-pack.json"
+}
