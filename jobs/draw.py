@@ -156,8 +156,8 @@ def main():
         print("no open draw request; nothing to do"); return
     if req.get("universe_seq"):                              # the live list fixed with the request
         u = next(e for e in evs if e["seq"] == req["universe_seq"] and e["type"] == "universe")
-    else:                                                    # requests made before live lists: the latest frozen one
-        u = [e for e in evs if e["type"] == "universe"][-1]
+    else:                                                    # requests made before live lists: the latest list frozen before the request
+        u = [e for e in evs if e["type"] == "universe" and e["seq"] < req["seq"]][-1]
     text = open(os.path.join(ROOT, u["file"])).read()
     import hashlib
     if hashlib.sha256(text.encode()).hexdigest() != u["file_sha256"]:
