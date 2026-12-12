@@ -284,6 +284,49 @@ def display_exchange(x):
     return x.title() if x.isupper() else x
 
 
+DRAND_GENESIS, DRAND_PERIOD = 1692803367, 3   # drand quicknet: round r is published at genesis + (r - 1) * period
+
+
+def write_draw(evs, out, sample):
+    """site/data/draw.js for the live-draw view: the list the open request (or the latest draw) uses,
+    copied to site/data/universe/<sha16>.txt, and what the page needs to show and replay it."""
+    udir = os.path.join(out, "universe")
+    shutil.rmtree(udir, ignore_errors=True)
+    os.makedirs(udir, exist_ok=True)
+    unis = {e["seq"]: e for e in evs if e["type"] == "universe"}
+    def uview(seq):
+        u = unis.get(seq)
+        if not u:
+            return None
+        src = os.path.join(ROOT, u.get("file", ""))
+        v = dict(seq=seq, count=u["count"], source=u["source"], sha256=u["file_sha256"], fetched_at=u.get("fetched_at"), live=bool(u.get("live")),
+                 created={k: x.get("created") for k, x in (u.get("sources") or {}).items() if x.get("created")}, rule=u.get("rule"))
+        if u.get("file") and os.path.exists(src):
+            name = u["file_sha256"][:16] + ".txt"
+            shutil.copy(src, os.path.join(udir, name))
+            v["file"] = "data/universe/" + name
+        return v
+    req = None
+    for e in evs:
+        if e["type"] == "draw_request":
+            req = e
+        elif e["type"] in ("draw", "draw_void") and req and e["seq"] > req["seq"]:
+            req = None
+    draws = [e for e in evs if e["type"] == "draw"]
+    last = draws[-1] if draws else None
+    d = dict(sample=sample, open=None, last=None)
+    if req:
+        d["open"] = dict(seq=req["seq"], requested_at=req["requested_at"], round=req["round"],
+                         round_at=dt.datetime.fromtimestamp(DRAND_GENESIS + (req["round"] - 1) * DRAND_PERIOD, dt.timezone.utc).isoformat().replace("+00:00", "Z"),
+                         universe=uview(req.get("universe_seq")) or (uview(max(unis)) if unis else None))
+    if last:
+        sd = last.get("seed") or {}
+        d["last"] = dict(date=last["date"], id=last["id"], ticker=last["ticker"], name=last["name"], request_seq=last.get("request_seq"),
+                         index=sd.get("index"), n=sd.get("n"), round=sd.get("round"), randomness=sd.get("randomness"), digest=sd.get("digest"),
+                         signature_checked=sd.get("signature_checked"), universe=uview(sd.get("universe_seq")))
+    open(os.path.join(out, "draw.js"), "w").write("window.TRI_DRAW=" + json.dumps(d, separators=(",", ":"), ensure_ascii=False) + ";\n")
+
+
 def cmd_build(args):
     sample = use_sample(args)
     evs = ledger.load(ROOT, sample)
@@ -341,6 +384,7 @@ def cmd_build(args):
     open(os.path.join(out, "verify.js"), "w").write("window.TRI_VERIFY=" + json.dumps(dict(
         head=head, events=len(evs), proofs=proofs,
         archives=archives, sample=sample)) + ";\n")
+    write_draw(evs, out, sample)
     # RSS feed of record entries (newest 50)
     from xml.sax.saxutils import escape
     items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"]) for pk in site["picks"] for h in pk["history"]), reverse=True)[:50]
