@@ -96,6 +96,10 @@ def to_site(res, evs, sample, as_of, head, data):
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=base.get("model"), protocol=base.get("protocol"), result=base.get("result"), date=base["date"],
                                   calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
+                                  rerun_reason=base.get("rerun_reason"),
+                                  replaced=[dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"))
+                                            for v in evs if v["type"] == "ai_verdict" and v["id"] == cid and v.get("kind", "entry") == "entry" and v is not base
+                                            and (v["date"], v.get("_file", ""), v.get("_line", 0)) < (base["date"], base.get("_file", ""), base.get("_line", 0))],
                                   research=research_detail(cid, base)) if base else None,
                           owner=dict(decision=dec["decision"], date=dec["date"], decided_at=dec.get("decided_at"), reason=dec.get("reason", ""),
                                      commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
