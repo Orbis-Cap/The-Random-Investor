@@ -1,0 +1,233 @@
+{
+ "set": "calibration",
+ "owner_agreed": true,
+ "date": "2026-12-12",
+ "models": [
+  "gemini:gemini-4-neon",
+  "gemini:gemini-4-hydrogen",
+  "gemini:gemini-4-carbon",
+  "gemini:gemini-4-argon",
+  "openrouter:google/gemma-4-31b-it:free",
+  "openrouter:google/gemma-4-26b-a4b-it:free",
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+  "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "openrouter:liquid/lfm-3-1.7b:free",
+  "openrouter:meta/muse-ember-1.1:free",
+  "openrouter:openrouter/free"
+ ],
+ "top_gemini": "gemini:gemini-4-neon",
+ "top_openrouter": "openrouter:google/gemma-4-31b-it:free",
+ "protocol": "2.4",
+ "code": "b647a036e7f4",
+ "commit": "0c1455c9425cefb686dae3737597742b213496f2",
+ "results": [
+  {
+   "case": 1,
+   "name": "Apple",
+   "expected": "pass",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 789,
+   "answered_by": [
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-hydrogen",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 2,
+   "name": "Visa",
+   "expected": "pass",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 423,
+   "answered_by": [
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-hydrogen",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 3,
+   "name": "Mastercard",
+   "expected": "pass",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 653,
+   "answered_by": [
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-hydrogen",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 4,
+   "name": "VeriSign",
+   "expected": "pass",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 966,
+   "answered_by": [
+    "gemini:gemini-4-hydrogen",
+    "gemini:gemini-4-hydrogen",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 5,
+   "name": "Moderna",
+   "expected": "fail",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 963,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 6,
+   "name": "GoPro",
+   "expected": "fail",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 822,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 7,
+   "name": "Valeant Pharmaceuticals",
+   "expected": "fail",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 662,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 8,
+   "name": "Hertz Global",
+   "expected": "fail",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 548,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 9,
+   "name": "Peloton",
+   "expected": "fail",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 575,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 10,
+   "name": "Zoom Video",
+   "expected": "fail",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 521,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 11,
+   "name": "IBM",
+   "expected": "borderline",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 333,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  },
+  {
+   "case": 12,
+   "name": "General Motors",
+   "expected": "borderline",
+   "got": "incomplete",
+   "ok": null,
+   "seconds": 569,
+   "answered_by": [
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free",
+    "openrouter:meta/muse-ember-1.1:free"
+   ],
+   "tests": {},
+   "one_liners": {},
+   "disagreements": null,
+   "review": null
+  }
+ ],
+ "complete": false,
+ "overall_ok": true,
+ "failing_test_match": 1,
+ "drift_rule_passed": false
+}
