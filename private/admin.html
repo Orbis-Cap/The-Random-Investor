@@ -117,6 +117,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
 
 /* Held comments */
 .citem{display:grid;gap:8px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.actions .rephrase{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}.actions .rephrase select{width:auto;max-width:100%;flex:0 1 auto}
+.lbl2{font-weight:700;font-size:15px}
+#cJson[readonly]{background:#fbf9f4}
+.vview{display:grid;gap:8px;margin:4px 0 8px}.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.vrow b{font-size:15px}.vrow p{grid-column:1/-1;margin:0;font-size:14px;color:var(--muted)}
+.notes summary{cursor:pointer;color:var(--green);font-weight:700}.notes .citem{margin-top:10px}.notes .q{font-weight:700}
 .citem .meta{font-size:14px;color:var(--muted)}.citem .body{white-space:pre-wrap}
 .citem .why{font-size:14px;background:var(--warn-bg);border-radius:8px;padding:6px 10px}
 
@@ -233,14 +239,28 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
 </section>
 
 <section class="card" id="chatbot" data-start="closed">
-  <header><h2>Add a verdict from another chatbot</h2>
-  <p class="lead">For when I'd rather ask a chatbot myself. I give it the research rules and the company's evidence file (with the names hidden), then paste its whole answer here. The figures and the price test still come from my own calculations; the chatbot only gives its opinion. Once saved, it waits under "Verdicts waiting for my decision" like any other.</p></header>
+  <header><h2>Ask the AI about a company</h2>
+  <p class="lead">I pick a company and a heading, ask my question, and a free AI model answers from the research rules and the company's evidence file, with the name, ticker and price hidden so it judges the business, not the reputation. I can ask again, have the answer rephrased, or paste in an answer from a chatbot I asked myself. The AI only advises; my decision is the one that counts.</p></header>
   <div class="fields">
     <label class="field"><span>Company</span><select id="cId"></select></label>
-    <label class="field"><span>Which chatbot and model</span><input id="cModel" placeholder="For example: Gemini 3 Pro, on the web"></label>
-    <label class="field wide"><span>The chatbot's full answer</span><textarea id="cJson" style="min-height:180px" spellcheck="false"></textarea></label>
-    <div class="actions field wide"><button class="btn" id="cCheck" type="button">Check and save</button></div>
+    <label class="field"><span>Heading</span><select id="cHead"></select></label>
+    <label class="field"><span>Model</span><select id="cModelPick"></select><small id="cModelNote">Loading the list of free models…</small></label>
+    <label class="field hide" id="cOtherBox"><span>Which chatbot and model</span><input id="cModel" placeholder="For example: Gemini on the web"></label>
+    <label class="field wide" id="cQBox"><span>My question</span><textarea id="cQ" placeholder="For example: is the advantage likely to last ten years?"></textarea><small id="cQNote"></small></label>
+    <div class="actions field wide" id="cAskRow">
+      <button class="btn" id="cAsk" type="button">Ask</button>
+      <button class="btn ghost" id="cAgain" type="button" disabled>Ask again</button>
+      <span class="rephrase" id="cRephBox"><select id="cStyle" aria-label="How to rephrase"><option value="plain">Plainer</option><option value="short">Shorter</option><option value="wc">In Warren and Charlie's voice</option></select>
+      <button class="btn ghost" id="cReph" type="button" disabled>Rephrase</button></span>
+    </div>
+    <div class="status field wide" id="cAskStatus" role="status"></div>
+    <div class="field wide" id="cAnsBox"><span class="lbl2">Answer</span><small id="cAnsMeta">No answer yet.</small>
+      <div id="cVerdictView" class="hide"></div>
+      <textarea id="cJson" style="min-height:200px" readonly placeholder="The answer appears here."></textarea></div>
+    <label class="field wide" style="max-width:600px"><span>Save it to</span><select id="cSaveTo"></select><small id="cSaveNote"></small></label>
+    <div class="actions field wide"><button class="btn" id="cCheck" type="button">Save</button></div>
     <div class="status field wide" id="cStatus" role="status"></div>
+    <details class="field wide notes" id="cNotes"><summary>My saved notes on this company (<span id="cNoteCount">0</span>)</summary><div id="cNoteList"></div></details>
   </div>
 </section>
 
@@ -478,20 +498,201 @@ $("#kMake").onclick = () => {
   save(ev, st, `${ev.type}-${id}-${date}.json`);
 };
 
-// ---------- A verdict from another chatbot: light checks here; the full check runs when it is saved
-const undecided = D.picks.filter(p => p.decision === "pending" || !p.decision);
-$("#cId").innerHTML = undecided.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join("") || "<option value=''>No company is waiting for a verdict</option>";
-$("#cCheck").onclick = () => {
-  const st = $("#cStatus"), err = t => status(st, "err", t);
-  let v; try { const t = $("#cJson").value.trim().replace(/^```(json)?/, "").replace(/```$/, ""); v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); }
-  catch { return err("That answer isn't in the format the research rules ask for. Paste the chatbot's whole reply, including the opening and closing braces."); }
-  const tests = v.tests || [];
-  if (!$("#cId").value) return err("No company is waiting for a verdict.");
-  if (!$("#cModel").value.trim()) return err("Say which chatbot and model gave the answer.");
-  if (tests.length < 6) return err(`The answer should cover tests 1 to 6; it covers ${tests.length}.`);
-  if (tests.some(t => !["pass", "fail"].includes(t.result))) return err("Every test in the answer must be a Pass or a Fail.");
-  const thin = tests.filter(t => t.id <= 6 && String(t.reasoning || "").split(/\s+/).length < 150);
-  if (thin.length) return err(`Test${thin.length > 1 ? "s" : ""} ${thin.map(t => t.id).join(", ")} ${thin.length > 1 ? "have" : "has"} under 150 words of reasoning; the research rules ask for more.`);
-  save({type: "chatbot_verdict", date: today, id: $("#cId").value, model: $("#cModel").value.trim(), verdict: v}, st, `chatbot-${$("#cId").value}-${today}.json`);
+// ---------- Ask the AI about a company (the server sends the rules and the BLINDED evidence file; keys never reach this page)
+const picksForAsk = D.picks.slice().sort((x, y) => (y.decision === "pending") - (x.decision === "pending") || (x.date < y.date ? 1 : -1));
+$("#cId").innerHTML = picksForAsk.map(p => `<option value="${esc(p.id)}">${label(p)}${p.decision === "pending" ? " · awaiting my decision" : ""}</option>`).join("") || "<option value=''>No company has been drawn yet</option>";
+const HEADS = [["verdict", "All seven tests: a full verdict"], ...TESTS.map(([k, n], i) => [k, `Test ${i + 1}: ${n}`]), ["nutshell", "The business in a nutshell"], ["other", "Anything else"]];
+$("#cHead").innerHTML = HEADS.map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("");
+const SUGGEST = {
+  understand: "Can the way this business makes money be explained in a few plain sentences? What is hard to understand?",
+  moat: "What, if anything, protects this business from competitors, and is it likely to last ten years or more?",
+  economics: "Are the returns on capital, margins and cash generation steady and attractive? Where are the weak years, and why?",
+  management: "Does management treat shareholders' money like owners would? Look at pay, buybacks, candour and any restatements.",
+  balance: "Could this business survive a bad few years without help from lenders?",
+  predict: "Can the next ten years be judged conservatively, or is the future too hard to call?",
+  valuation: "The script worked out the price test. What does it say, and how much room for error is there?",
+  nutshell: "Describe this business in a short paragraph: what it sells, to whom, and how it earns money.",
+  other: ""
 };
+let asked = null;          // the last answer from the AI: {answer, model, heading, question, id, names}
+let models = [];
+const pickById = id => D.picks.find(p => p.id === id);
+const isPending = id => pend.some(p => p.id === id);
+const pasting = () => $("#cModelPick").value === "other";
+const heading = () => $("#cHead").value;
+const headTitle = k => (HEADS.find(h => h[0] === k) || [, "Anything else"])[1];
+
+// Does the question name the company? The rules hide its name from the AI.
+function namesCompany(q, p) {
+  if (!p || !q) return false;
+  const words = String(p.name || "").split(/[^A-Za-z0-9&'-]+/).filter(w => w.length >= 4 && !/^(corp|corporation|inc|incorporated|company|holdings?|group|limited|ltd|plc|the|and|trust)$/i.test(w));
+  const hit = words.some(w => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(q));
+  return hit || (p.ticker && new RegExp(`(^|[^A-Za-z])\\$?${p.ticker}([^A-Za-z]|$)`).test(q));
+}
+
+function fillQuestion(force) {
+  const k = heading(), q = $("#cQ");
+  $("#cQBox").classList.toggle("hide", k === "verdict" && !pasting());
+  $("#cRephBox").classList.toggle("hide", k === "verdict");
+  if (force || !q.value.trim() || Object.values(SUGGEST).includes(q.value.trim())) q.value = SUGGEST[k] || "";
+  $("#cQNote").textContent = "";
+  $("#cAskStatus").className = "status field wide";
+  refreshSaveTo();
+}
+function refreshSaveTo() {
+  const k = heading(), id = $("#cId").value, ans = $("#cJson").value.trim();
+  const opts = [];
+  if (k === "verdict") opts.push(["verdict", "Verdicts waiting for my decision, as the AI's verdict"]);
+  opts.push(["notes", "My private notes on this company (never on the site)"]);
+  if (isPending(id)) opts.push(["form", k === "verdict" || k === "nutshell" || k === "other" ? "My decision form: my commentary, as a draft to edit" : `My decision form: my note on ${headTitle(k).replace(/^Test \d: /, "")}, as a draft to edit`]);
+  const was = $("#cSaveTo").value;
+  $("#cSaveTo").innerHTML = opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+  if (opts.some(o => o[0] === was)) $("#cSaveTo").value = was;
+  saveNote();
+  $("#cCheck").disabled = !ans;
+}
+function saveNote() {
+  const v = $("#cSaveTo").value;
+  $("#cSaveNote").textContent = v === "verdict" ? "Checked against the research rules first. The figures and the price test still come from the script."
+    : v === "notes" ? "Kept with the desk, away from the record. Handy for thinking out loud."
+    : "Copied into the open form below. It's saved as my words, so I edit it first.";
+}
+$("#cHead").onchange = () => fillQuestion(false);
+$("#cId").onchange = () => { asked = null; showAnswer(null); refreshSaveTo(); loadNotes(); };
+$("#cSaveTo").onchange = saveNote;
+$("#cModelPick").onchange = () => {
+  const p = pasting();
+  $("#cOtherBox").classList.toggle("hide", !p);
+  $("#cAskRow").classList.toggle("hide", p);
+  $("#cJson").readOnly = !p;
+  $("#cJson").placeholder = p ? "Paste the chatbot's whole answer here." : "The answer appears here.";
+  if (p) { asked = null; $("#cAnsMeta").textContent = "Pasted from another chatbot."; }
+  $("#cModelNote").textContent = p ? "I give it the research rules and the blinded evidence file myself, then paste its answer." : modelNoteText();
+  fillQuestion(false);
+};
+$("#cJson").addEventListener("input", refreshSaveTo);
+const modelNoteText = () => models.length > 1 ? `${models.length - 1} free models, best first. Automatic moves down the list when one is busy.` : "Only OpenRouter's free pick is listed right now.";
+
+async function loadModels() {
+  let list = [{spec: "auto", label: "Automatic (best free model)"}];
+  try {
+    const r = await fetch("/api/admin?action=models", {credentials: "same-origin"});
+    if (r.ok) list = (await r.json()).models || list;
+  } catch {}
+  models = list;
+  $("#cModelPick").innerHTML = list.map(m => `<option value="${esc(m.spec)}">${esc(m.label)}</option>`).join("") + '<option value="other">Another chatbot: I paste its answer</option>';
+  $("#cModelNote").textContent = modelNoteText();
+}
+
+function verdictView(text) {
+  let v; try { const t = text.replace(/^```(json)?/, "").replace(/```$/, ""); v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch { return ""; }
+  if (!Array.isArray(v.tests)) return "";
+  const rows = v.tests.map(t => { const k = TESTS[(+t.id || 0) - 1]; return k ? `<div class="vrow"><b>${t.id}. ${esc(k[1])}</b>${pill(t.result)}<p>${esc(t.one_liner || "")}</p></div>` : ""; }).join("");
+  return `<div class="vview">${v.overall ? `<div>${pill(v.overall, "Overall: ")}</div>` : ""}${rows}</div><small>The full answer, as the rules ask for it, is below.</small>`;
+}
+function showAnswer(a) {
+  $("#cJson").value = a ? a.answer : "";
+  $("#cAnsMeta").textContent = a ? `From ${a.label}${a.pack ? `, using the evidence file of ${fmt(a.pack)}` : ""}${a.names ? ". The question named the company, so this answer can't count as a verdict" : ""}.` : "No answer yet.";
+  const vv = a && a.heading === "verdict" ? verdictView(a.answer) : "";
+  $("#cVerdictView").innerHTML = vv; $("#cVerdictView").classList.toggle("hide", !vv);
+  $("#cAgain").disabled = !a; $("#cReph").disabled = !a || a.heading === "verdict";
+  $("#cRephBox").classList.toggle("hide", heading() === "verdict");
+  refreshSaveTo();
+}
+const labelOf = spec => (models.find(m => m.spec === spec) || {}).label || String(spec || "").replace(/^openrouter:/, "OpenRouter · ").replace(/^gemini:/, "Google Gemini · ");
+
+async function ask(mode) {
+  const st = $("#cAskStatus"), id = $("#cId").value, p = pickById(id), k = heading(), q = $("#cQ").value.trim();
+  if (!id) return status(st, "err", "Pick a company first.");
+  if (mode !== "rephrase" && k !== "verdict" && q.length < 5) { status(st, "err", "Type a question first."); return $("#cQ").focus(); }
+  const names = mode !== "rephrase" && k !== "verdict" && namesCompany(q, p);
+  if (names && !st.dataset.confirmed) {
+    st.dataset.confirmed = "1";
+    return status(st, "wait", `<b>My question names the company.</b> The rules hide its name so the AI judges the evidence, not the reputation. I can reword it, or press Ask once more to send it as it is; that answer can go to my notes but never count as a verdict.`);
+  }
+  delete st.dataset.confirmed;
+  const btns = ["#cAsk", "#cAgain", "#cReph"].map(s => $(s)); btns.forEach(b => b.disabled = true);
+  status(st, "wait", mode === "rephrase" ? "Rephrasing…" : k === "verdict" ? "Asking for a full verdict. This can take up to a minute…" : "Asking… this usually takes 10 to 40 seconds.");
+  const payload = mode === "rephrase" ? {mode, model: asked ? asked.model : $("#cModelPick").value, answer: $("#cJson").value, style: $("#cStyle").value}
+    : {mode, id, heading: k, question: q, model: $("#cModelPick").value};
+  if (mode === "rephrase" && !models.some(m => m.spec === payload.model)) payload.model = "auto";
+  try {
+    const r = await fetch("/api/admin?action=ask", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify(payload)});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || (r.status === 504 ? "the models took longer than a minute; try one model by name, or ask a shorter question" : "the server answered " + r.status));
+    const base = mode === "rephrase" && asked ? asked : {heading: k, question: q, id, names, pack: j.pack};
+    asked = {...base, answer: j.answer, model: j.model, label: labelOf(j.model) + (mode === "rephrase" ? ` (rephrased: ${$("#cStyle").selectedOptions[0].text.toLowerCase()})` : ""), pack: j.pack || base.pack};
+    showAnswer(asked);
+    const skipped = (j.tried || []).length ? ` ${j.tried.length} busier model${j.tried.length > 1 ? "s were" : " was"} skipped first.` : "";
+    status(st, "ok", `<b>Answered.</b>${esc(skipped)}`);
+  } catch (e) {
+    status(st, "err", `<b>No answer.</b> ${esc(e.message)}`);
+  } finally {
+    $("#cAsk").disabled = false; $("#cAgain").disabled = !asked; $("#cReph").disabled = !asked || asked.heading === "verdict";
+  }
+}
+$("#cAsk").onclick = () => ask("ask");
+$("#cAgain").onclick = () => ask("again");
+$("#cReph").onclick = () => ask("rephrase");
+$("#cQ").addEventListener("input", () => delete $("#cAskStatus").dataset.confirmed);
+
+// The light checks a verdict gets here; the full check runs when it is saved
+function verdictProblem(text) {
+  let v; try { const t = text.trim().replace(/^```(json)?/, "").replace(/```$/, ""); v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); }
+  catch { return ["That answer isn't in the format the research rules ask for. A pasted answer needs the chatbot's whole reply, including the opening and closing braces."]; }
+  const tests = v.tests || [];
+  if (tests.length < 6) return [`The answer should cover tests 1 to 6; it covers ${tests.length}.`];
+  if (tests.some(t => !["pass", "fail"].includes(t.result))) return ["Every test in the answer must be a Pass or a Fail."];
+  const thin = tests.filter(t => t.id <= 6 && String(t.reasoning || "").split(/\s+/).length < 150);
+  if (thin.length) return [`Test${thin.length > 1 ? "s" : ""} ${thin.map(t => t.id).join(", ")} ${thin.length > 1 ? "have" : "has"} under 150 words of reasoning; the research rules ask for more. Ask again for a fuller answer.`];
+  return [null, v];
+}
+$("#cCheck").onclick = async () => {
+  const st = $("#cStatus"), err = t => status(st, "err", t), id = $("#cId").value, to = $("#cSaveTo").value, text = $("#cJson").value.trim(), k = heading();
+  if (!id) return err("Pick a company first.");
+  if (!text) return err("There is no answer to save yet.");
+  const model = pasting() ? $("#cModel").value.trim() : asked && asked.model;
+  if (pasting() && !model) return err("Say which chatbot and model gave the answer.");
+  if (to === "verdict") {
+    if (!undecided.some(p => p.id === id)) return err("This company already has my decision, so a new verdict can't be queued for it.");
+    if (asked && asked.names) return err("The question named the company, so this answer can't count as a verdict. It can go to my notes.");
+    const [problem, v] = verdictProblem(text); if (problem) return err(problem);
+    return save({type: "chatbot_verdict", date: today, id, model: pasting() ? model : `${model} (asked from the desk)`, verdict: v}, st, `chatbot-${id}-${today}.json`);
+  }
+  if (to === "form") {
+    const p = pend.find(x => x.id === id); if (!p) return err("This company isn't waiting for my decision.");
+    cur = p; openForm();
+    const box = k === "verdict" || k === "nutshell" || k === "other" ? $("#fComment") : document.querySelector(`[data-n="${k}"]`);
+    box.value = (box.value ? box.value + "\n\n" : "") + text;
+    status(st, "ok", "<b>Copied</b> into my decision form, below. Nothing is saved until I press Save there.");
+    box.scrollIntoView({behavior: "smooth", block: "center"}); box.focus();
+    return;
+  }
+  status(st, "wait", "Saving…");
+  try {
+    const r = await fetch("/api/admin?action=note", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin",
+      body: JSON.stringify({id, heading: k, question: k === "verdict" ? "" : $("#cQ").value.trim(), model: model || "", answer: text, names_company: Boolean(asked && asked.names), pasted: pasting()})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "the server answered " + r.status);
+    status(st, "ok", "<b>Saved</b> to my private notes.");
+    loadNotes();
+  } catch (e) { err(`<b>Not saved.</b> ${esc(e.message)}`); }
+};
+const undecided = D.picks.filter(p => p.decision === "pending" || !p.decision);
+
+async function loadNotes() {
+  const id = $("#cId").value; $("#cNoteCount").textContent = "0"; $("#cNoteList").innerHTML = '<p class="empty">No notes saved yet.</p>';
+  if (!id) return;
+  try {
+    const r = await fetch("/api/admin?action=notes&id=" + encodeURIComponent(id), {credentials: "same-origin"});
+    if (!r.ok) return;
+    const ns = (await r.json()).notes || [];
+    $("#cNoteCount").textContent = ns.length;
+    if (ns.length) $("#cNoteList").innerHTML = ns.map(n => `<div class="citem"><div class="meta">${esc(headTitle(n.heading))} · ${esc(new Date(n.at).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}))} · ${esc(labelOf(n.model) || "pasted")}${n.names_company ? " · named the company" : ""}</div>
+      ${n.question ? `<div class="q">${esc(n.question)}</div>` : ""}<div class="body">${esc(n.answer)}</div></div>`).join("");
+  } catch {}
+}
+
+loadModels().then(() => { fillQuestion(true); });
+refreshSaveTo(); loadNotes();
 </script></body></html>
