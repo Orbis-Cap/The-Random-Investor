@@ -4,13 +4,22 @@ A model/protocol goes live only if it matches the expected overall verdict on al
 non-borderline cases and the expected test results on 95%+ of listed failing tests.
   python3 jobs/calibrate.py            (needs the same secrets as research.py)
 """
-import datetime as dt, json, os, sys, time
+import datetime as dt, json, os, re, sys, time
 import research
 from common import ROOT, get, PROTOCOL_VERSION
 
 CASES = os.path.join(ROOT, "research", "calibration", "cases.json")
 HOLDOUT = os.path.join(ROOT, "research", "calibration", "holdout.json")
 TRIAL = os.path.join(ROOT, "research", "calibration", "trial.json")   # A5: 10 past companies the owner knows well
+
+
+def name_matches(case_name, sec_name):
+    """The case's first word appears in the SEC name (punctuation ignored: Domino's / DOMINOS), or the
+    case name is the SEC name's initials (IBM / INTERNATIONAL BUSINESS MACHINES CORP)."""
+    norm = lambda x: re.sub(r"[^a-z0-9 ]", "", x.lower().replace("&", " and "))
+    first, sec = norm(case_name).split()[0], norm(sec_name)
+    initials = "".join(w[0] for w in sec.split() if w)
+    return first in sec.replace(" ", "") or (len(first) >= 2 and initials.startswith(first))
 
 
 def close_on(ticker, date):
@@ -51,7 +60,7 @@ def main():
         try:
             sub = get(f"https://data.sec.gov/submissions/CIK{c['cik']}.json")
             names = [sub["name"]] + [f.get("name", "") for f in sub.get("formerNames", [])]
-            if not any(c["name"].split()[0].lower() in n.lower() for n in names):
+            if not any(name_matches(c["name"], n) for n in names):
                 raise ValueError(f"CIK {c['cik']} is {sub['name']} (former names {names[1:]}), not {c['name']}")
             ticker = tickers.get(c["cik"]) or (sub.get("tickers") or [None])[0]
             price = close_on(ticker, c["date"]) if ticker else None
