@@ -219,11 +219,16 @@ def run(events, data, params, as_of):
             elif t == "ai_verdict":
                 verdicts[cid] = ev
                 hist(cid, d, f"AI verdict: {ev['result'].capitalize()} (advice; the owner's decision is final)")
+            elif t == "ai_no_consensus":
+                if ev.get("kind", "entry") == "entry":   # no AI verdict stands after a stalemate (section 4d)
+                    verdicts.pop(cid, None)
+                hist(cid, d, "The two AIs couldn't agree, so no AI verdict was posted")
             elif t == "owner_decision":
                 decisions[cid] = ev
                 word = "Pass" if ev["decision"] == "pass" else "Fail"
                 v = verdicts.get(cid)
                 how = ("" if ev.get("accepts_ai") else
+                       " (decided without an AI verdict: " + ev["reason"] + ")" if not v else
                        f" (owner overrode the AI's {v['result'].capitalize()}: " + ev["reason"] + ")" if v and v.get("result") != ev["decision"] else
                        " (same verdict as the AI, with a test changed: " + ev["reason"] + ")")
                 hist(cid, d, f"Owner's decision (final): {word}" + how)
