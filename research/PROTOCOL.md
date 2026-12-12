@@ -1,6 +1,6 @@
 # TRI Warren–Charlie Research Protocol
 
-Protocol version: 2.1 (draft, 12 December 2026; changes in section 5b). Output schema version: 1.3.
+Protocol version: 2.2 (draft, 12 December 2026; changes in section 5b). Output schema version: 1.3.
 
 This protocol is the single source of truth for how a company is judged for the Warren–Charlie Portfolio. Any researcher can run it: a human, or any AI model. The tests are Buffett and Munger's, taken from their letters and remarks. Wherever a number is needed and they never gave one, the company is compared with a **peer set** of similar companies (section 1b) instead of a fixed number. Where peer data is not enough, the researcher uses documented best judgement (section 1c).
 
@@ -213,7 +213,7 @@ Answer in writing:
 
 **Fail if:** any of the above is not met, or high returns come only from heavy debt or from a shrinking equity base caused by losses.
 
-**Decision steps:** (1) Is 10-year average return on equity at or above the peer 75th percentile (script)? (2) Was it below the peer median in no more than 2 years (script)? (3) Were owner earnings positive in at least as many years as the peer median (script)? (4) Does Test 5 pass (script)? (5) Are the returns free of one-off gains or a shrinking equity base caused by losses or very large buybacks funded with debt? If not, Fail. Banks and insurers use return on assets and the same peer rule.
+**Decision steps:** (1) Is 10-year average return on equity at or above the peer 75th percentile (script)? (2) Was it below the peer median in no more than 2 years (script)? (3) Were owner earnings positive in at least as many years as the peer median (script)? A year with net income but no capital expenditure figure is missing, not a loss: when fewer than 7 of the window's years (or fewer than the years with net income, if that is less) have owner earnings, the script marks the row a data gap, a Fail under the missing-evidence rule that is reported as missing data. (4) Does Test 5 pass (script)? (5) Are the returns free of one-off gains or a shrinking equity base caused by losses or very large buybacks funded with debt? If not, Fail. Banks and insurers use return on assets and the same peer rule.
 
 **Rubric anchors:** Step 5 "one-off gain" means an item the company itself labels as non-recurring, a gain on sale, or a tax benefit over 10% of that year's net income (script flags these).
 
@@ -287,7 +287,7 @@ Answer in writing:
 
 **Fail if:** either condition is not met, or owner earnings cannot be calculated, or the result depends on an assumption the researcher cannot support from the filings.
 
-**Decision steps:** (1) Do script figures for base owner earnings, growth, discount rate, value per share and peer multiples exist? If not, Fail, or use section 1c. (2) Is the price at or below the conservative value (script)? (3) Is the price multiple at or below the peer 25th percentile (script)? (4) Did Test 3 step 5 find a one-off gain inside the 5-year average? If yes, the script recalculates without it before steps 2 and 3. The researcher never sees the price.
+**Decision steps:** (1) Do script figures for base owner earnings, growth, discount rate, value per share and peer multiples exist? If not, Fail, or use section 1c. Base owner earnings need at least 3 of the latest 5 years of the window (never older years in their place); with fewer, the script labels it a data gap in the same words as Test 6, so it reads as missing data, not as losses. (2) Is the price at or below the conservative value (script)? (3) Is the price multiple at or below the peer 25th percentile (script)? (4) Did Test 3 step 5 find a one-off gain inside the 5-year average? If yes, the script recalculates without it before steps 2 and 3. The researcher never sees the price.
 
 **Worked example (fictional):** Conservative value $80, price $62, multiple 11 times owner earnings against a peer 25th percentile of 13. Result: Pass. Same company at $70: below value, but a multiple of 14 is above the peer 25th percentile: step 3. Result: Fail. Price movements after the judging date never change this result.
 
@@ -384,5 +384,6 @@ The protocol and schema are never edited in place. A change creates a new versio
 | 2.0 | 11 Dec 2026 | Test 2 steps 3 and 4 use operating margin when no cost of revenue is reported. | Bug fix (section 1c already allowed it) | The script did not apply 1c, so payment networks showed a missing gross margin. |
 | 2.0 | 11 Dec 2026 | Test 6 step 2 compares the profitable share of the years that have a figure (peers likewise), inside the 10-year window, and needs 7 of 10 years with a figure; fewer is a labelled data gap (still a Fail under P6), never counted as losses. | Bug fix, plus a TRI working threshold (7 of 10) | Calibration: VeriSign 2012 has operating income for 5 of 10 years in XBRL (older years were restated for sold businesses and are not comparable), and was scored as if unprofitable. |
 | 2.1 | 12 Dec 2026 | Foreign filers: the 20-F and 40-F parts are read as the 10-K Items they stand for, more IFRS figure names are tried after the U.S. GAAP ones, and section 4c lists what is still missing for them. | Wording and script (no test or rule changed) | The first foreign filer drawn on the test record (a 40-F) came back with every text section empty |
+| 2.2 | 12 Dec 2026 | Tests 3 and 7: a year with net income but no capital expenditure figure is a labelled data gap, never a loss, and Test 7's 5-year average uses only the latest 5 years of the window. | Bug fix (no rule changed) | A 40-F filer whose capital spending uses its own tags showed zero years of positive owner earnings, as if it lost money. |
 
-The output schema stays at 1.3 for protocol 2.0 and 2.1: the JSON a researcher returns did not change, only the rules and the script's figures.
+The output schema stays at 1.3 for protocol 2.0, 2.1 and 2.2: the JSON a researcher returns did not change, only the rules and the script's figures.
