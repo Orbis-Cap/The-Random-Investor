@@ -38,8 +38,10 @@ NOT_COMPANY = re.compile(r"(^|\.)(sec\.gov|sedar(plus)?\.ca|w3\.org|xbrl\.org|fa
 TWO_PART = {"co.uk", "com.au", "co.jp", "com.br", "co.za", "com.mx", "co.nz", "com.sg", "com.hk", "co.in", "com.cn", "co.il", "com.ar"}
 IR_PATH = re.compile(r"invest|/ir(/|$|-)|^ir\.|financial|report|filing|document|annual|governance|circular|proxy|agm|meeting|shareholder|stockholder|"
                      r"letter|archive|results|quarterly|disclosure|sustainab|esg", re.I)
+DOCS_PATH = re.compile(r"financ|report|filing|document|annual|circular|proxy|letter|sec-|regulatory|agm|meeting", re.I)
 SKIP_PATH = re.compile(r"\.(jpg|jpeg|png|gif|svg|webp|mp4|mp3|zip|xlsx?|docx?|pptx?|css|js|ico|xml|rss)(\?|$)|/(news|press|media|events?|webcast|careers?|jobs|contact|"
                        r"privacy|terms|legal-notice|cookie|login|search|tag|category)(/|$)|mailto:|tel:|javascript:", re.I)
+NOT_DOC = re.compile(r"downloadical|ical|calendar|\.ics(\?|$)", re.I)
 DOC_LINK = re.compile(r"\.pdf(\?|#|$)|/download|/files/|doc_financials|/static-files/|/getdoc|/document/|attachment", re.I)
 
 TYPES = [   # (type, pattern on link text + URL), first match wins
@@ -98,6 +100,44 @@ def site_of(host):
 class Fetcher:
     def __init__(self, log=print):
         self.robots, self.count, self.log, self.last = {}, 0, log, 0.0
+        self.browser, self.pw = None, None
+        self.render_ok = os.environ.get("TRI_WEB_RENDER", "1") != "0"
+
+    def render(self, url):
+        """The page as a browser shows it, after its scripts run (most investor sites load their
+        document lists with JavaScript). Returns html or None when no browser is available."""
+        if not self.render_ok:
+            return None
+        if not self.allowed(url):
+            raise PermissionError("robots.txt disallows")
+        try:
+            if not self.browser:
+                from playwright.sync_api import sync_playwright
+                self.pw = sync_playwright().start()
+                self.browser = self.pw.chromium.launch()
+            wait = self.last + PAUSE - time.time()
+            if wait > 0:
+                time.sleep(wait)
+            pg = self.browser.new_page(user_agent=UA)
+            try:
+                pg.goto(url, wait_until="networkidle", timeout=45000)
+                pg.wait_for_timeout(800)
+                if not pg.url.startswith("https://"):
+                    raise ValueError("redirected to http")
+                return pg.content(), pg.url
+            finally:
+                pg.close(); self.last = time.time(); self.count += 1
+        except ImportError:
+            self.render_ok = False
+            self.log("  no browser available; reading pages without running their scripts")
+            return None
+
+    def close(self):
+        try:
+            if self.browser:
+                self.browser.close(); self.pw.stop()
+        except Exception:
+            pass
 
     def allowed(self, url):
         p = urllib.parse.urlsplit(url)
@@ -209,21 +249,29 @@ def domains_in(text):
     return out
 
 
+SEARCH = [("DuckDuckGo", "https://html.duckduckgo.com/html/?q="), ("Bing", "https://www.bing.com/search?q=")]
+
+
 def search(query, fetch, log=print):
-    """Result URLs from a web search (DuckDuckGo's plain HTML page). Results are only candidates:
+    """Result URLs from a web search (DuckDuckGo's plain page, then Bing). Results are only candidates:
     a domain is used only if the company's own SEC filings name it."""
-    try:
-        raw = fetch.get("https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(query), check=False)[0].decode("utf-8", "replace")
-    except Exception as e:
-        log(f"  search unavailable: {e}"); return []
-    urls = []
-    for m in re.finditer(r'href="([^"]+)"', raw):
-        u = html.unescape(m.group(1))
-        q = urllib.parse.parse_qs(urllib.parse.urlsplit(u).query).get("uddg")
-        u = q[0] if q else u
-        if u.startswith("https://") and "duckduckgo.com" not in u and u not in urls:
-            urls.append(u)
-    return urls[:20]
+    for name, base in SEARCH:
+        try:
+            raw = fetch.get(base + urllib.parse.quote(query), check=False)[0].decode("utf-8", "replace")
+        except Exception as e:
+            log(f"  {name} search unavailable: {str(e)[:100]}"); continue
+        urls = []
+        for m in re.finditer(r'href="([^"]+)"', raw):
+            u = html.unescape(m.group(1))
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(u).query).get("uddg")
+            u = q[0] if q else u
+            host = urllib.parse.urlsplit(u).netloc
+            if u.startswith("https://") and not re.search(r"duckduckgo|bing\.|microsoft|msn\.com|go\.microsoft", host) and u not in urls:
+                urls.append(u)
+        log(f"  {name} search: {len(urls)} result link(s)")
+        if urls:
+            return urls[:20]
+    return []
 
 
 def find_site(name, sub, filing_text, fetch, log=print):
@@ -272,7 +320,7 @@ def crawl(site, fetch, log=print):
     queue = list(dict.fromkeys(site["start"]))
     seen, pages, docs = set(), [], {}
     while queue and len(pages) < MAX_PAGES:
-        queue.sort(key=lambda u: 0 if IR_PATH.search(urllib.parse.urlsplit(u).path + urllib.parse.urlsplit(u).netloc) else 1)
+        queue.sort(key=lambda u: 0 if DOCS_PATH.search(urllib.parse.urlsplit(u).path) else 1 if IR_PATH.search(urllib.parse.urlsplit(u).path + urllib.parse.urlsplit(u).netloc) else 2)
         url = queue.pop(0)
         if url in seen:
             continue
@@ -286,10 +334,22 @@ def crawl(site, fetch, log=print):
         if "pdf" in (hd.get("Content-Type") or "").lower():
             docs.setdefault(final, dict(url=final, text="", context="", found_on=url)); continue
         links, title = parse_links(raw, final)
+        if b"<script" in raw[:2_000_000]:
+            try:
+                r = fetch.render(final)
+                if r:
+                    more, t2 = parse_links(r[0], r[1])
+                    known = {l["url"] for l in links}
+                    links += [l for l in more if l["url"] not in known]
+                    title = title or t2
+            except Exception as e:
+                log(f"  render {final}: {str(e)[:120]}")
         pages.append(dict(url=final, title=title[:150]))
         home_level = urllib.parse.urlsplit(final).path.strip("/") == ""
         for l in links:
             u = l["url"]
+            if NOT_DOC.search(u):
+                continue
             if DOC_LINK.search(u) or re.search(r"\.pdf\b", l["text"], re.I):
                 if u.startswith("https://"):
                     d = docs.setdefault(u, dict(url=u, text=l["text"], context=l["context"], found_on=final))
@@ -467,6 +527,7 @@ def gather(cik, sub, as_of, filing_text, gaps, outdir=None, log=print):
             open(os.path.join(outdir, "web", "files", doc["archive"].split(": ", 1)[1]), "wb").write(raw)   # uploaded to the release by the job
         taken[c["type"]] = taken.get(c["type"], 0) + 1
         log(f"  read {wid} {c['type']} {c['year']} ({npages} pages, published {doc['published']} by {', '.join(dates)}): {sorted(secs)}")
+    fetch.close()
     res["seconds"] = round(time.time() - t0)
     res["requests"] = fetch.count
     return res
