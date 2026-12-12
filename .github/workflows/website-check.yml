@@ -1,0 +1,25 @@
+name: Company website check
+# Goes through a company's own investor website the way the research step does (jobs/irsite.py),
+# without asking any model, and prints what it found, what it read and what it left out and why.
+on:
+  workflow_dispatch:
+    inputs:
+      cik: { description: "SEC CIK (10 digits)", default: "0001829726" }
+      date: { description: "Judging date YYYY-MM-DD", default: "2026-12-12" }
+permissions: { contents: read }
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q pypdf
+      - name: Go through the website
+        run: mkdir -p out && python3 jobs/irsite.py "${{ inputs.cik }}" "${{ inputs.date }}" --out out/website.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: website-check, path: out/, retention-days: 7 }
