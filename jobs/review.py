@@ -6,10 +6,12 @@ results that don't follow from the decision steps, evidence called missing that 
 that wrote the verdict (the researcher) answers each objection: it accepts and corrects the test, or
 rejects it and says why. Then the reviewer looks again. Up to MAX_ROUNDS rounds of questions.
 
+The owner's rule (12 Dec 2026): the two AIs must reach consensus. Only an agreed verdict is posted.
   - Agreement: the verdict is posted as revised, marked "reviewed and agreed".
-  - Still disagreeing after the last round: the researcher's (revised) call stands, because the reviewer
-    may question but not overrule; each test still under objection is marked "disputed" on the record
-    and the company page, with both sides, and the owner decides as always.
+  - No agreement after the last round: NO verdict is posted. The stalemate is recorded (an
+    ai_no_consensus event with the whole exchange), and the owner can run the research again or decide alone.
+  - The researcher answers every round, the last one included. A test is "disputed" only when its last
+    objections were rejected (or the correction failed the checks), never because they went unanswered.
   - Test 7 is the script's: its result never changes; only its reasoning can be questioned.
   - A correction must pass the same checks as any run (research.check); one that fails is not applied.
   - If no second model can be reached, nothing is posted (the job stops and can be run again).
@@ -17,7 +19,7 @@ Every message of the exchange is kept in the research file.
 """
 import copy, json, os, time
 
-MAX_ROUNDS = 3
+MAX_ROUNDS = 5
 KINDS = ("invented_rule", "wrong_figure", "unsupported_quote", "step_not_followed", "missing_evidence", "other")
 FIELDS = ("id", "name", "result", "one_liner", "reasoning", "failed_steps", "missing", "evidence", "steps")
 
@@ -126,7 +128,7 @@ def review(protocol, pack, combo, used, kind, chain, ask, parse, check, corpus, 
     researcher = used[0]
     candidates = pick_reviewer(chain, used)
     history, rounds, current = [], [], combo
-    reviewer = None
+    reviewer, reviewers = None, []
 
     def call(spec, prompt):
         time.sleep(pause)
@@ -141,6 +143,8 @@ def review(protocol, pack, combo, used, kind, chain, ask, parse, check, corpus, 
                 if not isinstance(rev, dict) or not isinstance(rev.get("tests"), list):
                     raise ValueError("not the review shape")
                 reviewer = spec
+                if spec not in reviewers:
+                    reviewers.append(spec)
                 break
             except Exception as e:
                 log(f"  reviewer {spec}: {e}")
@@ -153,7 +157,7 @@ def review(protocol, pack, combo, used, kind, chain, ask, parse, check, corpus, 
         obs = objections_of(rev)
         entry = {"round": rnd, "reviewer": reviewer, "summary": str(rev.get("summary", ""))[:400], "objections": obs}
         log(f"  review round {rnd} by {reviewer}: {sum(len(o['objections']) for o in obs)} objection(s)")
-        if not obs or rnd == MAX_ROUNDS:
+        if not obs:
             rounds.append(entry)
             break
         try:
@@ -170,13 +174,14 @@ def review(protocol, pack, combo, used, kind, chain, ask, parse, check, corpus, 
         rounds.append(entry)
         history.append({"round": rnd, "objections": obs, "answers": entry["answers"], "revised_tests": applied})
 
-    last = rounds[-1]["objections"] if rounds else []
-    disputed = sorted({o["id"] for o in last})
+    # Disputed: tests whose last objections the researcher did not settle with an accepted, applied correction
+    last = rounds[-1] if rounds else {"objections": []}
+    disputed = sorted({o["id"] for o in last["objections"]} - set(last.get("revised", [])))
     changed = sorted({t["id"] for t in current["tests"] if t.get("revised_from")})
     for t in current["tests"]:
         if t["id"] in disputed:
-            t["disputed"] = next(o["objections"] for o in last if o["id"] == t["id"])
-    record = {"reviewer": reviewer, "researcher": researcher, "rounds": rounds, "max_rounds": MAX_ROUNDS,
+            t["disputed"] = next(o["objections"] for o in last["objections"] if o["id"] == t["id"])
+    record = {"reviewer": reviewer, "reviewers": reviewers, "researcher": researcher, "rounds": rounds, "max_rounds": MAX_ROUNDS,
               "outcome": "disputed" if disputed else "agreed", "disputed": disputed, "changed": changed,
               "overall_before": combo["overall"], "overall_after": current["overall"]}
     return current, record
