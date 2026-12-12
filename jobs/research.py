@@ -295,7 +295,7 @@ def blind(pack):
     b.pop("price", None)
     b.pop("audit", None)   # SimFin cross-check: for people only (today's restated data could carry hindsight)
     t7 = pack.get("test7") or {}
-    b["test7"] = {k: t7.get(k) for k in ("rule", "result", "reason", "price_at_or_below_value", "multiple_at_or_below_peer_p25", "missing",
+    b["test7"] = {k: t7.get(k) for k in ("rule", "result", "reason", "price_at_or_below_value", "multiple_at_or_below_peer_p25", "missing", "data_gap",
                                          "growth_used", "growth_note", "discount_rate", "peer_multiples_n") if k in t7}
     b["test7"]["note"] = "Decided by the script from the price; the price and every price-based number are withheld."
     ps = b.get("peer_set") or {}
