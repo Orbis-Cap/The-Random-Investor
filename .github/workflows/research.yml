@@ -33,9 +33,17 @@ jobs:
           key: tiingo-${{ github.run_id }}
           restore-keys: tiingo-
       - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic; fi
-      - name: Calibrate first if the best free model has changed
+      - name: Calibrate first if the best free model has changed (not for a pack-only run, and never a second one alongside a running one)
+        if: inputs.pack_only != 'yes'
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-        run: if [ "$(python3 jobs/models.py --needs-calibration | tail -1)" = yes ]; then gh workflow run calibrate.yml && echo "Calibration started for the new model; this verdict is marked uncalibrated."; fi
+        run: |
+          if [ "$(python3 jobs/models.py --needs-calibration | tail -1)" = yes ]; then
+            if gh run list --workflow calibrate.yml --json status --jq '.[] | select(.status != "completed") | .status' | grep -q .; then
+              echo "A calibration is already running or queued; this verdict is marked uncalibrated."
+            else
+              gh workflow run calibrate.yml && echo "Calibration started for the new model; this verdict is marked uncalibrated."
+            fi
+          fi
       - name: "Pack only (chatbot path) - save the packs to main, no model is asked"
         if: inputs.pack_only == 'yes'
         run: |
