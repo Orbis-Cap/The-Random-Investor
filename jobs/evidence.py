@@ -95,6 +95,26 @@ C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
 }
 
 
+# More IFRS names (foreign filers' XBRL), tried after the U.S. GAAP ones, so 10-K filers are unaffected.
+IFRS_MORE = {
+    "cost_of_revenue": ["CostOfSales"],
+    "net_income": ["ProfitLoss"],
+    "da": ["AdjustmentsForDepreciationAndAmortisationExpense", "DepreciationExpense", "AdjustmentsForDepreciationExpense"],
+    "capex": ["PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets"],
+    "interest": ["InterestExpense", "FinanceCosts", "InterestPaidClassifiedAsOperatingActivities", "InterestPaidClassifiedAsFinancingActivities"],
+    "buybacks": ["PaymentsToAcquireOrRedeemEntitysShares"],
+    "dividends": ["DividendsPaidClassifiedAsFinancingActivities", "DividendsPaid"],
+    "acquisitions": ["CashFlowsUsedInObtainingControlOfSubsidiariesOrOtherBusinessesClassifiedAsInvestingActivities"],
+    "goodwill_impairment": ["ImpairmentLossRecognisedInProfitOrLossGoodwill"],
+    "eps_diluted": ["DilutedEarningsLossPerShare"],
+    "equity": ["Equity"],
+}
+for _k, _names in IFRS_MORE.items():
+    _kind, _specs = C[_k]
+    _unit = "USD/shares" if _k == "eps_diluted" else "USD"
+    C[_k] = (_kind, _specs + [("ifrs-full", n, _unit) for n in _names if ("ifrs-full", n, _unit) not in _specs])
+
+
 def fiscal_label(end):
     """Fiscal year label from the period end (a year ending Jan 2016 is fiscal 2015)."""
     return (dt.date.fromisoformat(end) - dt.timedelta(days=92)).year
