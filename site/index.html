@@ -346,32 +346,26 @@
 </dialog>
 
 <!-- Draw dialog -->
-<dialog id="drawDialog" aria-labelledby="drawTitle">
-  <div class="dlg-head"><div><span class="eyebrow">A draw anyone can repeat</span><h2 id="drawTitle">A practice draw</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+<dialog id="drawDialog" aria-labelledby="drawTitle" class="ld-dialog">
+  <div class="dlg-head"><div><span class="eyebrow" id="ldEyebrow">The live draw</span><h2 id="drawTitle">One company out of the whole market</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
   <div class="dlg-body">
-    <div class="draw-result"><div class="big" id="drawTicker">—</div><div><b id="drawName">Nothing drawn yet</b><p id="drawMeta">Same date, same list, same company. Chance, but honest chance.</p></div></div>
-    <div class="draw-controls">
-      <label>Draw date<input type="date" id="drawDate"></label>
-      <label>List of companies<input id="uniLabel" readonly></label>
+    <div class="ld-count"><b id="ldN">0</b><span id="ldNWhat">U.S.-listed stocks in the list</span></div>
+    <p class="ld-src" id="ldSrc"></p>
+    <div class="ld-stage">
+      <canvas id="ldGrid" role="img" aria-label="Every stock in the list as a dot, A to Z"></canvas>
+      <div class="ld-tip" id="ldTip" hidden></div>
     </div>
-    <div class="actions-row" style="margin:0 0 18px">
-      <button class="btn btn-primary btn-small" id="runDraw" type="button">Draw</button>
-      <label class="btn btn-plain btn-small" for="uniFiles" style="cursor:pointer">Load the Nasdaq lists…</label>
-      <input type="file" id="uniFiles" accept=".txt,text/plain" multiple hidden>
-      <button class="btn btn-plain btn-small" id="copyReceipt" type="button" disabled>Copy receipt</button>
+    <p class="note ld-legend">Each dot is one stock, sorted A to Z. The random number picks one place in that line-up; the animation halves the line-up around it until one is left.</p>
+    <div class="ld-reel" aria-live="polite"><span class="ld-left" id="ldLeft"></span><b class="ld-sym" id="ldSym">—</b><span class="ld-name" id="ldName"></span></div>
+    <p class="ld-status" id="ldStatus" role="status"></p>
+    <div class="actions-row" style="margin:6px 0 14px">
+      <button class="btn btn-primary btn-small" id="ldReplay" type="button">Replay the last draw</button>
+      <button class="btn btn-plain btn-small" id="ldTry" type="button">Try a pretend draw</button>
     </div>
-    <h4 class="sub-h">The receipt</h4>
-    <pre class="receipt" id="receipt">Nothing drawn yet.</pre>
-    <details class="method" style="margin-top:16px">
-      <summary style="font-size:17px">How the draw works, and where the list comes from</summary>
-      <div style="font-size:14px;color:var(--ink-2);display:grid;gap:10px;margin-top:10px">
-        <p><b>The method.</b> I sort the list of companies and run it through SHA-256, a public scrambling formula, which gives the list a fingerprint. Then I scramble <code>TRI|date|fingerprint</code> the same way, turn the result into a number, and count down the list to that place. Nobody, including me, can steer it. Same list and date, same company, so anyone can check my draw.</p>
-        <p><b>The list.</b> Every U.S.-listed company comes from two free Nasdaq Trader files, <code>nasdaqlisted.txt</code> and <code>otherlisted.txt</code>. Load both here and the draw runs on the whole market. It all happens in the browser; nothing is uploaded.</p>
-        <p><b>Who is in.</b> Kept: common stock and ordinary shares listed on U.S. exchanges. Removed: ETFs, test issues, NextShares, warrants, rights, units, preferred shares, notes and debentures, closed-end funds and trusts, and when-issued lines. ADRs are excluded unless the option below is switched on. Duplicate share classes are kept as listed and flagged for review.</p>
-        <label class="check"><input type="checkbox" id="incADR"> Include ADRs (American depositary shares)</label>
-      </div>
+    <details class="method" id="ldCheck">
+      <summary style="font-size:17px">How anyone can check this draw</summary>
+      <div class="ld-how" id="ldHow"></div>
     </details>
-    <p class="note" style="margin-top:14px">A draw tried here counts for nothing. A pick becomes official only when it goes into the record with its price and source.</p>
   </div>
 </dialog>
 
@@ -392,6 +386,7 @@
      ========================================================================== -->
 <script src="config.js"></script>
 <script src="data/site.js"></script>
+<script src="data/draw.js" onerror="window.TRI_DRAW=null"></script>
 <script src="data/comments.js"></script>
 <script src="js/app.js"></script>
 </body>
