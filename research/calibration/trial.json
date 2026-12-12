@@ -1,6 +1,6 @@
 {
  "status": "Suggested 2026-12-11 by the builder for requirement A5 (trial on 10 past companies the owner knows well). The owner accepts or swaps any of them, and may change any expected result to their own view, then sets agreed_by_owner to true. Nothing runs until then. Scored for interest only; never used to tune the protocol.",
- "agreed_by_owner": false,
+ "agreed_by_owner": true, "agreed_note": "Agreed by the owner on the decision card, 12 Dec 2026 08:54 UTC (\"Agree both as proposed\"), unchanged.",
  "cases": [
   {"n": "T1", "cik": "0000896159", "name": "Chubb", "date": "2023-08-01", "expected": "pass", "group": "pass",
    "why": "A Berkshire buy: the stake was built from the second half of 2023 and disclosed in May 2024. Insurance float, Buffett's favourite raw material."},

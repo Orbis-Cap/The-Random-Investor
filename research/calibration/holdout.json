@@ -1,4 +1,6 @@
 {
+ "agreed_by_owner": true,
+ "agreed_note": "Agreed by the owner on the decision card, 12 Dec 2026 08:54 UTC (\"Agree both as proposed\"), unchanged.",
  "status": "pre-registered 2026-12-11, before any calibration-driven change to the protocol or the code; scored only after those changes, never used to tune them. Revised once (15:45 UTC) on review, still before any change. Owner to agree the cases.",
  "registered_at_commit": "1b87170",
  "cases": [
