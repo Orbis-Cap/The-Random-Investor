@@ -19,7 +19,7 @@ import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { BRANCH, getFile, writeLines, lines, gh as ghc, ensureBranch } from "./comments.js";
-import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig } from "./_ask.js";
+import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig, verdictHash } from "./_ask.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
@@ -176,7 +176,7 @@ export async function askAI(b, deps = {}) {
   const out = await run(specs, prompt, { json: verdict, temperature: verdict ? 0 : mode === "again" ? 0.7 : 0.2 });
   const res = { answer: out.text.trim(), model: out.model, tried: out.tried, pack: name.slice(0, 10) };
   if (verdict) {
-    const entry = { ask: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), model: out.model, result: overallOf(out.text), sig: verdictSig(out.text) };
+    const entry = { ask: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), model: out.model, result: overallOf(out.text), sig: verdictSig(out.text), hash: verdictHash(out.text) };
     await (deps.logAsk || logAsk)(id, entry);
     res.ask = entry.ask;
   }
@@ -199,6 +199,7 @@ export function sameAnswer(asks, e) {
   const hit = asks.find(r => r.ask === String(e.ask || ""));
   if (!hit) return "That answer isn't in the log of answers the AI gave. Ask again, or save it to my notes";
   if (!hit.sig || hit.sig !== verdictSig(e.verdict)) return "This isn't the answer the AI gave. Save it to my notes instead";
+  if (!hit.hash || hit.hash !== verdictHash(e.verdict)) return "The AI's wording has been changed since it answered. Only its own words can be queued; save this to my notes instead";
   return null;
 }
 // What the record says about the desk asks behind a queued verdict: how many, each result, which one was put forward

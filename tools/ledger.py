@@ -109,6 +109,18 @@ def context_errors(prev_events, ev):
         if any(e.get("type") == "ai_verdict" and e.get("id") == cid for e in prev_events):
             errs.append("ai_verdict: this company already has an AI verdict; a chatbot verdict can't replace it")
         return errs
+    if t == "ai_verdict" and ev.get("kind", "entry") == "entry":
+        # P8: a re-run is allowed only to fix data or code, before the owner decides, and says so on the record
+        earlier = [e for e in prev_events if e.get("type") == "ai_verdict" and e.get("id") == cid and e.get("kind", "entry") == "entry"]
+        if earlier:
+            if len(str(ev.get("rerun_reason", "")).strip()) < 20:
+                errs.append("ai_verdict: a re-run needs rerun_reason (20+ characters: the data or code fix behind it)")
+            sup = ev.get("supersedes")
+            if not isinstance(sup, dict) or sup.get("file") != earlier[-1].get("file") or sup.get("date") != earlier[-1].get("date"):
+                errs.append("ai_verdict: a re-run must name the verdict it replaces in supersedes (its date and file)")
+            if any(e.get("type") == "owner_decision" and e.get("id") == cid for e in prev_events):
+                errs.append("ai_verdict: the owner has already decided; a re-run can't replace the verdict they answered")
+        return errs
     if t == "owner_decision" and ev.get("accepts_ai"):
         # "Accept" must mean the same result and the same call on every test as the verdict it answers
         vs = [e for e in prev_events if e.get("type") == "ai_verdict" and e.get("id") == cid and e.get("date", "") <= ev.get("date", "")]

@@ -584,6 +584,22 @@ class AiAndOwner(unittest.TestCase):
         self.assertTrue(any("can't replace it" in e for e in ledger.context_errors([v], hand)))
         self.assertEqual(ledger.context_errors([], hand), [])     # with no verdict yet, a chatbot verdict is fine
 
+    def test_rerun_needs_reason_and_comes_before_the_decision(self):
+        import ledger
+        v1 = ledger.make_event([], dict(self.verdict(), file="research/C1/2026-01-05-entry.json"))
+        again = dict(self.verdict(), date="2026-01-05", file="research/C1/2026-01-05-entry-2.json")
+        errs = ledger.context_errors([v1], again)
+        self.assertTrue(any("rerun_reason" in e for e in errs) and any("supersedes" in e for e in errs))
+        ok = dict(again, rerun_reason="First run had no annual report text; 40-F reader added.",
+                  supersedes=dict(date=v1["date"], file=v1["file"], result=v1["result"]))
+        self.assertEqual(ledger.context_errors([v1], ok), [])
+        wrong = dict(ok, supersedes=dict(date=v1["date"], file="research/C1/other.json"))
+        self.assertTrue(any("supersedes" in e for e in ledger.context_errors([v1], wrong)))
+        dec = self.decision(accepts_ai=True)
+        self.assertTrue(any("already decided" in e for e in ledger.context_errors([v1, dec], ok)))
+        review = dict(self.verdict(), kind="review", date="2027-03-01")   # yearly reviews are not re-runs
+        self.assertEqual(ledger.context_errors([v1, dec], review), [])
+
     def test_drafted_with_ai_is_labelled(self):
         import ledger
         ok = self.decision(commentary="Mine.", test_notes={"moat": "Drafted."}, drafted_with_ai={"commentary": "Gemini", "moat": "Gemini"})
