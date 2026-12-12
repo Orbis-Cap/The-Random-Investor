@@ -351,6 +351,7 @@ def crawl(site, fetch, log=print):
             except Exception as e:
                 log(f"  render {final}: {str(e)[:120]}")
         pages.append(dict(url=final, title=title[:150]))
+        log(f"  page {len(pages)}: {final[:120]} ({len(links)} links)")
         home_level = urllib.parse.urlsplit(final).path.strip("/") == ""
         for l in links:
             u = l["url"]
