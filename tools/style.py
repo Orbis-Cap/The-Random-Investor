@@ -60,6 +60,11 @@ def unsourced_quotes(t, corpus):
     for q in re.findall(r"“([^”]{8,})”|\"([^\"]{8,})\"", t.get("reasoning", "") or ""):
         # A quotation may skip words ("fees ... for providing") or adjust one in brackets ("guarantee[s]"),
         # and may carry the sentence's comma or full stop inside the marks; every piece must still be verbatim.
+        # A bracketed change may fit the grammar ("guarantee[s]"), never the meaning: no negation, at most 3 words.
+        if any(re.search(r"\b(not|never|no|none|nor|without)\b|n't", b, re.I) or len(b.split()) > 3
+               for b in re.findall(r"\[([^\]]*)\]", q[0] or q[1])):
+            out.append(q[0] or q[1])
+            continue
         pieces = [x.strip(" ,.;:'\"") for x in re.split(r"\.\.\.|…|\[[^\]]*\]", _norm(q[0] or q[1]))]
         if not all(any(x[:40] in e for e in ev) or x[:40] in corpus for x in pieces if len(x) >= 8):
             out.append(q[0] or q[1])

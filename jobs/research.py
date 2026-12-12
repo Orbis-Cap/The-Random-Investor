@@ -15,7 +15,7 @@ ollama (local), claude (paid, Anthropic SDK). Keys come only from environment se
 
   python3 jobs/research.py CIK0000320193 [--kind entry|review] [--date YYYY-MM-DD] [--pack-only]
 """
-import argparse, collections, datetime as dt, json, os, statistics, sys, time, urllib.error, urllib.request
+import argparse, collections, datetime as dt, json, os, re, statistics, sys, time, urllib.error, urllib.request
 from common import ROOT, get, add, events, company, PROTOCOL_VERSION
 
 PROTOCOL = open(os.path.join(ROOT, "research", "PROTOCOL.md"), encoding="utf-8").read()
@@ -163,6 +163,24 @@ def parse_json(text):
     return json.loads(text[text.find("{"): text.rfind("}") + 1])
 
 
+# Decision steps per test (PROTOCOL.md section 2). Test 7 is decided by the script.
+STEPS = {1: 5, 2: 7, 3: 5, 4: 10, 5: 5, 6: 4}
+
+
+def failed_steps(t):
+    """The step numbers a Fail names, as ints: accepts 2, "2", "4.2" or "step 2"; None when malformed."""
+    v = t.get("failed_steps")
+    if not isinstance(v, list) or not v:
+        return None
+    out = []
+    for x in v:
+        m = re.fullmatch(r"\s*(?:step\s*)?(?:(\d+)\.)?(\d+)\s*", str(x), re.I)
+        if not m or (m.group(1) and int(m.group(1)) != t.get("id")):
+            return [0]
+        out.append(int(m.group(2)))
+    return out
+
+
 def check(run, kind, corpus=None):
     """Protocol shape and house-style checks for one run. corpus: the normalised text the model was
     given (pack and protocol); a quotation found nowhere in it or in the run's evidence is refused."""
@@ -179,6 +197,14 @@ def check(run, kind, corpus=None):
             errs.append(f"test {t.get('id')}: a pass needs evidence")
         if t.get("result") == "fail" and not (t.get("evidence") or t.get("missing")):
             errs.append(f"test {t.get('id')}: a fail needs evidence or a missing list")
+        tid = int(t["id"]) if str(t.get("id", "")).isdigit() else None
+        if t.get("result") == "fail" and tid in STEPS:
+            fs = failed_steps({**t, "id": tid})
+            if not fs:
+                errs.append(f"test {t.get('id')}: a fail must name the decision steps that failed (failed_steps)")
+            elif any(not 1 <= n <= STEPS[tid] for n in fs):
+                errs.append(f"test {tid}: failed_steps {fs} are not steps of this test (it has steps 1 to {STEPS[tid]}); "
+                            "only the test's own steps can fail it")
         if len(str(t.get("one_liner", "")).split()) >= 20 or not t.get("one_liner"):
             errs.append(f"test {t.get('id')}: one_liner must be under 20 words")
         if t.get("id") in (1, 2, 4) and not t.get("method_answers"):
@@ -410,7 +436,7 @@ def main():
     combo = combine(runs, pack, a.kind)
     import models
     in_use = json.load(open(os.path.join(ROOT, "research", "models-in-use.json")))
-    rec = dict(models_chain=in_use, schema_version="1.3", protocol_version=PROTOCOL_VERSION, kind=a.kind, judged_at=dict(date=a.date, price=a.price),
+    rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=PROTOCOL_VERSION, kind=a.kind, judged_at=dict(date=a.date, price=a.price),
                models=used, runs=runs, combined=combo, pack_file=f"{a.date}-pack.json")
     fname = f"{a.date}-{a.kind}.json"
     json.dump(rec, open(os.path.join(outdir, fname), "w"), indent=1)

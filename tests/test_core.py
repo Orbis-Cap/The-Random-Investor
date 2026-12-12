@@ -266,6 +266,28 @@ class Evidence(unittest.TestCase):
                            'but also "we overpaid for X" and "fees ... invented words follow here".')
         self.assertEqual(style.unsourced_quotes(t, corpus), ["we overpaid for X", "fees ... invented words follow here"])
 
+    def test_brackets_cannot_change_the_meaning(self):
+        import style
+        corpus = style._norm("We overpaid for the acquisition and wrote it down.")
+        bad = dict(reasoning='The letter says "we [never] overpaid for the acquisition".')
+        self.assertEqual(len(style.unsourced_quotes(bad, corpus)), 1)
+        long = dict(reasoning='It says "[in its view, plainly] overpaid for the acquisition".')
+        self.assertEqual(len(style.unsourced_quotes(long, corpus)), 1)
+        ok = dict(reasoning='It says "[the company] overpaid for the acquisition".')
+        self.assertEqual(style.unsourced_quotes(ok, corpus), [])
+
+    def test_fail_names_its_own_steps(self):
+        import research
+        base = dict(name="x", reasoning="r", one_liner="Short line here.", evidence=[{"quote": "q"}], method_answers={"A1": "a"})
+        def run(fs):
+            ts = [dict(base, id=i, result="pass") for i in range(1, 8)]
+            ts[3] = dict(base, id=4, result="fail", **({} if fs is None else {"failed_steps": fs}))
+            return dict(tests=ts)
+        self.assertTrue(any("failed_steps" in e for e in research.check(run(None), "entry")))
+        self.assertTrue(any("not steps of this test" in e for e in research.check(run([11]), "entry")))
+        self.assertTrue(any("not steps of this test" in e for e in research.check(run(["3.2"]), "entry")))
+        self.assertFalse(any("step" in e for e in research.check(run(["4.2", 9]), "entry")))
+
     def test_calibration_name_check(self):
         from calibrate import name_matches as m
         self.assertTrue(m("IBM", "INTERNATIONAL BUSINESS MACHINES CORP"))
