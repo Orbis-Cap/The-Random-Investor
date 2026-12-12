@@ -33,6 +33,7 @@ class TestWebsite(unittest.TestCase):
         self.assertEqual(c("Q3 2025 MD&A"), ("quarterly", 2025))
         self.assertEqual(c("Annual Report 2024"), ("annual_report", 2024))
         self.assertEqual(c("Letter to Shareholders"), ("letter", None))
+        self.assertEqual(c("Annual Report 2024 (published March 3, 2025)"), ("annual_report", 2024))
 
     def test_listing_date_is_the_one_next_to_the_link(self):
         links, _ = irsite.parse_links('<ul><li><span>March 22, 2024</span> <a href="/f/aif-2023.pdf">Annual Information Form 2023</a></li>'
