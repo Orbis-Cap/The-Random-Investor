@@ -785,3 +785,21 @@ class DrawOnRequest(unittest.TestCase):
         self.assertFalse(draw.check_in_time(req, info, None)[0])
         void = dict(type="draw_void", seq=6, date="2026-12-11", request_seq=5, reason=why)
         self.assertIsNone(draw.open_request([dict(type="draw_request", seq=5, round=101), void]))
+
+
+class ForeignFilers(unittest.TestCase):
+    """Reviewer, 12 Dec: a 20-F or 40-F has no 10-K Items, so map its own parts to the same four
+    kinds of text, skipping contents lines, instead of reporting them missing."""
+
+    def test_20f_parts(self):
+        import evidence
+        t = ("Item 4. Information on the Company ..... 20\nItem 5. Operating and Financial Review ..... 40\n"
+             "Item 3. Key Information\nD. Risk Factors\nOur mine may flood. " + "risk text. " * 50 +
+             "\nItem 4. Information on the Company\nWe stream gold. " + "business. " * 80 + "\nItem 4A. Unresolved\nNone.\n"
+             "Item 5. Operating and Financial Review and Prospects\nRevenue rose. " + "mda. " * 60 + "\nItem 6. Directors\n"
+             "Item 15. Controls and Procedures\nEffective. " + "ctl. " * 20 + "\nItem 16. Reserved\n")
+        r = evidence.foreign_sections("1", {"form": "20-F"}, t)
+        self.assertTrue(r["1"].startswith("Item 4. Information on the Company\nWe stream"))
+        self.assertTrue(r["1a"].startswith("D. Risk Factors"))
+        self.assertTrue(r["7"].startswith("Item 5. Operating and Financial Review and Prospects"))   # not the contents line
+        self.assertIn("Effective", r["9a"])
