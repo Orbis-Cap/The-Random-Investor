@@ -295,6 +295,16 @@ export default async function handler(req, res) {
       model: String(b.model || "").slice(0, 120), answer: answer.slice(0, 30000), names_company: Boolean(b.names_company), pasted: Boolean(b.pasted) };
     try { await addNote(n); return res.status(200).json({ ok: true }); } catch (e) { return res.status(502).json({ error: "Couldn't save: " + e.message }); }
   }
+  if (req.method === "POST" && action === "research") {   // "Run the research again" after the two AIs couldn't agree
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
+    const id = String((await body(req)).id || "");
+    if (!validId(id)) return res.status(400).json({ error: "bad company" });
+    const r = await gh(`/repos/${REPO}/actions/workflows/research.yml/dispatches`, { method: "POST",
+      body: JSON.stringify({ ref: "main", inputs: { id, kind: "entry", pack_only: "no" } }) });
+    if (r.status === 204) return res.status(200).json({ ok: true });
+    return res.status(502).json({ error: r.status === 403 || r.status === 404 ? "The GitHub token can't start jobs. Give it Actions: Read and write." : `GitHub said ${r.status}` });
+  }
   if (req.method === "POST" && action === "draw") {   // "Draw now": starts the draw job; the job records the request first
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });

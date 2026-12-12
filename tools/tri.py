@@ -105,6 +105,8 @@ def to_site(res, evs, sample, as_of, head, data):
                           owner=dict(decision=dec["decision"], date=dec["date"], decided_at=dec.get("decided_at"), reason=dec.get("reason", ""),
                                      commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
                           agreement=agreement(base, dec),
+                          stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []),
+                                           research=research_detail(cid, s)) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
                           randomReviews=res["random_reviews"].get(cid, []), dividends=res["dividends"].get(cid, []),
                           history=sorted(res["history"].get(cid, []), key=lambda h: h["date"])))
@@ -469,7 +471,7 @@ def cmd_inbox(args):
             ev = stamp_decision(ev, arrived)
             if ev.get("type") == "chatbot_verdict":
                 ev = chatbot_verdict(ev)
-            elif ev.get("type") == "ai_verdict":
+            elif ev.get("type") in ("ai_verdict", "ai_no_consensus"):
                 if not (ev.get("file") and os.path.exists(os.path.join(ROOT, ev["file"]))):
                     sys.exit(f"{f}: an ai_verdict needs its research file ({ev.get('file')}) in the repo")
             elif ev.get("type") not in ("owner_decision", "review", "buy", "corporate", "ticker_change", "note", "correction", "exit"):

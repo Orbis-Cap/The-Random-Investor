@@ -21,6 +21,7 @@ REQUIRED = {
     "buy": ["portfolio", "id", "price"],
     "ai_verdict": ["id", "model", "protocol", "result", "tests"],
     "owner_decision": ["id", "decision", "accepts_ai", "reason"],
+    "ai_no_consensus": ["id", "file", "disputed", "rounds"],
     "review": ["portfolio", "id", "kind", "result"],
     "random_review": ["id", "seed", "digest", "result"],
     "exit": ["portfolio", "id", "rule"],

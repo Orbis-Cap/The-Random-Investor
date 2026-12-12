@@ -78,11 +78,11 @@ def main():
                 except RuntimeError as e:
                     combo = None
                     print(f"  review could not run: {e}", flush=True)
-            got = combo["overall"] if combo else "incomplete"
+            got = ("no consensus" if rev and rev["outcome"] != "agreed" else combo["overall"]) if combo else "incomplete"
         except Exception as e:
             combo, got = None, "incomplete"
             print(f"  case {c['n']} could not finish: {e}", flush=True)
-        ok = None if got == "incomplete" else (c["expected"] == "borderline" or got == c["expected"])
+        ok = None if got == "incomplete" else False if got == "no consensus" else (c["expected"] == "borderline" or got == c["expected"])
         if ok is False:
             overall_ok = False
         for k in c.get("fails", []):
