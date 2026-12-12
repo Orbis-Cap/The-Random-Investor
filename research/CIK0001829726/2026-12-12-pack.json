@@ -1,0 +1,594 @@
+{
+ "pack_version": "2.0",
+ "protocol_version": "2.0",
+ "as_of": "2026-12-12",
+ "company": {
+  "cik": "0001829726",
+  "name": "Triple Flag Precious Metals Corp.",
+  "former_names": [],
+  "ticker": "TFPM",
+  "tickers": [
+   "TFPM"
+  ],
+  "sic": "6795",
+  "sic_description": "Mineral Royalty Traders",
+  "bank_or_insurer": false
+ },
+ "price": 31.25,
+ "years_of_history": 0,
+ "history": {
+  "revenue": {
+   "2021": 150421000,
+   "2022": 151885000,
+   "2023": 204024000,
+   "2024": 268991000,
+   "2025": 388704000
+  },
+  "gross_profit_calc": {
+   "2021": 83253000,
+   "2022": 87004000,
+   "2023": 102076000,
+   "2024": 155210000,
+   "2025": 262918000
+  },
+  "operating_income": {
+   "2021": 68744000,
+   "2022": 64107000,
+   "2023": 40932000,
+   "2024": -17984000,
+   "2025": 220819000
+  },
+  "net_income": {},
+  "da": {},
+  "capex": {},
+  "owner_earnings": {},
+  "op_cash": {
+   "2021": 120015000,
+   "2022": 118376000,
+   "2023": 154138000,
+   "2024": 213503000,
+   "2025": 312832000
+  },
+  "equity": {},
+  "assets": {
+   "2021": 1303409000,
+   "2022": 1337031000,
+   "2023": 1894464000,
+   "2024": 1769979000,
+   "2025": 2113478000
+  },
+  "cash_total": {
+   "2020": 20637000,
+   "2021": 40672000,
+   "2022": 71098000,
+   "2023": 17379000,
+   "2024": 36245000,
+   "2025": 71284000
+  },
+  "debt": {
+   "2021": 0,
+   "2022": 0,
+   "2023": 0,
+   "2024": 0,
+   "2025": 0
+  },
+  "interest": {},
+  "diluted_shares": {
+   "2022": 155950659,
+   "2023": 199519312,
+   "2024": 201304234,
+   "2025": 204071985
+  },
+  "buybacks": {},
+  "dividends": {},
+  "acquisitions": {},
+  "goodwill_impairment": {}
+ },
+ "history_notes": {
+  "owner_earnings": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)",
+  "debt_basis": {
+   "2021": "no debt reported in any filing",
+   "2022": "no debt reported in any filing",
+   "2023": "no debt reported in any filing",
+   "2024": "no debt reported in any filing",
+   "2025": "no debt reported in any filing"
+  },
+  "backfill": [
+   "backfill: no readable tables in the older 10-Ks"
+  ],
+  "sources_other_than_xbrl": {},
+  "restated": "each figure is the latest value (restated where restated) in an annual report filed on or before as_of; nothing filed later is used"
+ },
+ "audit": {
+  "simfin": [
+   "SimFin cross-check: 0 year-figures compared, 0 differ by more than 2%"
+  ]
+ },
+ "metrics": {
+  "years_of_history": 0,
+  "roe_10y_avg": null,
+  "gross_margin_10y_avg": 0.5760026013767815,
+  "gross_margin_fall": -0.10039383395704582,
+  "operating_margin_10y_avg": 0.31618862843578655,
+  "operating_margin_fall": -0.2519017436725529,
+  "owner_earnings_positive_years": 0,
+  "owner_earnings_5y_avg": null,
+  "owner_earnings_growth_10y": null,
+  "operating_income_positive_years": 4,
+  "operating_income_years_known": 5,
+  "operating_income_profitable_share": null,
+  "worst_revenue_fall": 0.0,
+  "turnaround": false,
+  "net_debt": -71284000,
+  "net_debt_in_years_of_owner_earnings": 0,
+  "net_cash": true,
+  "interest_cover": "infinite (no interest expense)",
+  "debt_due_2y": 0,
+  "cash_plus_1y_oe_covers_2y_debt": null,
+  "diluted_share_change_3y": 0.3085676348440438,
+  "acquisitions_5y": 0,
+  "goodwill_impairment_5y_max": 0,
+  "acquisition_written_down": false
+ },
+ "peer_set": {
+  "rule": "1b",
+  "sic_level": 3,
+  "sic_code": "6795",
+  "revenue_band": [
+   97176000.0,
+   1554816000
+  ],
+  "members": [
+   {
+    "cik": "0001095651",
+    "name": "Safehold Inc.",
+    "tickers": [
+     "SAFE"
+    ],
+    "revenue": 385552000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001561894",
+    "name": "HA Sustainable Infrastructure Capital, Inc.",
+    "tickers": [
+     "HASI"
+    ],
+    "revenue": 400502000,
+    "sic": "6799"
+   },
+   {
+    "cik": "0000877860",
+    "name": "NATIONAL HEALTH INVESTORS INC",
+    "tickers": [
+     "NHI"
+    ],
+    "revenue": 375628000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001755755",
+    "name": "VINEBROOK HOMES TRUST, INC.",
+    "tickers": [],
+    "revenue": 371277000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0000899629",
+    "name": "ACADIA REALTY TRUST",
+    "tickers": [
+     "AKR"
+    ],
+    "revenue": 410757000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001496454",
+    "name": "CNL Healthcare Properties, Inc.",
+    "tickers": [],
+    "revenue": 365960000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001498547",
+    "name": "CIM GROUP, INC.",
+    "tickers": [
+     "CMRF"
+    ],
+    "revenue": 416004000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001585101",
+    "name": "HINES GLOBAL INCOME TRUST, INC.",
+    "tickers": [
+     "HGIT"
+    ],
+    "revenue": 425203000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0000910108",
+    "name": "LXP Industrial Trust",
+    "tickers": [
+     "LXP",
+     "LXP-PC"
+    ],
+    "revenue": 350228000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001500217",
+    "name": "American Assets Trust, Inc.",
+    "tickers": [
+     "AAT"
+    ],
+    "revenue": 436204000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001561032",
+    "name": "National Healthcare Properties, Inc.",
+    "tickers": [
+     "NHP"
+    ],
+    "revenue": 342279000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001622194",
+    "name": "Easterly Government Properties, Inc.",
+    "tickers": [
+     "DEA"
+    ],
+    "revenue": 336099000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001314152",
+    "name": "JLL Income Property Trust, Inc.",
+    "tickers": [],
+    "revenue": 453854000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001424182",
+    "name": "Broadstone Net Lease, Inc.",
+    "tickers": [
+     "BNL"
+    ],
+    "revenue": 454138000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001717547",
+    "name": "BrightSpire Capital, Inc.",
+    "tickers": [
+     "BRSP"
+    ],
+    "revenue": 330587000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001590717",
+    "name": "CareTrust REIT, Inc.",
+    "tickers": [
+     "CTRE"
+    ],
+    "revenue": 476393000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0000790816",
+    "name": "BRANDYWINE REALTY TRUST",
+    "tickers": [
+     "BDN"
+    ],
+    "revenue": 484454000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0000052827",
+    "name": "RAYONIER INC",
+    "tickers": [
+     "RYN"
+    ],
+    "revenue": 484485000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001526113",
+    "name": "Global Net Lease, Inc.",
+    "tickers": [
+     "GNL",
+     "GNL-PA",
+     "GNL-PB",
+     "GNL-PD",
+     "GNL-PE"
+    ],
+    "revenue": 495286000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001689796",
+    "name": "JBG SMITH Properties",
+    "tickers": [
+     "JBGS"
+    ],
+    "revenue": 498598000,
+    "sic": "6798"
+   }
+  ],
+  "enough_peers": true,
+  "sic_note": "SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"
+ },
+ "figures": [
+  {
+   "test": 2,
+   "metric": "gross_margin_10y_avg",
+   "value": 0.576,
+   "rule": "value >= peer_median",
+   "met": false,
+   "basis": "peer",
+   "calculation": "gross profit / revenue, average of up to 10 years",
+   "peer_median": 0.7103,
+   "peer_p25": 0.6141,
+   "peer_p75": 0.8867,
+   "company_percentile": 20,
+   "peer_n": 10,
+   "enough_peers": true
+  },
+  {
+   "test": 2,
+   "metric": "gross_margin_fall_from_10y_avg",
+   "value": -0.1004,
+   "rule": "value <= peer_median (fell no more than peers)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "10-year average gross margin minus latest year (positive = fallen)",
+   "peer_median": 0.0021,
+   "peer_p25": -0.005,
+   "peer_p75": 0.017,
+   "company_percentile": 0,
+   "peer_n": 10,
+   "enough_peers": true
+  },
+  {
+   "test": 2,
+   "metric": "operating_margin_10y_avg (context; use under section 1c if gross margin is not reported)",
+   "value": 0.3162,
+   "rule": "context only",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": 0.2244,
+   "peer_p25": 0.1351,
+   "peer_p75": 0.2817,
+   "company_percentile": 80,
+   "peer_n": 10,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "roe_10y_avg",
+   "value": null,
+   "rule": "value >= peer_p75",
+   "met": null,
+   "basis": "peer",
+   "calculation": "net income / year-end equity; years with negative equity excluded",
+   "peer_median": 0.0159,
+   "peer_p25": -0.018,
+   "peer_p75": 0.0566,
+   "company_percentile": null,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "roe_years_below_peer_median",
+   "value": 0,
+   "rule": "value <= 2",
+   "met": true,
+   "basis": "peer",
+   "calculation": "",
+   "years_compared": 5
+  },
+  {
+   "test": 3,
+   "metric": "owner_earnings_positive_years",
+   "value": 0,
+   "rule": "value >= peer_median",
+   "met": false,
+   "basis": "peer",
+   "calculation": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)",
+   "peer_median": 3.0,
+   "peer_p25": 0.0,
+   "peer_p75": 7.25,
+   "company_percentile": 30,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 4,
+   "metric": "acquisition_over_10pct_assets_written_down_25pct",
+   "value": false,
+   "rule": "value == false",
+   "met": true,
+   "basis": "fact",
+   "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+  },
+  {
+   "test": 4,
+   "metric": "ceo_pay_vs_roe",
+   "value": null,
+   "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+   "met": null,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 5,
+   "metric": "net_debt_in_years_of_owner_earnings",
+   "value": 0,
+   "rule": "net cash, or value <= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash",
+   "peer_median": 14.1188,
+   "peer_p25": 5.1081,
+   "peer_p75": 33.7798,
+   "company_percentile": 0,
+   "peer_n": 11,
+   "enough_peers": true
+  },
+  {
+   "test": 5,
+   "metric": "interest_cover",
+   "value": "no interest expense",
+   "rule": "value >= peer_median, or net cash (TRI working rule)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)",
+   "peer_median": 0.5807,
+   "peer_p25": 0.3283,
+   "peer_p75": 0.7035,
+   "company_percentile": 100,
+   "peer_n": 7,
+   "enough_peers": true
+  },
+  {
+   "test": 5,
+   "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+   "value": null,
+   "rule": "value == true",
+   "met": null,
+   "basis": "fact",
+   "calculation": "",
+   "debt_due_2y": 0
+  },
+  {
+   "test": 5,
+   "metric": "diluted_shares_change_3y",
+   "value": 0.3086,
+   "rule": "value <= 0.10 unless an acquisition explains it",
+   "met": false,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "operating_income_profitable_share",
+   "value": null,
+   "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+   "met": null,
+   "basis": "data gap",
+   "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)",
+   "peer_median": 0.9,
+   "peer_p25": 0.875,
+   "peer_p75": 1.0,
+   "company_percentile": null,
+   "peer_n": 8,
+   "enough_peers": true
+  },
+  {
+   "test": 6,
+   "metric": "worst_revenue_fall_from_peak",
+   "value": 0.0,
+   "rule": "value <= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": 0.1322,
+   "peer_p25": 0.0163,
+   "peer_p75": 0.2357,
+   "company_percentile": 25,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 6,
+   "metric": "turnaround",
+   "value": false,
+   "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+   "met": true,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "peer_median_operating_income_negative_in_any_year",
+   "value": false,
+   "rule": "context for step 4 rubric",
+   "met": null,
+   "basis": "peer",
+   "calculation": ""
+  }
+ ],
+ "test7": {
+  "rule": "Pass if price <= conservative value per share AND price multiple <= peer 25th percentile",
+  "base_owner_earnings": null,
+  "growth_company": null,
+  "growth_peer_median": 0.11467051056479494,
+  "growth_used": 0.0,
+  "growth_note": "company growth not computable (a negative or missing start year); lower of zero and the peer median used",
+  "discount_rate": 0.0493,
+  "diluted_shares": 204071985.0,
+  "conservative_value_per_share": null,
+  "price": 31.25,
+  "price_multiple": null,
+  "peer_multiple_p25": 18.88,
+  "peer_multiples_n": 5,
+  "own_history_multiples_n": 0,
+  "multiple_comparison_basis": "peer",
+  "price_at_or_below_value": null,
+  "multiple_at_or_below_peer_p25": null,
+  "missing": [
+   "5-year owner earnings"
+  ],
+  "result": "fail",
+  "margin_of_safety": null,
+  "reason": "fewer than 5 years of financial history (section 1)"
+ },
+ "documents": {
+  "annual_report": {
+   "doc": "10-K",
+   "filed": "2026-03-27",
+   "period": "2025-12-31",
+   "length": 24089,
+   "sections": {
+    "item_1": "",
+    "item_1a": "",
+    "item_3": "",
+    "item_7": "",
+    "item_9a": ""
+   },
+   "segment_note": "",
+   "fact_flags": {
+    "going_concern": [],
+    "covenant_breach_or_waiver": [],
+    "customer_concentration": [],
+    "material_weakness": [],
+    "non_gaap_adjusted": []
+   },
+   "found": {
+    "1": false,
+    "1a": false,
+    "3": false,
+    "7": false,
+    "9a": false
+   }
+  },
+  "proxy": null,
+  "eight_k_items_10y": [],
+  "item_4_02_restatements_10y": [],
+  "item_4_02_restatements_5y": [],
+  "ten_qs_since_annual": [],
+  "form_10_registration": null,
+  "spin_off_within_5y": false,
+  "not_collected": [
+   "shareholder letters (read MD&A instead; letters inside the 10-K or proxy are included when present)",
+   "SEC litigation releases (read Item 3 Legal Proceedings; an action disclosed there counts)"
+  ]
+ },
+ "note": "All figures computed by the script from SEC filings filed on or before as_of. The model judges; it does not recalculate."
+}

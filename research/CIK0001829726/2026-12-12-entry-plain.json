@@ -1,0 +1,356 @@
+{
+ "source": "research/CIK0001829726/2026-12-12-entry.json",
+ "model": "openrouter:meta/muse-ember-1.1:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+ "written": "2026-12-12T00:47Z",
+ "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
+ "tests": {
+  "understand": "Fail. The company's annual report is missing, so we cannot tell what it sells, to whom, or why they pay. Revenue grew from $150 million to $389 million, but the business itself is a blank page. Like buying a farm with no fields, only a fence.",
+  "predict": "Fail. Only five years of operating income exist, below the seven-of-ten threshold needed to judge predictability. Revenue has never fallen, but the history is too short to trust. Like a teenager with a perfect driving record, the sample is too small.",
+  "valuation": "Fail. Owner earnings cannot be calculated because net income, depreciation, and capital spending are missing for five years. Without owner earnings, no conservative value or price multiple can be formed. Like appraising a house with no rooms, only a foundation.",
+  "management": "Fail. No proxy statement, shareholder letters, or recent filings exist to judge pay, candor, or capital choices. Silent partners, hidden ledger.",
+  "moat": "Fail. The company keeps less from each sale than typical rivals do over many years. Gross margin, what is left from sales after direct costs, averaged 57.6% against 71.0% for typical rivals. A toll bridge should keep more of each coin, not hand the difference to moving traffic.",
+  "economics": "Fail. Without owner stake or yearly profit history, there is no way to judge what the company earns for its owners. Owner earnings, the cash profit left after upkeep, showed no positive years against a typical rival count of 3. That is a farm with no harvest records, only a fence and a hopeful gate.",
+  "balance": "Fail. The company has cash and no debt, yet it issued many more shares without buying another business. Diluted shares, meaning shares counting promised ones too, rose 30.9% from 155.9M to 204.1M. A leaky boat can sit high in the water while quietly taking on extra passengers."
+ },
+ "tags": {
+  "understand": "No report, no clue",
+  "predict": "Short history, no predictability",
+  "valuation": "No owner earnings, no value",
+  "management": "Silent partners, hidden ledger.",
+  "moat": "Toll bridge, thin take.",
+  "economics": "No harvest records kept.",
+  "balance": "Cash rich, share leaky."
+ },
+ "summary": {
+  "headline": "Fail because profit, business, and manager records are too incomplete to judge.",
+  "points": [
+   "The company kept 57.6% of sales after direct costs, against 71.0% for the typical rival.",
+   "Shares rose 30.9% in three years with no acquisition to explain the increase.",
+   "Only five years of operating profit are known, and real owner profit cannot be worked out.",
+   "Cash sits at $71.3M with zero debt, yet the basic business and manager records remain missing."
+  ],
+  "closer": "A full till cannot fix a locked ledger and printing extra keys."
+ },
+ "long": {
+  "management": [
+   {
+    "point": "Missing proxy",
+    "detail": "The proxy statement with pay, ownership, and related-party details was not collected."
+   },
+   {
+    "point": "No letters",
+    "detail": "Shareholder letters from the last three years are unavailable to check promises against results."
+   },
+   {
+    "point": "Hidden ledger",
+    "detail": "Silent partners keep a hidden ledger; owners cannot see how capital is allocated."
+   }
+  ],
+  "predict": [
+   {
+    "point": "Short profit history",
+    "detail": "Only five years of operating income data exist, below the seven-of-ten threshold for predictability."
+   },
+   {
+    "point": "Steady growth",
+    "detail": "Revenue grew every year from 2021 to 2025, with no peak-to-trough decline recorded."
+   },
+   {
+    "point": "Short history",
+    "detail": "Short history, long odds; a five-year trail does not reveal the path ahead."
+   }
+  ],
+  "understand": [
+   {
+    "point": "What is sold",
+    "detail": "Without a plain account of what the company sells, an owner cannot tell where money comes from or why buyers keep paying."
+   },
+   {
+    "point": "Who buys it",
+    "detail": "With no named buyers or reasons to buy, there is no way to judge whether sales rest on habit, need, or luck."
+   },
+   {
+    "point": "Main costs hidden",
+    "detail": "With the main costs left undescribed, an owner cannot tell how much of each sale survives after keeping the business running."
+   },
+   {
+    "point": "Sales rose anyway",
+    "detail": "Sales climbed from $150M to $389M, yet the pantry stays locked, so the owner cannot judge the recipe or the cost of ingredients."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Keeps less per sale",
+    "detail": "Over many years the company kept 57.6% of each sale after direct costs, while typical rivals kept 71.0%, leaving less cushion for owners."
+   },
+   {
+    "point": "Improvement not enough",
+    "detail": "The margin has improved lately, yet improvement from a low base still leaves the company behind rivals on the measure that matters most."
+   },
+   {
+    "point": "No named advantage",
+    "detail": "With no clear account of how rivals compete, an owner cannot name the lasting edge that would protect profits when times turn hard."
+   },
+   {
+    "point": "Customers unnamed here",
+    "detail": "With the biggest customers unnamed, sales could rest on many loyal buyers or one visitor who may never return tomorrow."
+   }
+  ],
+  "economics": [
+   {
+    "point": "No owner stake history",
+    "detail": "Without ten years of owners' stake, an owner cannot tell whether profits grew because the business improved or because more money was poured in."
+   },
+   {
+    "point": "No yearly profit",
+    "detail": "Profit, wear costs, and upkeep spending are all missing, so the cash left for owners cannot be worked out honestly here."
+   },
+   {
+    "point": "Cash flow alone",
+    "detail": "Positive operating cash flow and rising sales look cheerful, yet they cannot show the real return earned on owners' money over time."
+   },
+   {
+    "point": "Cooking without recipe",
+    "detail": "An owner is asked to trust the cooking without ever seeing the recipe, the ingredient bills, or the cost of the stove."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Shares rose sharply",
+    "detail": "Diluted shares rose 30.9% from 155.9M to 204.1M, so each existing owner now owns a smaller slice of the same business."
+   },
+   {
+    "point": "No acquisition explained it",
+    "detail": "No acquisitions were reported to explain the new shares, leaving owners without a clear bargain to point to in return."
+   },
+   {
+    "point": "Cash, no debt",
+    "detail": "Cash of $71.3M against zero debt means no lender can push the company around, which is a genuine comfort for owners."
+   },
+   {
+    "point": "No warnings given",
+    "detail": "With nothing due for two years and no warnings on record, the house looks sturdy while the rooms quietly fill with new tenants."
+   }
+  ],
+  "valuation": [
+   {
+    "point": "No cash profit history",
+    "detail": "Without five years of owner earnings, an owner has no solid cash profit to set against the price being asked today."
+   },
+   {
+    "point": "Missing profit ingredients",
+    "detail": "Yearly profit, wear costs, and upkeep spending are absent, leaving no honest measure of cash actually earned for owners over time."
+   },
+   {
+    "point": "Assumptions doing heavy lifting",
+    "detail": "With growth set at 0% and a discount rate of 4.93%, any value would rest on guesses rather than earned history owners can trust."
+   },
+   {
+    "point": "Price without anchor",
+    "detail": "Like a boat priced without knowing its catch, the company cannot be valued fairly until its yearly cash haul is known."
+   }
+  ]
+ },
+ "gaps": {
+  "understand": [
+   "Business description",
+   "Management discussion",
+   "Segment details",
+   "Risk factors"
+  ],
+  "moat": [
+   "Competition section",
+   "Risk factors",
+   "Customer concentration"
+  ],
+  "economics": [
+   "Shareholders' equity history",
+   "Net income history",
+   "Depreciation history",
+   "Capital spending history"
+  ],
+  "balance": [
+   "Owner earnings history"
+  ],
+  "predict": [
+   "Ten-year operating income",
+   "Risk factors section"
+  ],
+  "valuation": [
+   "Net income history",
+   "Depreciation history",
+   "Capital spending history"
+  ],
+  "management": [
+   "Boss pay details",
+   "Letters to owners",
+   "Big news announcements",
+   "Checks on the books",
+   "What insiders bought"
+  ]
+ },
+ "sources": {
+  "understand": [],
+  "moat": [
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: sales for 2024 and 2025; gross profit for 2024 and 2025; operating profit for 2024 and 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: sales for 2023; gross profit for 2023; operating profit for 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: sales for 2022; gross profit for 2022; operating profit for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2023-03-30",
+    "where": "Financial statements: sales for 2021; gross profit for 2021; operating profit for 2021",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465923039251/tfpm-20221231x40f.htm"
+   }
+  ],
+  "economics": [],
+  "management": [
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: share count for 2024 and 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: share count for 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: share count for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   }
+  ],
+  "balance": [
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: cash for 2023 to 2025; operating profit for 2024 and 2025; share count for 2024 and 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: cash for 2022; operating profit for 2023; share count for 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: cash for 2021; operating profit for 2022; share count for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2023-03-30",
+    "where": "Financial statements: cash for 2020; operating profit for 2021",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465923039251/tfpm-20221231x40f.htm"
+   }
+  ],
+  "predict": [
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: operating profit for 2024 and 2025; sales for 2024 and 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: operating profit for 2023; sales for 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: operating profit for 2022; sales for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2023-03-30",
+    "where": "Financial statements: operating profit for 2021; sales for 2021",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465923039251/tfpm-20221231x40f.htm"
+   }
+  ],
+  "valuation": [
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: share count for 2024 and 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: share count for 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: share count for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   }
+  ]
+ }
+}
