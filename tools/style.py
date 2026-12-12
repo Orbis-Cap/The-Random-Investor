@@ -56,10 +56,12 @@ def unsourced_quotes(t, corpus):
     """Quotations in a test's reasoning that appear in none of its evidence quotes, the pack or the
     protocol (no invented quotes, house style)."""
     out = []
+    ev = [_norm(e.get("quote") or "") for e in t.get("evidence", []) if isinstance(e, dict)]
     for q in re.findall(r"“([^”]{8,})”|\"([^\"]{8,})\"", t.get("reasoning", "") or ""):
-        quote = _norm(q[0] or q[1])
-        key = quote[:40]
-        if not (any(key in _norm(e.get("quote") or "") for e in t.get("evidence", []) if isinstance(e, dict)) or key in corpus):
+        # A quotation may skip words ("fees ... for providing") or adjust one in brackets ("guarantee[s]"),
+        # and may carry the sentence's comma or full stop inside the marks; every piece must still be verbatim.
+        pieces = [x.strip(" ,.;:'\"") for x in re.split(r"\.\.\.|…|\[[^\]]*\]", _norm(q[0] or q[1]))]
+        if not all(any(x[:40] in e for e in ev) or x[:40] in corpus for x in pieces if len(x) >= 8):
             out.append(q[0] or q[1])
     return out
 
