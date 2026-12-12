@@ -26,7 +26,7 @@ jobs:
           if [ -n "$FIND" ]; then grep -qF -- "$FIND" app.js && echo "FOUND: $FIND" || { echo "MISSING: $FIND"; ok=1; }; fi
           if [ -n "$GONE" ]; then grep -qF -- "$GONE" app.js && { echo "STILL THERE: $GONE"; ok=1; } || echo "GONE: $GONE"; fi
           if [ -n "$XPATH" ]; then
-            case "$XPATH" in *[!A-Za-z0-9._/=&?-]*) echo "path may use letters, digits, . _ / - = & ? only"; exit 1;; esac
-            echo "--- $XPATH"; case "$XPATH" in *\?*) Q="&";; *) Q="?";; esac; curl -sS "$SITE_URL/$XPATH${Q}nocache=$(date +%s)" | head -c 400000; echo
+            case "$XPATH" in *[!A-Za-z0-9._/=\&?-]*) echo "path may use letters, digits, . _ / - = and ? only"; exit 1;; esac
+            echo "--- $XPATH"; case "$XPATH" in *\?*) Q='&';; *) Q="?";; esac; curl -sS "$SITE_URL/$XPATH${Q}nocache=$(date +%s)" | head -c 400000; echo
           fi
           exit $ok
