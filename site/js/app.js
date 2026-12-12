@@ -557,12 +557,13 @@ function verdictBlock(p) {
   const ak = A?.asked, times = n => ["once", "twice", "three times"][n - 1] || n + " times";
   const askedHtml = A?.source === "chatbot" ? `<p class="note vs-foot">${A.pasted ? "I asked another chatbot for this verdict myself and pasted in its answer." : ""}${ak?.count
     ? `${A.pasted ? " Before that, I" : "I"} asked the AI for a full verdict ${times(ak.count)}: ${ak.results.map((r, i) => `<span class="run ${r === "pass" ? "pass" : "fail"}">${ord[i] || i + 1 + "th"} ${r === "pass" ? "Pass" : r === "fail" ? "Fail" : "Unreadable"}</span>`).join(" ")}${ak.chosen ? ` The ${ord[ak.chosen - 1] || ak.chosen + "th"} is the one shown here.` : ""}` : ""}</p>` : "";
+  const replacedHtml = A?.replaced?.length ? `<p class="note vs-foot">${A.replaced.map(v => `An earlier AI verdict of ${esc(shortDate(v.date))} said <span class="run ${v.result === "pass" ? "pass" : "fail"}">${v.result === "pass" ? "Pass" : "Fail"}</span>.`).join(" ")} It was replaced before I decided${A.rerun_reason ? `, because ${esc(A.rerun_reason.replace(/^[A-Z]/, c => c.toLowerCase()).replace(/\.$/, ""))}` : ""}.</p>` : "";
   const changed = p.agreement === "overridden" || p.agreement === "tests_differ";
   const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}${helped("commentary")}</p>` : ""}${changed ? `<p><b>Why I changed it:</b> ${esc(O.reason)}${helped("reason")}</p>` : ""}${!O.commentary && !changed ? `<p class="note">Nothing to add. The AI got it right.</p>` : ""}` : `<p class="note">Still thinking. Their rules say there is no hurry.</p>`;
   return `<section class="verdict"><h4 class="sub-h">The verdict: the AI and me</h4>${head}
     <div class="comment ai-comment"><h5>What the AI thinks</h5><div class="ai-sum">${A?.research ? '<p class="note">Loading…</p>' : '<p class="note">Only the one-line notes below were kept for this verdict.</p>'}</div></div>
     <div class="comment my-comment"><h5>What I think</h5>${mineText}</div>
-    <div class="vs">${rows}</div>${foot}${askedHtml}</section>`;
+    <div class="vs">${rows}</div>${foot}${askedHtml}${replacedHtml}</section>`;
 }
 function loadResearch(name, cb) {
   const R = window.TRI_RESEARCH ||= {};

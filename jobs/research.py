@@ -414,7 +414,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("id"); ap.add_argument("--kind", default="entry"); ap.add_argument("--date", default=dt.date.today().isoformat())
     ap.add_argument("--price", type=lambda v: float(v) if str(v).strip() else None); ap.add_argument("--pack-only", action="store_true")
+    ap.add_argument("--rerun-reason", default=os.environ.get("TRI_RERUN_REASON", ""))
     a = ap.parse_args()
+    # A company that already has an entry verdict is researched again only to fix data or code (P8), before the owner decides
+    from common import events as _evs
+    earlier = [e for e in _evs() if e.get("type") == "ai_verdict" and e.get("id") == a.id and e.get("kind", "entry") == a.kind == "entry"]
+    if earlier and not a.pack_only:
+        if len(a.rerun_reason.strip()) < 20:
+            sys.exit("This company already has an AI verdict. A re-run needs a reason of 20+ characters naming the data or code fix (rerun_reason).")
+        if any(e.get("type") == "owner_decision" and e.get("id") == a.id for e in _evs()):
+            sys.exit("The owner has already decided on this company, so its verdict can't be re-run.")
     if a.price is None:   # automatic runs: the last close on or before the research date (raw, as traded)
         import evidence
         from common import company, events as _events
@@ -439,10 +448,15 @@ def main():
     rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=PROTOCOL_VERSION, kind=a.kind, judged_at=dict(date=a.date, price=a.price),
                models=used, runs=runs, combined=combo, pack_file=f"{a.date}-pack.json")
     fname = f"{a.date}-{a.kind}.json"
+    n = 2
+    while os.path.exists(os.path.join(outdir, fname)):   # never overwrite an earlier verdict's research file
+        fname = f"{a.date}-{a.kind}-{n}.json"; n += 1
     json.dump(rec, open(os.path.join(outdir, fname), "w"), indent=1)
     ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use, used), protocol=PROTOCOL_VERSION, kind=a.kind, result=combo["overall"],
              tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]},
              disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}")
+    if earlier and a.kind == "entry":
+        ev.update(rerun_reason=a.rerun_reason.strip(), supersedes=dict(date=earlier[-1]["date"], file=earlier[-1].get("file"), result=earlier[-1].get("result")))
     if os.environ.get("TRI_INBOX") == "1":   # CI: the workflow appends it after pulling the latest log (no chain conflicts)
         os.makedirs(os.path.join(ROOT, "inbox"), exist_ok=True)
         json.dump(ev, open(os.path.join(ROOT, "inbox", f"ai-{a.id}-{a.date}.json"), "w"), indent=1)

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 process.env.ADMIN_PASSWORD = "x".repeat(20);
 const { askAI, asksSummary, sameAnswer } = await import("../api/admin.js");
-const { askChain, latestBlinded, verdictPrompt, overallOf, verdictSig } = await import("../api/_ask.js");
+const { askChain, latestBlinded, verdictPrompt, overallOf, verdictSig, verdictHash } = await import("../api/_ask.js");
 
 const files = { "research/CIK1": [{ name: "2026-12-01-pack.json" }, { name: "2026-12-01-pack-blinded.json" }, { name: "2026-12-09-pack-blinded.json" }, { name: "2026-12-09-pack.json" }],
   "research/CIK1/2026-12-09-pack-blinded.json": JSON.stringify({ company: "[company]", figures: { x: 1 } }), "research/PROTOCOL.md": "PROTOCOL TEXT" };
@@ -48,12 +48,16 @@ assert.equal(out.model, "openrouter:b:free"); assert.deepEqual(out.tried, ["Goog
 await assert.rejects(askChain(["gemini:a"], "p", {}, call), /No model answered. Google Gemini · a said 429/);
 // an edited answer is refused: the saved verdict must match the logged one call for call
 const given = { overall: "fail", tests: [1, 2, 3, 4, 5, 6].map(id => ({ id, result: id === 2 ? "pass" : "fail" })) };
-const log = [{ ask: "k1", result: "fail", sig: verdictSig(JSON.stringify(given)) }];
+const log = [{ ask: "k1", result: "fail", sig: verdictSig(JSON.stringify(given)), hash: verdictHash(JSON.stringify(given, null, 2)) }];
 assert.equal(sameAnswer(log, { ask: "k1", verdict: given }), null);
 const edited = JSON.parse(JSON.stringify(given)); edited.overall = "pass"; edited.tests.forEach(t => t.result = "pass");
 assert.match(sameAnswer(log, { ask: "k1", verdict: edited }), /isn't the answer the AI gave/);
 const oneTest = JSON.parse(JSON.stringify(given)); oneTest.tests[0].result = "pass";
 assert.match(sameAnswer(log, { ask: "k1", verdict: oneTest }), /isn't the answer the AI gave/);
 assert.match(sameAnswer(log, { ask: "nope", verdict: given }), /isn't in the log/);
+const reworded = JSON.parse(JSON.stringify(given)); reworded.tests[2].reasoning = "An argument the AI never made.";
+assert.match(sameAnswer(log, { ask: "k1", verdict: reworded }), /wording has been changed/);
+const reordered = Object.fromEntries(Object.entries(given).reverse());   // key order and spacing don't matter
+assert.equal(sameAnswer(log, { ask: "k1", verdict: reordered }), null);
 assert.equal(sameAnswer(log, { pasted: true, verdict: edited }), null);   // pasted answers are the owner's outside path
 console.log("desk ask: all checks passed");

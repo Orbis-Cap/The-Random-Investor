@@ -135,6 +135,17 @@ export function verdictSig(v) {
   } catch { return null; }
 }
 
+// A fingerprint of the WHOLE verdict (every word of the reasoning too): sha256 of canonical JSON (sorted keys, no spaces)
+import { createHash } from "node:crypto";
+const canon = v => Array.isArray(v) ? "[" + v.map(canon).join(",") + "]"
+  : v && typeof v === "object" ? "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v);
+export function verdictHash(v) {
+  try {
+    if (typeof v === "string") { const t = v.replace(/^\s*```(json)?/, "").replace(/```\s*$/, ""); v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); }
+    return createHash("sha256").update(canon(v)).digest("hex");
+  } catch { return null; }
+}
+
 // The latest blinded pack file name in a directory listing
 export function latestBlinded(names) {
   return names.filter(n => /^\d{4}-\d{2}-\d{2}-pack-blinded\.json$/.test(n)).sort().pop() || null;
