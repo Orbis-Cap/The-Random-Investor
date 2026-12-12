@@ -2,3 +2,5 @@
 site/data/** merge=ours
 site/feed.xml merge=ours
 site/live/snapshot.json merge=ours
+# The calibration summary is a join of the part files: keep main's copy, the workflow rebuilds it after catching up.
+research/calibration/summary-*.json merge=ours

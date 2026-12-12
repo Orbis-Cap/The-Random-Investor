@@ -155,6 +155,8 @@ def ask(provider, model, prompt):
 
 
 def parse_json(text):
+    if not text:
+        raise ValueError("empty answer (the service returned no text)")
     text = text.strip()
     if text.startswith("```"):
         text = text.split("\n", 1)[1].rsplit("```", 1)[0]
