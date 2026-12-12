@@ -1,7 +1,8 @@
 """Friday: freeze the draw universe from Nasdaq Trader's symbol directory.
 Common stocks on NYSE, Nasdaq, NYSE American, NYSE Arca and Cboe; no funds,
 ETFs, warrants, rights, units, preferreds, notes, SPACs or test issues.
-ADRs are excluded (U.S.-listed U.S. companies only) unless TRI_INCLUDE_ADR=1."""
+ADRs are excluded unless TRI_INCLUDE_ADR=1. The rule is U.S.-LISTED, not U.S.-based: a foreign
+company whose ordinary shares trade directly on a U.S. exchange (Triple Flag, say) is in."""
 import os, re, hashlib
 from common import ROOT, get, add, today
 
