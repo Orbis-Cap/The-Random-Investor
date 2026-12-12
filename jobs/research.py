@@ -358,6 +358,35 @@ def blind(pack):
     return scrub(b)
 
 
+def pack_names(outdir, date):
+    """(pack, blinded pack) file names for this run. A pack that a verdict cites (its pack_file) is never
+    overwritten: a later run the same day writes <date>-2-pack.json, <date>-3-pack.json, and so on (P8)."""
+    import glob as _g
+    cited = set()
+    for f in _g.glob(os.path.join(outdir, "*.json")):
+        if f.endswith("pack.json") or f.endswith("pack-blinded.json"):
+            continue
+        try:
+            pf = json.load(open(f, encoding="utf-8")).get("pack_file")
+        except Exception:
+            continue
+        if pf:
+            cited.add(pf)
+    n = 1
+    while True:
+        name = f"{date}-pack.json" if n == 1 else f"{date}-{n}-pack.json"
+        if name not in cited:
+            return name, name.replace("-pack.json", "-pack-blinded.json")
+        n += 1
+
+
+def pack_order(path):
+    """Sort key for pack files: by date, then by run number (<date>-pack.json is run 1)."""
+    import re as _re
+    m = _re.match(r"(\d{4}-\d{2}-\d{2})(?:-(\d+))?-pack", os.path.basename(path))
+    return (m.group(1), int(m.group(2) or 1)) if m else (os.path.basename(path), 0)
+
+
 def build_prompt(pack, kind):
     pack = blind(pack)
     return (PROTOCOL + "\n\n# Evidence pack (computed by the script; do not recalculate)\n```json\n" + json.dumps(pack) +
@@ -432,8 +461,9 @@ def main():
     pack = evidence_pack(a.id, a.date, a.price)
     outdir = os.path.join(ROOT, "research", a.id)
     os.makedirs(outdir, exist_ok=True)
-    json.dump(pack, open(os.path.join(outdir, f"{a.date}-pack.json"), "w"), indent=1)
-    json.dump(blind(pack), open(os.path.join(outdir, f"{a.date}-pack-blinded.json"), "w"), indent=1)   # the one to paste into a chatbot
+    pack_f, blind_f = pack_names(outdir, a.date)
+    json.dump(pack, open(os.path.join(outdir, pack_f), "w"), indent=1)
+    json.dump(blind(pack), open(os.path.join(outdir, blind_f), "w"), indent=1)   # the one to paste into a chatbot
     if a.pack_only:
         print("packs written; paste PROTOCOL.md + the BLINDED pack into any chatbot (manual path)"); return
     prompt = build_prompt(pack, a.kind)
@@ -446,7 +476,7 @@ def main():
     import models
     in_use = json.load(open(os.path.join(ROOT, "research", "models-in-use.json")))
     rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=PROTOCOL_VERSION, kind=a.kind, judged_at=dict(date=a.date, price=a.price),
-               models=used, runs=runs, combined=combo, pack_file=f"{a.date}-pack.json")
+               models=used, runs=runs, combined=combo, pack_file=pack_f)
     fname = f"{a.date}-{a.kind}.json"
     n = 2
     while os.path.exists(os.path.join(outdir, fname)):   # never overwrite an earlier verdict's research file

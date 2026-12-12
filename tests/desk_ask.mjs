@@ -12,6 +12,8 @@ let seen;
 const run = async (specs, prompt, opts) => { seen = { specs, prompt, opts }; return { text: " answer ", model: specs[0], tried: [] }; };
 
 assert.equal(latestBlinded(files["research/CIK1"].map(f => f.name)), "2026-12-09-pack-blinded.json");
+assert.equal(latestBlinded(["2026-12-09-pack-blinded.json", "2026-12-09-2-pack-blinded.json", "2026-12-08-3-pack-blinded.json"]), "2026-12-09-2-pack-blinded.json");
+assert.equal(latestBlinded(["2026-12-09-2-pack-blinded.json", "2026-12-09-10-pack-blinded.json"]), "2026-12-09-10-pack-blinded.json");
 // a question uses the BLINDED pack, the protocol, the heading and the question
 let r = await askAI({ id: "CIK1", heading: "moat", question: "Will it last?", model: "auto" }, { read, askChain: run, chain });
 assert.equal(r.answer, "answer"); assert.equal(r.pack, "2026-12-09");
