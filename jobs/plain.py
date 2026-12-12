@@ -502,7 +502,8 @@ def sources(path):
             d, loc, q = str(e.get("doc", "")), str(e.get("location", "")), e.get("quote") or ""
             if d.startswith("10-K") and tenk:
                 items = re.findall(r"item\s*(\d+[a-z]?)", loc, re.I)
-                where = ", ".join(f"Item {i.upper()} ({ITEM_NAMES.get(i.lower(), '')})".replace(" ()", "") for i in items) or loc
+                lab = ar.get("labels") or {}                # a 20-F or 40-F names its parts differently
+                where = ", ".join(lab.get(i.lower()) or f"Item {i.upper()} ({ITEM_NAMES.get(i.lower(), '')})".replace(" ()", "") for i in items) or loc
                 t10 = text(tenk)
                 page = None
                 for it in items:                           # the Item, among those cited, that really holds the quote
@@ -514,7 +515,7 @@ def sources(path):
                     if pos is not None:
                         page, where = pg, f"Item {it.upper()} ({ITEM_NAMES.get(it.lower(), '')})".replace(" ()", "")
                         break
-                ref = dict(label=f"Annual report (10-K) for {year}, filed {tenk['filingDate']}", where=where, page=page, url=evidence.doc_url(cik, tenk))
+                ref = dict(label=f"Annual report ({tenk['form']}) for {year}, filed {tenk['filingDate']}", where=where, page=page, url=evidence.doc_url(cik, tenk))
             elif d.startswith(("DEF 14A", "proxy")) and proxy:
                 ref = dict(label=f"Proxy statement filed {proxy['filingDate']}", where=loc, page=_page_of(text(proxy), q), url=evidence.doc_url(cik, proxy))
             elif d.startswith("8-K"):
