@@ -24,7 +24,6 @@
 //   GITHUB_TOKEN        fine-grained token, this repo only, Contents: read and write, Issues: read and write
 //   GEMINI_API_KEY      and/or OPENROUTER_API_KEY
 //   TRI_REPO            optional, default Orbis-Cap/The-Random-Investor
-//   VOTER_SALT          any long random text; until it's set, an HMAC of ADMIN_PASSWORD stands in
 import { readFile } from "node:fs/promises";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import path from "node:path";
@@ -63,14 +62,13 @@ export function netKey(ip) {
   return full.slice(0, 4).map(x => (parseInt(x || "0", 16) || 0).toString(16)).join(":") + "::/64";
 }
 
-// Salt for the hashed addresses. It must live where the hashes don't (never in git or the mirrors), or the
-// IPv4 space could be tried against them in minutes: VOTER_SALT in Vercel, else an HMAC of ADMIN_PASSWORD.
+// Salt for the hashed addresses: worked out from the server's GitHub token, so it never sits in git or the
+// mirrors next to the hashes, and needs no setting of its own.
 let salt = null;
 async function voterSalt() {
   if (salt) return salt;
-  if (process.env.VOTER_SALT) return (salt = process.env.VOTER_SALT);
-  if (process.env.ADMIN_PASSWORD) return (salt = createHmac("sha256", process.env.ADMIN_PASSWORD).update("TRI|voter-salt").digest("hex"));
-  throw new Error("no salt");
+  if (!process.env.GITHUB_TOKEN) throw new Error("no salt");
+  return (salt = createHmac("sha256", process.env.GITHUB_TOKEN).update("TRI|voter-salt").digest("hex"));
 }
 export const _setSalt = v => { salt = v; };   // tests
 

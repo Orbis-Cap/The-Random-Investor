@@ -530,9 +530,11 @@ def main():
     while os.path.exists(os.path.join(outdir, fname)):   # never overwrite an earlier verdict's research file
         fname = f"{a.date}-{a.kind}-{n}.json"; n += 1
     json.dump(rec, open(os.path.join(outdir, fname), "w"), indent=1)
+    import hashlib
+    rec_sha = hashlib.sha256(open(os.path.join(outdir, fname), "rb").read()).hexdigest()   # the record pins the research file
     if rev["outcome"] != "agreed":   # the owner's rule: no consensus, no verdict (section 4d)
         ev = dict(type="ai_no_consensus", date=a.date, id=a.id, kind=a.kind, protocol=PROTOCOL_VERSION, model=",".join(used),
-                  file=f"research/{a.id}/{fname}", disputed=[TEST_KEYS[i - 1] for i in rev["disputed"]],
+                  file=f"research/{a.id}/{fname}", file_sha256=rec_sha, disputed=[TEST_KEYS[i - 1] for i in rev["disputed"]],
                   reviewers=rev.get("reviewers") or [rev["reviewer"]], rounds=_rounds(rev))
         if earlier and a.kind == "entry":   # a re-run that stalls sets the earlier verdict aside too (the owner sees no AI verdict)
             ev.update(rerun_reason=a.rerun_reason.strip(), supersedes=dict(date=earlier[-1]["date"], file=earlier[-1].get("file"), result=earlier[-1].get("result")))
@@ -547,7 +549,7 @@ def main():
              tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"],
                                             **({"revised_from": t["revised_from"]} if t.get("revised_from") else {}), **({"disputed": True} if t.get("disputed") else {})}
                     for t in combo["tests"]},
-             disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}", review=review_summary(rev))
+             disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}", file_sha256=rec_sha, review=review_summary(rev))
     if earlier and a.kind == "entry":
         ev.update(rerun_reason=a.rerun_reason.strip(), supersedes=dict(date=earlier[-1]["date"], file=earlier[-1].get("file"), result=earlier[-1].get("result")))
     if os.environ.get("TRI_INBOX") == "1":   # CI: the workflow appends it after pulling the latest log (no chain conflicts)
