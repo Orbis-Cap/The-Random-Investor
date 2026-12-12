@@ -19,7 +19,7 @@ import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { BRANCH, getFile, writeLines, lines, gh as ghc, ensureBranch } from "./comments.js";
-import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf } from "./_ask.js";
+import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig } from "./_ask.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
@@ -176,7 +176,7 @@ export async function askAI(b, deps = {}) {
   const out = await run(specs, prompt, { json: verdict, temperature: verdict ? 0 : mode === "again" ? 0.7 : 0.2 });
   const res = { answer: out.text.trim(), model: out.model, tried: out.tried, pack: name.slice(0, 10) };
   if (verdict) {
-    const entry = { ask: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), model: out.model, result: overallOf(out.text) };
+    const entry = { ask: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), model: out.model, result: overallOf(out.text), sig: verdictSig(out.text) };
     await (deps.logAsk || logAsk)(id, entry);
     res.ask = entry.ask;
   }
@@ -193,6 +193,14 @@ async function appendTo(p, row, message) {
   throw new Error("storage busy");
 }
 const logAsk = (id, entry) => appendTo(`desk/asks/${id}.jsonl`, entry, `Desk: full verdict asked (${id}) [skip ci]`);
+// A verdict asked from the desk must be, call for call, the answer the AI gave (pasted ones are the owner's outside path)
+export function sameAnswer(asks, e) {
+  if (e.pasted) return null;
+  const hit = asks.find(r => r.ask === String(e.ask || ""));
+  if (!hit) return "That answer isn't in the log of answers the AI gave. Ask again, or save it to my notes";
+  if (!hit.sig || hit.sig !== verdictSig(e.verdict)) return "This isn't the answer the AI gave. Save it to my notes instead";
+  return null;
+}
 // What the record says about the desk asks behind a queued verdict: how many, each result, which one was put forward
 export function asksSummary(rows, askId) {
   const i = rows.findIndex(r => r.ask === askId);
@@ -307,7 +315,10 @@ export default async function handler(req, res) {
       } catch { return res.status(503).json({ error: "Couldn't check the record (GitHub didn't answer). Try again in a minute" }); }
       // Every full verdict asked from the desk for this company goes on the record with it, pasted or not
       e.pasted = Boolean(e.pasted);
-      e.desk_asks = asksSummary(lines((await getFile(`desk/asks/${e.id}.jsonl`)).text), e.pasted ? "" : String(e.ask || ""));
+      const asks = lines((await getFile(`desk/asks/${e.id}.jsonl`)).text);
+      const bad = sameAnswer(asks, e);
+      if (bad) return res.status(409).json({ error: bad });
+      e.desk_asks = asksSummary(asks, e.pasted ? "" : String(e.ask || ""));
       delete e.ask;
     }
     const name = String(b.name || `${items[0].type}-${Date.now()}.json`).replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 100);

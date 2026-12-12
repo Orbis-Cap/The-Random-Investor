@@ -85,8 +85,8 @@ def validate(ev):
         if not isinstance(notes, dict) or set(notes) - keys or not all(isinstance(v, str) for v in notes.values()):
             errs.append("owner_decision: test_notes must map test names to text")
         drafted = ev.get("drafted_with_ai", {})
-        if not isinstance(drafted, dict) or set(drafted) - keys - {"commentary"} or not all(isinstance(v, str) and v for v in drafted.values()):
-            errs.append("owner_decision: drafted_with_ai must map commentary or test names to the model that drafted them")
+        if not isinstance(drafted, dict) or set(drafted) - keys - {"commentary", "reason"} or not all(isinstance(v, str) and v for v in drafted.values()):
+            errs.append("owner_decision: drafted_with_ai must map commentary, reason or test names to the model that drafted them")
         tests = ev.get("tests", {})
         if not isinstance(tests, dict) or set(tests) - keys or set(tests.values()) - {"pass", "fail"}:
             errs.append("owner_decision: tests must map test names to pass or fail")
