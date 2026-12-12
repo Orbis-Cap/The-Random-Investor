@@ -29,6 +29,27 @@ def round_at(when_utc):
     return max(1, int((when_utc.timestamp() - info["genesis_time"]) // info["period"]) + 1), info
 
 
+US_CODES = {"N": "NEW YORK STOCK EXCHANGE", "A": "NYSE AMERICAN", "P": "NYSE ARCA", "Z": "CBOE BZX", "V": "IEX"}
+NASDAQ_TIERS = {"Q": "NASDAQ NMS - GLOBAL SELECT MARKET", "G": "NASDAQ NMS - GLOBAL MARKET", "S": "NASDAQ CAPITAL MARKET"}
+
+
+def us_exchange(ticker):
+    """The U.S. exchange the stock is listed on, from the same Nasdaq Trader files as the universe.
+    Finnhub gives the HOME exchange, which for a cross-listed company can be Toronto or London."""
+    base = "https://www.nasdaqtrader.com/dynamic/SymDir/"
+    try:
+        for f, sym_col in (("nasdaqlisted.txt", "Symbol"), ("otherlisted.txt", "ACT Symbol")):
+            lines = get(base + f, raw=True).decode().splitlines()
+            head = lines[0].split("|")
+            for l in lines[1:]:
+                r = dict(zip(head, l.split("|")))
+                if r.get(sym_col) == ticker:
+                    return NASDAQ_TIERS.get(r.get("Market Category"), "NASDAQ") if f.startswith("nasdaq") else US_CODES.get(r.get("Exchange"), r.get("Exchange"))
+    except Exception as e:
+        print("U.S. exchange lookup failed:", e)
+    return None
+
+
 def open_request(evs):
     """The latest draw_request with no draw or draw_void after it, or None."""
     req = None
@@ -142,10 +163,13 @@ def main():
             prof = get(f"https://finnhub.io/api/v1/stock/profile2?symbol={ticker}&token={os.environ['FINNHUB_API_KEY']}")
         except Exception as e:
             print("profile lookup failed:", e)
+    us = us_exchange(ticker)
+    home = prof.get("exchange")
     redraw = any(e["type"] == "draw" and e["id"] == cid for e in evs)
     add(dict(type="draw", date=d, id=cid, cik=cik, ticker=ticker, name=name, redraw=redraw, request_seq=req["seq"], kind=req["kind"],
              timing=dict(requested_at=req["requested_at"], request_on_record_at=pushed, round_published_at=_iso(round_t)),
-             sector=prof.get("finnhubIndustry"), exchange=prof.get("exchange"),
+             sector=prof.get("finnhubIndustry"), exchange=us or home,
+             **({"home_exchange": home} if home and us and home.split()[0].upper() not in us.upper() else {}),
              market_cap=(prof.get("marketCapitalization") or 0) * 1e6 or None,
              seed=dict(method="drand", **beacon, universe_seq=u["seq"], digest=digest, index=int(digest, 16) % len(symbols), n=len(symbols))))
     out = os.environ.get("GITHUB_OUTPUT")
