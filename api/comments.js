@@ -6,7 +6,7 @@
 //   POST /api/comments  {thread, name, body, website, opened, parent?}   a comment, or a reply when parent is set
 //   POST /api/comments  {action: "vote", thread, id, v: 1 | -1 | 0}      thumbs up, thumbs down, or take it back
 //
-// Votes: one per comment per address (hashed with a salt kept on the comments branch, never stored plain;
+// Votes: one per comment per address (hashed with a server-only salt, never stored plain;
 // IPv6 counts by its /64, which is what one home or phone gets); voting again changes or withdraws it.
 // 200 votes a day per address, 150 an hour and 2,000 a day in all, one commit per vote, and votes rest
 // for 15 minutes if GitHub says slow down, so a vote flood can't eat the write budget that comments,
@@ -24,9 +24,9 @@
 //   GITHUB_TOKEN        fine-grained token, this repo only, Contents: read and write, Issues: read and write
 //   GEMINI_API_KEY      and/or OPENROUTER_API_KEY
 //   TRI_REPO            optional, default Orbis-Cap/The-Random-Investor
-//   VOTER_SALT          optional; without it a random salt is made once and kept in desk/salt.txt
+//   VOTER_SALT          any long random text; until it's set, an HMAC of ADMIN_PASSWORD stands in
 import { readFile } from "node:fs/promises";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import path from "node:path";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
@@ -63,20 +63,14 @@ export function netKey(ip) {
   return full.slice(0, 4).map(x => (parseInt(x || "0", 16) || 0).toString(16)).join(":") + "::/64";
 }
 
-// Salt for the hashed addresses: made once and kept on the comments branch, so a new GitHub token doesn't reset every voter
-let salt = process.env.VOTER_SALT || null;
+// Salt for the hashed addresses. It must live where the hashes don't (never in git or the mirrors), or the
+// IPv4 space could be tried against them in minutes: VOTER_SALT in Vercel, else an HMAC of ADMIN_PASSWORD.
+let salt = null;
 async function voterSalt() {
   if (salt) return salt;
-  for (let i = 0; i < 3 && !salt; i++) {
-    const f = await getFile("desk/salt.txt");
-    if (f.text.trim()) { salt = f.text.trim(); break; }
-    await ensureBranch();
-    const body = { message: "Salt for hashed addresses [skip ci]", content: Buffer.from(randomBytes(24).toString("hex")).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
-    const r = await gh(`/repos/${REPO}/contents/desk/salt.txt`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
-    if (!r.ok && r.status !== 409 && r.status !== 422) throw new Error("salt " + r.status);
-  }
-  if (!salt) throw new Error("salt");
-  return salt;
+  if (process.env.VOTER_SALT) return (salt = process.env.VOTER_SALT);
+  if (process.env.ADMIN_PASSWORD) return (salt = createHmac("sha256", process.env.ADMIN_PASSWORD).update("TRI|voter-salt").digest("hex"));
+  throw new Error("no salt");
 }
 export const _setSalt = v => { salt = v; };   // tests
 
