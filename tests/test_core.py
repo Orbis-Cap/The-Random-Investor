@@ -235,6 +235,25 @@ class Evidence(unittest.TestCase):
         self.assertEqual(m["years_of_history"], 4); self.assertTrue(m["net_cash"])
         self.assertIsNone(m["diluted_share_change_3y"])           # needs 4 years
 
+    def test_royalty_company_owner_earnings(self):
+        # TRI working rule (owner, 12 Dec 2026): with no PP&E figure, purchases of mineral, stream and royalty
+        # interests are the capital spending; with no depreciation or depletion, owner earnings = cash flow - that
+        import evidence
+        f = self.facts()
+        d = lambda y, v: dict(start=f"{y - 1}-10-01", end=f"{y}-09-30", val=v, form="10-K", filed=f"{y}-11-01", fy=y, fp="FY")
+        del f["us-gaap"]["PaymentsToAcquirePropertyPlantAndEquipment"], f["us-gaap"]["DepreciationDepletionAndAmortization"]
+        f["ifrs-full"] = {"PurchaseOfExplorationAndEvaluationAssets": {"units": {"USD": [d(y, 40) for y in range(2013, 2017)]}},
+                          "CashFlowsFromUsedInOperatingActivities": {"units": {"USD": [d(y, 60) for y in range(2014, 2017)]}}}
+        h = evidence.history(f, "2017-05-01")
+        self.assertEqual(h["capex"][2016], 40)
+        self.assertIn("TRI working rule", h["_source"]["capex"][2016])
+        self.assertEqual(h["owner_earnings"][2016], 60 - 40)                 # cash flow basis: no depletion figure
+        self.assertEqual(h["owner_earnings"][2013], 20 + 0 - 40)             # no cash flow that year: the old formula
+        self.assertIn("operating cash flow - capital spending", h["owner_earnings_note"])
+        # a company that reports PP&E spending keeps it, and D&A where reported
+        h2 = evidence.history(dict(self.facts(), **{"ifrs-full": f["ifrs-full"]}), "2017-05-01")
+        self.assertEqual((h2["capex"][2016], h2["owner_earnings"][2016]), (5, 23 + 3 - 5))
+
     def test_profit_years_missing_is_not_a_loss(self):
         import evidence
         f = self.facts()
