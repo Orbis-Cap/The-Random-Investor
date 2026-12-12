@@ -101,7 +101,7 @@ def code_version():
     this version only: a change to any of these files needs a new calibration."""
     import hashlib
     h = hashlib.sha256()
-    for f in ("jobs/evidence.py", "jobs/backfill.py", "jobs/research.py", "research/PROTOCOL.md"):
+    for f in ("jobs/evidence.py", "jobs/backfill.py", "jobs/research.py", "tools/style.py", "research/PROTOCOL.md"):
         h.update(open(os.path.join(ROOT, f), "rb").read())
     return h.hexdigest()[:12]
 
