@@ -98,6 +98,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
 .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .dhead h3{font-size:22px}.dhead small{color:var(--muted)}
 .aisum{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.review summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.review summary::-webkit-details-marker{display:none}
+.review .round{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}.review .round:first-child{border-top:0}
+.review .obj{font-size:14px}.review .ans{font-size:14px;color:var(--muted);padding-left:14px;border-left:3px solid var(--line)}
 .aisum .h{font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .aisum ul{margin:0;padding-left:20px;display:grid;gap:4px}
 .aisum .closer{font-style:italic}
@@ -185,6 +188,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
   <div class="decide" id="form" hidden>
     <div class="dhead"><div><h3 id="fTitle"></h3><small id="fSub"></small></div><span id="fAiPill"></span></div>
     <div class="aisum" id="fAiSum" hidden></div>
+    <details class="aisum review" id="fReview" hidden><summary><span class="h">The second AI's review</span> <span id="fRevHead"></span></summary><div id="fRevBody"></div></details>
     <div class="whyall"><button class="btn small ghost" type="button" id="tOpenAll">Open all tests</button><button class="btn small ghost" type="button" id="tShutAll">Close all tests</button><button class="btn small ghost" type="button" id="whyOpen">Show all the AI's reasons</button><button class="btn small ghost" type="button" id="whyShut">Hide them all</button></div>
     <ol class="tests" id="fTests"></ol>
     <div class="overall">
@@ -431,11 +435,26 @@ function openForm() {
         $("#fAiSum").innerHTML = '<span class="h">The AI in a nutshell</span>' + (typeof S === "string" ? `<p>${esc(S)}</p>`
           : `<p><b>${esc(S.headline)}</b></p>${(S.points || []).length ? `<ul>${S.points.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${S.closer ? `<p class="closer">${esc(S.closer)}</p>` : ""}`);
       }
+      const V = r.review;
+      $("#fReview").hidden = !V;
+      if (V) {
+        const tn = id => (TESTS[id - 1] || [, "Test " + id])[1];
+        $("#fRevHead").innerHTML = (V.outcome === "agreed" ? '<span class="pill pass">Agreed</span>' : '<span class="pill fail">Still disputed</span>') +
+          ` <small>${esc(labelOf(V.reviewer))} · ${V.rounds.length} round${V.rounds.length > 1 ? "s" : ""}${V.changed.length ? " · corrected " + V.changed.map(tn).join(", ") : ""}</small>`;
+        $("#fRevBody").innerHTML = V.rounds.map(rd => `<div class="round"><b>Round ${rd.round}</b>${rd.summary ? ` <small>${esc(rd.summary)}</small>` : ""}
+          ${rd.objections.length ? rd.objections.map(o => o.objections.map((x, j) => {
+            const a = (rd.answers || []).find(y => +y.id === o.id && (+y.objection || 0) === j);
+            return `<p class="obj"><b>${esc(tn(o.id))}:</b> ${esc(x.detail)}${x.where ? ` <small>(${esc(x.where)})</small>` : ""}</p>${a ? `<p class="ans">${a.accept ? "Accepted" : "Rejected"}: ${esc(a.reply)}</p>` : ""}`; }).join("")).join("") : "<p class='obj'>No objections.</p>"}
+          ${(rd.revised || []).length ? `<p class="ans">Corrected: ${rd.revised.map(tn).join(", ")}</p>` : ""}</div>`).join("");
+      }
       for (const [k, t] of Object.entries(r.tests || {})) {
         const d = document.querySelector(`[data-why="${k}"]`); if (!d) continue;
         const long = (t.long || []).map(x => `<p><b>${esc(x.point)}.</b> ${esc(x.detail)}</p>`).join("");
         const body = long || (t.plain ? `<p>${esc(t.plain)}</p>` : "");
         if (body) { d.hidden = false; d.querySelector("div").innerHTML = body; }
+        const tag = t.revised_from ? `Corrected after the second AI's questions (it was ${t.revised_from === "pass" ? "Pass" : "Fail"}).`
+          : t.disputed ? `The second AI still disputes this: ${(t.disputed || []).map(x => x.detail).join(" ")}` : "";
+        if (tag) { const q = document.createElement("p"); q.className = "obj"; q.style.cssText = "font-size:14px;background:var(--warn-bg);padding:6px 10px;border-radius:8px"; q.textContent = tag; d.before(q); }
       }
     };
     const R = window.TRI_RESEARCH ||= {};
