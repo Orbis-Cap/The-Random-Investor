@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 
 process.env.GITHUB_TOKEN = "test-token-123456";
+process.env.ADMIN_PASSWORD = "owner-pass"; delete process.env.VOTER_SALT;
 delete process.env.GEMINI_API_KEY; delete process.env.OPENROUTER_API_KEY;
 const files = new Map();   // path -> {text, sha}
 let n = 0, puts = [], failNext = 0;
@@ -29,6 +30,7 @@ globalThis.fetch = async (url, opt = {}) => {
   return res(405, {});
 };
 
+const crypto = await import("node:crypto");
 const mod = await import("../api/comments.js");
 const { default: handler, applyVote, netKey } = mod;
 
@@ -57,12 +59,11 @@ const call = async (method, { query = {}, body = null, ip = "1.2.3.4" } = {}) =>
 
 // An approved comment by someone else, in the general thread
 const author = "9.9.9.9";
-const crypto = await import("node:crypto");
-// The salt is made once and kept on the comments branch (not taken from the token)
+// The salt never goes into git: VOTER_SALT, else an HMAC of ADMIN_PASSWORD (not the token)
 let r = await call("POST", { body: { action: "vote", thread: "general", id: "nosuch000", v: 1 }, ip: "3.3.3.3" });
 assert.equal(r.code, 404);
-const SALT = files.get("desk/salt.txt").text;
-assert.ok(SALT.length >= 32 && !SALT.includes("123456"));
+assert.ok(![...files.keys()].some(k => /salt/.test(k)), "no salt file on the branch");
+const SALT = crypto.createHmac("sha256", "owner-pass").update("TRI|voter-salt").digest("hex");
 const hashOf = ip => crypto.createHash("sha256").update(mod.netKey(ip) + "|" + SALT).digest("hex").slice(0, 16);
 files.set("comments/general.jsonl", { text: JSON.stringify({ id: "abc123def", thread: "general", name: "A", body: "First comment here.", at: "2026-12-12T10:00:00Z", iph: hashOf(author) }) + "\n", sha: "s0" });
 
