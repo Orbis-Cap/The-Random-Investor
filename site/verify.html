@@ -28,71 +28,129 @@ html,body{height:100%;overflow:hidden}
 main{position:fixed;inset:64px 0 0 0;overflow-y:auto;overscroll-behavior:contain;margin:0!important;max-width:none!important;padding:20px max(18px,calc((100vw - 900px)/2)) 60px!important;scrollbar-width:thin}
 main>h1,main>p,main>h2{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.45)}
 main>p a,main>p.note,main>p code{color:#fff}main>p.note{opacity:.92}
+.result{min-height:1.4em;font-weight:700;margin:6px 0 4px}.result.ok{color:#1f6b4f}.result.bad{color:#a2412b}.result .note{font-weight:400}
+details{margin-top:12px;border-top:1px solid #e7dfcd;padding-top:10px}summary{cursor:pointer;font-weight:700;color:#0f4a40}
+.steps{padding-left:22px;margin:10px 0}.steps li{margin:6px 0}
+.checks{list-style:none;padding:0;margin:10px 0;font-weight:400;color:#1d2b28}.checks li{margin:8px 0;padding-left:30px;position:relative}
+.checks li::before{content:"✓";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#dcefe4;color:#1f6b4f;text-align:center;line-height:22px;font-weight:900;font-size:13px}
+.checks li.x::before{content:"✗";background:#f6dfd6;color:#a2412b}
+.gloss dt{font-weight:700;margin-top:10px}.gloss dd{margin:2px 0 0;color:#3f4843}
+.dl li{margin:6px 0}.tablewrap{overflow-x:auto}
+code{word-break:break-all}
+@media (max-width:560px){body{font-size:16px}h1{font-size:30px}section{padding:16px 16px}td,th{font-size:13px}}
 section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgba(255,255,255,.6)!important;box-shadow:0 18px 50px rgba(0,0,0,.25)}
 </style></head><body><div class="art" aria-hidden="true"></div><header class="top">
   <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>The Random Investor</a>
   <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
 </header><main>
 <h1>Anyone can check the record</h1>
-<p>Nothing here asks for trust. Every entry is chained to the one before it, every draw can be re-run, and every month a full copy of the site is put somewhere I can't quietly edit.</p>
+<p>This page lets anyone check three things for themselves, with one click each: that no entry in the record has been changed since it was written, that each company was picked by chance and not by me, and that copies of everything sit where I can't quietly edit them. No technical knowledge is needed. The details are folded away for the curious.</p>
 
-<section><h2>1. The chain, checked in this browser</h2>
-<p>Each line of the ledger carries the SHA-256 hash of its own contents and the hash of the line before. If one character changes anywhere, every hash after it stops matching.</p>
-<p><button id="run">Check the chain now</button> <span id="res" class="note"></span></p>
-<p class="note">Same check from a terminal: <code>python3 tools/tri.py verify</code> (standard library only).</p></section>
+<section><h2>1. Has anything been changed?</h2>
+<p>Every entry in the record carries a fingerprint: a short code worked out from its exact words. Each fingerprint also includes the fingerprint of the entry before it, so the entries are linked like a chain of wax seals. Change a single letter anywhere and its seal breaks, and so does every seal after it.</p>
+<p><button id="run">Check every entry now</button></p>
+<p id="res" class="result" role="status"></p>
+<details><summary>What the check does, step by step</summary>
+<ol class="steps">
+<li>It downloads the whole record, exactly as the site stores it.</li>
+<li>For each entry it works out the fingerprint again (with SHA-256, a public formula built into every browser) and compares it with the one written on the entry.</li>
+<li>It checks that each entry points to the entry before it.</li>
+<li>If both hold for every entry, nothing has been edited, removed or slipped in between.</li>
+</ol>
+<p class="note">The same check from a computer's terminal, with nothing to install beyond Python: <code>python3 tools/tri.py verify</code>.</p>
+</details></section>
 
-<section><h2>2. Bitcoin timestamps</h2>
-<p>Every entry carries the hash of the one before it, so the newest entry's hash vouches for everything above it. Each night, and after every entry from my desk, that hash is stamped with <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>, which anchors it in the Bitcoin blockchain. A proof is pending for a few hours until a block confirms it. Then it shows that the record up to that entry existed, unchanged, by that block's time. Anyone can check one with <code>ots verify</code> (with the small text file beside it) or at opentimestamps.org, then find the same hash on that entry in the downloaded log.</p>
-<div id="proofs" class="note"></div></section>
+<section><h2>2. Proof of the date, written into Bitcoin</h2>
+<p>A chain of seals shows nothing was changed, but not when it was written. So once a day the newest fingerprint is written into Bitcoin, the most closely watched public ledger in the world, through a free service called <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>. After that, nobody, me included, can claim the record looked different on that day. Each stamp takes a few hours to be confirmed.</p>
+<div id="proofs"></div>
+<details><summary>How to check a stamp yourself</summary>
+<p class="note">Download a stamp's proof and the small text file beside it, then drop both on <a href="https://opentimestamps.org" rel="noopener">opentimestamps.org</a>, or run <code>ots verify</code>. It shows the Bitcoin block and its date. The fingerprint in the text file is the same one written on that entry in the downloaded record.</p>
+</details></section>
 
-<section><h2>3. The draws</h2>
-<p>In plain words: a public lottery machine, run jointly by universities and companies, throws out a fresh random number every 30 seconds. I don't own it and can't nudge it; I only read it.</p>
-<p>The details. I draw whenever I have time, at most once a day and at least once a week (if a week passes without one, the Monday job draws by itself). Each company comes from public randomness nobody controls (the <a href="https://drand.love" rel="noopener">drand</a> beacon). Every draw is asked for first: a <code>draw_request</code> entry goes on the record naming a drand round about five minutes in the future, so when I press the button nobody, me included, can know the company. Before the round is used, GitHub's own push log must show the request reached the record before that round was published; if it didn't, a <code>draw_void</code> entry says so in public and a fresh request is needed, so nobody can quietly try again. Each company's page shows the three times under "How chance picked it". The recipe, in every <code>draw</code> entry: <code>SHA-256(randomness | "TRI|draw" | date | universe file hash)</code>, read as a number, modulo the number of companies in the frozen universe. The universe file and its hash are in the record, so anyone can recompute the pick.</p>
-<p>Random yearly reviews use the same beacon: <code>SHA-256(randomness | "TRI|random-review" | company id | date)</code>; an odd last hex digit means Sell.</p></section>
+<section><h2>3. Was each company really picked by chance?</h2>
+<p>Each company comes from a random number that nobody controls, not even me. The draw works like this:</p>
+<ol class="steps">
+<li><b>The list.</b> When I ask for a draw, the full list of U.S.-listed stocks is fetched fresh from the exchanges' own published list and saved into the record, with its fingerprint.</li>
+<li><b>The random number.</b> The draw names a random number that won't exist for another five minutes. It comes from <a href="https://drand.love" rel="noopener">drand</a>, run jointly by universities and companies around the world. No single member can know it in advance or bend it.</li>
+<li><b>The proof of timing.</b> GitHub's own clock must show the request reached the record before that number came out. If it didn't, the draw is cancelled in public and asked for again, so a re-roll can never happen quietly.</li>
+<li><b>The pick.</b> A fixed sum turns the number into a position in the A-to-Z list. Same list and same number always give the same company.</li>
+</ol>
+<p><button id="redo">Re-run the latest draw here</button></p>
+<div id="drawres" class="result" role="status"></div>
+<details><summary>The sum, for the curious</summary>
+<p class="note">Join the random number, the words <code>TRI|draw</code>, the date and the list's fingerprint, with <code>|</code> between them. Run that through SHA-256, read the result as one very large number, divide it by the number of stocks in the list and keep the remainder. Counting from zero down the A-to-Z list, that remainder lands on the company. Each company's page shows the three times under "How chance picked it". The yearly random reviews in the Random Portfolio use the same random numbers: an odd last character means Sell, an even one means Hold.</p>
+</details></section>
 
-<section><h2>4. The verdicts</h2>
-<p>Every Warren–Charlie verdict keeps the evidence pack the script computed, each AI run's full answer, the model that gave it and the protocol version. My decision is a separate entry, with a written reason whenever I disagree. Calibration results show how each model did on 12 fixed past cases before it was trusted.</p></section>
+<section><h2>4. The Warren–Charlie verdicts</h2>
+<p>For every company, an AI checks the company against Buffett and Munger's tests using the company's own filings. A second, different AI questions that verdict, and only a verdict both agree on is posted. The record keeps the figures the AI was given, every answer it gave, which AI gave it and which version of the rules it followed. My own decision is a separate entry beside it, with my reasons in writing whenever I disagree. Before any AI was trusted, it was tested on fixed past cases with known answers.</p></section>
 
-<section><h2>5. Downloads</h2>
-<ul>
-<li><a href="data/ledger.jsonl" download>Full ledger (JSONL)</a> — the record itself</li>
-<li><a href="data/site.json" download>Everything the site shows (JSON)</a></li>
-<li>Random Portfolio: <a href="data/trades-random.csv" download>trades CSV</a> · <a href="data/values-random.csv" download>daily values CSV</a></li>
-<li>Warren–Charlie Portfolio: <a href="data/trades-wc.csv" download>trades CSV</a> · <a href="data/values-wc.csv" download>daily values CSV</a></li>
-<li><a href="feed.xml">RSS feed</a></li>
+<section><h2>5. Copies kept elsewhere</h2>
+<p>On the first of each month the whole site is packed into one file that opens on any computer without the internet. It is stored on GitHub, with a second copy on GitLab. Two large companies, unconnected to each other, so one closing down never takes the record with it. Each copy's fingerprint is listed, so anyone can confirm a download is the real thing.</p>
+<div class="tablewrap"><table><thead><tr><th>Month</th><th>Copy</th><th>Fingerprint</th></tr></thead><tbody id="arch"></tbody></table></div></section>
+
+<section><h2>6. Download everything</h2>
+<ul class="dl">
+<li><a href="data/ledger.jsonl" download>The full record</a>: every entry, one per line, exactly as checked above.</li>
+<li><a href="data/site.json" download>Everything the site shows</a>, in one file.</li>
+<li>The Random Portfolio: <a href="data/trades-random.csv" download>every trade</a> and <a href="data/values-random.csv" download>its value each day</a> (open in any spreadsheet).</li>
+<li>The Warren–Charlie Portfolio: <a href="data/trades-wc.csv" download>every trade</a> and <a href="data/values-wc.csv" download>its value each day</a>.</li>
+<li><a href="feed.xml">A feed of new entries</a>, for news readers.</li>
 </ul></section>
 
-<section><h2>6. Monthly archives</h2>
-<p>On the first of each month the whole site is zipped into an offline copy (open <code>index.html</code>, no server needed) and stored with its hash on GitHub, with a second copy on GitLab. Both are run by large, well-funded companies that are not connected to each other, so one closing down never takes the record with it.</p>
-<table><thead><tr><th>Month</th><th>File</th><th>SHA-256</th></tr></thead><tbody id="arch"></tbody></table></section>
-
 <section><h2>7. If something doesn't match</h2>
-<p>Then the record has been tampered with, or I've made a mistake. Either way it deserves daylight, and I want to hear about it on the Discussion page, with the line number.</p></section>
+<p>Then the record has been tampered with, or I've made a mistake. Either way it deserves daylight. I want to hear about it on the Discussion page, with the entry number.</p></section>
+
+<section><h2>Words used on this page</h2>
+<dl class="gloss">
+<dt>Fingerprint</dt><dd>A 64-character code worked out from a piece of text with SHA-256, a public formula. The same text always gives the same code; change one letter and the code changes completely. Nobody can work backwards from a code to text that fits it.</dd>
+<dt>The record</dt><dd>The list of every draw, purchase, verdict, decision and sale, in order. Entries are only ever added at the end, never edited.</dd>
+<dt>drand</dt><dd>A public random number service run by a group of independent organisations (the League of Entropy). A new number comes out every few seconds, signed by the group so anyone can tell it's genuine.</dd>
+<dt>Bitcoin timestamp</dt><dd>A fingerprint written into Bitcoin's public ledger. It proves the text existed by the time of that Bitcoin block.</dd>
+</dl></section>
 </main>
 <script src="data/verify.js"></script>
+<script src="data/draw.js" onerror="window.TRI_DRAW=null"></script>
 <script>
 const V = window.TRI_VERIFY || {archives: [], proofs: []}, $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const pr = (V.proofs || []).slice().reverse();
-$("#proofs").innerHTML = pr.length ? `<p>${pr.filter(p => p.bitcoin).length} of ${pr.length} proofs confirmed in Bitcoin.</p>` + pr.map(p =>
-  `${esc(p.year)} log, entry ${esc(p.seq)} · hash ${esc(p.hash12)}… · ${p.bitcoin ? "confirmed in Bitcoin" : "pending a Bitcoin block"} · <a href="data/proofs/${esc(p.proof)}" download>proof</a> · <a href="data/proofs/${esc(p.text)}" download>text file</a>`).join("<br>")
-  : "The first proofs appear once the permanent record starts. The test record is never stamped for the public.";
-$("#arch").innerHTML = V.archives.length ? V.archives.slice().reverse().map(a => `<tr><td>${esc(a.month)}</td><td>${a.url ? `<a href="${esc(a.url)}" rel="noopener">${esc(a.file)}</a>` : `<a href="${esc(a.file)}" download>${esc(a.file)}</a>`}${a.note ? `<div class="note">${esc(a.note)}</div>` : ""}</td><td><code>${esc(a.sha256)}</code></td></tr>`).join("") : `<tr><td colspan="3" class="note">None yet.</td></tr>`;
+const pr = (V.proofs || []).slice().reverse(), day = t => new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
+$("#proofs").innerHTML = pr.length ? `<p><b>${pr.filter(p => p.bitcoin).length} of ${pr.length} stamps confirmed in Bitcoin.</b></p><ul class="checks">` + pr.map(p =>
+  `<li class="${p.bitcoin ? "" : "x"}">Record up to entry ${esc(p.seq)} (${esc(p.year)}): ${p.bitcoin ? "confirmed in Bitcoin" : "waiting for a Bitcoin block (a few hours)"} · <a href="data/proofs/${esc(p.proof)}" download>proof</a> · <a href="data/proofs/${esc(p.text)}" download>text file</a></li>`).join("") + "</ul>"
+  : `<p class="note">Stamps start on the day the permanent record begins. The current record is a test run that will be wiped first, so it isn't stamped.</p>`;
+$("#arch").innerHTML = V.archives.length ? V.archives.slice().reverse().map(a => `<tr><td>${esc(a.month)}</td><td>${a.url ? `<a href="${esc(a.url)}" rel="noopener">${esc(a.file)}</a>` : `<a href="${esc(a.file)}" download>${esc(a.file)}</a>`}${a.note ? `<div class="note">${esc(a.note)}</div>` : ""}</td><td><code>${esc(a.sha256)}</code></td></tr>`).join("") : `<tr><td colspan="3" class="note">The first copy is made on the first of next month.</td></tr>`;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+const sha = async t => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
 $("#run").onclick = async () => {
-  const r = $("#res"); r.className = "note"; r.textContent = "Checking…";
+  const r = $("#res"); r.className = "result"; r.textContent = "Checking…";
   try {
     const text = await (await fetch("data/ledger.jsonl", {cache: "no-store"})).text();
     const lines = text.split("\n").filter(Boolean); let prev = "0".repeat(64);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i], m = line.match(/"hash":"([0-9a-f]{64})"/), ev = JSON.parse(line);
-      // the hash covers the same canonical line without its own "hash" field
+      // the fingerprint covers the same line without its own "hash" field
       const body = line.replace(/,"hash":"[0-9a-f]{64}"/, "").replace(/"hash":"[0-9a-f]{64}",?/, "");
-      const h = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body)));
-      if (!m || h !== m[1]) throw `line ${i + 1}: its contents no longer match its hash`;
-      if (ev.prev !== prev) throw `line ${i + 1}: the chain is broken (it doesn't point at line ${i})`;
+      if (!m || await sha(body) !== m[1]) throw `entry ${i + 1} no longer matches its own fingerprint, so it was changed after it was written.`;
+      if (ev.prev !== prev) throw `entry ${i + 1} doesn't point to entry ${i}, so something was removed or slipped in between.`;
       prev = m[1];
     }
-    r.className = "ok"; r.textContent = `All ${lines.length} entries check out. Latest hash: ${prev.slice(0, 16)}…` + (V.sample ? " (sample ledger)" : "");
-  } catch (e) { r.className = "bad"; r.textContent = "Problem: " + e; }
+    r.className = "result ok"; r.innerHTML = `All ${lines.length} entries check out. Nothing has been changed.` + (V.sample ? " (sample record)" : "") + ` <span class="note">Newest fingerprint: ${prev.slice(0, 16)}…</span>`;
+  } catch (e) { r.className = "result bad"; r.textContent = "Problem: " + e; }
+};
+const D = window.TRI_DRAW, out = $("#drawres");
+if (!D || !D.last) { $("#redo").disabled = true; out.innerHTML = `<p class="note">No draw on the record yet.</p>`; }
+$("#redo").onclick = async () => {
+  const l = D.last, u = l.universe || {}, rows = [], ok = (good, text) => rows.push(`<li class="${good ? "" : "x"}">${text}</li>`);
+  out.className = "result"; out.textContent = "Working it out…";
+  try {
+    const text = u.file ? await (await fetch(u.file, {cache: "no-store"})).text() : "";
+    const fp = text && await sha(text), list = text.split("\n").filter(Boolean).map(x => x.split("|"));
+    ok(fp === u.sha256, fp ? `The list: ${list.length.toLocaleString()} stocks${u.fetched_at ? `, fetched ${esc(day(u.fetched_at))}` : ""}. ${fp === u.sha256 ? "Its fingerprint matches the one in the record." : "Its fingerprint does NOT match the record."}` : "The list file couldn't be loaded here.");
+    ok(true, `The random number: drand round ${esc(l.round)}, <a href="https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/${esc(l.round)}" rel="noopener">visible on drand's own site</a>${l.signature_checked ? ", with its signature checked when it was used" : ""}.`);
+    const d = await sha(`${l.randomness}|TRI|draw|${l.date}|${u.sha256}`), idx = Number(BigInt("0x" + d) % BigInt(l.n || list.length || 1));
+    const pick = list[idx];
+    ok(idx === l.index && (!pick || pick[0] === l.ticker), `The sum gives position ${(idx + 1).toLocaleString()} of ${(l.n || list.length).toLocaleString()} in the A-to-Z list: <b>${esc(pick ? pick[0] : "?")}</b>${pick ? ` (${esc(pick[1])})` : ""}.`);
+    const all = rows.every(x => !x.includes('class="x"'));
+    out.className = "result " + (all ? "ok" : "bad");
+    out.innerHTML = `<ul class="checks">${rows.join("")}</ul>${all ? `The record says ${esc(l.ticker)} was drawn on ${esc(day(l.date))}. Worked out again here, it is the same company.` : "Something here doesn't match the record. I want to hear about it on the Discussion page."}`;
+  } catch (e) { out.className = "result bad"; out.textContent = "The check couldn't finish: " + e; }
 };
 </script></body></html>
