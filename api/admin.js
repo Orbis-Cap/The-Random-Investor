@@ -52,6 +52,7 @@ async function writeLock(rec, sha) {
   if (sha) body.sha = sha;
   const r = await ghc(`/repos/${REPO}/contents/${LOCK}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error("lock write " + r.status);
+  return (await r.json()).content?.sha || null;
 }
 
 // ---------------------------------------------------------------- session cookie
@@ -154,17 +155,20 @@ export default async function handler(req, res) {
     catch { return html(503, LOGIN("Sign-in can't check its lock right now (GitHub didn't answer). Try again in a minute.")); }
     const st = lockState(lock.rec);
     if (st.locked) return html(429, LOGIN(`Locked after ${MAX_TRIES} wrong tries. Try again after ${new Date(st.until).toISOString().slice(11, 16)} UTC.`));
+    // Reserve the try BEFORE looking at the password: the wrong-try count is written first, against the
+    // version just read, and only a try whose write landed is compared. Tries racing on one version get a
+    // conflict and are refused uncompared, so parallel guesses can't share one counted try.
+    const reserved = afterTry(lock.rec, false);
+    let sha;
+    try { sha = await writeLock(reserved, lock.sha); }
+    catch { return html(503, LOGIN("Sign-in is busy (another try is being recorded). Try again in a minute.")); }
     const ok = same(b.password || "", process.env.ADMIN_PASSWORD);
-    const next = afterTry(lock.rec, ok);
-    if (ok ? st.fails : true) {
-      try { await writeLock(next, lock.sha); }
-      catch { if (!ok) return html(503, LOGIN("Sign-in can't record the try right now. Try again in a minute.")); }
-    }
     if (!ok) {
-      const left = MAX_TRIES - next.fails;
-      return html(401, LOGIN(next.until ? `Wrong password. Sign-in is locked for ${LOCK_MINUTES} minutes.`
+      const left = MAX_TRIES - reserved.fails;
+      return html(401, LOGIN(reserved.until ? `Wrong password. Sign-in is locked for ${LOCK_MINUTES} minutes.`
         : `Wrong password. ${left} ${left === 1 ? "try" : "tries"} left before a ${LOCK_MINUTES}-minute lock.`));
     }
+    try { await writeLock(afterTry(reserved, true), sha); } catch { /* the try was counted; a stale count only costs tries */ }
     res.setHeader("Set-Cookie", `tri_admin=${token(Date.now() + HOURS * 3600000)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${HOURS * 3600}`);
     res.setHeader("Location", "/" + secretPath()); return res.status(303).end();
   }
