@@ -49,7 +49,7 @@
       "includeFiles": "{research/models-in-use.json,site/data/site.json}"
     },
     "api/admin.js": {
-      "maxDuration": 30,
+      "maxDuration": 60,
       "includeFiles": "{private/admin.html,site/404.html}"
     }
   },
