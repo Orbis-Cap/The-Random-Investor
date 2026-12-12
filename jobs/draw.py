@@ -1,4 +1,4 @@
-"""Draw one company from the latest frozen universe.
+"""Draw one company from the live list of U.S.-listed stocks, fetched when the draw is asked for.
 
 When: whenever the owner asks (the desk's "Draw now" or the Weekly workflow, step draw), at most one
 a day, and at least one a week: the Monday job draws by itself if the past 7 days had none.
@@ -10,13 +10,21 @@ it didn't (a slow or failed push, a cancelled run), the request is voided in pub
 entry) and a fresh one is needed, so a re-roll can never happen quietly. If a run dies after the
 request landed in time, the next run completes the same request with the same round.
 
+The list: fetched live when the draw is asked for (universe.freeze(live=True)), saved, hashed and put on
+the record in the same push as the request, so it is fixed before the random number exists. If no list
+can be fetched, no request is made (the run fails in public); an old list is never used instead.
+
+The random number: drand (the League of Entropy: independent operators, a threshold signature, so no
+single one can know or bend it in advance). Its BLS signature is checked against the network's public
+key before use (tools/drand_verify.mjs), and the signature is kept in the record.
+
 seed = SHA-256(drand randomness | "TRI|draw" | date | universe sha256)
-index = seed (as an integer) mod N. Anyone can re-run it from the ledger.
+index = seed (as an integer) mod N, over the list sorted by symbol. Anyone can re-run it from the ledger.
 
   python3 jobs/draw.py request [owner|weekly]   record the request (or report the open one)
   python3 jobs/draw.py                          complete the open request
 """
-import datetime as dt, os, sys, time
+import datetime as dt, json, os, subprocess, sys, time
 from common import ROOT, get, add, events, today, drand_at, sha, staging
 
 LEAD = 300         # seconds between asking and the drand round used: the round can't be known when asked,
@@ -116,10 +124,24 @@ def request(kind="owner"):
         week_ago = (dt.date.fromisoformat(d) - dt.timedelta(days=7)).isoformat()
         if any(e["type"] == "draw" and e["date"] > week_ago for e in evs):
             print("a draw already happened in the past 7 days; the weekly minimum is met"); return None
+    import universe
+    u = universe.freeze(live=True)                           # raises if no live list: no request, no fallback to an old list
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     rnd, _ = round_at(now + dt.timedelta(seconds=LEAD))
     return add(dict(type="draw_request", date=d, requested_at=now.isoformat().replace("+00:00", "Z"), round=rnd, kind=kind,
-                    note=f"drand round {rnd} is about {LEAD // 60} minutes after this request, so its value was unknown when asked"))
+                    universe_seq=u["seq"], universe_sha256=u["file_sha256"], universe_count=u["count"], universe_source=u["source"],
+                    note=f"drand round {rnd} is about {LEAD // 60} minutes after this request, so its value was unknown when asked; "
+                         f"the list of {u['count']} stocks was fetched and fixed before it"))
+
+
+def verify_beacon(pk, beacon):
+    """'' if the drand signature checks out against the network key, else why not."""
+    try:
+        r = subprocess.run(["node", os.path.join(ROOT, "tools", "drand_verify.mjs"), pk, str(beacon["round"]), beacon["signature"], beacon["randomness"]],
+                           capture_output=True, text=True, timeout=120)
+    except Exception as e:
+        return f"the checker couldn't run ({e})"
+    return "" if r.returncode == 0 and r.stdout.strip() == "ok" else (r.stdout + r.stderr).strip()[:300] or "the checker failed"
 
 
 def pick(randomness, date, usha, symbols):
@@ -129,16 +151,18 @@ def pick(randomness, date, usha, symbols):
 
 def main():
     evs = events()
-    if not any(e["type"] == "universe" for e in evs):   # e.g. right after a reset or go-live
-        import universe
-        universe.main()
-        evs = events()
-    u = [e for e in evs if e["type"] == "universe"][-1]
-    lines = open(os.path.join(ROOT, u["file"])).read().splitlines()
-    symbols = [l.split("|", 1) for l in lines]
     req = open_request(evs)
     if not req:
         print("no open draw request; nothing to do"); return
+    if req.get("universe_seq"):                              # the live list fixed with the request
+        u = next(e for e in evs if e["seq"] == req["universe_seq"] and e["type"] == "universe")
+    else:                                                    # requests made before live lists: the latest frozen one
+        u = [e for e in evs if e["type"] == "universe"][-1]
+    text = open(os.path.join(ROOT, u["file"])).read()
+    import hashlib
+    if hashlib.sha256(text.encode()).hexdigest() != u["file_sha256"]:
+        sys.exit(f"the saved list {u['file']} doesn't match its hash in the record; not drawing")
+    symbols = [l.split("|", 1) for l in text.splitlines()]
     d = req["date"]
     _, info = round_at(dt.datetime.now(dt.timezone.utc))
     pushed = pushed_at(req)
@@ -151,7 +175,13 @@ def main():
     if round_t > time.time():                                # wait for the round to be published
         time.sleep(round_t - time.time() + 3)
     r = get(f"https://api.drand.sh/{DRAND}/public/{req['round']}")
-    beacon = dict(chain=DRAND, round=r["round"], randomness=r["randomness"])
+    beacon = dict(chain=DRAND, round=r["round"], randomness=r["randomness"], signature=r.get("signature"))
+    if info.get("hash") not in (None, DRAND):
+        sys.exit("drand answered for a different network; not drawing")
+    why = verify_beacon(info["public_key"], beacon)
+    if why and (os.environ.get("GITHUB_ACTIONS") or not why.startswith("the checker couldn't run")):
+        sys.exit(f"drand round {beacon['round']} failed its signature check: {why}. The request stays open; the next run tries again.")
+    beacon.update(public_key=info["public_key"], signature_checked=not why)
     digest, (ticker, name) = pick(beacon["randomness"], d, u["file_sha256"], symbols)
     # SEC CIK is the permanent id; tickers change, CIKs don't.
     tickers = get("https://www.sec.gov/files/company_tickers.json")
@@ -178,8 +208,35 @@ def main():
 
 
 
+def check():
+    """A dry run that writes nothing: fetch the live list, take the latest drand round, check its
+    signature and show what it would pick. For testing on GitHub Actions (the container can't reach these)."""
+    import hashlib, universe
+    t0 = time.time()
+    u, source, files = universe.fetch()
+    body = universe.body_of(u)
+    print(f"list: {len(u)} stocks from {source} in {time.time() - t0:.1f}s; sha256 {hashlib.sha256(body.encode()).hexdigest()}")
+    for name, raw in files.items():
+        print(f"  {name}: {len(raw)} bytes, created {universe.created(raw.decode(errors='replace')) if name.endswith('.txt') else '-'}")
+    print("cross-check:", universe.cross_check(u, source))
+    print("first and last:", list(u)[:3], list(u)[-3:])
+    info = get(f"https://api.drand.sh/{DRAND}/info")
+    r = get(f"https://api.drand.sh/{DRAND}/public/latest")
+    beacon = dict(round=r["round"], randomness=r["randomness"], signature=r["signature"])
+    why = verify_beacon(info["public_key"], beacon)
+    print(f"drand round {r['round']}: signature {'checks out' if not why else 'FAILED: ' + why}")
+    bad = dict(beacon, randomness="00" * 32)
+    print("a forged value is caught:", bool(verify_beacon(info["public_key"], bad)))
+    digest, (ticker, name) = pick(r["randomness"], today(), hashlib.sha256(body.encode()).hexdigest(), [l.split("|", 1) for l in body.splitlines()])
+    print(f"would pick: {ticker} ({name}), index {int(digest, 16) % len(u)} of {len(u)}")
+    if why:
+        sys.exit(1)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "request":
+    if len(sys.argv) > 1 and sys.argv[1] == "check":
+        check()
+    elif len(sys.argv) > 1 and sys.argv[1] == "request":
         request(sys.argv[2] if len(sys.argv) > 2 else "owner")
     else:
         main()
