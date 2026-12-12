@@ -766,3 +766,21 @@ button.thread{width:100%;background:none;border-left:0;border-right:0;border-bot
 .ai-sum .src-d{border-top:1px solid #efe8da;margin-top:12px;padding-top:4px}
 .src-d .src-n{font-size:.8em;opacity:.7;font-weight:400;letter-spacing:0;text-transform:none}
 .src-d>summary:focus-visible{outline:2px solid #0f4a40;outline-offset:2px;border-radius:4px}
+
+/* The live draw */
+.ld-dialog{width:min(980px,96vw)}
+.ld-count{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.ld-count b{font:700 clamp(34px,6vw,54px)/1 var(--serif);color:var(--sea);font-variant-numeric:tabular-nums}
+.ld-count span{color:var(--ink-2);font-size:15px}
+.ld-src{color:var(--muted);font-size:14px;margin:6px 0 14px}
+.ld-stage{position:relative;background:#fff;border:1px solid #ebe3d2;border-radius:12px;padding:10px}
+.ld-stage canvas{display:block;margin:0 auto;touch-action:manipulation}
+.ld-tip{position:absolute;pointer-events:none;background:var(--sea-deep);color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.ld-legend{margin:8px 0 10px}
+.ld-reel{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-height:44px;padding:8px 0;border-top:1px solid #ebe3d2;border-bottom:1px solid #ebe3d2}
+.ld-sym{font:700 clamp(22px,4vw,32px)/1.1 var(--serif);color:var(--sea-deep);letter-spacing:.02em}
+.ld-left{font-size:13px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.08em;min-width:9em}
+.ld-name{color:var(--ink-2)}
+.ld-status{min-height:1.4em;margin:10px 0 0;color:var(--ink-2)}
+.ld-how{font-size:14px;color:var(--ink-2);display:grid;gap:10px;margin-top:10px}
+.ld-how code{word-break:break-all}
