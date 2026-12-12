@@ -73,6 +73,36 @@ class TestWebsite(unittest.TestCase):
         self.assertEqual(len(d["sha256"]), 64)
         self.assertIn(d["sha256"], irsite.KEEP)
 
+    def test_a_period_end_is_not_a_published_date(self):
+        self.assertIsNone(irsite.listing_date(dict(text="Annual Report for the year ended December 31, 2024", context="")))
+        self.assertEqual(irsite.listing_date(dict(text="Annual Report 2024", context="Published March 3, 2025 for the year ended December 31, 2024")), "2025-03-03")
+        body = ("Our business and its risks. " * 200).encode()
+        # an HTML report (no file dates) whose only date is the period it covers: not used before it can be shown to exist
+        links = [dict(url="https://x.com/ar24.htm", text="Annual Report for the year ended December 31, 2024", context="", found_on="https://x.com/ir/")]
+        r = self._gather(links, {"https://x.com/ar24.htm": body}, as_of="2025-01-15")
+        self.assertEqual(r["documents"], [])
+        self.assertIn("after the period it covers", r["not_used"][0]["why"])
+        # a listing date that falls inside the fiscal year proves nothing either
+        links = [dict(url="https://x.com/l24.pdf", text="2024 Letter to Shareholders", context="December 1, 2024", found_on="https://x.com/ir/")]
+        r = self._gather(links, {"https://x.com/l24.pdf": body}, as_of="2025-01-15")
+        self.assertEqual(r["documents"], [])
+        # a circular dated in its meeting year reports on the year before, so its date does prove it
+        links = [dict(url="https://x.com/c.pdf", text="2025 Management Information Circular", context="April 1, 2025", found_on="https://x.com/ir/")]
+        r = self._gather(links, {"https://x.com/c.pdf": body}, as_of="2025-06-30")
+        self.assertEqual([d["published"] for d in r["documents"]], ["2025-04-01"])
+
+    def test_a_domain_only_the_filing_names_must_name_the_company(self):
+        text = "Auditor www.kpmg.com. Visit www.examplegold.com or www.examplegold.com/investors"
+        home = {"https://www.examplegold.com/": b"<html><title>Welcome</title><body>Precious things</body></html>"}
+        r = irsite.find_site("Example Gold Corp", {}, text, FakeFetch(home), log=lambda *a: None)
+        self.assertIsNone(r["domain"])
+        home = {"https://www.examplegold.com/": b"<html><title>Example Gold</title><body>Example Gold Corp</body></html>"}
+        r = irsite.find_site("Example Gold Corp", {}, text, FakeFetch(home), log=lambda *a: None)
+        self.assertEqual(r["domain"], "examplegold.com"); self.assertIn("home page names the company", r["how"])
+        # a domain the company gives the SEC needs no such check
+        r = irsite.find_site("Example Gold Corp", {"website": "www.egold.com"}, "", FakeFetch({"https://www.egold.com/": b"<html></html>"}), log=lambda *a: None)
+        self.assertEqual((r["domain"], r["how"]), ("egold.com", "given to the SEC (EDGAR)"))
+
     def test_no_trusted_site_reads_nothing(self):
         r = self._gather([], {}, site=False)
         self.assertEqual((r["site"], r["documents"]), (None, []))
