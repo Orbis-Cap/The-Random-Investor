@@ -364,7 +364,7 @@ def cmd_build(args):
     if files is not None:
         for name, text in files:
             rows = [json.loads(l) for l in text.splitlines() if l.strip()]
-            comments[name] = [{k: c.get(k) for k in ("id", "name", "body", "at")} for c in rows]
+            comments[name] = [{k: c.get(k) for k in ("id", "name", "body", "at", "parent") if c.get(k) is not None} for c in rows]
         open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS=" + json.dumps(comments, ensure_ascii=False) + ";\n")
     for k in ("random", "wc"):
         p = res["portfolios"][k]
