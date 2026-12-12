@@ -24,6 +24,7 @@ export const HEADINGS = {
   other: { title: "Anything else about this company" }
 };
 export const STYLES = {
+  tidy: "Tidy it up: fix spelling, grammar and punctuation, and lay it out neatly (short paragraphs, or bullet points where it lists things). Keep the wording otherwise.",
   plain: "Make it plainer: everyday words, short sentences, no jargon.",
   short: "Make it about half as long. Keep the most important points.",
   wc: "Rewrite it in the plain, dry, witty voice of Buffett's and Munger's letters. No invented quotes."
@@ -56,6 +57,7 @@ ${question}
 export function rephrasePrompt(answer, style) {
   return `Rewrite the answer below. ${STYLES[style] || STYLES.plain}
 Keep every fact, figure, year and source exactly as given. Add no new facts, figures or quotes. Keep the same conclusion.
+Keep the writer's point of view: if it is written as "I", it stays "I".
 Reply with the rewritten answer only, as plain text.
 <answer>
 ${answer}
@@ -121,6 +123,16 @@ export function overallOf(text) {
     if (["pass", "fail"].includes(v.overall)) return v.overall;
     const r = (v.tests || []).map(x => x.result); return r.length >= 6 ? (r.every(x => x === "pass") ? "pass" : "fail") : "unreadable"; }
   catch { return "unreadable"; }
+}
+
+// A fingerprint of a full verdict's calls (overall and every test), so a saved verdict can be matched to
+// the answer the AI actually gave. null when the text isn't a verdict.
+export function verdictSig(v) {
+  try {
+    if (typeof v === "string") { const t = v.replace(/^\s*```(json)?/, "").replace(/```\s*$/, ""); v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); }
+    const tests = (v.tests || []).map(t => `${+t.id}:${t.result}`).sort();
+    return tests.length ? `${v.overall || "-"}|${tests.join(",")}` : null;
+  } catch { return null; }
 }
 
 // The latest blinded pack file name in a directory listing
