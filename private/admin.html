@@ -102,15 +102,33 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
 .aisum ul{margin:0;padding-left:20px;display:grid;gap:4px}
 .aisum .closer{font-style:italic}
 .tests{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.test{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.1fr);gap:14px 18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.test{display:grid;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.thead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;cursor:pointer}
+.thead .tcalls{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.test.shut>.part{display:none}
+.part{border-radius:10px;padding:12px 14px;display:grid;gap:10px}
+.part.ai-part{background:#f7f4ec;border-left:4px solid var(--gold)}
+.part.my-part{background:rgba(15,74,64,.05);border-left:4px solid var(--green)}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.phead .ptitle{font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.phead .pfold{margin-left:auto}
+.part.shut>.pbody{display:none}
+.pbody{display:grid;gap:8px}
+.mini{font:700 13px Lato,sans-serif;padding:5px 12px;border-radius:999px;border:1px solid var(--green);background:transparent;color:var(--green);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.mini:hover{background:rgba(15,74,64,.08)}.mini svg{width:11px;height:11px;transition:transform .15s}
+.shut>.thead .mini svg,.part.shut .phead .mini svg{transform:rotate(-90deg)}
+textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
+.polish{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.polish select{width:auto;max-width:100%;padding:6px 10px;font-size:14px}
+.suggest{border:1px dashed var(--gold);border-radius:10px;padding:10px 12px;background:#fffdf7;display:grid;gap:8px}
+.suggest .stext{white-space:pre-wrap;font-size:15px}.suggest .sh{font-weight:700;font-size:13px;color:var(--muted)}
 .test .name b{display:block;font-size:16px}.test .name small{color:var(--muted);font-size:13px;line-height:1.4;display:block;margin-top:2px}
 .test .ai{display:grid;gap:6px;align-content:start;justify-items:start}.test .ai p{font-size:15px}
-.test .ai details summary{cursor:pointer;color:var(--green);font-weight:700;font-size:14px}
-.test .ai details div{font-size:14px;color:var(--muted);display:grid;gap:6px;margin-top:6px}
+.ai-part details summary{cursor:pointer;color:var(--green);font-weight:700;font-size:14px}
+.ai-part details div{font-size:14px;color:var(--muted);display:grid;gap:6px;margin-top:6px}
 .test .mine{display:grid;gap:8px;align-content:start}
 .test .mine textarea{min-height:56px}
 .test .lbl{font-size:13px;font-weight:700;color:var(--muted)}
-@media (max-width:760px){.test{grid-template-columns:1fr}}
+@media (max-width:520px){.thead{grid-template-columns:1fr}.thead .tcalls{justify-content:flex-start}}
 .overall{display:grid;gap:14px;padding:16px;border-radius:12px;background:rgba(15,74,64,.06)}
 .overall .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
 .overall .row>b{font-size:16px}
@@ -167,14 +185,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
   <div class="decide" id="form" hidden>
     <div class="dhead"><div><h3 id="fTitle"></h3><small id="fSub"></small></div><span id="fAiPill"></span></div>
     <div class="aisum" id="fAiSum" hidden></div>
-    <div class="whyall"><button class="btn small ghost" type="button" id="whyOpen">Show all the AI's reasons</button><button class="btn small ghost" type="button" id="whyShut">Hide them all</button></div>
+    <div class="whyall"><button class="btn small ghost" type="button" id="tOpenAll">Open all tests</button><button class="btn small ghost" type="button" id="tShutAll">Close all tests</button><button class="btn small ghost" type="button" id="whyOpen">Show all the AI's reasons</button><button class="btn small ghost" type="button" id="whyShut">Hide them all</button></div>
     <ol class="tests" id="fTests"></ol>
     <div class="overall">
       <div class="row"><b>My overall decision</b>
         <div class="seg" role="radiogroup" aria-label="My overall decision"><input type="radio" name="overall" id="oPass" value="pass"><label for="oPass">Pass</label><input type="radio" name="overall" id="oFail" value="fail"><label for="oFail">Fail</label></div>
         <span class="pill flag" id="fFlag">Agreed with the AI</span></div>
-      <label class="field hide" id="reasonBox"><span>Why I disagree with the AI</span><small>Needed whenever I change the overall verdict or any test. At least 20 characters; it is shown on the company's page.</small><textarea id="fReason"></textarea></label>
-      <label class="field"><span>My comment for the company's page (optional)</span><small>Plain and short, verdict first.</small><textarea id="fComment"></textarea></label>
+      <label class="field hide" id="reasonBox"><span>Why I disagree with the AI</span><small>Needed whenever I change the overall verdict or any test. At least 20 characters; it is shown on the company's page.</small><textarea id="fReason" class="grow"></textarea></label>
+      <label class="field"><span>My comment for the company's page (optional)</span><small>Plain and short, verdict first.</small><textarea id="fComment" class="grow"></textarea></label>
       <p class="lead" style="font-size:14px">If I record a Pass, the Warren–Charlie Portfolio buys at the next market close, but only if the price still passes the price test at that close. If it doesn't, nothing is bought and the record says why.</p>
     </div>
     <div class="actions"><button class="btn" id="make" type="button">Save my decision</button><button class="btn ghost" id="fCancel" type="button">Close</button></div>
@@ -313,7 +331,57 @@ $("#openAll").onclick = () => $$("main .card").forEach(c => setShut(c, false));
 $("#shutAll").onclick = () => $$("main .card").forEach(c => setShut(c, true));
 // A tile opens its card before jumping to it
 $$(".tile").forEach(a => a.addEventListener("click", () => { const c = document.querySelector(a.getAttribute("href")); if (c) setShut(c, false); }));
-$("#whyOpen").onclick = () => $$("#fTests details:not([hidden])").forEach(d => d.open = true);
+// Each test folds as a whole; inside it, the AI's part and my part fold on their own
+function foldTest(li, shut) { li.classList.toggle("shut", shut); const b = li.querySelector("[data-tbtn]"); b.setAttribute("aria-expanded", String(!shut)); b.querySelector("span").textContent = shut ? "Open" : "Close"; }
+function foldPart(part, shut) { part.classList.toggle("shut", shut); const b = part.querySelector(".pfold"); b.setAttribute("aria-expanded", String(!shut)); b.querySelector("span").textContent = shut ? "Show" : "Hide"; if (!shut) part.querySelectorAll("textarea.grow").forEach(grow); }
+document.addEventListener("click", e => {
+  const pf = e.target.closest(".pfold"); if (pf) { const part = pf.closest(".part"); foldPart(part, !part.classList.contains("shut")); return; }
+  const th = e.target.closest("[data-tfold]"); if (th && !e.target.closest(".seg")) { const li = th.closest(".test"); foldTest(li, !li.classList.contains("shut")); if (!li.classList.contains("shut")) li.querySelectorAll("textarea.grow").forEach(grow); }
+});
+$("#tOpenAll").onclick = () => $$("#fTests .test").forEach(li => { foldTest(li, false); li.querySelectorAll(".part").forEach(p => foldPart(p, false)); });
+$("#tShutAll").onclick = () => $$("#fTests .test").forEach(li => foldTest(li, true));
+// My call shows in each test's header, so a closed test still says where I stand
+document.addEventListener("change", e => { const m = (e.target.name || "").match(/^t-(\w+)$/); if (!m) return; const li = e.target.closest(".test"); if (li) li.querySelector(".mycall").innerHTML = pill(e.target.value, "Me: "); });
+// Note boxes grow with what I write, so there is no cramped little scroller
+function grow(t) { t.style.height = "auto"; t.style.height = Math.max(110, t.scrollHeight + 2) + "px"; }
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches("textarea.grow")) grow(e.target); });
+
+// ---------- Rewrite helper: the AI tidies or rephrases MY text; mine stays until I press "Use this"
+const fieldOf = t => t.id === "fComment" ? "commentary" : t.id === "fReason" ? "reason" : t.dataset.n;
+function addPolish(t) {
+  if (t.nextElementSibling && t.nextElementSibling.classList.contains("polish")) return;
+  const box = document.createElement("div"); box.className = "polish";
+  box.innerHTML = `<select aria-label="How to rewrite it"><option value="tidy">Tidy it up (spelling, layout)</option><option value="plain">Plainer and clearer</option><option value="wc">In Warren and Charlie's voice</option></select>
+    <button class="mini" type="button">Rewrite with AI</button><small class="pstat" role="status"></small>`;
+  const sug = document.createElement("div"); sug.className = "suggest hide";
+  sug.innerHTML = `<span class="sh">Suggested rewrite. My text stays as it is unless I use this.</span><div class="stext"></div>
+    <div class="actions"><button class="btn small" type="button" data-use>Use this</button><button class="btn small ghost" type="button" data-again>Try again</button><button class="btn small ghost" type="button" data-drop>Keep mine</button></div>`;
+  t.after(box, sug);
+  let lastModel = "";
+  const run = async () => {
+    const text = t.value.trim(), st = box.querySelector(".pstat"), btn = box.querySelector("button");
+    if (text.length < 20) { st.textContent = "Write at least a sentence first."; return; }
+    btn.disabled = true; st.textContent = "Rewriting…"; sug.classList.add("hide");
+    try {
+      const r = await fetch("/api/admin?action=ask", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({mode: "rephrase", model: "auto", answer: text, style: box.querySelector("select").value})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "the server answered " + r.status);
+      lastModel = labelOf(j.model); sug.querySelector(".stext").textContent = j.answer; sug.classList.remove("hide"); st.textContent = "";
+    } catch (e) { st.textContent = "No rewrite: " + e.message; }
+    finally { btn.disabled = false; }
+  };
+  box.querySelector("button").onclick = run;
+  sug.querySelector("[data-again]").onclick = run;
+  sug.querySelector("[data-drop]").onclick = () => sug.classList.add("hide");
+  sug.querySelector("[data-use]").onclick = () => {
+    t.value = sug.querySelector(".stext").textContent; grow(t); sug.classList.add("hide");
+    drafted[fieldOf(t)] = (lastModel || "an AI model") + " (rewrite)";
+    box.querySelector(".pstat").textContent = "Done. The record will say this was written with AI help.";
+  };
+}
+$$("#fReason, #fComment").forEach(addPolish);
+
+$("#whyOpen").onclick = () => $$("#fTests details:not([hidden])").forEach(d => { d.open = true; foldTest(d.closest(".test"), false); foldPart(d.closest(".part"), false); });
 $("#whyShut").onclick = () => $$("#fTests details").forEach(d => d.open = false);
 
 // ---------- At a glance
@@ -339,15 +407,20 @@ function openForm() {
   $("#fTitle").textContent = `${cur.name} (${cur.ticker})`;
   $("#fSub").textContent = `Drawn ${fmt(cur.date)}${cur.sector ? " · " + cur.sector : ""}${cur.ai.calibrated === false ? " · the AI models are still being tested on past companies" : ""}`;
   $("#fAiPill").innerHTML = pill(cur.ai.result, "AI says ");
-  $("#fTests").innerHTML = TESTS.map(([k, name, q], i) => { const c = cur.criteria[k] || ["fail", "No evidence found."]; return `<li class="test">
-    <div class="name"><b>${i + 1}. ${name}</b><small>${q}</small></div>
-    <div class="ai">${pill(c[0], "AI: ")}<p>${esc(c[1])}</p><details data-why="${k}" hidden><summary>Why the AI thinks so</summary><div></div></details></div>
-    <div class="mine"><span class="lbl">My call</span><div class="seg" role="radiogroup" aria-label="My call on ${name}">
+  $("#fTests").innerHTML = TESTS.map(([k, name, q], i) => { const c = cur.criteria[k] || ["fail", "No evidence found."]; return `<li class="test" data-k="${k}">
+    <div class="thead" data-tfold><div class="name"><b>${i + 1}. ${name}</b><small>${q}</small></div>
+      <div class="tcalls">${pill(c[0], "AI: ")}<span class="mycall">${pill(c[0], "Me: ")}</span><button class="mini" type="button" data-tbtn aria-expanded="true">${chev}<span>Close</span></button></div></div>
+    <section class="part ai-part"><div class="phead"><span class="ptitle">What the AI says</span><button class="mini pfold" type="button" aria-expanded="true">${chev}<span>Hide</span></button></div>
+      <div class="pbody"><p>${esc(c[1])}</p><details data-why="${k}" hidden><summary>Why the AI thinks so</summary><div></div></details></div></section>
+    <section class="part my-part"><div class="phead"><span class="ptitle">My call</span><div class="seg" role="radiogroup" aria-label="My call on ${name}">
       <input type="radio" name="t-${k}" id="t-${k}-p" value="pass" ${c[0] === "pass" ? "checked" : ""}><label for="t-${k}-p">Pass</label>
       <input type="radio" name="t-${k}" id="t-${k}-f" value="fail" ${c[0] !== "pass" ? "checked" : ""}><label for="t-${k}-f">Fail</label></div>
-      <textarea data-n="${k}" placeholder="My note on this test (optional)" aria-label="My note on ${name}"></textarea></div></li>`; }).join("");
+      <button class="mini pfold" type="button" aria-expanded="true">${chev}<span>Hide</span></button></div>
+      <div class="pbody"><textarea class="grow" data-n="${k}" placeholder="My note on this test (optional). Write freely; the AI can tidy it up after." aria-label="My note on ${name}"></textarea></div></section></li>`; }).join("");
+  $$("#fTests textarea, #fReason, #fComment").forEach(addPolish);
   $(cur.ai.result === "pass" ? "#oPass" : "#oFail").checked = true;
   $("#fReason").value = ""; $("#fComment").value = "";
+  $$("#form .suggest").forEach(x => x.classList.add("hide")); $$("#form .pstat").forEach(x => x.textContent = "");
   showFlag();
   $("#fAiSum").hidden = true;
   if (cur.ai.research) {
@@ -409,7 +482,7 @@ $("#make").onclick = () => {
   const ev = {type: "owner_decision", date: today, decided_at: new Date().toISOString(), id: cur.id, decision, accepts_ai: accepts,
     reason: reason || "Agree with the verdict and every test.", tests_overridden: changed, tests: m,
     ...(commentary ? {commentary} : {}), ...(Object.keys(test_notes).length ? {test_notes} : {})};
-  const dw = Object.fromEntries(Object.entries(drafted).filter(([f]) => f === "commentary" ? commentary : test_notes[f]));
+  const dw = Object.fromEntries(Object.entries(drafted).filter(([f]) => f === "commentary" ? commentary : f === "reason" ? reason && !accepts : test_notes[f]));
   if (Object.keys(dw).length) ev.drafted_with_ai = dw;
   save(ev, st, `owner-${cur.id}-${today}.json`, () => { $("#make").disabled = true; });
 };
@@ -674,7 +747,7 @@ $("#cCheck").onclick = async () => {
     const p = pend.find(x => x.id === id); if (!p) return err("This company isn't waiting for my decision.");
     if (!cur || cur.id !== p.id || $("#form").hidden) { cur = p; openForm(); }   // a second copy adds to the open form
     const box = k === "verdict" || k === "nutshell" || k === "other" ? $("#fComment") : document.querySelector(`[data-n="${k}"]`);
-    box.value = (box.value ? box.value + "\n\n" : "") + text;
+    box.value = (box.value ? box.value + "\n\n" : "") + text; grow(box);
     drafted[box.id === "fComment" ? "commentary" : k] = (pasting() ? model : labelOf(model)) || "an AI model";
     status(st, "ok", "<b>Copied</b> into my decision form, below. Nothing is saved until I press Save there, and the record will say that note was drafted with AI help.");
     box.scrollIntoView({behavior: "smooth", block: "center"}); box.focus();
