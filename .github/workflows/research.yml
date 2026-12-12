@@ -8,6 +8,7 @@ on:
       kind: { description: "entry or review", required: true, default: "entry" }
       price: { description: "Close on the research date for Test 7 (blank = last close, fetched)", required: false, default: "" }
       pack_only: { description: "Pack only, for the chatbot path (yes/no)", required: false, default: "no" }
+      rerun_reason: { description: "Only to research a company again after a data or code fix: why (20+ characters). Shown on the record.", required: false, default: "" }
       models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x,openrouter:y (blank = best free models automatically)", required: false }
 permissions: { contents: write, actions: write }
 jobs:
@@ -52,7 +53,7 @@ jobs:
           tools/push.sh "Evidence pack for ${{ inputs.id }} (chatbot path) [skip ci]" research/"${{ inputs.id }}"
       - name: Research (3 runs, 2+ free models); the verdict goes to inbox/
         if: inputs.pack_only != 'yes'
-        env: { TRI_INBOX: "1" }
+        env: { TRI_INBOX: "1", TRI_RERUN_REASON: "${{ inputs.rerun_reason }}" }
         run: python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}"
       - name: Plain words for the site (house style; never changes the verdict)
         if: inputs.pack_only != 'yes'
