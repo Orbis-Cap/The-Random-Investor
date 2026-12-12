@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
+      PYTHONUNBUFFERED: "1"
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
       SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
