@@ -6,9 +6,12 @@
 //   POST /api/comments  {thread, name, body, website, opened, parent?}   a comment, or a reply when parent is set
 //   POST /api/comments  {action: "vote", thread, id, v: 1 | -1 | 0}      thumbs up, thumbs down, or take it back
 //
-// Votes: one per comment per address (hashed, never stored plain); voting again changes or withdraws it.
-// 200 votes a day per address, 5,000 a day in all. Replies go through the same checks, moderator and
-// limits as comments, and sit one level under the comment they answer.
+// Votes: one per comment per address (hashed with a salt kept on the comments branch, never stored plain;
+// IPv6 counts by its /64, which is what one home or phone gets); voting again changes or withdraws it.
+// 200 votes a day per address, 150 an hour and 2,000 a day in all, one commit per vote, and votes rest
+// for 15 minutes if GitHub says slow down, so a vote flood can't eat the write budget that comments,
+// counts and the owner desk share. Replies go through the same checks, moderator and limits as
+// comments, and sit one level under the comment they answer.
 //
 // Comments are kept as JSON lines in this repo, on their own branch ("comments", which Vercel never
 // deploys, so comments can't use up the deploy allowance): comments/<thread>.jsonl (approved) and
@@ -21,6 +24,7 @@
 //   GITHUB_TOKEN        fine-grained token, this repo only, Contents: read and write, Issues: read and write
 //   GEMINI_API_KEY      and/or OPENROUTER_API_KEY
 //   TRI_REPO            optional, default Orbis-Cap/The-Random-Investor
+//   VOTER_SALT          optional; without it a random salt is made once and kept in desk/salt.txt
 import { readFile } from "node:fs/promises";
 import { createHash, randomBytes } from "node:crypto";
 import path from "node:path";
@@ -39,8 +43,42 @@ async function getFile(p) {
   if (r.status === 404) return { text: "", sha: null };
   if (!r.ok) throw new Error("storage read " + r.status);
   const j = await r.json();
+  if (!j.content && j.size > 0) {                    // over 1 MB the contents API leaves content empty: read it raw
+    const raw = await gh(`/repos/${REPO}/contents/${p}?ref=${BRANCH}`, { headers: { Accept: "application/vnd.github.raw" } });
+    if (!raw.ok) throw new Error("storage read " + raw.status);
+    return { text: await raw.text(), sha: j.sha };
+  }
   return { text: Buffer.from(j.content || "", "base64").toString("utf8"), sha: j.sha };
 }
+
+// One person on IPv6 usually holds a whole /64, so limits and votes key on that prefix, not the full address.
+export function netKey(ip) {
+  ip = String(ip || "").trim().replace(/%.*$/, "").replace(/^\[|\]$/g, "");
+  const v4 = ip.match(/^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/i);
+  if (v4) return v4[1];
+  if (!ip.includes(":")) return ip;
+  const [h, t] = ip.includes("::") ? ip.split("::") : [ip, null];
+  const a = h ? h.split(":") : [], b = t ? t.split(":") : [];
+  const full = t === null ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return full.slice(0, 4).map(x => (parseInt(x || "0", 16) || 0).toString(16)).join(":") + "::/64";
+}
+
+// Salt for the hashed addresses: made once and kept on the comments branch, so a new GitHub token doesn't reset every voter
+let salt = process.env.VOTER_SALT || null;
+async function voterSalt() {
+  if (salt) return salt;
+  for (let i = 0; i < 3 && !salt; i++) {
+    const f = await getFile("desk/salt.txt");
+    if (f.text.trim()) { salt = f.text.trim(); break; }
+    await ensureBranch();
+    const body = { message: "Salt for hashed addresses [skip ci]", content: Buffer.from(randomBytes(24).toString("hex")).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+    const r = await gh(`/repos/${REPO}/contents/desk/salt.txt`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+    if (!r.ok && r.status !== 409 && r.status !== 422) throw new Error("salt " + r.status);
+  }
+  if (!salt) throw new Error("salt");
+  return salt;
+}
+export const _setSalt = v => { salt = v; };   // tests
 
 let branchReady = false;
 async function ensureBranch() {                       // made from main the first time a comment arrives
@@ -109,7 +147,7 @@ async function readCounts() {
   return rebuildCounts();
 }
 
-// comments/votes/<thread>.json: {commentId: {u, d, by: {hashed address: 1 | -1}}}. Only u and d leave the server.
+// One thread's votes: {commentId: {u, d, by: {hashed address: 1 | -1}}}. Only u and d leave the server.
 export function applyVote(votes, id, voter, v) {
   const e = votes[id] || (votes[id] = { u: 0, d: 0, by: {} });
   const was = e.by[voter] || 0;
@@ -194,41 +232,49 @@ export function check(b, known) {
 }
 
 const voted = new Map();   // per warm instance: voter -> last vote time
+let restUntil = 0;          // per warm instance: GitHub said slow down, so votes rest and the budget stays with comments and the desk
+export const VOTE_LIMITS = { perVoterDay: 200, hour: 150, day: 2000, restMs: 15 * 60000 };
+export const _resetVotes = () => { voted.clear(); restUntil = 0; };   // tests
+// comments/votes.json: {t: {thread: {id: {u, d, by}}}, m: {day, nd, per: {voter: n}, hour, nh}}. One file, so a vote is one commit.
+async function readVotes() {
+  const f = await getFile("comments/votes.json");
+  let all = {}; try { all = JSON.parse(f.text || "{}"); } catch {}
+  all.t = all.t || {}; all.m = all.m || {};
+  return { all, sha: f.sha };
+}
 async function vote(req, res, b, voter) {
   const thread = String(b.thread || ""), id = String(b.id || ""), v = Number(b.v);
   if (![1, -1, 0].includes(v) || !/^[a-z0-9]{6,30}$/.test(id) || !(await threads()).has(thread)) return res.status(400).json({ error: "That vote didn't make sense." });
   const now = Date.now();
-  if (now - (voted.get(voter) || 0) < 700) return res.status(429).json({ error: "Slow down a little." });
+  if (now < restUntil) return res.status(503).json({ error: "Voting is resting for a few minutes. Comments come first." });
+  if (now - (voted.get(voter) || 0) < 700) return res.status(429).json({ error: "Too fast. The thumbs need a breather." });
   voted.set(voter, now);
   try {
     const shown = lines((await getFile(`comments/${thread}.jsonl`)).text);
     if (!shown.some(x => x.id === id)) return res.status(404).json({ error: "That comment isn't there." });
-    if (shown.some(x => x.id === id && x.iph === voter) && v) return res.status(400).json({ error: "Your own comment can't get your vote." });
-    const day = new Date(now).toISOString().slice(0, 10), dayPath = `comments/daily/votes-${day}.json`;
-    const daily = await getFile(dayPath).catch(() => ({ text: "", sha: null }));
-    let dc = {}; try { dc = JSON.parse(daily.text || "{}"); } catch {}
-    if ((dc[voter] || 0) >= 200) return res.status(429).json({ error: "That's 200 votes today. Tomorrow is another day." });
-    if ((dc._all || 0) >= 5000) return res.status(429).json({ error: "Voting is full for today. It reopens tomorrow." });
+    if (shown.some(x => x.id === id && x.iph === voter) && v) return res.status(400).json({ error: "Votes for one's own comment don't count." });
+    const day = new Date(now).toISOString().slice(0, 10), hour = new Date(now).toISOString().slice(0, 13);
     await ensureBranch();
-    let out = null;
-    for (let i = 0; i < 4 && !out; i++) {               // two votes at once: re-read and try again
-      const f = await getFile(`comments/votes/${thread}.json`);
-      let votes = {}; try { votes = JSON.parse(f.text || "{}"); } catch {}
-      const t = applyVote(votes, id, voter, v);
-      const body = { message: `Vote on ${thread} [skip ci]`, content: Buffer.from(JSON.stringify(votes)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
-      if (f.sha) body.sha = f.sha;
-      const r = await gh(`/repos/${REPO}/contents/comments/votes/${thread}.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
-      if (r.ok) out = t;
-      else if (r.status !== 409 && r.status !== 422) throw new Error("storage " + r.status);
-      else await new Promise(s => setTimeout(s, 300 * (i + 1)));
+    for (let i = 0; i < 4; i++) {                       // two votes at once: re-read and try again
+      const { all, sha } = await readVotes();
+      const m = all.m.day === day ? all.m : { day, nd: 0, per: {} };
+      if (all.m.hour !== hour) { m.hour = hour; m.nh = 0; } else { m.hour = hour; m.nh = all.m.nh || 0; }
+      if ((m.per[voter] || 0) >= VOTE_LIMITS.perVoterDay) return res.status(429).json({ error: "That's 200 votes today. Tomorrow is another day." });
+      if (m.nd >= VOTE_LIMITS.day) return res.status(429).json({ error: "Voting is full for today. It reopens tomorrow." });
+      if (m.nh >= VOTE_LIMITS.hour) return res.status(429).json({ error: "Voting is full for this hour. It reopens on the hour." });
+      const tv = all.t[thread] = all.t[thread] || {};
+      const t = applyVote(tv, id, voter, v);
+      m.per[voter] = (m.per[voter] || 0) + 1; m.nd++; m.nh++; all.m = m;
+      const body = { message: `Vote on ${thread} [skip ci]`, content: Buffer.from(JSON.stringify(all)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+      if (sha) body.sha = sha;
+      const r = await gh(`/repos/${REPO}/contents/comments/votes.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+      if (r.ok) return res.status(200).json({ status: "voted", id, ...t, v });
+      if (r.status === 403 || r.status === 429) { restUntil = Date.now() + VOTE_LIMITS.restMs; throw new Error("rate " + r.status); }
+      if (r.status !== 409 && r.status !== 422) throw new Error("storage " + r.status);
+      await new Promise(s => setTimeout(s, 300 * (i + 1)));
     }
-    if (!out) throw new Error("busy");
-    dc[voter] = (dc[voter] || 0) + 1; dc._all = (dc._all || 0) + 1;
-    const db = { message: `Vote count ${day} [skip ci]`, content: Buffer.from(JSON.stringify(dc)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
-    if (daily.sha) db.sha = daily.sha;
-    await gh(`/repos/${REPO}/contents/${dayPath}`, { method: "PUT", body: JSON.stringify(db), headers: { "Content-Type": "application/json" } }).catch(() => {});
-    return res.status(200).json({ status: "voted", id, ...out, v });
-  } catch { return res.status(503).json({ error: "The vote didn't go through. Try again in a minute." }); }
+    throw new Error("busy");
+  } catch { return res.status(503).json({ error: "The vote didn't go through. It usually clears in a minute." }); }
 }
 
 export default async function handler(req, res) {
@@ -244,9 +290,8 @@ export default async function handler(req, res) {
     if (!on || !(await threads()).has(thread)) return res.status(200).json({ comments: [] });
     res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30");
     try {
-      const [cs, vf] = await Promise.all([getFile(`comments/${thread}.jsonl`), getFile(`comments/votes/${thread}.json`)]);
-      let votes = {}; try { votes = JSON.parse(vf.text || "{}"); } catch {}
-      return res.status(200).json({ comments: lines(cs.text).map(publicView), votes: tally(votes) });
+      const [cs, vf] = await Promise.all([getFile(`comments/${thread}.jsonl`), readVotes()]);
+      return res.status(200).json({ comments: lines(cs.text).map(publicView), votes: tally(vf.all.t[thread] || {}) });
     } catch { return res.status(200).json({ comments: [], note: "storage unavailable" }); }
   }
   if (req.method !== "POST") return res.status(405).json({ error: "GET or POST" });
@@ -254,8 +299,10 @@ export default async function handler(req, res) {
   if (!on) return res.status(503).json({ error: "Comments aren't switched on yet." });
   let b;
   try { b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {}); } catch { return res.status(400).json({ error: "That didn't arrive as a comment." }); }
-  const ip0 = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  const voter = createHash("sha256").update(ip0 + "|" + (process.env.GITHUB_TOKEN || "").slice(-12)).digest("hex").slice(0, 16);
+  const ip0 = netKey(String(req.headers["x-forwarded-for"] || "").split(",")[0]);
+  let voter;
+  try { voter = createHash("sha256").update(ip0 + "|" + await voterSalt()).digest("hex").slice(0, 16); }
+  catch { return res.status(503).json({ error: "The comment box couldn't reach its storage. It usually clears in a minute." }); }
   if (b.action === "vote") return vote(req, res, b, voter);
   const c = check(b, await threads());
   if (c.err === "spam" || c.err === "too fast") return res.status(200).json({ status: "held", message: "Thanks. It will appear once it has been read." }); // tell bots nothing
@@ -284,7 +331,7 @@ export default async function handler(req, res) {
   if (b.parent) {
     const shown = lines((await getFile(`comments/${c.thread}.jsonl`).catch(() => ({ text: "" }))).text);
     const p = shown.find(x => x.id === String(b.parent));
-    if (!p) return res.status(400).json({ error: "The comment you're answering isn't there any more." });
+    if (!p) return res.status(400).json({ error: "That comment has gone, so the reply has nowhere to sit." });
     parent = p.parent || p.id;
   }
   const mod = c.links > 2 ? { decision: "hold", why: "More than two links.", model: null } : await moderate(c);
