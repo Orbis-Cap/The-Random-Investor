@@ -8,6 +8,7 @@ main{max-width:860px;margin:0 auto;padding:40px 20px 80px}h1,h2{font-family:Lora
 section{background:#fff;border:1px solid #e3dccb;border-radius:14px;padding:18px 22px;margin:18px 0}
 code,pre{background:#0f2e29;color:#e8f3ef;border-radius:6px;padding:2px 6px;font-size:14px}pre{padding:12px;overflow:auto}
 button{font:inherit;font-weight:700;padding:10px 18px;border-radius:24px;border:0;background:#0f4a40;color:#fff;cursor:pointer}
+a.dlbtn{display:inline-block;font-weight:700;padding:10px 18px;border-radius:24px;background:#0f4a40;color:#fff;text-decoration:none}a.dlbtn:hover{background:#13594d}
 .ok{color:#00806a;font-weight:700}.bad{color:#b5452f;font-weight:700}.note{color:#5a6763;font-size:15px}a{color:#0f4a40}
 table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #eee;text-align:left;font-size:15px;word-break:break-all}
 
@@ -87,6 +88,13 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p><button id="check">Check every entry now</button></p>
 <p id="checkres" class="result" role="status"></p>
 <p class="note">The check works out each entry's fingerprint again and confirms it points to the entry before it, file by file. The same check, with more detail, is on <a href="verify.html">the page about checking the record</a>.</p>
+</section>
+
+<section id="onepage"><h2>The whole record as one page</h2>
+<p>One file holds every entry, exactly as stored, inside a page that opens in any browser, with no internet and nothing to install. It has the same search and filters as this page, and a button that checks every entry's fingerprint on the spot, so a copy that was changed after download gives itself away.</p>
+<p><a class="dlbtn" id="recdl" href="data/ledger/tri-record.html" download="tri-record.html">Download the record as one page</a></p>
+<p id="recinfo" class="note"></p>
+<p class="note">A dated copy is also kept on the first of each month and never replaced. Those are listed on <a href="verify.html#copies">the page about checking the record</a>, each with its fingerprint.</p>
 </section>
 
 <section><h2>The files</h2>
@@ -179,6 +187,8 @@ $("#more").onclick = () => { shown += 100; render(); };
   const yrs = [...new Set(IX.files.map(f => f.year))].sort().reverse();
   $("#yr").innerHTML = `<option value="">Every year</option>` + yrs.map(y => `<option>${y}</option>`).join("");
   $("#files").innerHTML = IX.files.map(f => `<tr><td><a href="data/ledger/${esc(f.file)}" download>${esc(f.file)}</a></td><td>${num(f.events)}</td><td>${(f.bytes / 1024).toFixed(1)} KB</td><td><code>${esc(f.sha256)}</code></td></tr>`).join("") || `<tr><td colspan="4" class="empty">No entries yet.</td></tr>`;
+  if (IX.record) $("#recinfo").innerHTML = `${num(IX.record.events)} entries, ${(IX.record.bytes / 1024).toFixed(0)} KB. Fingerprint of the page: <code>${esc(IX.record.sha256)}</code>`;
+  else $("#onepage").hidden = true;
   $("#count").textContent = "Loading…";
   await loadAll(); render(); jump();
   addEventListener("hashchange", jump);
