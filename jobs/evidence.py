@@ -61,7 +61,8 @@ C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
     "net_income": (D, [("us-gaap", c, "USD") for c in ("NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLoss")]
                    + [("ifrs-full", "ProfitLossAttributableToOwnersOfParent", "USD")]),
     "da": (D, [("us-gaap", c, "USD") for c in ("DepreciationDepletionAndAmortization", "DepreciationAndAmortization",
-               "DepreciationAmortizationAndAccretionNet", "Depreciation")] + [("ifrs-full", "DepreciationAndAmortisationExpense", "USD")]),
+               "DepreciationAmortizationAndAccretionNet", "Depreciation", "Depletion", "DepletionOfOilAndGasProperties")]
+              + [("ifrs-full", c, "USD") for c in ("DepreciationAndAmortisationExpense", "AdjustmentsForDepreciationAndAmortisationExpense")]),
     "op_cash": (D, [("us-gaap", "NetCashProvidedByUsedInOperatingActivities", "USD"),
                     ("us-gaap", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations", "USD"),
                     ("ifrs-full", "CashFlowsFromUsedInOperatingActivities", "USD")]),
@@ -298,23 +299,34 @@ def history(facts, asof, cik=None):
             debt[y], debt_basis[y] = (noncur or 0) + (cur or 0), "reported"
     h["debt"], h["debt_basis"] = debt, debt_basis
     h["cash_total"] = {y: v + (h["st_investments"].get(y) or 0) for y, v in h["cash"].items()}
-    oe, oe_basis = {}, {}
+    mineral = []
     for y in years:
         if h["capex"].get(y) is None and h["capex_mineral"].get(y) is not None:
             h["capex"][y] = h["capex_mineral"][y]
-            h.setdefault("_source", {}).setdefault("capex", {})[y] = ("purchases of mineral, stream and royalty interests (no property-and-equipment "
-                                                                       "figure reported; TRI working rule)")
-        ni, da, cx, ocf = h["net_income"].get(y), h["da"].get(y), h["capex"].get(y), h["op_cash"].get(y)
-        if cx is None:
-            continue
-        if da is None and ocf is not None:
-            # No depreciation or depletion figure: operating cash flow (which adds them back) minus capital spending
-            oe[y], oe_basis[y] = ocf - cx, "operating cash flow - capital spending (no depreciation or depletion figure; TRI working rule)"
-        elif ni is not None:
-            oe[y] = ni + (da or 0) - cx
+            mineral.append(y)
+            h.setdefault("_source", {}).setdefault("capex", {})[y] = ("purchases of mineral, stream and royalty interests, new ones included "
+                                                                       "(no property-and-equipment figure reported; TRI working rule)")
+    # One basis for the whole window (TRI working rule, owner, 12 Dec 2026): net income + D&A - capital spending;
+    # if any year lacks a D&A figure, operating cash flow - capital spending for every year, when cash flow is there
+    # for all of them; otherwise the years without D&A are data gaps. Never a mix of the two.
+    with_cx = [y for y in years if h["capex"].get(y) is not None]
+    need = [y for y in with_cx if h["da"].get(y) is None]
+    cash_basis = bool(need) and all(h["op_cash"].get(y) is not None for y in with_cx)
+    oe = {}
+    for y in with_cx:
+        ni, da, cx, ocf = h["net_income"].get(y), h["da"].get(y), h["capex"][y], h["op_cash"].get(y)
+        if cash_basis:
+            oe[y] = ocf - cx
+        elif ni is not None and da is not None:
+            oe[y] = ni + da - cx
     h["owner_earnings"] = oe
-    h["owner_earnings_note"] = "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)" + (
-        "; " + ", ".join(f"{y}: {b}" for y, b in sorted(oe_basis.items())) if oe_basis else "")
+    h["owner_earnings_gap_years"] = [] if cash_basis else need
+    h["owner_earnings_note"] = (
+        ("operating cash flow - capital spending for every year (some years have no depreciation or depletion figure; one basis "
+         "for the whole window; TRI working rule)" if cash_basis else
+         "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)"
+         + (f"; no depreciation figure, so a data gap, in {', '.join(map(str, need))}" if need else ""))
+        + (f"; capital spending includes purchases of new mineral, stream and royalty interests in {', '.join(map(str, mineral))} (TRI working rule)" if mineral else ""))
     h["years"] = years
     h["diluted_shares_filed"] = dict(FILED.get((id(facts), "diluted_shares"), {}))
     sh = h["diluted_shares"]
