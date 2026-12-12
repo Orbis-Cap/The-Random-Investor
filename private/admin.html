@@ -143,7 +143,12 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
 #cJson[readonly]{background:#fbf9f4}
 .vview{display:grid;gap:8px;margin:4px 0 8px}.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .vrow b{font-size:15px}.vrow p{grid-column:1/-1;margin:0;font-size:14px;color:var(--muted)}
-.notes summary{cursor:pointer;color:var(--green);font-weight:700}.notes .citem{margin-top:10px}.notes .q{font-weight:700}
+.notes>summary{cursor:pointer;color:var(--green);font-weight:700}
+.note1{border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:10px}
+.note1>summary{cursor:pointer;list-style:none;padding:12px 14px;display:block}.note1>summary::-webkit-details-marker{display:none}
+.note1>summary .meta{display:block;font-size:13px;color:var(--muted);padding-right:24px}.note1>summary .q1{display:block;font-weight:700;margin-top:4px}
+.note1>summary::before{content:"▸";float:right;color:var(--green);transition:transform .15s}.note1[open]>summary::before{transform:rotate(90deg)}
+.note1 .nbody{padding:0 14px 12px;display:grid;gap:8px}.note1 .body{white-space:pre-wrap}.note1[open] .q1{display:none}.notes .citem{margin-top:10px}.notes .q{font-weight:700}
 .citem .meta{font-size:14px;color:var(--muted)}.citem .body{white-space:pre-wrap}
 .citem .why{font-size:14px;background:var(--warn-bg);border-radius:8px;padding:6px 10px}
 
@@ -276,13 +281,13 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
       <button class="btn ghost" id="cReph" type="button" disabled>Rephrase</button></span>
     </div>
     <div class="status field wide" id="cAskStatus" role="status"></div>
-    <div class="field wide" id="cAnsBox"><span class="lbl2">Answer</span><small id="cAnsMeta">No answer yet.</small>
+    <div class="field wide" id="cAnsBox"><span class="lbl2">Answer <button class="mini" type="button" id="cCopy" style="margin-left:8px">Copy to clipboard</button> <small class="cstat" id="cCopyStat" role="status"></small></span><small id="cAnsMeta">No answer yet.</small>
       <div id="cVerdictView" class="hide"></div>
       <textarea id="cJson" style="min-height:200px" readonly placeholder="The answer appears here."></textarea></div>
     <label class="field wide" style="max-width:600px"><span>Save it to</span><select id="cSaveTo"></select><small id="cSaveNote"></small></label>
     <div class="actions field wide"><button class="btn" id="cCheck" type="button">Save</button></div>
     <div class="status field wide" id="cStatus" role="status"></div>
-    <details class="field wide notes" id="cNotes"><summary>My saved notes on this company (<span id="cNoteCount">0</span>)</summary><div id="cNoteList"></div></details>
+    <details class="field wide notes" id="cNotes" open><summary>My saved notes on this company (<span id="cNoteCount">0</span>)</summary><div id="cNoteList"></div></details>
   </div>
 </section>
 
@@ -755,6 +760,7 @@ async function ask(mode) {
   }
 }
 $("#cAsk").onclick = () => ask("ask");
+$("#cCopy").onclick = () => { const t = $("#cJson").value.trim(); if (t) copyText(t, $("#cCopyStat")); };
 $("#cAgain").onclick = () => ask("again");
 $("#cReph").onclick = () => ask("rephrase");
 $("#cQ").addEventListener("input", () => delete $("#cAskStatus").dataset.confirmed);
@@ -805,6 +811,17 @@ $("#cCheck").onclick = async () => {
 };
 const undecided = D.picks.filter(p => p.decision === "pending" || !p.decision);
 
+let NOTES = [];
+async function copyText(text, st) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  if (st) { st.textContent = "Copied."; setTimeout(() => st.textContent = "", 2500); }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  const n = NOTES[+b.dataset.copy]; if (!n) return;
+  copyText((n.question ? n.question + "\n\n" : "") + n.answer, b.parentElement.querySelector(".cstat"));
+});
 async function loadNotes() {
   const id = $("#cId").value; $("#cNoteCount").textContent = "0"; $("#cNoteList").innerHTML = '<p class="empty">No notes saved yet.</p>';
   if (!id) return;
@@ -813,8 +830,13 @@ async function loadNotes() {
     if (!r.ok) return;
     const ns = (await r.json()).notes || [];
     $("#cNoteCount").textContent = ns.length;
-    if (ns.length) $("#cNoteList").innerHTML = ns.map(n => `<div class="citem"><div class="meta">${esc(headTitle(n.heading))} · ${esc(new Date(n.at).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}))} · ${esc(labelOf(n.model) || "pasted")}${n.names_company ? " · named the company" : ""}</div>
-      ${n.question ? `<div class="q">${esc(n.question)}</div>` : ""}<div class="body">${esc(n.answer)}</div></div>`).join("");
+    // Each note is its own entry: it folds open and shut, and has its own Copy button. The newest starts open.
+    if (ns.length) $("#cNoteList").innerHTML = ns.map((n, i) => `<details class="note1"${i === 0 ? " open" : ""} data-i="${i}">
+      <summary><span class="meta">${esc(headTitle(n.heading))} · ${esc(new Date(n.at).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}))} · ${esc(labelOf(n.model) || "pasted")}${n.names_company ? " · named the company" : ""}</span>
+      <span class="q1">${esc((n.question || "Full verdict").slice(0, 140))}${(n.question || "").length > 140 ? "…" : ""}</span></summary>
+      <div class="nbody">${n.question ? `<div class="q">${esc(n.question)}</div>` : ""}<div class="body">${esc(n.answer)}</div>
+      <div class="actions"><button class="mini" type="button" data-copy="${i}">Copy to clipboard</button><small class="cstat" role="status"></small></div></div></details>`).join("");
+    NOTES = ns;
   } catch {}
 }
 
