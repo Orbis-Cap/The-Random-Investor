@@ -418,7 +418,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
       if (art.querySelector(":scope > .c-rform")) { art.querySelector(":scope > .c-rform textarea").focus(); return; }
       const f = document.createElement("form"); f.className = "c-rform"; f.dataset.opened = Date.now(); f.setAttribute("aria-label", "Reply");
       f.innerHTML = `<input class="field" name="name" placeholder="Name" maxlength="40" autocomplete="nickname" required aria-label="Name" value="${esc(nameKept() || $("#cName").value || "")}">
-        <textarea class="field" name="body" placeholder="A reply, with a source if you have one…" maxlength="2000" required aria-label="Reply"></textarea>
+        <textarea class="field" name="body" placeholder="A reply, with a source if there is one…" maxlength="2000" required aria-label="Reply"></textarea>
         <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
         <div><button class="btn btn-primary btn-small">Post reply</button> <button type="button" class="linkish" data-cancel>Cancel</button> <span class="note" role="status"></span></div>`;
       art.querySelector(":scope > .c-acts").after(f); f.querySelector("textarea").focus();
@@ -445,7 +445,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
         try { localStorage.setItem("tri-votes", JSON.stringify(mine)); } catch {}
         draw(shown);
       } else note.textContent = j.error || "The vote didn't go through.";
-    } catch { note.textContent = "The vote didn't go through. Try again in a minute."; }
+    } catch { note.textContent = "The vote didn't go through. It usually clears in a minute."; }
     art.querySelectorAll(":scope > .c-acts .c-vote").forEach(x => x.disabled = false);
   });
   $("#thread").addEventListener("change", e => load(e.target.value));
