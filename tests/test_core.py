@@ -600,6 +600,29 @@ class AiAndOwner(unittest.TestCase):
         review = dict(self.verdict(), kind="review", date="2027-03-01")   # yearly reviews are not re-runs
         self.assertEqual(ledger.context_errors([v1, dec], review), [])
 
+    def test_stalemate_on_a_rerun_sets_the_verdict_aside(self):
+        import ledger, tri
+        v1 = ledger.make_event([], dict(self.verdict(), file="research/C1/2026-01-05-entry.json"))
+        st = dict(type="ai_no_consensus", date="2026-01-05", id="C1", kind="entry", file="research/C1/2026-01-05-entry-2.json", disputed=["moat"], rounds=2)
+        errs = ledger.context_errors([v1], st)    # a stalled re-run follows the re-run rules
+        self.assertTrue(any("rerun_reason" in e for e in errs) and any("supersedes" in e for e in errs))
+        st_ok = dict(st, rerun_reason="First run had no annual report text; 40-F reader added.", supersedes=dict(date=v1["date"], file=v1["file"], result="fail"))
+        self.assertEqual(ledger.context_errors([v1], st_ok) + ledger.validate(st_ok), [])
+        self.assertEqual(ledger.context_errors([], st), [])   # a first-time stalemate needs no reason
+        # no AI verdict stands after it, for the site and for the decision it answers
+        evs = [dict(v1, _file="a", _line=1), dict(st_ok, _file="a", _line=2)]
+        self.assertIsNone(tri.current_ai(evs, "C1")); self.assertIsNone(tri.ai_basis(evs, "C1", self.decision()))
+        self.assertIs(tri.current_ai(evs[:1], "C1"), evs[0])
+        # nothing to accept, and a pasted chatbot verdict can't stand in for the two AIs
+        self.assertTrue(any("no AI verdict to accept" in e for e in ledger.context_errors([v1, st_ok], self.decision(accepts_ai=True))))
+        self.assertTrue(any("no AI verdict to accept" in e for e in ledger.context_errors([st], self.decision(accepts_ai=True))))
+        self.assertEqual(ledger.context_errors([v1, st_ok], self.decision()), [])   # deciding alone is fine
+        hand = dict(self.verdict(), source="chatbot")
+        self.assertTrue(any("can't replace it" in e for e in ledger.context_errors([st], hand)))
+        # a later agreed re-run stands again
+        v3 = dict(self.verdict(), date="2026-01-07", file="research/C1/2026-01-07-entry.json")
+        self.assertIs(tri.current_ai(evs + [v3], "C1"), v3)
+
     def test_cited_pack_is_never_overwritten(self):
         import tempfile, json as _j, research
         d = tempfile.mkdtemp()

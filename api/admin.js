@@ -300,8 +300,16 @@ export default async function handler(req, res) {
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
     const id = String((await body(req)).id || "");
     if (!validId(id)) return res.status(400).json({ error: "bad company" });
+    // Only after a stalemate, before the owner decides. The reason is built here from the record, so a
+    // re-run that sets an earlier verdict aside always says why (P8)
+    let pk;
+    try { pk = (JSON.parse(await readMain("site/data/site.json") || "{}").picks || []).find(p => p.id === id); }
+    catch { return res.status(503).json({ error: "Couldn't check the record (GitHub didn't answer). Try again in a minute" }); }
+    const st = pk && (pk.stalemates || []).slice(-1)[0];
+    if (!st || pk.ai || pk.owner) return res.status(409).json({ error: "The research is run again from here only after the two AIs couldn't agree, and before I decide." });
+    const rerun_reason = `The two AIs couldn't agree on the research of ${st.date}`;
     const r = await gh(`/repos/${REPO}/actions/workflows/research.yml/dispatches`, { method: "POST",
-      body: JSON.stringify({ ref: "main", inputs: { id, kind: "entry", pack_only: "no" } }) });
+      body: JSON.stringify({ ref: "main", inputs: { id, kind: "entry", pack_only: "no", rerun_reason } }) });
     if (r.status === 204) return res.status(200).json({ ok: true });
     return res.status(502).json({ error: r.status === 403 || r.status === 404 ? "The GitHub token can't start jobs. Give it Actions: Read and write." : `GitHub said ${r.status}` });
   }
@@ -322,7 +330,7 @@ export default async function handler(req, res) {
       // P8: the first AI verdict stands; a hand-asked one can't replace it
       try {
         const site = JSON.parse(await readMain("site/data/site.json") || "{}"), pk = (site.picks || []).find(p => p.id === e.id);
-        if (pk && pk.ai) return res.status(409).json({ error: "This company already has an AI verdict, and the first one stands. Save this answer to my notes instead" });
+        if (pk && (pk.ai || (pk.stalemates || []).length)) return res.status(409).json({ error: pk.ai ? "This company already has an AI verdict, and the first one stands. Save this answer to my notes instead" : "The two AIs couldn't agree on this company, and a pasted verdict can't stand in for theirs. Save this answer to my notes instead" });
       } catch { return res.status(503).json({ error: "Couldn't check the record (GitHub didn't answer). Try again in a minute" }); }
       // Every full verdict asked from the desk for this company goes on the record with it, pasted or not
       e.pasted = Boolean(e.pasted);

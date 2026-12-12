@@ -526,7 +526,7 @@ function openCompany(id) {
 function verdictBlock(p) {
   const A = p.ai, O = p.owner;
   const TN0 = Object.fromEntries(CRITERIA), ST = p.stalemates || [];
-  const stalemateHtml = ST.length ? `<p class="note">${ST.map(s => `On ${esc(shortDate(s.date))} the two AIs couldn't agree on ${(s.disputed || []).map(k => esc(TN0[k] || k)).join(", ")}, even after ${s.rounds} rounds, so no AI verdict was posted.`).join(" ")}</p>` : "";
+  const stalemateHtml = ST.length ? `<p class="note">${ST.map(s => `On ${esc(shortDate(s.date))} the two AIs couldn't agree on ${(s.disputed || []).map(k => esc(TN0[k] || k)).join(", ")}, even after ${s.rounds === 1 ? "one round" : s.rounds === 2 ? "two rounds" : s.rounds + " rounds"} of questions, so no AI verdict was posted.${s.set_aside ? ` An earlier AI verdict of ${esc(shortDate(s.set_aside.date))} (${s.set_aside.result === "pass" ? "Pass" : "Fail"}) was set aside${s.rerun_reason ? ` when the research was run again, because ${esc(s.rerun_reason.replace(/^[A-Z]/, c => c.toLowerCase()).replace(/\.$/, ""))}` : ""}.` : ""}`).join(" ")}</p>` : "";
   if (!A && !O) return `<h4 class="sub-h">The verdict</h4>${stalemateHtml || `<p class="note" style="margin-bottom:22px">No research yet. When it comes, the AI's verdict and mine will sit here side by side.</p>`}`;
   const notes = O?.test_notes || {}, aiHelp = O?.drafted_with_ai || {};
   const helped = f => aiHelp[f] ? ' <span class="note">(drafted with AI help)</span>' : "";
