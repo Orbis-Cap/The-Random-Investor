@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      PYTHONUNBUFFERED: "1"
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
       SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
@@ -20,6 +21,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Reader for the company's website (protocol 1e)
+        if: inputs.probe == ''
+        run: pip install -q pypdf playwright && python -m playwright install --with-deps chromium
       - name: Price history cache (Tiingo free plan allows about 50 requests an hour)
         uses: actions/cache/restore@v4
         with:
@@ -83,6 +87,14 @@ jobs:
           pr = d.get("proxy") or {}
           print("PROXY filed", pr.get("filed"), {k: (len(v), v[:240]) for k, v in pr.items() if isinstance(v, str) and len(v) > 40})
           print("8-K count", len(d["eight_k_items_10y"]), "4.02:", d["item_4_02_restatements_10y"], "10-Qs:", d["ten_qs_since_annual"], "spin:", d["form_10_registration"])
+          w = d.get("company_website") or {}
+          print("WEBSITE:", w.get("site"), "|", w.get("site_check"), "| pages", w.get("pages_read"), "| why:", w.get("why"), w.get("error") or "")
+          for x in w.get("documents", []): print(f"  {x['id']} {x['type']} {x.get('year')} published {x['published']} ({', '.join(f'{k} {v}' for k, v in x['date_basis'].items())}), {x['pages']} pages, sha256 {x['sha256'][:16]}…: {x['title']} <{x['url']}>")
+          for k, v in (w.get("sections") or {}).items():
+              for x in v: print(f"  --- {k} from {x['doc']} ({len(x['text'])} chars): {x['text'][:300]!r}")
+          print("  not used:", len(w.get("not_used", [])), sorted({n['why'] for n in w.get('not_used', [])}))
+          bw = (b.get("documents") or {}).get("company_website") or {}
+          print("WEBSITE as the model sees it:", json.dumps(bw.get("documents")), {k: [x["doc"] for x in v] for k, v in (bw.get("sections") or {}).items()})
           bt = json.dumps(b)
           print("BLINDED size", len(bt), "chars; leaks:", {w: bt.count(w) for w in [p["company"]["name"].split()[0], p["company"]["ticker"] or "?"]})
           PY
