@@ -1,13 +1,14 @@
 name: Weekly universe and draw
 # Draws happen whenever the owner asks (desk "Draw now", or run this with step=draw), at most one a
 # day. The Monday run draws by itself only if the past 7 days had no draw (at least one a week).
+# The list of stocks is fetched live when the draw is asked for and fixed in the same push as the
+# request, before the random number exists. step=check is a dry run that records nothing.
 on:
   schedule:
-    - cron: "30 22 * * 5"   # Friday 22:30 UTC: freeze the universe after the close
     - cron: "15 14 * * 1"   # Monday 14:15 UTC: the weekly minimum (draws only if none in 7 days)
   workflow_dispatch:
     inputs:
-      step: { description: "universe or draw", required: true, default: "draw" }
+      step: { description: "draw, check (dry run, records nothing) or universe (a reference list only)", required: true, default: "draw" }
 permissions: { contents: write, actions: write }
 concurrency: { group: ledger, cancel-in-progress: false }
 jobs:
@@ -21,8 +22,15 @@ jobs:
         with: { fetch-depth: 0 }   # the draw finds the commit that put its request on the record
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Universe (Friday)
-        if: github.event.schedule == '30 22 * * 5' || inputs.step == 'universe'
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: The drand signature checker (@noble/curves, MIT)
+        run: npm i --no-save --no-package-lock @noble/curves@1.9.7
+      - name: Dry run (records nothing)
+        if: inputs.step == 'check'
+        run: python3 jobs/draw.py check
+      - name: Reference list only
+        if: inputs.step == 'universe'
         run: python3 jobs/universe.py
       - name: Ask for a draw, and put the request on the record before the drand round exists
         if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
@@ -30,7 +38,16 @@ jobs:
         run: |
           python3 jobs/draw.py request "$KIND"
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          if [ -n "$(git status --porcelain events)" ]; then tools/push.sh "Draw requested [skip ci]" events; fi
+          if [ -n "$(git status --porcelain events)" ]; then tools/push.sh "Draw requested, with the live list it draws from [skip ci]" events data/universe; fi
+      - name: Keep the list's original source files (release "draw-sources"; their hashes are in the record)
+        if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw' || inputs.step == 'universe'
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          shopt -s nullglob; f=(data/universe/sources/*.gz)
+          if [ ${#f[@]} -gt 0 ]; then
+            gh release view draw-sources >/dev/null 2>&1 || gh release create draw-sources --title "Draw sources" --notes "The original ticker files each draw's list was built from. Each file name starts with the first 16 characters of its SHA-256, which the record holds in full."
+            gh release upload draw-sources "${f[@]}" --clobber && rm -f "${f[@]}"
+          fi
       - name: Draw (with the requested round, once GitHub shows the request landed before it)
         id: draw
         if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
@@ -48,6 +65,7 @@ jobs:
       - name: Commit
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
+          rm -rf data/universe/sources
           tools/push.sh "Weekly job [skip ci]" events data site/data site/feed.xml proofs
       - name: Start Warren–Charlie research for the new pick (30-day window opens)
         if: steps.draw.outputs.drawn != ''
