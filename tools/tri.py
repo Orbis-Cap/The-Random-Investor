@@ -40,6 +40,14 @@ def cmd_verify(args):
         print("\n".join(probs))
         sys.exit(1)
     print("chain: ok")
+    n, bad = ledger.attachments(ROOT, [{k: v for k, v in e.items() if not k.startswith("_")} for e in evs])
+    if bad and ledger.mode(ROOT) == "staging" or bad and use_sample(args):
+        print("attached files (test record, so a warning only):\n  " + "\n  ".join(bad))
+    elif bad:
+        print("\n".join(bad))
+        sys.exit(1)
+    else:
+        print(f"attached files: {n} checked, all match")
 
 
 def cmd_add(args):
@@ -287,6 +295,40 @@ def display_exchange(x):
 DRAND_GENESIS, DRAND_PERIOD = 1692803367, 3   # drand quicknet: round r is published at genesis + (r - 1) * period
 
 
+def write_ledger_view(evs, out, sample, head, site):
+    """site/data/ledger/: each log file as it is (.jsonl, for download and checking) and as a small script
+    (.js, so the viewer also works from the offline archive), plus an index. The viewer loads one file at a
+    time, so the page stays quick however long the record grows."""
+    import hashlib
+    ldir = os.path.join(out, "ledger")
+    shutil.rmtree(ldir, ignore_errors=True)
+    os.makedirs(ldir, exist_ok=True)
+    srcs = ledger.files(ROOT, sample)
+    idx = []
+    for f in srcs:
+        rows = [json.loads(l) for l in open(f, encoding="utf-8").read().splitlines() if l.strip()]
+        name = os.path.basename(f)
+        text = "".join(ledger.canon(r) + "\n" for r in rows)
+        open(os.path.join(ldir, name), "w", encoding="utf-8").write(text)
+        open(os.path.join(ldir, name[:-6] + ".js"), "w", encoding="utf-8").write(
+            "(window.TRI_LEDGER=window.TRI_LEDGER||{})[" + json.dumps(name) + "]=" + json.dumps(rows, separators=(",", ":"), ensure_ascii=False) + ";\n")
+        k = ledger.log_key(f) or (0, 1)
+        types = {}
+        for r in rows:
+            types[r["type"]] = types.get(r["type"], 0) + 1
+        idx.append(dict(file=name, year=k[0], part=k[1], events=len(rows), first_seq=rows[0]["seq"] if rows else None, last_seq=rows[-1]["seq"] if rows else None,
+                        first_prev=rows[0]["prev"] if rows else None, head=rows[-1]["hash"] if rows else None, bytes=len(text.encode()),
+                        sha256=hashlib.sha256(text.encode()).hexdigest(), types=types))
+    names = {p["id"]: dict(ticker=p.get("ticker"), name=p.get("name")) for p in site.get("picks", [])}
+    view = dict(files=idx, events=len(evs), head=head, mode="sample" if sample else ledger.mode(ROOT), schema=ledger.SCHEMA_VERSION,
+                part_bytes=ledger.PART_BYTES, companies=names)
+    fmt = os.path.join(ROOT, "events", "FORMAT.md")
+    if os.path.exists(fmt):
+        shutil.copy(fmt, os.path.join(ldir, "FORMAT.md"))   # the format, written up, travels with every copy of the site
+    open(os.path.join(ldir, "index.json"), "w").write(json.dumps(view, separators=(",", ":"), ensure_ascii=False))
+    open(os.path.join(ldir, "index.js"), "w").write("window.TRI_LEDGER_INDEX=" + json.dumps(view, separators=(",", ":"), ensure_ascii=False) + ";\n")
+
+
 def write_draw(evs, out, sample):
     """site/data/draw.js for the live-draw view: the list the open request (or the latest draw) uses,
     copied to site/data/universe/<sha16>.txt, and what the page needs to show and replay it."""
@@ -348,6 +390,7 @@ def cmd_build(args):
     # Downloads: the raw ledger and plain CSVs
     with open(os.path.join(out, "ledger.jsonl"), "w", encoding="utf-8") as fh:
         fh.write("".join(ledger.canon(e) + "\n" for e in evs))
+    write_ledger_view(evs, out, sample, head, site)
     for k, pf in res["portfolios"].items():
         buf = io.StringIO()
         w = csv.writer(buf)

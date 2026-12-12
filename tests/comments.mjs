@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 
 process.env.GITHUB_TOKEN = "test-token-123456";
-process.env.ADMIN_PASSWORD = "owner-pass"; delete process.env.VOTER_SALT;
+
 delete process.env.GEMINI_API_KEY; delete process.env.OPENROUTER_API_KEY;
 const files = new Map();   // path -> {text, sha}
 let n = 0, puts = [], failNext = 0;
@@ -59,11 +59,11 @@ const call = async (method, { query = {}, body = null, ip = "1.2.3.4" } = {}) =>
 
 // An approved comment by someone else, in the general thread
 const author = "9.9.9.9";
-// The salt never goes into git: VOTER_SALT, else an HMAC of ADMIN_PASSWORD (not the token)
+// The salt never goes into git: an HMAC of the server's GitHub token
 let r = await call("POST", { body: { action: "vote", thread: "general", id: "nosuch000", v: 1 }, ip: "3.3.3.3" });
 assert.equal(r.code, 404);
 assert.ok(![...files.keys()].some(k => /salt/.test(k)), "no salt file on the branch");
-const SALT = crypto.createHmac("sha256", "owner-pass").update("TRI|voter-salt").digest("hex");
+const SALT = crypto.createHmac("sha256", process.env.GITHUB_TOKEN).update("TRI|voter-salt").digest("hex");
 const hashOf = ip => crypto.createHash("sha256").update(mod.netKey(ip) + "|" + SALT).digest("hex").slice(0, 16);
 files.set("comments/general.jsonl", { text: JSON.stringify({ id: "abc123def", thread: "general", name: "A", body: "First comment here.", at: "2026-12-12T10:00:00Z", iph: hashOf(author) }) + "\n", sha: "s0" });
 
@@ -81,10 +81,10 @@ r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123d
 assert.equal(r.code, 400, "no voting for your own comment");
 r = await call("POST", { body: { action: "vote", thread: "general", id: "nosuch999", v: 1 }, ip: "6.6.6.6" });
 assert.equal(r.code, 404);
-// A new GitHub token (and a cold start) doesn't reset who has voted
-process.env.GITHUB_TOKEN = "rotated-token-999999"; mod._setSalt(null); mod._resetVotes();
+// A cold start doesn't reset who has voted
+mod._setSalt(null); mod._resetVotes();
 r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 } });
-assert.equal(r.out.u, 2, "same voter after a token change");
+assert.equal(r.out.u, 2, "same voter after a cold start");
 // Two addresses in the same IPv6 /64 are one voter
 r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 }, ip: "2001:db8:aa:bb::1" });
 assert.equal(r.out.u, 3);

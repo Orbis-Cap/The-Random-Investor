@@ -32,7 +32,7 @@ jobs:
           python3 tools/tri.py verify && python3 tools/tri.py build
           M=$(date -u +%Y-%m)-rehearsal; mkdir -p dist
           (cd site && zip -qr ../dist/tri-site-$M.zip .)
-          zip -qr dist/tri-ledger-$M.zip events config data research/PROTOCOL.md
+          zip -qr dist/tri-ledger-$M.zip events config data proofs research -x 'research/cache/*' 'research/**/tmp/*'
           (cd dist && sha256sum *.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
           unzip -l dist/tri-site-$M.zip | grep -E ' (index.html|data/)' | head -5
           ls -la dist
@@ -53,7 +53,7 @@ jobs:
           python3 tools/tri.py verify && python3 tools/tri.py build
           M=$(date -u +%Y-%m); mkdir -p dist
           (cd site && zip -qr ../dist/tri-site-$M.zip .)
-          zip -qr dist/tri-ledger-$M.zip events config data research/PROTOCOL.md
+          zip -qr dist/tri-ledger-$M.zip events config data proofs research -x 'research/cache/*' 'research/**/tmp/*'
           sha256sum dist/*.zip > dist/SHA256SUMS
           echo "M=$M" >> $GITHUB_ENV
           SHA=$(sha256sum dist/tri-site-$M.zip | cut -c1-64)
@@ -72,9 +72,8 @@ jobs:
         if: env.LIVE == '1' && (endsWith(env.M, '-01'))
         run: |
           Y=$(( $(date -u +%Y) - 1 ))
-          if [ -f events/$Y.jsonl ]; then
-            python3 tools/tri.py add seal "{\"year\": $Y, \"head\": \"$(tail -1 events/$Y.jsonl | python3 -c 'import sys,json;print(json.load(sys.stdin)["hash"])')\"}"
-          fi
+          H=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import ledger; print(ledger.year_head('.', $Y) or '')")
+          if [ -n "$H" ]; then python3 tools/tri.py add seal "{\"year\": $Y, \"head\": \"$H\"}"; fi
       - name: Commit the archive entry (and seal)
         if: env.LIVE == '1'
         run: |

@@ -2,13 +2,18 @@
 
 Every line is one event. `hash` = SHA-256 of the canonical JSON of the event
 without its `hash` field; `prev` = hash of the previous event (genesis: 64 zeros).
-The chain runs across yearly files in order (events/2026.jsonl, events/2027.jsonl …).
+The chain runs across the log files in order: one file per year (events/2026.jsonl, events/2027.jsonl …),
+and a year that grows past PART_BYTES carries on in numbered parts (events/2027-p002.jsonl, -p003 …), so no
+file ever gets too big to store, copy or open, however long the record runs. The full format is written up
+in events/FORMAT.md, so anyone can check the record without this code.
 Standard library only, so it runs anywhere for decades.
 """
 import glob, hashlib, json, os, re
 
 SCHEMA_VERSION = 1
 GENESIS = "0" * 64
+PART_BYTES = 25 * 1024 * 1024          # a new part once a file reaches 25 MB (GitHub warns at 50 MB, refuses 100 MB)
+LOG_NAME = re.compile(r"^(\d{4})(?:-p(\d{3}))?\.jsonl$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 # type -> required fields (beyond v, seq, type, date, prev, hash)
@@ -199,10 +204,61 @@ def event_dir(root):
     return os.path.join(root, "events", "staging") if mode(root) == "staging" else os.path.join(root, "events")
 
 
+def log_key(path):
+    """(year, part) for a log file name, or None if it isn't one. YYYY.jsonl is part 1."""
+    m = LOG_NAME.match(os.path.basename(path))
+    return (int(m[1]), int(m[2] or 1)) if m else None
+
+
 def files(root, sample=False):
+    """The log files in chain order: by year, then part."""
     if sample:
         return [os.path.join(root, "events", "sample.jsonl")]
-    return sorted(glob.glob(os.path.join(event_dir(root), "[0-9][0-9][0-9][0-9].jsonl")))
+    return sorted((f for f in glob.glob(os.path.join(event_dir(root), "*.jsonl")) if log_key(f)), key=log_key)
+
+
+def target_file(root, date, existing, limit=None):
+    """Where the next entry goes: the year of its date (never an earlier file than the newest, so file order
+    always follows the chain), in the year's last part, or a new part once that one reaches the limit."""
+    limit = limit or PART_BYTES
+    last = log_key(existing[-1]) if existing else None
+    year = max(int(str(date)[:4]), last[0] if last else 0)
+    parts = [f for f in existing if log_key(f)[0] == year]
+    if not parts:
+        return os.path.join(event_dir(root), f"{year}.jsonl")
+    cur = parts[-1]
+    if os.path.getsize(cur) < limit:
+        return cur
+    return os.path.join(event_dir(root), f"{year}-p{log_key(cur)[1] + 1:03d}.jsonl")
+
+
+def attachments(root, events):
+    """Files the record points to with a fingerprint ("file" + "file_sha256"): each must still exist and
+    match. Returns (checked, problems). Files without a fingerprint in the entry are not counted."""
+    import hashlib
+    checked, probs = 0, []
+    for e in events:
+        f, h = e.get("file"), e.get("file_sha256")
+        if not (f and h):
+            continue
+        path = os.path.join(root, f)
+        if not os.path.exists(path):
+            probs.append(f"entry {e.get('seq')}: {f} is missing")
+            continue
+        checked += 1
+        if hashlib.sha256(open(path, "rb").read()).hexdigest() != h:
+            probs.append(f"entry {e.get('seq')}: {f} no longer matches its fingerprint in the record")
+    return checked, probs
+
+
+def year_head(root, year):
+    """The hash of the last entry dated in a year's files (for the yearly seal), or None."""
+    fs = [f for f in files(root) if log_key(f)[0] == int(year)]
+    for f in reversed(fs):
+        lines = [l for l in open(f, encoding="utf-8").read().splitlines() if l.strip()]
+        if lines:
+            return json.loads(lines[-1])["hash"]
+    return None
 
 
 def load(root, sample=False):
@@ -261,7 +317,7 @@ def append(root, ev, sample=False):
         raise SystemExit(f"Refusing to append: {max(sealed)} is sealed. Date the entry in the current year (use a correction event).")
     new = make_event([{k: v for k, v in e.items() if not k.startswith("_")} for e in events], ev)
     os.makedirs(event_dir(root), exist_ok=True)
-    path = files(root, sample)[0] if sample else os.path.join(event_dir(root), new["date"][:4] + ".jsonl")
+    path = files(root, sample)[0] if sample else target_file(root, new["date"], files(root))
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(canon(new) + "\n")
     return new
