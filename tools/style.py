@@ -73,7 +73,7 @@ def unsourced_quotes(t, corpus):
 
 def main():
     errs = []
-    for page in ("index.html", "verify.html", "tribute.html"):   # every public page (the owner desk is private)
+    for page in ("index.html", "verify.html", "tribute.html", "ledger.html"):   # every public page (the owner desk is private)
         path = os.path.join(ROOT, "site", page)
         check_text(f"site/{page}", text_of_html(path), errs)
         for m in re.finditer(IMPERATIVE_HEAD, open(path, encoding="utf-8").read()):

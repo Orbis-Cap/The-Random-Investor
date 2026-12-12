@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The record, entry by entry · The Random Investor</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Lora:wght@600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f6f1e7;color:#1d2b28;font:17px/1.6 Lato,system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 20px 80px}h1,h2{font-family:Lora,serif}h1{font-size:40px;margin:.2em 0}
+section{background:#fff;border:1px solid #e3dccb;border-radius:14px;padding:18px 22px;margin:18px 0}
+code,pre{background:#0f2e29;color:#e8f3ef;border-radius:6px;padding:2px 6px;font-size:14px}pre{padding:12px;overflow:auto}
+button{font:inherit;font-weight:700;padding:10px 18px;border-radius:24px;border:0;background:#0f4a40;color:#fff;cursor:pointer}
+.ok{color:#00806a;font-weight:700}.bad{color:#b5452f;font-weight:700}.note{color:#5a6763;font-size:15px}a{color:#0f4a40}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #eee;text-align:left;font-size:15px;word-break:break-all}
+
+/* Site look: sunset art behind, the same top bar as the tribute page */
+html{background:#0b322b}
+body{background:transparent;min-height:100vh}
+.art{position:fixed;inset:0;z-index:-1;background:url(img/tribute.webp) center/cover no-repeat}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,50,43,.55),rgba(11,50,43,.25) 30%,rgba(250,246,238,.35))}
+.top{position:fixed;inset:0 0 auto;z-index:3;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(14px,3vw,40px);background:linear-gradient(180deg,rgba(11,50,43,.7),rgba(11,50,43,0))}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:600 clamp(16px,1.6vw,20px)/1 Lora,serif;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.brand svg{width:clamp(30px,3vw,38px);height:auto}
+.back{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid rgba(255,255,255,.7);border-radius:12px;background:rgba(11,50,43,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;text-decoration:none;font:700 14px Lato,sans-serif;white-space:nowrap}
+.back:hover{background:rgba(11,50,43,.8)}
+.back .short{display:none}
+@media (max-width:480px){.back .long{display:none}.back .short{display:inline}.back{padding:7px 12px}}
+html,body{height:100%;overflow:hidden}
+/* Every page fits the screen: the content scrolls inside its own panel under the fixed top bar */
+main{position:fixed;inset:64px 0 0 0;overflow-y:auto;overscroll-behavior:contain;margin:0!important;max-width:none!important;padding:20px max(18px,calc((100vw - 900px)/2)) 60px!important;scrollbar-width:thin}
+main>h1,main>p,main>h2{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.45)}
+main>p a,main>p.note,main>p code{color:#fff}main>p.note{opacity:.92}
+.result{min-height:1.4em;font-weight:700;margin:6px 0 4px}.result.ok{color:#1f6b4f}.result.bad{color:#a2412b}.result .note{font-weight:400}
+details{margin-top:12px;border-top:1px solid #e7dfcd;padding-top:10px}summary{cursor:pointer;font-weight:700;color:#0f4a40}
+.steps{padding-left:22px;margin:10px 0}.steps li{margin:6px 0}
+.checks{list-style:none;padding:0;margin:10px 0;font-weight:400;color:#1d2b28}.checks li{margin:8px 0;padding-left:30px;position:relative}
+.checks li::before{content:"✓";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#dcefe4;color:#1f6b4f;text-align:center;line-height:22px;font-weight:900;font-size:13px}
+.checks li.x::before{content:"✗";background:#f6dfd6;color:#a2412b}
+.gloss dt{font-weight:700;margin-top:10px}.gloss dd{margin:2px 0 0;color:#3f4843}
+.dl li{margin:6px 0}.tablewrap{overflow-x:auto}
+code{word-break:break-all}
+@media (max-width:560px){body{font-size:16px}h1{font-size:30px}section{padding:16px 16px}td,th{font-size:13px}}
+section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgba(255,255,255,.6)!important;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+
+/* The record viewer */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar input,.bar select{font:inherit;font-size:15px;padding:9px 12px;border:1px solid #d9cfba;border-radius:10px;background:#fff;color:#1d2b28;min-width:0}
+.bar input{flex:1 1 220px}.bar select{flex:0 1 auto}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 22px;margin:6px 0 10px;font-size:15px;color:#3f4843}.kpis b{color:#0f4a40;font-size:18px}
+.entries{list-style:none;padding:0;margin:12px 0 0}
+.entry{border:1px solid #e7dfcd;border-radius:12px;background:#fff;margin:8px 0;overflow:hidden}
+.entry>summary{list-style:none;display:grid;grid-template-columns:64px 104px 1fr;gap:10px;align-items:baseline;padding:10px 14px;cursor:pointer;font-weight:400;color:#1d2b28}
+.entry>summary::-webkit-details-marker{display:none}
+.entry>summary:hover{background:#faf6ee}
+.seq{font:700 13px ui-monospace,Menlo,Consolas,monospace;color:#8a7650}.when{color:#5d655f;font-size:14px}
+.what b{color:#0f4a40}.what .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a7650;margin-right:8px}
+.entry[open]>summary{border-bottom:1px solid #eee5d3;background:#faf6ee}
+.fields{padding:10px 14px 14px}
+.fields table td:first-child{width:30%;color:#5d655f;font-weight:700;vertical-align:top;word-break:normal}
+.fields pre{background:#f4efe4;color:#1d2b28;white-space:pre-wrap;word-break:break-all;margin:0;font-size:13px;padding:8px}
+.fields .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:14px}
+.more{margin-top:12px}.btn2{background:#fff;color:#0f4a40;border:1px solid #0f4a40}
+.files td{font-size:14px}
+.empty{color:#5d655f;padding:14px 4px}
+@media (max-width:560px){.entry>summary{grid-template-columns:44px 1fr;}.entry>summary .when{grid-column:2}.entry>summary .what{grid-column:1/-1}.fields table td:first-child{width:38%}}
+</style></head><body><div class="art" aria-hidden="true"></div><header class="top">
+  <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>The Random Investor</a>
+  <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
+</header><main>
+<h1>The record, entry by entry</h1>
+<p>Every draw, purchase, verdict, decision and sale, in the order it happened, with every detail kept. Entries are only ever added at the end. Each one carries a fingerprint that includes the one before it, so a change anywhere would show.</p>
+<p class="note" id="testnote" hidden>This is the test record. It will be wiped before the experiment officially starts, and the permanent record begins from zero.</p>
+
+<section>
+<div class="kpis" id="kpis"></div>
+<div class="bar" role="search">
+  <input id="q" type="search" placeholder="Search: a ticker, a company, a word, a date…" aria-label="Search the record">
+  <select id="type" aria-label="Kind of entry"></select>
+  <select id="co" aria-label="Company"></select>
+  <select id="yr" aria-label="Year"></select>
+  <select id="ord" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
+</div>
+<p class="note" id="count" role="status"></p>
+<ul class="entries" id="list"></ul>
+<p class="more"><button id="more" class="btn2" hidden>Show more</button></p>
+</section>
+
+<section><h2>Has anything been changed?</h2>
+<p><button id="check">Check every entry now</button></p>
+<p id="checkres" class="result" role="status"></p>
+<p class="note">The check works out each entry's fingerprint again and confirms it points to the entry before it, file by file. The same check, with more detail, is on <a href="verify.html">the page about checking the record</a>.</p>
+</section>
+
+<section><h2>The files</h2>
+<p>The record is plain text: one entry per line, kept in one file per year. A year that grows very large carries on in numbered parts, so no file ever becomes too big to open. Every file below is the record itself, not a summary.</p>
+<div class="tablewrap"><table class="files"><thead><tr><th>File</th><th>Entries</th><th>Size</th><th>Fingerprint of the file</th></tr></thead><tbody id="files"></tbody></table></div>
+<p class="note"><a href="data/ledger.jsonl" download>Everything in one file</a> · <a href="data/ledger/index.json" download>The list of files</a> · how the format works is written up in plain words in <a href="data/ledger/FORMAT.md">FORMAT.md</a>, which also travels with every monthly copy, so the record can be checked decades from now without this site.</p>
+</section>
+</main>
+<script src="data/ledger/index.js" onerror="window.TRI_LEDGER_INDEX=null"></script>
+<script>
+const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const IX = window.TRI_LEDGER_INDEX || {files: [], companies: {}, events: 0};
+const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought",
+  ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review",
+  random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split",
+  ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made",
+  letter: "Letter", seal: "Year sealed", config_change: "Settings change"};
+const PF = {random: "Random Portfolio", wc: "Warren–Charlie Portfolio"};
+const day = d => d ? new Date(d + (d.length === 10 ? "T12:00:00Z" : "")).toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"}) : "";
+const num = n => Number(n || 0).toLocaleString();
+const tick = id => (IX.companies[id] || {}).ticker || id;
+const usd = x => "$" + Number(x).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+function says(e) {   // one plain line per entry
+  const t = e.id ? `<b>${esc(e.ticker || tick(e.id))}</b>` : "", r = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
+  switch (e.type) {
+    case "universe": return `${num(e.count)} U.S.-listed stocks${e.live ? ", fetched live" : ""}`;
+    case "draw_request": return `Random number to come from drand round ${esc(e.round)}${e.universe_count ? `, out of ${num(e.universe_count)} stocks` : ""}`;
+    case "draw_void": return `Cancelled: ${esc(e.reason)}`;
+    case "draw": return `${t}, ${esc(e.name)}${e.redraw ? " (drawn before)" : ""}`;
+    case "buy": return `${t} for the ${PF[e.portfolio] || esc(e.portfolio)} at ${usd(e.price)}`;
+    case "ai_verdict": return `${t}: ${r(e.result)}${e.rerun_reason ? " (a re-run)" : ""}`;
+    case "ai_no_consensus": return `${t}: the two AIs disagreed on ${esc((e.disputed || []).join(", "))}`;
+    case "owner_decision": return `${t}: ${r(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`;
+    case "review": return `${t}: ${e.result === "exit" ? "sell" : "hold"} (${esc(e.kind)} review)`;
+    case "random_review": return `${t}: ${r(e.result)}, by a random draw`;
+    case "exit": return `${t} sold from the ${PF[e.portfolio] || esc(e.portfolio)} (rule ${esc(e.rule)})`;
+    case "dividend": return `${t}: ${usd(e.amount)} a share`;
+    case "split": return `${t}: ${esc(e.ratio)} split`;
+    case "ticker_change": return `${t} now trades as ${esc(e.ticker)}`;
+    case "corporate": return `${t}: ${esc(String(e.action).replace(/_/g, " "))}`;
+    case "correction": return `Corrects entry ${esc(e.target_seq)}: ${esc(e.reason)}`;
+    case "archive": return `${esc(e.file)}`;
+    case "seal": return `${esc(e.year)} closed for good`;
+    case "letter": return `The ${esc(e.year)} letter`;
+    case "note": case "post_mortem": return esc(e.text).slice(0, 140);
+    default: return "";
+  }
+}
+const label = k => ({seq: "Entry number", v: "Format version", prev: "Previous entry's fingerprint", hash: "This entry's fingerprint", id: "Company id (SEC CIK)",
+  file_sha256: "File's fingerprint", requested_at: "Asked for at", round: "drand round", accepts_ai: "Agrees with the AI", ai: "AI",
+  file: "File", tests: "Tests", rerun_reason: "Why it was run again", universe_seq: "Stock list (entry number)", request_seq: "Request (entry number)"})[k] || (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, " ");
+const val = v => v && typeof v === "object" ? `<pre>${esc(JSON.stringify(v, null, 2))}</pre>` : esc(typeof v === "boolean" ? (v ? "yes" : "no") : v);
+let ALL = [], shown = 100, loaded = new Set();
+function loadFile(name) {
+  return new Promise(res => {
+    if (loaded.has(name)) return res();
+    const s = document.createElement("script"); s.src = "data/ledger/" + name.replace(/\.jsonl$/, ".js");
+    s.onload = s.onerror = () => { loaded.add(name); res(); }; document.head.appendChild(s);
+  });
+}
+async function loadAll() {
+  for (const f of IX.files.slice().reverse()) await loadFile(f.file);   // newest first, so the first screen fills quickly
+  ALL = IX.files.flatMap(f => (window.TRI_LEDGER || {})[f.file] || []);
+}
+function render() {
+  const q = $("#q").value.trim().toLowerCase(), ty = $("#type").value, co = $("#co").value, yr = $("#yr").value;
+  let rows = ALL.filter(e => (!ty || e.type === ty) && (!co || e.id === co) && (!yr || String(e.date).startsWith(yr)) &&
+    (!q || (JSON.stringify(e) + " " + (KIND[e.type] || "") + " " + (e.id ? tick(e.id) + " " + ((IX.companies[e.id] || {}).name || "") : "")).toLowerCase().includes(q)));
+  if ($("#ord").value === "new") rows = rows.slice().reverse();
+  $("#count").textContent = rows.length === ALL.length ? `Showing all ${num(rows.length)} entries.` : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
+  $("#list").innerHTML = rows.slice(0, shown).map(e => `<li><details class="entry" id="e${e.seq}"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(day(e.date))}</span><span class="what"><span class="tag">${esc(KIND[e.type] || e.type)}</span>${says(e)}</span></summary>
+    <div class="fields"><table>${(() => { const META = ["seq", "v", "prev", "hash"]; return ["date", ...Object.keys(e).filter(k => !["type", "date", ...META].includes(k)).sort(), ...META].filter(k => k in e); })().map(k => `<tr><td>${esc(label(k))}</td><td>${val(e[k])}</td></tr>`).join("")}</table>
+    <div class="acts">${e.id ? `<a href="./#co/${encodeURIComponent(e.id)}">Open ${esc(tick(e.id))}'s page</a>` : ""}<a href="#e${e.seq}">Link to this entry</a><a href="#" data-raw="${e.seq}">Show the line exactly as stored</a></div></div></details></li>`).join("")
+    || `<li class="empty">Nothing matches. Try fewer words.</li>`;
+  $("#more").hidden = rows.length <= shown;
+}
+$("#list").addEventListener("click", e => {
+  const a = e.target.closest("[data-raw]"); if (!a) return; e.preventDefault();
+  const ev = ALL.find(x => String(x.seq) === a.dataset.raw), box = a.closest(".fields");
+  if (!box.querySelector(".raw")) box.insertAdjacentHTML("beforeend", `<pre class="raw" style="margin-top:10px">${esc(JSON.stringify(ev))}</pre>`);
+});
+["q", "type", "co", "yr", "ord"].forEach(id => $("#" + id).addEventListener(id === "q" ? "input" : "change", () => { shown = 100; render(); }));
+$("#more").onclick = () => { shown += 100; render(); };
+(async function start() {
+  if (IX.mode === "staging") $("#testnote").hidden = false;
+  const types = {}; IX.files.forEach(f => Object.entries(f.types || {}).forEach(([k, n]) => types[k] = (types[k] || 0) + n));
+  $("#kpis").innerHTML = `<span><b>${num(IX.events)}</b> entries</span><span><b>${num(IX.files.length)}</b> file${IX.files.length === 1 ? "" : "s"}</span><span>Newest fingerprint <code>${esc((IX.head || "").slice(0, 16))}…</code></span>`;
+  $("#type").innerHTML = `<option value="">Every kind</option>` + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<option value="${esc(k)}">${esc(KIND[k] || k)} (${num(n)})</option>`).join("");
+  $("#co").innerHTML = `<option value="">Every company</option>` + Object.entries(IX.companies).sort((a, b) => String(a[1].ticker).localeCompare(b[1].ticker)).map(([id, c]) => `<option value="${esc(id)}">${esc(c.ticker)} · ${esc(c.name)}</option>`).join("");
+  const yrs = [...new Set(IX.files.map(f => f.year))].sort().reverse();
+  $("#yr").innerHTML = `<option value="">Every year</option>` + yrs.map(y => `<option>${y}</option>`).join("");
+  $("#files").innerHTML = IX.files.map(f => `<tr><td><a href="data/ledger/${esc(f.file)}" download>${esc(f.file)}</a></td><td>${num(f.events)}</td><td>${(f.bytes / 1024).toFixed(1)} KB</td><td><code>${esc(f.sha256)}</code></td></tr>`).join("") || `<tr><td colspan="4" class="empty">No entries yet.</td></tr>`;
+  $("#count").textContent = "Loading…";
+  await loadAll(); render(); jump();
+  addEventListener("hashchange", jump);
+})();
+function jump() {   // ledger.html#e42 opens entry 42
+  const m = location.hash.match(/^#e(\d+)$/); if (!m) return;
+  $("#q").value = ""; $("#type").value = $("#co").value = $("#yr").value = ""; $("#ord").value = "old"; shown = Math.max(shown, Number(m[1]) + 1); render();
+  const el = document.getElementById("e" + m[1]); if (el) { el.open = true; el.scrollIntoView({block: "center"}); }
+}
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+$("#check").onclick = async () => {
+  const r = $("#checkres"); r.className = "result"; r.textContent = "Checking…";
+  try {
+    let prev = "0".repeat(64), n = 0;
+    for (const f of IX.files) {
+      const text = await (await fetch("data/ledger/" + f.file, {cache: "no-store"})).text();
+      for (const line of text.split("\n").filter(Boolean)) {
+        const m = line.match(/"hash":"([0-9a-f]{64})"/), ev = JSON.parse(line);
+        const body = line.replace(/,"hash":"[0-9a-f]{64}"/, "").replace(/"hash":"[0-9a-f]{64}",?/, "");
+        const h = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body)));
+        if (!m || h !== m[1]) throw `entry ${ev.seq} no longer matches its own fingerprint, so it was changed after it was written.`;
+        if (ev.prev !== prev) throw `entry ${ev.seq} doesn't point to the entry before it, so something was removed or slipped in between.`;
+        prev = m[1]; n++;
+      }
+    }
+    r.className = "result ok"; r.textContent = `All ${num(n)} entries in ${IX.files.length} file${IX.files.length === 1 ? "" : "s"} check out. Nothing has been changed.`;
+  } catch (e) { r.className = "result bad"; r.textContent = location.protocol === "file:" ? "The check needs the site online (a browser won't read files from a downloaded copy)." : "Problem: " + e; }
+};
+</script></body></html>
