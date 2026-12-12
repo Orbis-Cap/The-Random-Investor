@@ -19,7 +19,7 @@ import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { BRANCH, getFile, writeLines, lines, gh as ghc, ensureBranch } from "./comments.js";
-import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded } from "./_ask.js";
+import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf } from "./_ask.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
@@ -170,22 +170,37 @@ export async function askAI(b, deps = {}) {
   if (!name) throw Object.assign(new Error("This company has no evidence file yet. Run the research job with 'pack only' first; it takes a few minutes."), { code: 404 });
   const [pack, protocol] = await Promise.all([read(`research/${id}/${name}`), read("research/PROTOCOL.md")]);
   const prompt = heading === "verdict" ? verdictPrompt(protocol, JSON.parse(pack)) : questionPrompt(protocol, JSON.parse(pack), heading, question.slice(0, 4000));
-  const out = await run(specs, prompt, { json: heading === "verdict", temperature: mode === "again" ? 0.7 : 0.2 });
-  return { answer: out.text.trim(), model: out.model, tried: out.tried, pack: name.slice(0, 10) };
+  // A full verdict is asked exactly as the research job asks it (temperature 0), and every ask is logged
+  // so the record can say how many times it was asked and what each answer said (P8).
+  const verdict = heading === "verdict";
+  const out = await run(specs, prompt, { json: verdict, temperature: verdict ? 0 : mode === "again" ? 0.7 : 0.2 });
+  const res = { answer: out.text.trim(), model: out.model, tried: out.tried, pack: name.slice(0, 10) };
+  if (verdict) {
+    const entry = { ask: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), model: out.model, result: overallOf(out.text) };
+    await (deps.logAsk || logAsk)(id, entry);
+    res.ask = entry.ask;
+  }
+  return res;
 }
-// Private notes: kept on the comments branch (desk/notes/<id>.jsonl), which is never published.
-async function notesFor(id) { return lines((await getFile(`desk/notes/${id}.jsonl`)).text).reverse(); }
-async function addNote(n) {
+async function appendTo(p, row, message) {
   await ensureBranch();
-  const p = `desk/notes/${n.id}.jsonl`;
   for (let i = 0; i < 4; i++) {
-    const f = await getFile(p), w = await writeLines(p, [...lines(f.text), n], f.sha, `Desk note (${n.id}) [skip ci]`);
+    const f = await getFile(p), w = await writeLines(p, [...lines(f.text), row], f.sha, message);
     if (w.ok) return;
     if (w.status !== 409 && w.status !== 422) throw new Error("GitHub said " + w.status);
     await new Promise(s => setTimeout(s, 400 * (i + 1)));
   }
   throw new Error("storage busy");
 }
+const logAsk = (id, entry) => appendTo(`desk/asks/${id}.jsonl`, entry, `Desk: full verdict asked (${id}) [skip ci]`);
+// What the record says about the desk asks behind a queued verdict: how many, each result, which one was put forward
+export function asksSummary(rows, askId) {
+  const i = rows.findIndex(r => r.ask === askId);
+  return { count: rows.length, results: rows.map(r => r.result), chosen: i >= 0 ? i + 1 : null };
+}
+// Private notes: kept on the comments branch (desk/notes/<id>.jsonl), which is never published.
+async function notesFor(id) { return lines((await getFile(`desk/notes/${id}.jsonl`)).text).reverse(); }
+const addNote = n => appendTo(`desk/notes/${n.id}.jsonl`, n, `Desk note (${n.id}) [skip ci]`);
 
 async function body(req) {
   if (req.body && typeof req.body === "object") return req.body;
@@ -283,6 +298,18 @@ export default async function handler(req, res) {
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
     const b = await body(req), items = Array.isArray(b.entry) ? b.entry : [b.entry];
     if (!items.length || items.some(e => !e || !INBOX_TYPES.has(e.type))) return res.status(400).json({ error: "That entry type can't be saved from the desk." });
+    for (const e of items.filter(e => e.type === "chatbot_verdict")) {
+      if (!validId(String(e.id || ""))) return res.status(400).json({ error: "bad company" });
+      // P8: the first AI verdict stands; a hand-asked one can't replace it
+      try {
+        const site = JSON.parse(await readMain("site/data/site.json") || "{}"), pk = (site.picks || []).find(p => p.id === e.id);
+        if (pk && pk.ai) return res.status(409).json({ error: "This company already has an AI verdict, and the first one stands. Save this answer to my notes instead" });
+      } catch { return res.status(503).json({ error: "Couldn't check the record (GitHub didn't answer). Try again in a minute" }); }
+      // Every full verdict asked from the desk for this company goes on the record with it, pasted or not
+      e.pasted = Boolean(e.pasted);
+      e.desk_asks = asksSummary(lines((await getFile(`desk/asks/${e.id}.jsonl`)).text), e.pasted ? "" : String(e.ask || ""));
+      delete e.ask;
+    }
     const name = String(b.name || `${items[0].type}-${Date.now()}.json`).replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 100);
     try {
       const sha = await putNew(`inbox/${Date.now().toString(36)}-${name}`, JSON.stringify(items.length === 1 ? items[0] : items, null, 2) + "\n", `Owner desk: ${items[0].type} ${items[0].id || ""}`.trim());
