@@ -36,8 +36,8 @@ Now and open
 - ✓ House-style pass over all copy (old 4.18): every label rewritten plainly in the owner's voice; tools/style.py reports 0 problems (11 Dec).
 - ○ Tribute video file: the owner sends the .mp4 for `site/media/tribute.mp4`. The page plays it as soon as it exists.
 - ✓ Comments: self-hosted with AI moderation (owner chose, 11 Dec; Giscus dropped). Stored on the `comments` branch, which Vercel never deploys.
-- ✓ Owner desk: secret address + password + authenticator; every other address is a plain 404 (owner, 11 Dec).
-- ○ Owner: add the Vercel variables (GITHUB_TOKEN, ADMIN_PATH, ADMIN_PASSWORD, ADMIN_TOTP_SECRET, GEMINI_API_KEY, OPENROUTER_API_KEY), steps sent 11 Dec.
+- ✓ Owner desk: secret address + password; every other address is a plain 404 (owner, 11 Dec). Authenticator removed and a 3-try lock (1 hour) added (owner, 12 Dec).
+- ○ Owner: add the Vercel variables (GITHUB_TOKEN, ADMIN_PATH, ADMIN_PASSWORD, GEMINI_API_KEY, OPENROUTER_API_KEY), steps sent 11 Dec.
 
 ## 2. Backend (jobs, workflows, engine, build)
 
