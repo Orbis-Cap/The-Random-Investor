@@ -296,6 +296,13 @@ class Evidence(unittest.TestCase):
         r = subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "admin_lock.mjs")], capture_output=True, text=True, timeout=60)
         self.assertEqual(r.stdout.strip(), "ok", r.stderr[-800:])
 
+    def test_desk_ask_node(self):
+        import shutil, subprocess
+        if not shutil.which("node"):
+            self.skipTest("node not installed")
+        r = subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "desk_ask.mjs")], capture_output=True, text=True, timeout=60)
+        self.assertIn("all checks passed", r.stdout, r.stderr[-800:])
+
     def test_calibration_name_check(self):
         from calibrate import name_matches as m
         self.assertTrue(m("IBM", "INTERNATIONAL BUSINESS MACHINES CORP"))
