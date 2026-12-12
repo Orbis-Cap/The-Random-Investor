@@ -600,6 +600,17 @@ class AiAndOwner(unittest.TestCase):
         review = dict(self.verdict(), kind="review", date="2027-03-01")   # yearly reviews are not re-runs
         self.assertEqual(ledger.context_errors([v1, dec], review), [])
 
+    def test_cited_pack_is_never_overwritten(self):
+        import tempfile, json as _j, research
+        d = tempfile.mkdtemp()
+        self.assertEqual(research.pack_names(d, "2026-12-12"), ("2026-12-12-pack.json", "2026-12-12-pack-blinded.json"))
+        _j.dump({"pack_file": "2026-12-12-pack.json"}, open(os.path.join(d, "2026-12-12-entry.json"), "w"))
+        self.assertEqual(research.pack_names(d, "2026-12-12")[0], "2026-12-12-2-pack.json")
+        _j.dump({"pack_file": "2026-12-12-2-pack.json"}, open(os.path.join(d, "2026-12-12-entry-2.json"), "w"))
+        self.assertEqual(research.pack_names(d, "2026-12-12"), ("2026-12-12-3-pack.json", "2026-12-12-3-pack-blinded.json"))
+        names = ["2026-12-12-pack.json", "2026-12-12-10-pack.json", "2026-12-12-2-pack.json", "2026-12-11-pack.json"]
+        self.assertEqual(sorted(names, key=research.pack_order)[-1], "2026-12-12-10-pack.json")
+
     def test_drafted_with_ai_is_labelled(self):
         import ledger
         ok = self.decision(commentary="Mine.", test_notes={"moat": "Drafted."}, drafted_with_ai={"commentary": "Gemini", "moat": "Gemini"})
