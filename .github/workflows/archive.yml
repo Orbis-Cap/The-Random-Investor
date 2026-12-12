@@ -58,12 +58,15 @@ jobs:
           echo "M=$M" >> $GITHUB_ENV
           SHA=$(sha256sum dist/tri-site-$M.zip | cut -c1-64)
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/archive-$M/tri-site-$M.zip"
-          python3 - "$M" "$SHA" "$URL" <<'PY'
+          # The public copy anyone can download from the site itself: the whole record as one page, dated
+          mkdir -p site/archive && cp site/data/ledger/tri-record.html "site/archive/tri-record-$M.html" && cp "site/archive/tri-record-$M.html" dist/
+          RSHA=$(sha256sum "site/archive/tri-record-$M.html" | cut -c1-64)
+          python3 - "$M" "$SHA" "$URL" "$RSHA" <<'PY'
           import json, os, sys
-          m, sha, url = sys.argv[1:]
+          m, sha, url, rsha = sys.argv[1:]
           f = "data/archives.json"
           a = json.load(open(f)) if os.path.exists(f) else []
-          a.append({"month": m, "file": f"tri-site-{m}.zip", "sha256": sha, "url": url})
+          a.append({"month": m, "file": f"tri-site-{m}.zip", "sha256": sha, "url": url, "record": f"archive/tri-record-{m}.html", "record_sha256": rsha})
           json.dump(a, open(f, "w"), indent=1)
           PY
           python3 tools/tri.py add archive "{\"file\": \"tri-site-$M.zip\", \"sha256\": \"$SHA\", \"url\": \"$URL\"}"
@@ -78,7 +81,7 @@ jobs:
         if: env.LIVE == '1'
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          tools/push.sh "Archive and seal ${M} [skip ci]" events data/archives.json site/data
+          tools/push.sh "Archive and seal ${M} [skip ci]" events data/archives.json site/data site/archive
       - name: GitHub release with the archive
         if: env.LIVE == '1'
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
