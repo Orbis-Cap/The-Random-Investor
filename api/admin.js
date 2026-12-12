@@ -66,8 +66,19 @@ const cookie = req => Object.fromEntries(String(req.headers.cookie || "").split(
 const signedIn = req => configured() && valid(cookie(req).tri_admin);
 // The password stands alone, so it must be long: 16+ characters.
 const configured = () => String(process.env.ADMIN_PASSWORD || "").length >= 16;
-const secretPath = () => { const k = process.env.ADMIN_PATH || ""; return /^[A-Za-z0-9_-]{24,}$/.test(k) ? k : null; };
-const atSecret = req => { const k = secretPath(); return Boolean(k) && same(String((req.query || {}).p || "").replace(/^\/+|\/+$/g, ""), k); };
+// The value as typed in Vercel, forgiving stray spaces and slashes ("/my-desk/" is "my-desk").
+const rawPath = () => String(process.env.ADMIN_PATH || "").trim().replace(/^\/+|\/+$/g, "");
+const secretPath = () => { const k = rawPath(); return /^[A-Za-z0-9_-]{24,}$/.test(k) ? k : null; };
+const asked = req => String((req.query || {}).p || "").trim().replace(/^\/+|\/+$/g, "");
+const atSecret = req => { const k = secretPath(); return Boolean(k) && same(asked(req), k); };
+// ADMIN_PATH is set but breaks the rule: only someone who typed that exact value is told why
+// (a stranger can't know it, so this reveals nothing to them).
+const atBadSecret = req => { const k = rawPath(); return Boolean(k) && !secretPath() && same(asked(req), k); };
+export function pathProblem(k) {
+  const bad = [...new Set(k.replace(/[A-Za-z0-9_-]/g, ""))].join(" ");
+  return [k.length < 24 ? `it has ${k.length} characters and needs at least 24` : "",
+          bad ? `it contains ${bad.replace(/ /g, "") ? `these characters, which aren't allowed: ${bad}` : "spaces"}` : ""].filter(Boolean).join("; ");
+}
 const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
 
 // ---------------------------------------------------------------- pages
@@ -139,6 +150,8 @@ export default async function handler(req, res) {
   const html = (code, s) => { res.setHeader("Content-Type", "text/html; charset=utf-8"); return res.status(code).send(s); };
 
   // A stranger sees a missing page, wherever they knock: no sign-in box, no hint a desk exists.
+  if (req.method === "GET" && atBadSecret(req))
+    return html(200, SHELL("Set up sign-in", `<div class="card"><h1>Almost there</h1><p>ADMIN_PATH in Vercel can't be used yet: ${esc(pathProblem(rawPath()))}. Use only letters, digits, - and _, 24 or more of them. Change it in Vercel (Settings, Environment Variables), then redeploy.</p></div>`));
   if (!atSecret(req) && !signedIn(req)) return notFound(res);
   if (req.method === "GET" && !action) {
     if (!atSecret(req)) return notFound(res);
