@@ -1,3 +1,4 @@
+import os
 import datetime as dt, json, os, sys, tempfile, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "jobs")]
@@ -287,6 +288,13 @@ class Evidence(unittest.TestCase):
         self.assertTrue(any("not steps of this test" in e for e in research.check(run([11]), "entry")))
         self.assertTrue(any("not steps of this test" in e for e in research.check(run(["3.2"]), "entry")))
         self.assertFalse(any("step" in e for e in research.check(run(["4.2", 9]), "entry")))
+
+    def test_desk_lock_node(self):
+        import shutil, subprocess
+        if not shutil.which("node"):
+            self.skipTest("node not installed")
+        r = subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "admin_lock.mjs")], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.stdout.strip(), "ok", r.stderr[-800:])
 
     def test_calibration_name_check(self):
         from calibrate import name_matches as m
