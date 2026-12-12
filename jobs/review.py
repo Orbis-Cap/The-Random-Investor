@@ -10,11 +10,15 @@ The owner's rule (12 Dec 2026): the two AIs must reach consensus. Only an agreed
   - Agreement: the verdict is posted as revised, marked "reviewed and agreed".
   - No agreement after the last round: NO verdict is posted. The stalemate is recorded (an
     ai_no_consensus event with the whole exchange), and the owner can run the research again or decide alone.
-  - The researcher answers every round, the last one included. A test is "disputed" only when its last
-    objections were rejected (or the correction failed the checks), never because they went unanswered.
+  - The researcher answers every round, the last one included, and the reviewer always has the last word:
+    after the last round's answers it takes a final look and keeps or withdraws each objection (no new
+    ones). A test is "disputed" only when the reviewer kept its objection after reading the answer.
+  - If the reviewer repeats exactly the same objections after reading the answers, more rounds won't
+    change anything: that is the stalemate, and the review ends early (saves free quota).
   - Test 7 is the script's: its result never changes; only its reasoning can be questioned.
   - A correction must pass the same checks as any run (research.check); one that fails is not applied.
-  - If no second model can be reached, nothing is posted (the job stops and can be run again).
+  - If either AI can't be reached at any point (quota, outage), the review is INCOMPLETE, not a
+    stalemate: nothing is recorded and the job can be run again (Incomplete is raised).
 Every message of the exchange is kept in the research file.
 """
 import copy, json, os, time
@@ -33,12 +37,20 @@ def _head(protocol, pack):
     return (protocol + "\n\n# Evidence pack (computed by the script; do not recalculate)\n```json\n" + json.dumps(pack) + "\n```\n\n")
 
 
-def reviewer_prompt(protocol, pack, combo, history, rnd):
+class Incomplete(RuntimeError):
+    """One of the two AIs couldn't be reached: the review didn't finish, so nothing is recorded."""
+
+
+def reviewer_prompt(protocol, pack, combo, history, rnd, final=False):
     past = ""
     if history:
         past = ("\nEarlier rounds (your objections and the researcher's answers):\n<history>\n" + json.dumps(history) + "\n</history>\n"
                 "Keep an objection only if the answer doesn't settle it. Withdraw it otherwise.\n")
-    return _head(protocol, pack) + f"""# Your job: review another AI's verdict (round {rnd} of {MAX_ROUNDS})
+    if final:
+        past += ("\nThis is your FINAL look. The researcher has answered your last objections and there are no more rounds. "
+                 "Don't raise new objections. For each earlier objection, keep it (the answer doesn't settle it) or withdraw it.\n")
+    title = "final look" if final else f"round {rnd} of {MAX_ROUNDS}"
+    return _head(protocol, pack) + f"""# Your job: review another AI's verdict ({title})
 Another AI judged this company under the research rules above. You are the reviewer. For each of Tests 1-6 check:
 1. Every rule or threshold it applies is in the research rules. Nothing invented.
 2. Every figure matches the evidence pack.
@@ -123,50 +135,60 @@ def pick_reviewer(chain, used, dead=()):
     return sorted(others, key=lambda c: c.split(":", 1)[0] in provs)   # other provider first; stable keeps rank
 
 
+def _same(a, b):
+    """Two sets of objections say the same thing (same tests, kinds and words)."""
+    key = lambda obs: sorted((o["id"], x["kind"], " ".join(x["detail"].lower().split())) for o in obs for x in o["objections"])
+    return key(a) == key(b)
+
+
 def review(protocol, pack, combo, used, kind, chain, ask, parse, check, corpus, pause=4.0, log=print):
-    """Run the review. Returns (final combo, record) or raises RuntimeError when no reviewer could answer."""
+    """Run the review. Returns (final combo, record). Raises Incomplete when either AI can't be reached."""
     researcher = used[0]
     candidates = pick_reviewer(chain, used)
     history, rounds, current = [], [], combo
-    reviewer, reviewers = None, []
+    state = {"reviewer": None, "reviewers": []}
 
     def call(spec, prompt):
         time.sleep(pause)
         p, m = spec.split(":", 1)
         return parse(ask(p, m, prompt))
 
-    for rnd in range(1, MAX_ROUNDS + 1):
-        rev = None
-        for spec in ([reviewer] if reviewer else []) + [c for c in candidates if c != reviewer]:
+    def ask_reviewer(prompt):
+        cur = state["reviewer"]
+        for spec in ([cur] if cur else []) + [c for c in candidates if c != cur]:
             try:
-                rev = call(spec, reviewer_prompt(protocol, pack, current, history, rnd))
+                rev = call(spec, prompt)
                 if not isinstance(rev, dict) or not isinstance(rev.get("tests"), list):
                     raise ValueError("not the review shape")
-                reviewer = spec
-                if spec not in reviewers:
-                    reviewers.append(spec)
-                break
+                state["reviewer"] = spec
+                if spec not in state["reviewers"]:
+                    state["reviewers"].append(spec)
+                return rev
             except Exception as e:
                 log(f"  reviewer {spec}: {e}")
-                rev = None
-        if rev is None:
-            if rnd == 1:
-                raise RuntimeError("no second model could review the verdict; nothing is posted")
-            log("  reviewer unavailable for a later round; the last round stands")
-            break
+        raise Incomplete("no second model could answer the review; nothing is posted (run it again later)")
+
+    final_obs = None
+    for rnd in range(1, MAX_ROUNDS + 1):
+        rev = ask_reviewer(reviewer_prompt(protocol, pack, current, history, rnd))
         obs = objections_of(rev)
-        entry = {"round": rnd, "reviewer": reviewer, "summary": str(rev.get("summary", ""))[:400], "objections": obs}
-        log(f"  review round {rnd} by {reviewer}: {sum(len(o['objections']) for o in obs)} objection(s)")
+        entry = {"round": rnd, "reviewer": state["reviewer"], "summary": str(rev.get("summary", ""))[:400], "objections": obs}
+        log(f"  review round {rnd} by {state['reviewer']}: {sum(len(o['objections']) for o in obs)} objection(s)")
         if not obs:
-            rounds.append(entry)
+            rounds.append(entry); final_obs = []
+            break
+        if rounds and _same(obs, rounds[-1]["objections"]):
+            # The reviewer read the answers and kept every objection word for word: more rounds won't move it
+            entry["kept_unchanged"] = True
+            rounds.append(entry); final_obs = obs
+            log("  the reviewer kept the same objections after reading the answers: stalemate")
             break
         try:
             reply = call(researcher, researcher_prompt(protocol, pack, current, obs))
             if not isinstance(reply, dict):
                 raise ValueError("not the answer shape")
         except Exception as e:
-            log(f"  researcher {researcher} could not answer: {e}")
-            reply = {"answers": [], "revised_tests": [], "error": str(e)[:200]}
+            raise Incomplete(f"the researcher ({researcher}) couldn't answer round {rnd}: {str(e)[:200]}; nothing is posted")
         current, applied, refused = apply_revisions(current, reply, kind, check, corpus, pack)
         entry["answers"] = [{"id": a.get("id"), "objection": a.get("objection"), "accept": bool(a.get("accept")), "reply": str(a.get("reply", ""))[:800]}
                             for a in reply.get("answers", []) if isinstance(a, dict)]
@@ -174,14 +196,26 @@ def review(protocol, pack, combo, used, kind, chain, ask, parse, check, corpus, 
         rounds.append(entry)
         history.append({"round": rnd, "objections": obs, "answers": entry["answers"], "revised_tests": applied})
 
-    # Disputed: tests whose last objections the researcher did not settle with an accepted, applied correction
-    last = rounds[-1] if rounds else {"objections": []}
-    disputed = sorted({o["id"] for o in last["objections"]} - set(last.get("revised", [])))
+    if final_obs is None:
+        # The researcher answered the last round; the reviewer gets the last word on those objections only
+        asked = {o["id"] for o in rounds[-1]["objections"]}
+        rev = ask_reviewer(reviewer_prompt(protocol, pack, current, history, MAX_ROUNDS + 1, final=True))
+        final_obs = [o for o in objections_of(rev) if o["id"] in asked]
+        rounds.append({"round": MAX_ROUNDS + 1, "final": True, "reviewer": state["reviewer"],
+                       "summary": str(rev.get("summary", ""))[:400], "objections": final_obs})
+        log(f"  final look by {state['reviewer']}: kept {sum(len(o['objections']) for o in final_obs)} objection(s)")
+
+    disputed = sorted({o["id"] for o in final_obs})
     changed = sorted({t["id"] for t in current["tests"] if t.get("revised_from")})
     for t in current["tests"]:
         if t["id"] in disputed:
-            t["disputed"] = next(o["objections"] for o in last["objections"] if o["id"] == t["id"])
-    record = {"reviewer": reviewer, "reviewers": reviewers, "researcher": researcher, "rounds": rounds, "max_rounds": MAX_ROUNDS,
+            t["disputed"] = next(o["objections"] for o in final_obs if o["id"] == t["id"])
+    record = {"reviewer": state["reviewer"], "reviewers": state["reviewers"], "researcher": researcher, "rounds": rounds, "max_rounds": MAX_ROUNDS,
               "outcome": "disputed" if disputed else "agreed", "disputed": disputed, "changed": changed,
               "overall_before": combo["overall"], "overall_after": current["overall"]}
     return current, record
+
+
+def rounds_of_questions(rec):
+    """Rounds in which the researcher answered (the reviewer's final look isn't a round of questions)."""
+    return sum(1 for r in rec["rounds"] if r.get("answers") is not None)
