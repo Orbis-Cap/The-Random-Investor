@@ -1,8 +1,14 @@
 // Vercel function: self-hosted comments with AI moderation.
 //
-//   GET  /api/comments?thread=general        approved comments for one thread (newest last)
+//   GET  /api/comments?thread=general        approved comments for one thread (newest last), with replies and vote counts
+//   GET  /api/comments?counts=1               { counts: {thread: number of comments, replies included} }
 //   GET  /api/comments?status=1               { enabled } so the page knows whether to open the form
-//   POST /api/comments  {thread, name, body, website, opened}
+//   POST /api/comments  {thread, name, body, website, opened, parent?}   a comment, or a reply when parent is set
+//   POST /api/comments  {action: "vote", thread, id, v: 1 | -1 | 0}      thumbs up, thumbs down, or take it back
+//
+// Votes: one per comment per address (hashed, never stored plain); voting again changes or withdraws it.
+// 200 votes a day per address, 5,000 a day in all. Replies go through the same checks, moderator and
+// limits as comments, and sit one level under the comment they answer.
 //
 // Comments are kept as JSON lines in this repo, on their own branch ("comments", which Vercel never
 // deploys, so comments can't use up the deploy allowance): comments/<thread>.jsonl (approved) and
@@ -70,7 +76,50 @@ async function appendLine(p, obj, message) {
 
 function lines(t) { return _lines(t); }
 const _lines = t => t.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
-const publicView = c => ({ id: c.id, name: c.name, body: c.body, at: c.at });
+const publicView = c => ({ id: c.id, name: c.name, body: c.body, at: c.at, ...(c.parent ? { parent: c.parent } : {}) });
+
+// comments/counts.json: {thread: approved comments, replies included}. Built from the thread files the first time.
+export async function bumpCount(thread, by = 1) {
+  await ensureBranch();
+  for (let i = 0; i < 4; i++) {
+    const f = await getFile("comments/counts.json");
+    let counts;
+    try { counts = f.text ? JSON.parse(f.text) : null; } catch { counts = null; }
+    if (!counts) { counts = await rebuildCounts(); if (by) counts[thread] = Math.max(0, (counts[thread] || 0)); by = 0; }  // the rebuild already holds it
+    counts[thread] = Math.max(0, (counts[thread] || 0) + by);
+    const body = { message: `Comment count ${thread} [skip ci]`, content: Buffer.from(JSON.stringify(counts)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+    if (f.sha) body.sha = f.sha;
+    const r = await gh(`/repos/${REPO}/contents/comments/counts.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+    if (r.ok) return counts;
+    if (r.status !== 409 && r.status !== 422) return counts;
+    await new Promise(s => setTimeout(s, 300 * (i + 1)));
+  }
+}
+async function rebuildCounts() {
+  const r = await gh(`/repos/${REPO}/contents/comments?ref=${BRANCH}`);
+  const out = {};
+  if (!r.ok) return out;
+  for (const f of (await r.json()).filter(f => f.type === "file" && f.name.endsWith(".jsonl")))
+    out[f.name.slice(0, -6)] = lines((await getFile(f.path)).text).length;
+  return out;
+}
+async function readCounts() {
+  const f = await getFile("comments/counts.json");
+  try { if (f.text) return JSON.parse(f.text); } catch {}
+  return rebuildCounts();
+}
+
+// comments/votes/<thread>.json: {commentId: {u, d, by: {hashed address: 1 | -1}}}. Only u and d leave the server.
+export function applyVote(votes, id, voter, v) {
+  const e = votes[id] || (votes[id] = { u: 0, d: 0, by: {} });
+  const was = e.by[voter] || 0;
+  if (was === 1) e.u--; else if (was === -1) e.d--;
+  if (v === 1) e.u++; else if (v === -1) e.d++;
+  if (v) e.by[voter] = v; else delete e.by[voter];
+  e.u = Math.max(0, e.u); e.d = Math.max(0, e.d);
+  return { u: e.u, d: e.d };
+}
+const tally = votes => Object.fromEntries(Object.entries(votes || {}).map(([k, e]) => [k, { u: e.u || 0, d: e.d || 0 }]));
 
 async function threads() {
   try {
@@ -144,27 +193,75 @@ export function check(b, known) {
   return { name, body, thread, links };
 }
 
+const voted = new Map();   // per warm instance: voter -> last vote time
+async function vote(req, res, b, voter) {
+  const thread = String(b.thread || ""), id = String(b.id || ""), v = Number(b.v);
+  if (![1, -1, 0].includes(v) || !/^[a-z0-9]{6,30}$/.test(id) || !(await threads()).has(thread)) return res.status(400).json({ error: "That vote didn't make sense." });
+  const now = Date.now();
+  if (now - (voted.get(voter) || 0) < 700) return res.status(429).json({ error: "Slow down a little." });
+  voted.set(voter, now);
+  try {
+    const shown = lines((await getFile(`comments/${thread}.jsonl`)).text);
+    if (!shown.some(x => x.id === id)) return res.status(404).json({ error: "That comment isn't there." });
+    if (shown.some(x => x.id === id && x.iph === voter) && v) return res.status(400).json({ error: "Your own comment can't get your vote." });
+    const day = new Date(now).toISOString().slice(0, 10), dayPath = `comments/daily/votes-${day}.json`;
+    const daily = await getFile(dayPath).catch(() => ({ text: "", sha: null }));
+    let dc = {}; try { dc = JSON.parse(daily.text || "{}"); } catch {}
+    if ((dc[voter] || 0) >= 200) return res.status(429).json({ error: "That's 200 votes today. Tomorrow is another day." });
+    if ((dc._all || 0) >= 5000) return res.status(429).json({ error: "Voting is full for today. It reopens tomorrow." });
+    await ensureBranch();
+    let out = null;
+    for (let i = 0; i < 4 && !out; i++) {               // two votes at once: re-read and try again
+      const f = await getFile(`comments/votes/${thread}.json`);
+      let votes = {}; try { votes = JSON.parse(f.text || "{}"); } catch {}
+      const t = applyVote(votes, id, voter, v);
+      const body = { message: `Vote on ${thread} [skip ci]`, content: Buffer.from(JSON.stringify(votes)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+      if (f.sha) body.sha = f.sha;
+      const r = await gh(`/repos/${REPO}/contents/comments/votes/${thread}.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+      if (r.ok) out = t;
+      else if (r.status !== 409 && r.status !== 422) throw new Error("storage " + r.status);
+      else await new Promise(s => setTimeout(s, 300 * (i + 1)));
+    }
+    if (!out) throw new Error("busy");
+    dc[voter] = (dc[voter] || 0) + 1; dc._all = (dc._all || 0) + 1;
+    const db = { message: `Vote count ${day} [skip ci]`, content: Buffer.from(JSON.stringify(dc)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+    if (daily.sha) db.sha = daily.sha;
+    await gh(`/repos/${REPO}/contents/${dayPath}`, { method: "PUT", body: JSON.stringify(db), headers: { "Content-Type": "application/json" } }).catch(() => {});
+    return res.status(200).json({ status: "voted", id, ...out, v });
+  } catch { return res.status(503).json({ error: "The vote didn't go through. Try again in a minute." }); }
+}
+
 export default async function handler(req, res) {
   const on = Boolean(process.env.GITHUB_TOKEN);
   if (req.method === "GET") {
     if (req.query?.status) { res.setHeader("Cache-Control", "public, s-maxage=300"); return res.status(200).json({ enabled: on }); }
+    if (req.query?.counts) {
+      if (!on) return res.status(200).json({ counts: {} });
+      res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
+      try { return res.status(200).json({ counts: await readCounts() }); } catch { return res.status(200).json({ counts: {}, note: "storage unavailable" }); }
+    }
     const thread = String(req.query?.thread || "general");
     if (!on || !(await threads()).has(thread)) return res.status(200).json({ comments: [] });
-    res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
-    try { return res.status(200).json({ comments: lines((await getFile(`comments/${thread}.jsonl`)).text).map(publicView) }); }
-    catch { return res.status(200).json({ comments: [], note: "storage unavailable" }); }
+    res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30");
+    try {
+      const [cs, vf] = await Promise.all([getFile(`comments/${thread}.jsonl`), getFile(`comments/votes/${thread}.json`)]);
+      let votes = {}; try { votes = JSON.parse(vf.text || "{}"); } catch {}
+      return res.status(200).json({ comments: lines(cs.text).map(publicView), votes: tally(votes) });
+    } catch { return res.status(200).json({ comments: [], note: "storage unavailable" }); }
   }
   if (req.method !== "POST") return res.status(405).json({ error: "GET or POST" });
   res.setHeader("Cache-Control", "no-store");
   if (!on) return res.status(503).json({ error: "Comments aren't switched on yet." });
   let b;
   try { b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {}); } catch { return res.status(400).json({ error: "That didn't arrive as a comment." }); }
+  const ip0 = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const voter = createHash("sha256").update(ip0 + "|" + (process.env.GITHUB_TOKEN || "").slice(-12)).digest("hex").slice(0, 16);
+  if (b.action === "vote") return vote(req, res, b, voter);
   const c = check(b, await threads());
   if (c.err === "spam" || c.err === "too fast") return res.status(200).json({ status: "held", message: "Thanks. It will appear once it has been read." }); // tell bots nothing
   if (c.err) return res.status(400).json({ error: c.err });
 
-  const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  const iph = createHash("sha256").update(ip + "|" + (process.env.GITHUB_TOKEN || "").slice(-12)).digest("hex").slice(0, 16);
+  const iph = voter;
   const now = Date.now();
   if (now - (recent.get(iph) || 0) < 60000) return res.status(429).json({ error: "One comment a minute. Good thoughts keep." });
   const day = new Date(now).toISOString().slice(0, 10), dayPath = `comments/daily/${day}.json`;
@@ -182,13 +279,22 @@ export default async function handler(req, res) {
   };
   await count();
 
+  // A reply answers an approved comment in the same thread, one level deep (a reply to a reply joins its comment)
+  let parent = null;
+  if (b.parent) {
+    const shown = lines((await getFile(`comments/${c.thread}.jsonl`).catch(() => ({ text: "" }))).text);
+    const p = shown.find(x => x.id === String(b.parent));
+    if (!p) return res.status(400).json({ error: "The comment you're answering isn't there any more." });
+    parent = p.parent || p.id;
+  }
   const mod = c.links > 2 ? { decision: "hold", why: "More than two links.", model: null } : await moderate(c);
   if (mod.decision === "reject") return res.status(422).json({ status: "rejected", error: "Not posted: the moderator read it as breaking the house rules. " + mod.why });
-  const entry = { id: now.toString(36) + randomBytes(3).toString("hex"), thread: c.thread, name: c.name, body: c.body, at: new Date(now).toISOString(), iph,
+  const entry = { id: now.toString(36) + randomBytes(3).toString("hex"), thread: c.thread, ...(parent ? { parent } : {}), name: c.name, body: c.body, at: new Date(now).toISOString(), iph,
                   mod: { decision: mod.decision, why: mod.why, model: mod.model } };
   try {
     if (mod.decision === "approve") {
-      await appendLine(`comments/${c.thread}.jsonl`, entry, `Comment on ${c.thread} [skip ci]`);
+      await appendLine(`comments/${c.thread}.jsonl`, entry, `${parent ? "Reply" : "Comment"} on ${c.thread} [skip ci]`);
+      await bumpCount(c.thread).catch(() => {});
       return res.status(200).json({ status: "posted", comment: publicView(entry) });
     }
     await appendLine(`comments/held/${c.thread}.jsonl`, entry, `Comment held for the owner (${c.thread}) [skip ci]`);
