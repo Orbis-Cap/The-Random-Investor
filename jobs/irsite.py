@@ -477,7 +477,12 @@ def sections(kind, text):
         elif kind == "letter":
             out["letter"] = text[:12000]
     budget = {"item_1": 16000, "item_1a": 14000, "item_3": 4000, "item_7": 24000, "item_9a": 4000, "summary_compensation": 6000, "related_party": 5000, "ownership": 3000, "letter": 9000}
-    return {k: clip(v, budget[k]) for k, v in out.items() if v and len(v.strip()) > 200}
+    def start_page(v):                 # each section starts with the page it begins on, so every quote can be placed
+        if v.lstrip().startswith("[p. "):
+            return v
+        pg = page_of(text, text.find(v[:200]))
+        return (f"[p. {pg}]\n" if pg else "") + v
+    return {k: clip(start_page(v), budget[k]) for k, v in out.items() if v and len(v.strip()) > 200}
 
 
 # ------------------------------------------------------------------ the whole step
