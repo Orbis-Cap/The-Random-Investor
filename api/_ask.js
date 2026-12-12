@@ -30,7 +30,7 @@ export const STYLES = {
 };
 const PACK_NOTE = "# Evidence pack (computed by the script; do not recalculate)";
 
-export function verdictPrompt(protocol, pack) {   // identical to jobs/research.py build_prompt (kind = entry)
+export function verdictPrompt(protocol, pack) {   // same content as jobs/research.py build_prompt, kind = entry (compact JSON)
   return protocol + "\n\n" + PACK_NOTE + "\n```json\n" + JSON.stringify(pack) + "\n```\n\nRun the protocol for kind = entry. Reply with the JSON object only.";
 }
 
@@ -113,6 +113,14 @@ export async function askChain(specs, prompt, opts = {}, call = callModel, budge
   }
   const err = new Error(tried.length ? "No model answered. " + tried.join("; ") + "." : "No model was tried in the time allowed.");
   err.tried = tried; throw err;
+}
+
+// The overall result of a full-verdict answer, for the log of every ask ("unreadable" when it isn't the JSON shape)
+export function overallOf(text) {
+  try { const t = String(text).replace(/^\s*```(json)?/, "").replace(/```\s*$/, ""); const v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+    if (["pass", "fail"].includes(v.overall)) return v.overall;
+    const r = (v.tests || []).map(x => x.result); return r.length >= 6 ? (r.every(x => x === "pass") ? "pass" : "fail") : "unreadable"; }
+  catch { return "unreadable"; }
 }
 
 // The latest blinded pack file name in a directory listing
