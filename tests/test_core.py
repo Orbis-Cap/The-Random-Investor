@@ -577,6 +577,20 @@ class AiAndOwner(unittest.TestCase):
         self.assertTrue(ledger.validate(self.decision(test_notes={"nonsense": "x"})))
         self.assertTrue(ledger.validate(self.decision("pass", fails=("moat",))))   # Pass with a failed test
 
+    def test_first_ai_verdict_stands(self):
+        import ledger
+        v = ledger.make_event([], self.verdict())
+        hand = dict(self.verdict(), source="chatbot", date="2026-01-07")
+        self.assertTrue(any("can't replace it" in e for e in ledger.context_errors([v], hand)))
+        self.assertEqual(ledger.context_errors([], hand), [])     # with no verdict yet, a chatbot verdict is fine
+
+    def test_drafted_with_ai_is_labelled(self):
+        import ledger
+        ok = self.decision(commentary="Mine.", test_notes={"moat": "Drafted."}, drafted_with_ai={"commentary": "Gemini", "moat": "Gemini"})
+        self.assertEqual(ledger.validate(ok), [])
+        self.assertTrue(ledger.validate(self.decision(drafted_with_ai={"nonsense": "x"})))
+        self.assertTrue(ledger.validate(self.decision(drafted_with_ai={"moat": ""})))
+
     def test_site_shows_both_and_final_calls(self):
         import tri
         evs = [self.verdict(), self.decision(fails=("moat", "balance"), commentary="Debt too.", test_notes={"balance": "Refinancing due."})]

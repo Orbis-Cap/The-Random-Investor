@@ -330,9 +330,11 @@ $("#pending").innerHTML = pend.length ? pend.map(p => `<div class="qitem"><div c
   <div class="right">${pill(p.ai.result, "AI says ")}<button class="btn small" type="button" data-id="${esc(p.id)}">Decide</button></div></div>`).join("")
   : '<p class="empty">Nothing is waiting. A new verdict appears here a little while after each draw.</p>';
 let cur = null;
+let drafted = {};   // which of my notes were drafted from an AI answer: shown on the record as "drafted with AI help"
 document.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (!b) return; cur = D.picks.find(p => p.id === b.dataset.id); openForm(); });
 $("#fCancel").onclick = () => { $("#form").hidden = true; cur = null; };
 function openForm() {
+  drafted = {};
   const f = $("#form"); f.hidden = false; clear($("#fStatus")); setShut($("#decide"), false);
   $("#fTitle").textContent = `${cur.name} (${cur.ticker})`;
   $("#fSub").textContent = `Drawn ${fmt(cur.date)}${cur.sector ? " · " + cur.sector : ""}${cur.ai.calibrated === false ? " · the AI models are still being tested on past companies" : ""}`;
@@ -407,6 +409,8 @@ $("#make").onclick = () => {
   const ev = {type: "owner_decision", date: today, decided_at: new Date().toISOString(), id: cur.id, decision, accepts_ai: accepts,
     reason: reason || "Agree with the verdict and every test.", tests_overridden: changed, tests: m,
     ...(commentary ? {commentary} : {}), ...(Object.keys(test_notes).length ? {test_notes} : {})};
+  const dw = Object.fromEntries(Object.entries(drafted).filter(([f]) => f === "commentary" ? commentary : test_notes[f]));
+  if (Object.keys(dw).length) ev.drafted_with_ai = dw;
   save(ev, st, `owner-${cur.id}-${today}.json`, () => { $("#make").disabled = true; });
 };
 
@@ -525,15 +529,19 @@ const headTitle = k => (HEADS.find(h => h[0] === k) || [, "Anything else"])[1];
 // Does the question name the company? The rules hide its name from the AI.
 function namesCompany(q, p) {
   if (!p || !q) return false;
-  const words = String(p.name || "").split(/[^A-Za-z0-9&'-]+/).filter(w => w.length >= 4 && !/^(corp|corporation|inc|incorporated|company|holdings?|group|limited|ltd|plc|the|and|trust)$/i.test(w));
-  const hit = words.some(w => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(q));
-  return hit || (p.ticker && new RegExp(`(^|[^A-Za-z])\\$?${p.ticker}([^A-Za-z]|$)`).test(q));
+  // Name words of 4+ letters, plus short all-capital ones such as IBM or GE; the ticker too (any case when 3+ letters)
+  const words = String(p.name || "").split(/[^A-Za-z0-9&'-]+/).filter(w => (w.length >= 4 || /^[A-Z0-9&]{2,3}$/.test(w)) && !/^(corp|corporation|inc|incorporated|company|holdings?|group|limited|ltd|plc|the|and|trust|common|shares?|class|stock)$/i.test(w));
+  const re = w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const hit = words.some(w => new RegExp(`(^|[^A-Za-z0-9])${re(w)}([^A-Za-z0-9]|$)`, "i").test(q));
+  const tk = String(p.ticker || "");
+  return hit || (tk && new RegExp(`(^|[^A-Za-z])\\$?${re(tk)}([^A-Za-z]|$)`, tk.length >= 3 ? "i" : "").test(q));
 }
 
 function fillQuestion(force) {
   const k = heading(), q = $("#cQ");
   $("#cQBox").classList.toggle("hide", k === "verdict" && !pasting());
   $("#cRephBox").classList.toggle("hide", k === "verdict");
+  $("#cAgain").classList.toggle("hide", k === "verdict");
   if (force || !q.value.trim() || Object.values(SUGGEST).includes(q.value.trim())) q.value = SUGGEST[k] || "";
   $("#cQNote").textContent = "";
   $("#cAskStatus").className = "status field wide";
@@ -542,7 +550,8 @@ function fillQuestion(force) {
 function refreshSaveTo() {
   const k = heading(), id = $("#cId").value, ans = $("#cJson").value.trim();
   const opts = [];
-  if (k === "verdict") opts.push(["verdict", "Verdicts waiting for my decision, as the AI's verdict"]);
+  const p = pickById(id);
+  if (k === "verdict" && p && !p.ai && undecided.some(x => x.id === id)) opts.push(["verdict", "Verdicts waiting for my decision, as the AI's verdict"]);
   opts.push(["notes", "My private notes on this company (never on the site)"]);
   if (isPending(id)) opts.push(["form", k === "verdict" || k === "nutshell" || k === "other" ? "My decision form: my commentary, as a draft to edit" : `My decision form: my note on ${headTitle(k).replace(/^Test \d: /, "")}, as a draft to edit`]);
   const was = $("#cSaveTo").value;
@@ -553,8 +562,9 @@ function refreshSaveTo() {
 }
 function saveNote() {
   const v = $("#cSaveTo").value;
-  $("#cSaveNote").textContent = v === "verdict" ? "Checked against the research rules first. The figures and the price test still come from the script."
-    : v === "notes" ? "Kept with the desk, away from the record. Handy for thinking out loud."
+  const hasAi = (pickById($("#cId").value) || {}).ai;
+  $("#cSaveNote").textContent = v === "verdict" ? "Checked against the research rules first. The record also shows how many times I asked for a full verdict and what each answer said."
+    : v === "notes" ? `Never on the site; the private backup copies them too.${heading() === "verdict" && hasAi ? " This company already has the AI's verdict, and the first one stands, so a new one can only go here." : ""}`
     : "Copied into the open form below. It's saved as my words, so I edit it first.";
 }
 $("#cHead").onchange = () => fillQuestion(false);
@@ -621,7 +631,7 @@ async function ask(mode) {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || (r.status === 504 ? "the models took longer than a minute; try one model by name, or ask a shorter question" : "the server answered " + r.status));
     const base = mode === "rephrase" && asked ? asked : {heading: k, question: q, id, names, pack: j.pack};
-    asked = {...base, answer: j.answer, model: j.model, label: labelOf(j.model) + (mode === "rephrase" ? ` (rephrased: ${$("#cStyle").selectedOptions[0].text.toLowerCase()})` : ""), pack: j.pack || base.pack};
+    asked = {...base, askId: j.ask || base.askId, answer: j.answer, model: j.model, label: labelOf(j.model) + (mode === "rephrase" ? ` (rephrased: ${$("#cStyle").selectedOptions[0].text.toLowerCase()})` : ""), pack: j.pack || base.pack};
     showAnswer(asked);
     const skipped = (j.tried || []).length ? ` ${j.tried.length} busier model${j.tried.length > 1 ? "s were" : " was"} skipped first.` : "";
     status(st, "ok", `<b>Answered.</b>${esc(skipped)}`);
@@ -655,16 +665,18 @@ $("#cCheck").onclick = async () => {
   if (pasting() && !model) return err("Say which chatbot and model gave the answer.");
   if (to === "verdict") {
     if (!undecided.some(p => p.id === id)) return err("This company already has my decision, so a new verdict can't be queued for it.");
+    if ((pickById(id) || {}).ai) return err("This company already has the AI's verdict, and the first one stands. This answer can go to my notes.");
     if (asked && asked.names) return err("The question named the company, so this answer can't count as a verdict. It can go to my notes.");
     const [problem, v] = verdictProblem(text); if (problem) return err(problem);
-    return save({type: "chatbot_verdict", date: today, id, model: pasting() ? model : `${model} (asked from the desk)`, verdict: v}, st, `chatbot-${id}-${today}.json`);
+    return save({type: "chatbot_verdict", date: today, id, model, verdict: v, pasted: pasting(), ...(pasting() ? {} : {ask: asked && asked.askId})}, st, `chatbot-${id}-${today}.json`);
   }
   if (to === "form") {
     const p = pend.find(x => x.id === id); if (!p) return err("This company isn't waiting for my decision.");
-    cur = p; openForm();
+    if (!cur || cur.id !== p.id || $("#form").hidden) { cur = p; openForm(); }   // a second copy adds to the open form
     const box = k === "verdict" || k === "nutshell" || k === "other" ? $("#fComment") : document.querySelector(`[data-n="${k}"]`);
     box.value = (box.value ? box.value + "\n\n" : "") + text;
-    status(st, "ok", "<b>Copied</b> into my decision form, below. Nothing is saved until I press Save there.");
+    drafted[box.id === "fComment" ? "commentary" : k] = (pasting() ? model : labelOf(model)) || "an AI model";
+    status(st, "ok", "<b>Copied</b> into my decision form, below. Nothing is saved until I press Save there, and the record will say that note was drafted with AI help.");
     box.scrollIntoView({behavior: "smooth", block: "center"}); box.focus();
     return;
   }

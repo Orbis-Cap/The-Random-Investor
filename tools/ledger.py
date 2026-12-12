@@ -84,6 +84,9 @@ def validate(ev):
         notes = ev.get("test_notes", {})
         if not isinstance(notes, dict) or set(notes) - keys or not all(isinstance(v, str) for v in notes.values()):
             errs.append("owner_decision: test_notes must map test names to text")
+        drafted = ev.get("drafted_with_ai", {})
+        if not isinstance(drafted, dict) or set(drafted) - keys - {"commentary"} or not all(isinstance(v, str) and v for v in drafted.values()):
+            errs.append("owner_decision: drafted_with_ai must map commentary or test names to the model that drafted them")
         tests = ev.get("tests", {})
         if not isinstance(tests, dict) or set(tests) - keys or set(tests.values()) - {"pass", "fail"}:
             errs.append("owner_decision: tests must map test names to pass or fail")
@@ -100,6 +103,12 @@ def context_errors(prev_events, ev):
     errs, t, cid = [], ev.get("type"), ev.get("id")
     if t == "corporate":
         return corporate_errors(ev)
+    if t == "ai_verdict" and ev.get("source") == "chatbot":
+        # P8: a hand-asked verdict may not replace one already on record, or the owner could re-ask until
+        # a verdict agreed with them and turn an override into "Agreed". The first verdict stands.
+        if any(e.get("type") == "ai_verdict" and e.get("id") == cid for e in prev_events):
+            errs.append("ai_verdict: this company already has an AI verdict; a chatbot verdict can't replace it")
+        return errs
     if t == "owner_decision" and ev.get("accepts_ai"):
         # "Accept" must mean the same result and the same call on every test as the verdict it answers
         vs = [e for e in prev_events if e.get("type") == "ai_verdict" and e.get("id") == cid and e.get("date", "") <= ev.get("date", "")]
