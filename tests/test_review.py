@@ -73,10 +73,25 @@ class TestReview(unittest.TestCase):
     def test_disputed_after_three_rounds_researcher_stands(self):
         no = {"answers": [{"id": 3, "objection": 0, "accept": False, "reply": "The pack shows it; history.roe."}], "revised_tests": []}
         start = combo(("fail", "pass", "pass", "pass", "pass", "pass", "pass"))
-        out, rec, s = run({"openrouter:o1": [objecting(3), objecting(3), objecting(3)], "gemini:g1": [no, no]}, start)
-        self.assertEqual(rec["outcome"], "disputed"); self.assertEqual(rec["disputed"], [3]); self.assertEqual(len(rec["rounds"]), 3)
-        self.assertEqual(out["tests"][2]["result"], "pass"); self.assertTrue(out["tests"][2]["disputed"])
-        self.assertEqual([c[1] for c in s.calls], ["review", "answer", "review", "answer", "review"])
+        n = review.MAX_ROUNDS
+        out, rec, s = run({"openrouter:o1": [objecting(3)] * n, "gemini:g1": [no] * n}, start)
+        self.assertEqual(rec["outcome"], "disputed"); self.assertEqual(rec["disputed"], [3]); self.assertEqual(len(rec["rounds"]), n)
+        self.assertTrue(out["tests"][2]["disputed"])
+        self.assertEqual([c[1] for c in s.calls], ["review", "answer"] * n)
+
+    def test_last_round_objection_accepted_is_not_disputed(self):
+        no = {"answers": [{"id": 3, "objection": 0, "accept": False, "reply": "No."}], "revised_tests": []}
+        yes = {"answers": [{"id": 3, "objection": 0, "accept": True, "reply": "Right."}],
+               "revised_tests": [{"id": 3, "result": "fail", "one_liner": "x", "reasoning": "r", "failed_steps": [2]}]}
+        n = review.MAX_ROUNDS
+        out, rec, s = run({"openrouter:o1": [objecting(3)] * n, "gemini:g1": [no] * (n - 1) + [yes]})
+        self.assertEqual(rec["outcome"], "agreed"); self.assertEqual(rec["disputed"], []); self.assertEqual(rec["changed"], [3])
+        self.assertNotIn("disputed", out["tests"][2])
+
+    def test_every_reviewer_is_named(self):
+        out, rec, s = run({"openrouter:o1": [objecting(2), RuntimeError("429")], "gemini:g2": [agree()],
+                           "gemini:g1": [{"answers": [{"id": 2, "accept": False, "reply": "No."}], "revised_tests": []}]})
+        self.assertEqual(rec["reviewers"], ["openrouter:o1", "gemini:g2"])
 
     def test_test7_result_never_changes(self):
         reply = {"answers": [{"id": 7, "accept": True}], "revised_tests": [{"id": 7, "result": "fail", "reasoning": "changed my mind"}]}
