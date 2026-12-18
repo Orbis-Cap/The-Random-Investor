@@ -229,8 +229,10 @@ def run(events, data, params, as_of):
         ut = units[p.key]
         before = {"u": p.value(prices, d), "ub": p.bench_units["SPY"] * (spy.at(d) or 0), "ur": p.bench_units["RSP"] * (rsp.at(d) or 0)}
         for key, val in before.items():
-            if ut["n" + key] > 0 and val > 0:
-                ut[key] = val / ut["n" + key]
+            if ut["n" + key] > 0:
+                # a wiped-out portfolio (nothing left, no cash) keeps its -100%: new money buys units at a near-zero
+                # price and its gains compound from there, never at the stale price from before the loss
+                ut[key] = max(val, 0.0) / ut["n" + key] or 1e-12
             ut["n" + key] += fresh / ut[key]
 
     def bench_buy(p, d, amount):
