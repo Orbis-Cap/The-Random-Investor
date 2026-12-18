@@ -3,8 +3,6 @@ name: Go-live rehearsal (a copy on the runner; nothing is pushed or recorded)
 # surprises. Read-only permissions: this job can't push, open issues or change anything.
 on:
   workflow_dispatch:
-  push:
-    branches: ["claude/go-live-tidy-*"]
 permissions: { contents: read }
 concurrency: { group: go-live-rehearsal, cancel-in-progress: true }
 jobs:
