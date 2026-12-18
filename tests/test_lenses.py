@@ -53,5 +53,51 @@ class Lenses(unittest.TestCase):
         self.assertNotIn("<researchers>", review.reviewer_prompt("RULES", {"p": 1}, combo, [], 1))   # older callers unchanged
 
 
+    def test_a_model_busy_during_the_runs_can_still_review(self):
+        import urllib.error
+        calls = []
+
+        def fake_ask(prov, model, prompt):
+            calls.append(model)
+            if model == "o-70b" and "review another AI" not in prompt:
+                raise urllib.error.HTTPError("u", 429, "busy", {}, None)
+            if "review another AI" in prompt:
+                return json.dumps({"tests": [{"id": i, "agree": True, "objections": []} for i in range(1, 8)], "summary": "ok"})
+            return json.dumps(a_run())
+        old = (research.ask, research.check, models.choose, models.capable)
+        research.ask, research.check = fake_ask, lambda *a, **k: []
+        models.choose = lambda: {"chain": ["gemini:g1", "openrouter:o-70b"]}
+        models.capable = lambda m: True
+        os.environ["TRI_PAUSE"] = "0"
+        research.DEAD.clear(); research.BUSY.clear()
+        try:
+            runs, used = research.run_models("P", "entry", with_specs=True)
+            self.assertIn("openrouter:o-70b", research.BUSY); self.assertNotIn("openrouter:o-70b", research.DEAD)
+            combo, rec = research.reviewed({"test7": {"result": "pass"}}, research.combine(runs, {"test7": {"result": "pass"}}, "entry"), used, "entry", "P", runs)
+            self.assertEqual(rec["reviewer"], "openrouter:o-70b")
+        finally:
+            research.ask, research.check, models.choose, models.capable = old
+            research.DEAD.clear(); research.BUSY.clear()
+
+    def test_reviewer_gets_a_second_pass_when_all_are_busy(self):
+        import review as rv
+        tries = []
+
+        def ask(prov, model, prompt):
+            tries.append(model)
+            if len(tries) == 1:
+                raise RuntimeError("429")
+            return json.dumps({"tests": [{"id": i, "agree": True, "objections": []} for i in range(1, 8)], "summary": "ok"})
+        runs = [dict(a_run(), role=r) for r in research.ROLES]
+        combo = research.combine(runs, {"test7": {"result": "pass"}}, "entry")
+        old = models.capable; models.capable = lambda m: True
+        try:
+            out, rec = rv.review("R", {}, combo, ["gemini:g1"] * 3, "entry", ["gemini:g1", "gemini:g2"], ask, json.loads,
+                                 lambda *a, **k: [], "", pause=0, log=lambda *a: None, runs=runs)
+        finally:
+            models.capable = old
+        self.assertEqual(tries, ["g2", "g2"]); self.assertEqual(rec["outcome"], "agreed")
+
+
 if __name__ == "__main__":
     unittest.main()
