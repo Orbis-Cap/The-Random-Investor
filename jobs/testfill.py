@@ -415,10 +415,17 @@ def repair():
     above 2.5x with no split, or with a split that doesn't match the move, Tiingo (the daily job's own source) is asked:
     a split Tiingo reports that the record lacks or has at a different ratio is added as a test entry with the missing
     ratio, and the company's closes are replaced with Tiingo's. A move Tiingo shows with no split was real and stays."""
-    import csv
+    import csv, io
     if not staging():
         sys.exit("The site is live: the test record can't be changed.")
     evs = events()
+    # The T-bill rate the engine pays on cash, back to the test record's first draw (the daily job keeps rows from 2025 on;
+    # merge_csv keeps these older rows when it runs)
+    first = min(e["date"] for e in evs if e["type"] == "draw")
+    txt = get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", raw=True).decode()
+    old = {r[0]: r[1] for r in csv.reader(io.StringIO(txt)) if r and r[0][:1].isdigit() and r[1] not in (".", "") and r[0] >= first[:4] + "-01-01"}
+    prices.merge_csv(os.path.join(ROOT, "data", "rates", "tbill.csv"), old, "date,yield_pct")
+    print(f"T-bill rates from {min(old)}: {len(old)} days")
     test = {e["id"] for e in evs if e["type"] == "draw" and e.get("test_fixture")}
     rec = {}
     for e in evs:
