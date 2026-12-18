@@ -84,13 +84,17 @@ async function ensureBranch() {                       // made from main the firs
 
 // The repo is public, so held comments and the owner's desk files are sealed (AES-256-GCM) before they are
 // stored; everything else on the branch is public anyway. The key is DESK_KEY if set, otherwise derived from
-// ADMIN_PATH (a long secret that never needs changing). Rows written before sealing are read as they are.
+// ADMIN_PATH. Rows written before sealing are read as they are. Reading also tries DESK_KEY_OLD (comma-separated
+// earlier values of DESK_KEY or ADMIN_PATH), so changing the desk address never loses notes; a row no key opens
+// is kept exactly as stored (rewrites carry it along) and the desk counts it, so nothing is dropped silently.
 const PRIVATE = p => p.startsWith("comments/held/") || p.startsWith("desk/");
+const keyOf = k => createHash("sha256").update("TRI|desk-seal|" + k).digest();
 const deskKey = () => {
   const k = process.env.DESK_KEY || process.env.ADMIN_PATH;
   if (!k) throw new Error("no desk key");
-  return createHash("sha256").update("TRI|desk-seal|" + k).digest();
+  return keyOf(k);
 };
+const readKeys = () => [process.env.DESK_KEY, process.env.ADMIN_PATH, ...String(process.env.DESK_KEY_OLD || "").split(",")].map(x => (x || "").trim()).filter(Boolean).map(keyOf);
 export function seal(obj) {
   const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", deskKey(), iv);
   const ct = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]);
@@ -98,13 +102,18 @@ export function seal(obj) {
 }
 export function unseal(row) {
   if (!row || typeof row.sealed !== "string") return row;
-  try {
-    const b = Buffer.from(row.sealed.slice(3), "base64"), d = createDecipheriv("aes-256-gcm", deskKey(), b.subarray(0, 12));
-    d.setAuthTag(b.subarray(12, 28));
-    return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8"));
-  } catch { return null; }
+  const b = Buffer.from(row.sealed.slice(3), "base64");
+  for (const k of readKeys()) {
+    try {
+      const d = createDecipheriv("aes-256-gcm", k, b.subarray(0, 12));
+      d.setAuthTag(b.subarray(12, 28));
+      return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8"));
+    } catch { /* try the next key */ }
+  }
+  return { _locked: true, sealed: row.sealed };
 }
-const store = (p, x) => JSON.stringify(PRIVATE(p) ? seal(x) : x);
+export const locked = rows => rows.filter(x => x && x._locked).length;
+const store = (p, x) => JSON.stringify(x && x._locked ? { sealed: x.sealed } : PRIVATE(p) ? seal(x) : x);
 
 export async function writeLines(p, rows, sha, message) {
   const body = { message, content: Buffer.from(rows.map(x => store(p, x) + "\n").join("")).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
