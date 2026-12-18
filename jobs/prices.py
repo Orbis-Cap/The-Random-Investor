@@ -68,6 +68,44 @@ def last_date(path, default):
     return rows[-1][0] if rows else default
 
 
+def first_seen(evs, cid, default):
+    """The first day the company could be held: its first draw, or the day its shares arrived in a merger or spin-off."""
+    ds = [e["date"] for e in evs if (e["type"] == "draw" and e.get("id") == cid) or (e["type"] == "corporate" and e.get("new_id") == cid)]
+    return min(ds) if ds else default
+
+
+def jump_check(evs, ids, factor=2.5):
+    """A held company whose close moved more than 2.5x (up or down) from one day to the next with no split on record
+    is usually a split the price feed didn't report (a reverse split most often), which would make the holding's value
+    wrong by the split ratio. One issue each, so the owner can record the split or confirm the move is real."""
+    import json
+    path = os.path.join(ROOT, "data", "alerts.json")
+    sent = json.load(open(path)) if os.path.exists(path) else {}
+    splits = {(e["id"], e["date"]) for e in evs if e["type"] == "split"}
+    opened = {}
+    for e in evs:
+        if e["type"] == "buy" and e["id"] in ids:
+            opened[e["id"]] = min(opened.get(e["id"], e["date"]), e["date"])
+    from edgar import issue
+    for cid in sorted(ids):
+        f = os.path.join(PDIR, cid + ".csv")
+        if not os.path.exists(f):
+            continue
+        recent = (dt.date.fromisoformat(today()) - dt.timedelta(days=14)).isoformat()   # new closes only, not old history
+        rows = [r for r in csv.reader(open(f)) if r and r[0][:1].isdigit() and r[0] >= max(opened.get(cid, "9"), recent)]
+        for a, b in zip(rows, rows[1:]):
+            x, y = float(a[1]), float(b[1])
+            key = f"jump|{cid}|{b[0]}"
+            if x > 0 and y > 0 and max(y / x, x / y) > factor and (cid, b[0]) not in splits and key not in sent:
+                c = company(evs, cid)
+                issue(f"Price jump for {c.get('ticker', cid)} on {b[0]} with no split on record",
+                      f"{c.get('name', cid)} closed at {x:g} on {a[0]} and {y:g} on {b[0]} ({y / x:.2f}x), and the record has no split "
+                      "that day. If it was a split or reverse split, record it (the holding's value is off by that ratio until then); "
+                      "if the move was real, close this issue.")
+                sent[key] = b[0]
+    json.dump(sent, open(path, "w"), indent=1, sort_keys=True)
+
+
 def stale_check(evs, ids, days=7):
     """A holding with no close for a week while SPY has one: renamed, delisted or taken over? One issue each."""
     import datetime as dt, json
@@ -133,16 +171,21 @@ def main():
     skipped = order[budget:]
     if skipped:
         print(f"price budget reached: {len(skipped)} holding(s) refresh on the next run")
+    newest = max((e["date"] for e in evs), default="")
+    late = []
     for cid in sorted(order[:budget]):
         c = company(evs, cid)
         path = os.path.join(PDIR, cid + ".csv")
+        since = first_seen(evs, cid, start0)
         try:
-            data = tiingo(c["ticker"], last_date(path, start0))
+            data = tiingo(c["ticker"], last_date(path, since))
         except Exception as ex:   # one bad ticker never stops the others; a long gap opens an issue below
             print(f"{c.get('ticker')}: no prices this run ({ex})"); continue
         merge_csv(path, {r["date"][:10]: r["close"] for r in data}, "date,close")
         for r in data:
             d = r["date"][:10]
+            if d < since:      # before the company was drawn: no holding could be paid or split, so nothing to record
+                continue
             if r.get("divCash") and (cid, d) not in seen_div:
                 new_events.append(dict(type="dividend", date=d, id=cid, amount=r["divCash"], source="Tiingo divCash (ex-date)"))
             if r.get("splitFactor", 1) not in (1, 1.0) and (cid, d) not in seen_split:
@@ -178,7 +221,18 @@ def main():
                                        text=f"No Warren–Charlie buy: at the decision-day close of {row['close']} Test 7 no longer passes "
                                             f"(value per share {t7['conservative_value_per_share']}, multiple {t7['price_multiple']} vs {t7['peer_multiple_p25']}).", test7=t7))
     for e in sorted(new_events, key=lambda e: e["date"]):
+        if e["date"] < newest and e["type"] in ("dividend", "split"):
+            late.append(e); continue
         add(e)
+    if late:
+        from edgar import issue
+        issue(f"{len(late)} dividend or split entr{'y' if len(late) == 1 else 'ies'} found late",
+              "These came in after the record already had later entries (a missed night, or more holdings than one night's "
+              "price budget), so they were not added: a back-dated entry would make the record fail its date check and stop "
+              "every later job. Add each one with a correction entry:\n\n" +
+              "\n".join(f"- {e['type']} {company(evs, e['id']).get('ticker', e['id'])} ({e['id']}) {e['date']}: "
+                         f"{e.get('amount', e.get('ratio'))}" for e in late))
+    jump_check(evs, held(evs, "random") | held(evs, "wc"))
     stale_check(evs, held(evs, "random") | held(evs, "wc"))
     # 3-month T-bill
     txt = get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", raw=True).decode()
