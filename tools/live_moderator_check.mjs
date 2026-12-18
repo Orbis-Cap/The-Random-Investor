@@ -5,6 +5,22 @@ import { check, moderate } from "../api/comments.js";
 import fs from "node:fs";
 
 const known = new Set(["general"]);
+// Trace each model call (status or error, and time), never the keys.
+const trace = [];
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, opt = {}) => {
+  const u = String(url), body = opt.body ? JSON.parse(opt.body) : {};
+  const who = u.includes("generativelanguage") ? "gemini:" + u.split("/models/")[1].split(":")[0] : "openrouter:" + (body.model || "?");
+  const t0 = Date.now();
+  try {
+    const r = await realFetch(url, opt);
+    let note = "";
+    if (!r.ok) note = (await r.clone().text()).slice(0, 160).replace(/\s+/g, " ");
+    trace.push(`${who} -> ${r.status} in ${Date.now() - t0} ms ${note}`);
+    return r;
+  } catch (e) { trace.push(`${who} -> ${e.name}: ${e.message} after ${Date.now() - t0} ms`); throw e; }
+};
+const pause = ms => new Promise(r => setTimeout(r, ms));
 const cases = [
   ["good comment", "approve", "Priya", "Interesting that the random portfolio is ahead of the Warren-Charlie one so far. Fees matter more than I thought."],
   ["good, critical", "approve", "Tom R", "I think the margin of safety test is too strict for growing companies. Would you ever relax it?"],
@@ -32,6 +48,8 @@ async function run(label, fallback) {
       const { moderate: mod } = await import("../api/comments.js");
       m = await mod(c, undefined, ["gemini:busy-model-that-does-not-exist", ...(JSON.parse(fs.readFileSync("research/models-in-use.json")).chain.filter(x => x.startsWith("openrouter:")).slice(0, 2))]);
     } else m = await realAsk(c);
+    console.log(`[${label}] ${what}:\n  ` + trace.splice(0).join("\n  "));
+    await pause(4000);
     let d = m.decision;
     if (c.links && d === "approve") d = "hold (link)";
     rows.push([label, what, want, `${d}: ${m.why}`, m.model || "none", ok(want, d.split(" ")[0])]);
