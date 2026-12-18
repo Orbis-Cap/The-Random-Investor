@@ -18,7 +18,7 @@
 import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import path from "node:path";
-import { BRANCH, getFile, writeLines, lines, gh as ghc, ensureBranch, bumpCount } from "./comments.js";
+import { BRANCH, getFile, writeLines, lines, locked, gh as ghc, ensureBranch, bumpCount } from "./comments.js";
 import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig, verdictHash } from "./_ask.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
@@ -114,12 +114,13 @@ async function putNew(p, text, message) {
 }
 async function heldComments() {
   const r = await ghc(`/repos/${REPO}/contents/comments/held?ref=${BRANCH}`);
-  if (!r.ok) return [];
-  const out = [];
+  if (!r.ok) return { comments: [], locked: 0 };
+  const out = []; let n = 0;
   for (const f of (await r.json()).filter(f => f.name.endsWith(".jsonl"))) {
-    for (const c of lines((await getFile(f.path)).text)) out.push({ id: c.id, thread: c.thread, name: c.name, body: c.body, at: c.at, why: c.mod?.why || "", reply: Boolean(c.parent) });
+    const rows = lines((await getFile(f.path)).text); n += locked(rows);
+    for (const c of rows.filter(c => !c._locked)) out.push({ id: c.id, thread: c.thread, name: c.name, body: c.body, at: c.at, why: c.mod?.why || "", reply: Boolean(c.parent) });
   }
-  return out;
+  return { comments: out, locked: n };
 }
 // The owner's call on a held comment: approve moves it to the thread, reject deletes it.
 async function moderate(thread, id, decision) {
@@ -209,7 +210,7 @@ export function asksSummary(rows, askId) {
   return { count: rows.length, results: rows.map(r => r.result), chosen: i >= 0 ? i + 1 : null };
 }
 // Private notes: kept on the comments branch (desk/notes/<id>.jsonl), sealed with the desk key (the repo is public).
-async function notesFor(id) { return lines((await getFile(`desk/notes/${id}.jsonl`)).text).reverse(); }
+async function notesFor(id) { const rows = lines((await getFile(`desk/notes/${id}.jsonl`)).text); return { notes: rows.filter(x => !x._locked).reverse(), locked: locked(rows) }; }
 const addNote = n => appendTo(`desk/notes/${n.id}.jsonl`, n, `Desk note (${n.id}) [skip ci]`);
 
 async function body(req) {
@@ -269,7 +270,7 @@ export default async function handler(req, res) {
 
   // Everything below is for the signed-in owner only.
   if (!signedIn(req)) return res.status(401).json({ error: "Signed out. Sign in again at the desk's address." });
-  if (req.method === "GET" && action === "held") return res.status(200).json({ comments: await heldComments() });
+  if (req.method === "GET" && action === "held") return res.status(200).json(await heldComments());
   if (req.method === "POST" && action === "moderate") {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     const b = await body(req);
@@ -286,7 +287,7 @@ export default async function handler(req, res) {
   if (req.method === "GET" && action === "notes") {
     const id = String(q.id || "");
     if (!validId(id)) return res.status(400).json({ error: "bad company" });
-    try { return res.status(200).json({ notes: await notesFor(id) }); } catch (e) { return res.status(502).json({ error: e.message }); }
+    try { return res.status(200).json(await notesFor(id)); } catch (e) { return res.status(502).json({ error: e.message }); }
   }
   if (req.method === "POST" && action === "note") {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
