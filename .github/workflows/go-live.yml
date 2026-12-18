@@ -19,7 +19,7 @@ jobs:
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
       - name: Timestamp the genesis (OpenTimestamps)
         run: |
-          pip install -q opentimestamps-client
+          pip install -q opentimestamps-client==0.8.0
           mkdir -p proofs
           for f in events/[0-9]*.jsonl; do ots stamp "$f" && mv "$f.ots" "proofs/$(basename $f).genesis.ots"; done || true
           python3 tools/tri.py build

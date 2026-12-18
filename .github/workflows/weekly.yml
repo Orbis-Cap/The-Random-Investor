@@ -62,7 +62,7 @@ jobs:
       - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
         if: inputs.step != 'check'
         run: |
-          pip install -q opentimestamps-client
+          pip install -q opentimestamps-client==0.8.0
           python3 tools/stamp.py stamp; python3 tools/stamp.py stamp --test; python3 tools/stamp.py upgrade   # --test: the test record is stamped too, so the path is proven before Go live
           python3 tools/tri.py build
       - name: Commit
