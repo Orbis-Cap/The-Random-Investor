@@ -5,7 +5,7 @@ letters/YYYY.md with DRAFT at the top and placeholders where judgement goes.
 When finished, remove DRAFT, then record:  tri.py add letter '{"year": YYYY, "file": "letters/YYYY.md"}'
   python3 tools/letter.py 2027 [--sample]
 """
-import json, os, sys
+import glob, json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -16,6 +16,13 @@ def pct(x):
 def main():
     year = sys.argv[1]
     d = json.load(open(os.path.join(ROOT, "site", "data", "site.json")))
+    # Older years live in site/data/years/YYYY.json (tri.py split_years): fold them back in for the letter
+    for f in sorted(glob.glob(os.path.join(ROOT, "site", "data", "years", "*.json"))):
+        y = json.load(open(f))
+        full = {p["id"]: p for p in y["picks"]}
+        d["picks"] = [full.get(p["id"], p) if p.get("stub") else p for p in d["picks"]]
+        for k in ("random", "wc"):
+            d["portfolios"][k]["positions"] += y["positions"][k]
     R, W, S = d["portfolios"]["random"], d["portfolios"]["wc"], d["stats"]
     drawn = [p for p in d["picks"] if p["date"].startswith(year)]
     passed = [p for p in drawn if p["decision"] == "pass"]
