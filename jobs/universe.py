@@ -3,7 +3,7 @@
 exchanges themselves publish and refresh through the day. If Nasdaq Trader can't be reached, Finnhub's
 U.S. symbol list (an API already connected) stands in, and the request says so. Either way the list is
 saved, hashed and put on the record BEFORE the random number exists, so it can't be chosen after.
-The original source files are kept too (release "draw-sources"), with their hashes in the record.
+The original source files are kept too (in data/universe/sources/, served by the site, and a copy in release "draw-sources"), with their hashes in the record.
 Common stocks on NYSE, Nasdaq, NYSE American, NYSE Arca and Cboe; no funds,
 ETFs, warrants, rights, units, preferreds, notes, SPACs or test issues.
 ADRs are excluded unless TRI_INCLUDE_ADR=1. The rule is U.S.-LISTED, not U.S.-based: a foreign
@@ -119,7 +119,7 @@ def freeze(live=False):
         path = os.path.join(ROOT, "data", "universe", f"{stamp if live else today()}-{n}.txt"); n += 1
     open(path, "w").write(body)
     src = {}
-    keep = os.path.join(ROOT, "data", "universe", "sources")   # uploaded to the "draw-sources" release, then removed
+    keep = os.path.join(ROOT, "data", "universe", "sources")   # kept in the repo and served by the site; a copy also goes to the "draw-sources" release
     os.makedirs(keep, exist_ok=True)
     for name, raw in files.items():
         h = hashlib.sha256(raw).hexdigest()

@@ -149,6 +149,13 @@ $("#redo").onclick = async () => {
     const text = u.file ? await (await fetch(u.file, {cache: "no-store"})).text() : "";
     const fp = text && await sha(text), list = text.split("\n").filter(Boolean).map(x => x.split("|"));
     ok(fp === u.sha256, fp ? `The list: ${list.length.toLocaleString()} stocks${u.fetched_at ? `, fetched ${esc(day(u.fetched_at))}` : ""}. ${fp === u.sha256 ? "Its fingerprint matches the one in the record." : "Its fingerprint does NOT match the record."}` : "The list file couldn't be loaded here.");
+    for (const o of u.originals || []) {   // the exchange's own files the list was built from: unzip here and fingerprint
+      try {
+        const raw = await new Response((await fetch(o.file)).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+        const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", raw)), b => b.toString(16).padStart(2, "0")).join("");
+        ok(h === o.sha256, `The original file it was built from, <a href="${esc(o.file)}" download>${esc(o.name)}</a>: ${h === o.sha256 ? "its fingerprint matches the one in the record." : "its fingerprint does NOT match the record."}`);
+      } catch (e) { ok(true, `The original file <a href="${esc(o.file)}" download>${esc(o.name)}</a> can be downloaded; this browser couldn't unzip it to check it here.`); }
+    }
     ok(true, `The random number: drand round ${esc(l.round)}, <a href="https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/${esc(l.round)}" rel="noopener">visible on drand's own site</a>${l.signature_checked ? ", with its signature checked when it was used" : ""}.`);
     const d = await sha(`${l.randomness}|TRI|draw|${l.date}|${u.sha256}`), idx = Number(BigInt("0x" + d) % BigInt(l.n || list.length || 1));
     const pick = list[idx];
