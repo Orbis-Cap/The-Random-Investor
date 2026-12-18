@@ -32,8 +32,10 @@ jobs:
         run: python3 tools/tri.py verify
       - name: House style
         run: python3 tools/style.py
-      - name: Tests
-        run: python3 -m unittest discover -s tests -v
+      - name: Tests (pytest runs both the unittest classes and the plain test functions)
+        run: |
+          pip install -q pytest
+          python3 -m pytest -q tests
       - name: Build
         run: python3 tools/tri.py build
       - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
