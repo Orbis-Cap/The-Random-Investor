@@ -38,8 +38,8 @@ jobs:
           key: tiingo-${{ github.run_id }}
           restore-keys: tiingo-
       - name: Reader for the company's website (protocol 1e)
-        run: pip install -q pypdf playwright && python -m playwright install --with-deps chromium
-      - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic; fi
+        run: pip install -q pypdf==7.4.1 playwright==1.66.1 && python -m playwright install --with-deps chromium
+      - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic==2.22.0; fi
       - run: python3 jobs/calibrate.py
         timeout-minutes: 60
       - name: Save this run's results (a cancelled run saves nothing)
