@@ -56,6 +56,11 @@ class Series:
     def __bool__(self):
         return bool(self.d)
 
+    def date_at(self, t):
+        """The date of the point at() uses for t (the last close on or before it)."""
+        i = bisect.bisect_right(self.d, day(t))
+        return str(self.d[i - 1]) if i else None
+
     def at(self, t):
         t = day(t)
         i = bisect.bisect_right(self.d, t)
@@ -404,6 +409,8 @@ def run(events, data, params, as_of):
             ex = pos.get("exit")
             end = day(ex["date"]) if ex else as_of
             last = ex["price"] if ex and ex["price"] is not None else prices(pos["id"], end)
+            ser = px_series.get(pos["id"])
+            priced = (ex["date"] if ex and ex["price"] is not None else ser.date_at(end) if ser else None)
             value = pos["shares"] * (last or 0) if open_ else (ex["proceeds"] or 0)
             first_lot = pos["lots"][0] if pos["lots"] else dict(date=pos["opened"], price=None)
             s0, s1 = spy.at(first_lot["date"]), spy.at(end)
@@ -412,7 +419,7 @@ def run(events, data, params, as_of):
                                   shares=round(pos["shares"], 6), invested=round(pos["cost"], 2), last=last,
                                   value=round(value, 2), dividends=round(pos["dividends"], 2), fees=round(pos["fees"], 2),
                                   ret=(value + pos["dividends"]) / pos["cost"] - 1 if pos["cost"] else None,
-                                  bret=(s1 / s0 - 1) if s0 and s1 else None, lots=pos["lots"], exit=ex, opened=pos["opened"]))
+                                  bret=(s1 / s0 - 1) if s0 and s1 else None, lots=pos["lots"], exit=ex, opened=pos["opened"], priced=priced))
         positions.sort(key=lambda x: x["date"])
         last = rs[-1] if rs else dict(v=0, b=0, r=0, dep=0, cash=0)
         out[k] = dict(rows=rs, positions=positions, cash=round(p.cash, 2), deposits=round(p.deposits, 2),
