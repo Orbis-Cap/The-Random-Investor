@@ -94,7 +94,8 @@ def sha(s):
 def close_hour(d):
     """NYSE closing hour (New York time) on day d: 13:00 on the regular half days, else 16:00.
     Half days: the day after Thanksgiving; 24 December when it falls Monday-Thursday; 3 July
-    when 4 July falls Tuesday-Friday."""
+    when 4 July falls Tuesday-Friday. Coded from the NYSE calendar as of Dec 2026: if NYSE changes its half days,
+    update this function and add a config_change entry to the record saying from which date the new hours apply."""
     thanks = dt.date(d.year, 11, 1)
     thanks += dt.timedelta(days=(3 - thanks.weekday()) % 7 + 21)       # fourth Thursday of November
     if d == thanks + dt.timedelta(days=1):
