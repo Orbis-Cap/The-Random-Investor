@@ -157,5 +157,8 @@ console.log("comments: all checks passed");
   assert.equal(c("see bit.ly/abc for gains").links, 1);
   assert.equal(c("visit https://example.org today").links >= 1, true);
   assert.equal(c("no links in this one at all").links, 0);
+  assert.ok(c("Prepeepoopoo").err);                                  // a lone word never reaches the moderator
+  assert.ok(c("A real comment about the moat", "1234").err);          // a name needs letters
+  assert.equal(c("I like their moat here", "Ann").err, undefined);
   console.log("comments: text-only checks passed");
 }
