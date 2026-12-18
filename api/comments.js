@@ -25,7 +25,7 @@
 //   GEMINI_API_KEY      and/or OPENROUTER_API_KEY
 //   TRI_REPO            optional, default Orbis-Cap/The-Random-Investor
 import { readFile } from "node:fs/promises";
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
 import path from "node:path";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
@@ -82,8 +82,32 @@ async function ensureBranch() {                       // made from main the firs
   branchReady = true;
 }
 
+// The repo is public, so held comments and the owner's desk files are sealed (AES-256-GCM) before they are
+// stored; everything else on the branch is public anyway. The key is DESK_KEY if set, otherwise derived from
+// ADMIN_PATH (a long secret that never needs changing). Rows written before sealing are read as they are.
+const PRIVATE = p => p.startsWith("comments/held/") || p.startsWith("desk/");
+const deskKey = () => {
+  const k = process.env.DESK_KEY || process.env.ADMIN_PATH;
+  if (!k) throw new Error("no desk key");
+  return createHash("sha256").update("TRI|desk-seal|" + k).digest();
+};
+export function seal(obj) {
+  const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", deskKey(), iv);
+  const ct = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]);
+  return { sealed: "v1." + Buffer.concat([iv, c.getAuthTag(), ct]).toString("base64") };
+}
+export function unseal(row) {
+  if (!row || typeof row.sealed !== "string") return row;
+  try {
+    const b = Buffer.from(row.sealed.slice(3), "base64"), d = createDecipheriv("aes-256-gcm", deskKey(), b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8"));
+  } catch { return null; }
+}
+const store = (p, x) => JSON.stringify(PRIVATE(p) ? seal(x) : x);
+
 export async function writeLines(p, rows, sha, message) {
-  const body = { message, content: Buffer.from(rows.map(x => JSON.stringify(x) + "\n").join("")).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+  const body = { message, content: Buffer.from(rows.map(x => store(p, x) + "\n").join("")).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
   if (sha) body.sha = sha;
   const r = await gh(`/repos/${REPO}/contents/${p}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
   return r;
@@ -94,7 +118,7 @@ async function appendLine(p, obj, message) {
   await ensureBranch();
   for (let i = 0; i < 4; i++) {                       // another comment may land at the same moment
     const { text, sha } = await getFile(p);
-    const body = { message, content: Buffer.from(text + JSON.stringify(obj) + "\n").toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+    const body = { message, content: Buffer.from(text + store(p, obj) + "\n").toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
     if (sha) body.sha = sha;
     const r = await gh(`/repos/${REPO}/contents/${p}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
     if (r.ok) return;
@@ -105,7 +129,7 @@ async function appendLine(p, obj, message) {
 }
 
 function lines(t) { return _lines(t); }
-const _lines = t => t.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+const _lines = t => t.split("\n").filter(Boolean).map(l => { try { return unseal(JSON.parse(l)); } catch { return null; } }).filter(Boolean);
 const publicView = c => ({ id: c.id, name: c.name, body: c.body, at: c.at, ...(c.parent ? { parent: c.parent } : {}) });
 
 // comments/counts.json: {thread: approved comments, replies included}. Built from the thread files the first time.

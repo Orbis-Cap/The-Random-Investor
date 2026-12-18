@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 
 process.env.GITHUB_TOKEN = "test-token-123456";
+process.env.ADMIN_PATH = "a-long-secret-desk-path-0123";
 
 delete process.env.GEMINI_API_KEY; delete process.env.OPENROUTER_API_KEY;
 const files = new Map();   // path -> {text, sha}
@@ -121,8 +122,14 @@ r = await call("POST", { body: { ...reply, parent: "nosuch999" }, ip: "7.7.7.7" 
 assert.equal(r.code, 400);
 r = await call("POST", { body: { ...reply, parent: "abc123def" }, ip: "8.8.8.8" });
 assert.equal(r.out.status, "held");
-const held = files.get("comments/held/general.jsonl").text.trim().split("\n").map(JSON.parse);
+// Held comments are sealed at rest (the repo is public): nothing readable in the file, but the desk reads it back
+const heldText = files.get("comments/held/general.jsonl").text;
+assert.ok(!heldText.includes("substance") && !heldText.includes("Bee") && heldText.includes('"sealed":"v1.'));
+const { unseal } = await import("../api/comments.js");
+const held = heldText.trim().split("\n").map(l => unseal(JSON.parse(l)));
 assert.equal(held.at(-1).parent, "abc123def");
+assert.equal(held.at(-1).body, reply.body);
+assert.equal(unseal({ sealed: "v1." + Buffer.from("x".repeat(40)).toString("base64") }), null);   // tampered or wrong key: unreadable, not a crash
 
 // Counts: rebuilt from the thread files the first time, then bumped
 r = await call("GET", { query: { counts: "1" } });

@@ -11,3 +11,5 @@ so comments can't use up the daily deploy allowance. This folder on main holds o
 Kept permanently, like the record. Each build in GitHub Actions copies the approved comments into `site/data/comments.js`
 so the monthly offline archive carries them. Only a name, the text, the time and a hashed address (for the
 one-a-minute limit, never shown) are stored.
+
+Held comments (`comments/held/`) and the owner desk files (`desk/`) are sealed with AES-256-GCM before they are stored, because the repository is public. The key is the Vercel variable `DESK_KEY`, or, when that is not set, one derived from `ADMIN_PATH`. Changing `ADMIN_PATH` without setting `DESK_KEY` to the old value makes earlier sealed rows unreadable.
