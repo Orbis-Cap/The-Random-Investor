@@ -129,7 +129,7 @@ Set up once in Vercel → Settings → Environment Variables (Production), then 
 |---|---|
 | `GITHUB_TOKEN` | fine-grained token, this repo only: Contents, Issues and Actions, read and write (Actions lets the desk's Draw now start the draw) |
 | `ADMIN_PATH` | the secret address: 24+ letters, digits, `-` or `_` |
-| `ADMIN_PASSWORD` | 16+ characters (a passphrase is best; it is the only lock) |
+| `ADMIN_PASSWORD_HASH` | the desk password as a salted scrypt hash (`scrypt$N$r$p$salt$hash`), never the password itself |
 | `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | the comment moderator |
 
 Change any of them in Vercel and redeploy; a new password signs every session out.
