@@ -1,1 +1,3 @@
 date,side,company_id,kind_or_rule,price,shares,amount_usd,costs_usd
+2026-12-14,buy,CIK0001512228,entry,2.16,462.269559,1000,1.5
+2026-12-14,buy,CIK0001829726,entry,30.29,32.997697,1000,0.5
