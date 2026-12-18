@@ -178,7 +178,7 @@ function render() {
   let rows = ALL.filter(e => (!ty || e.type === ty) && (!co || e.id === co) && (!yr || String(e.date).startsWith(yr)) &&
     (!q || (JSON.stringify(e) + " " + (KIND[e.type] || "") + " " + (e.id ? tick(e.id) + " " + ((IX.companies[e.id] || {}).name || "") : "")).toLowerCase().includes(q)));
   if ($("#ord").value === "new") rows = rows.slice().reverse();
-  $("#count").textContent = rows.length === ALL.length ? `Showing all ${num(rows.length)} entries.` : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
+  $("#count").textContent = rows.length === ALL.length ? (rows.length === 1 ? "Showing the one entry." : `Showing all ${num(rows.length)} entries.`) : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
   $("#list").innerHTML = rows.slice(0, shown).map(e => `<li><details class="entry" id="e${e.seq}"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(day(e.date))}</span><span class="what"><span class="tag">${esc(KIND[e.type] || e.type)}</span>${says(e)}</span></summary>
     <div class="fields"><table>${(() => { const META = ["seq", "v", "prev", "hash"]; return ["date", ...Object.keys(e).filter(k => !["type", "date", ...META].includes(k)).sort(), ...META].filter(k => k in e); })().map(k => `<tr><td>${esc(label(k))}</td><td>${val(e[k])}</td></tr>`).join("")}</table>
     <div class="acts">${e.id ? `<a href="./#co/${encodeURIComponent(e.id)}">Open ${esc(tick(e.id))}'s page</a>` : ""}<a href="#e${e.seq}">Link to this entry</a><a href="#" data-raw="${e.seq}">Show the line exactly as stored</a></div></div></details></li>`).join("")

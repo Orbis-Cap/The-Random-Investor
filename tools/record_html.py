@@ -102,7 +102,7 @@ function render() {
   const q = $("#q").value.trim().toLowerCase(), ty = $("#type").value, yr = $("#yr").value;
   let rows = ALL.map((e, i) => [e, i]).filter(([e, i]) => (!ty || e.type === ty) && (!yr || String(e.date).startsWith(yr)) && (!q || (LINES[i] + " " + (KIND[e.type] || "") + " " + (e.id ? tick(e.id) + " " + ((CO[e.id] || {}).name || "") : "")).toLowerCase().includes(q)));
   if ($("#ord").value === "new") rows.reverse();
-  $("#count").textContent = rows.length === ALL.length ? `Showing all ${num(rows.length)} entries.` : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
+  $("#count").textContent = rows.length === ALL.length ? (rows.length === 1 ? "Showing the one entry." : `Showing all ${num(rows.length)} entries.`) : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
   const META_K = ["seq", "v", "prev", "hash"];
   $("#list").innerHTML = rows.slice(0, shown).map(([e, i]) => `<li><details class="e"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(e.date)}</span><span class="what"><span class="tag">${esc(KIND[e.type] || e.type)}</span>${says(e)}</span></summary>
     <div class="fields"><table>${["date", ...Object.keys(e).filter(k => !["type", "date", ...META_K].includes(k)).sort(), ...META_K].filter(k => k in e).map(k => `<tr><td>${esc(r1(k).replace(/_/g, " "))}</td><td>${val(e[k])}</td></tr>`).join("")}</table>
