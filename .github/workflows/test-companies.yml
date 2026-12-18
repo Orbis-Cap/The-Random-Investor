@@ -8,6 +8,7 @@ on:
       passes: { description: "How many pass into Warren–Charlie", default: "3", required: true }
       held_a_year: { description: "Year-old Random holdings whose first yearly review has come up (2 = one Sell, one Hold)", default: "0", required: true }
       years: { description: "Years back for a long test record (0 = the months-back mode above; prices from Yahoo)", default: "0", required: true }
+      repair: { description: "1 = only repair test companies' missed splits from Tiingo (audit, 18 Dec)", default: "0", required: true }
       pass_pct: { description: "Long record only: share of owner decisions that Pass, in %", default: "20", required: true }
 permissions: { contents: write }
 concurrency: { group: ledger, cancel-in-progress: false }
@@ -24,12 +25,14 @@ jobs:
       TEST_HELD_A_YEAR: ${{ inputs.held_a_year }}
       TEST_YEARS: ${{ inputs.years }}
       TEST_PASS_PCT: ${{ inputs.pass_pct }}
+      TEST_REPAIR: ${{ inputs.repair }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: python3 jobs/testfill.py
       - name: Benchmarks and closes from the earliest test date (the daily price step)
+        if: inputs.repair != '1'
         run: python3 jobs/prices.py
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
       - name: Commit

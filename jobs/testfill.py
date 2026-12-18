@@ -303,6 +303,9 @@ def decade(years, count, pass_pct):
             after = [r for r in data if r["date"] > d.isoformat()]
             if not after or after[0]["date"] > (d + dt.timedelta(days=5)).isoformat() or after[-1]["date"] < (dt.date.today() - dt.timedelta(days=6)).isoformat():
                 _yahoo.pop(sym, None); continue                   # not listed yet then, gaps, or no recent closes: pick again
+            if any(max(b["close"] / a["close"], a["close"] / b["close"]) > 2.5 and b["splitFactor"] == 1
+                   for a, b in zip(after, after[1:]) if a["close"] > 0 and b["close"] > 0):
+                _yahoo.pop(sym, None); continue                   # a one-day move over 2.5x with no split: likely a split Yahoo missed
             break
         used.add(cik)
         cid = f"CIK{cik}"
@@ -391,7 +394,88 @@ def decade(years, count, pass_pct):
         add(e)
 
 
+def held_windows(evs):
+    """Company id -> [(first day, last day)] it was held in either portfolio, from the test record's buys and sales."""
+    w = {}
+    for e in evs:
+        if e["type"] == "buy" and e.get("kind", "entry") == "entry":
+            w.setdefault(e["id"], []).append([e["portfolio"], e["date"], "9999"])
+    for e in evs:
+        if (e["type"] == "random_review" and e["result"] == "sell") or (e["type"] == "review" and e["result"] == "exit"):
+            pf = "random" if e["type"] == "random_review" else "wc"
+            for x in w.get(e["id"], []):
+                if x[0] == pf and x[2] == "9999" and x[1] <= e["date"]:
+                    x[2] = e["date"]
+    return {k: [(a, b) for _, a, b in v] for k, v in w.items()}
+
+
+def repair():
+    """Owner's long test record, audit of 18 Dec: Yahoo's free feed misses some small companies' reverse splits, so a
+    held company's close jumps (DTST 0.20 -> 5.48) with no split on record. For every test company held across a day-move
+    above 2.5x with no split, or with a split that doesn't match the move, Tiingo (the daily job's own source) is asked:
+    a split Tiingo reports that the record lacks or has at a different ratio is added as a test entry with the missing
+    ratio, and the company's closes are replaced with Tiingo's. A move Tiingo shows with no split was real and stays."""
+    import csv, io
+    if not staging():
+        sys.exit("The site is live: the test record can't be changed.")
+    evs = events()
+    # The T-bill rate the engine pays on cash, back to the test record's first draw (the daily job keeps rows from 2025 on;
+    # merge_csv keeps these older rows when it runs)
+    first = min(e["date"] for e in evs if e["type"] == "draw")
+    txt = get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", raw=True).decode()
+    old = {r[0]: r[1] for r in csv.reader(io.StringIO(txt)) if r and r[0][:1].isdigit() and r[1] not in (".", "") and r[0] >= first[:4] + "-01-01"}
+    prices.merge_csv(os.path.join(ROOT, "data", "rates", "tbill.csv"), old, "date,yield_pct")
+    print(f"T-bill rates from {min(old)}: {len(old)} days")
+    test = {e["id"] for e in evs if e["type"] == "draw" and e.get("test_fixture")}
+    rec = {}
+    for e in evs:
+        if e["type"] == "split":
+            rec[(e["id"], e["date"])] = rec.get((e["id"], e["date"]), 1.0) * e["ratio"]
+    tick = {e["id"]: e["ticker"] for e in evs if e["type"] == "draw"}
+    new, report = [], []
+    for cid, ws in sorted(held_windows(evs).items()):
+        path = os.path.join(prices.PDIR, cid + ".csv")
+        if cid not in test or not os.path.exists(path):
+            continue
+        rows = [r for r in csv.reader(open(path)) if r and r[0][:1].isdigit()]
+        odd = []
+        for a, b in zip(rows, rows[1:]):
+            if not any(x < b[0] <= y for x, y in ws):
+                continue
+            m, s = float(b[1]) / float(a[1]) if float(a[1]) > 0 else 1, rec.get((cid, b[0]))
+            if (s and not 0.5 < m * s < 2) or (not s and max(m, 1 / m) > 2.5):
+                odd.append(b[0])
+        if not odd:
+            continue
+        start = min(x for x, _ in ws)
+        try:
+            data = prices.tiingo(tick[cid], (dt.date.fromisoformat(start) - dt.timedelta(days=5)).isoformat())
+        except Exception as ex:
+            report.append(f"{tick[cid]}: Tiingo has no prices ({ex}); left as it is"); continue
+        tsplit = {r["date"][:10]: r["splitFactor"] for r in data if r.get("splitFactor", 1) not in (1, 1.0)}
+        for d in sorted(tsplit):                            # a split on record that Tiingo doesn't list is left alone
+            if not any(x < d <= y for x, y in ws):
+                continue
+            want, have = tsplit.get(d, 1.0), rec.get((cid, d), 1.0)
+            if abs(want / have - 1) > 0.01:
+                new.append(dict(type="split", date=d, id=cid, ratio=round(want / have, 10), test_fixture=True,
+                                source=f"Tiingo splitFactor {want:g} (test record repair: Yahoo's feed gave {have:g} for this day)"))
+                report.append(f"{tick[cid]} {d}: split {want:g} per Tiingo, record had {have:g}; added {want / have:g}")
+        prices.merge_csv(path, {r["date"][:10]: r["close"] for r in data}, "date,close")
+        for e in evs:                                       # prices already on record for this company, against Tiingo's close
+            if e.get("id") == cid and e.get("price") and e["type"] in ("buy", "random_review", "review"):
+                t = next((r["close"] for r in data if r["date"][:10] == e["date"]), None)
+                if t and abs(e["price"] / t - 1) > 0.02:
+                    report.append(f"{tick[cid]} {e['type']} {e['date']}: record says {e['price']}, Tiingo {t}")
+        report.append(f"{tick[cid]}: checked {', '.join(odd)}")
+    for e in sorted(new, key=lambda e: e["date"]):
+        add(e)
+    print("\n".join(report) or "nothing to repair")
+
+
 if __name__ == "__main__":
+    if os.environ.get("TEST_REPAIR") == "1":
+        repair(); sys.exit(0)
     if int(os.environ.get("TEST_YEARS", "0")) > 0:
         decade(int(os.environ["TEST_YEARS"]), int(os.environ.get("TEST_COUNT", "520")), float(os.environ.get("TEST_PASS_PCT", "20")))
         sys.exit(0)
