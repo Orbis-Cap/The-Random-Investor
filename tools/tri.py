@@ -12,7 +12,7 @@ The build reads events/ + data/ and writes everything the site needs to
 site/data/ (site.js for file:// viewing, site.json, ledger.jsonl, CSVs).
 Without real events (events/YYYY.jsonl) the build falls back to the sample.
 """
-import urllib.parse
+import urllib.parse, urllib.request
 import argparse, csv, datetime as dt, glob, io, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -270,6 +270,21 @@ def comment_files():
     names = git("ls-tree", "--name-only", "origin/comments", "comments/").stdout.split()
     if names:
         return [(os.path.basename(n)[:-6], git("show", f"origin/comments:{n}").stdout) for n in names if n.endswith(".jsonl")]
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        # Comments are stored in the private repo (owner, 18 Dec); approved ones are public, so the jobs read them
+        # from the site's own comments API. Any failure returns nothing, and the build keeps the copy it had.
+        try:
+            base = (os.environ.get("SITE_URL") or "https://the-random-investor.vercel.app").rstrip("/") + "/api/comments"
+            rd = lambda q: json.loads(urllib.request.urlopen(urllib.request.Request(base + q, headers={"User-Agent": "tri-build"}), timeout=20).read())
+            out = []
+            for t, n in sorted(rd("?counts=1").get("counts", {}).items()):
+                if n:
+                    cs = rd("?thread=" + urllib.parse.quote(t)).get("comments", [])
+                    out.append((t, "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cs)))
+            return out
+        except Exception as e:
+            print(f"comments not refreshed ({e}); keeping the built copy", file=sys.stderr)
+            return []
     return [(os.path.basename(f)[:-6], open(f, encoding="utf-8").read()) for f in sorted(glob.glob(os.path.join(ROOT, "comments", "*.jsonl")))]
 
 
