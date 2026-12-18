@@ -88,7 +88,7 @@
   <section class="home-section">
     <div class="section-head"><div class="eyebrow">The two portfolios</div><h2>Same date. Same entry price. Different rules.</h2><p>Both portfolios use the selection date and entry price for each company, so hindsight cannot sneak in. I compare them on percentage returns, because their sizes will differ.</p></div>
     <div class="duo">
-      <article class="port-card random"><span class="eyebrow">Portfolio one</span><h3>The Random Portfolio</h3><p>Every random pick receives a virtual $1,000 position. No quality test, no valuation test, no hiding the ugly ones.</p><ul><li>Every draw is included</li><li>Reviewed yearly like Warren–Charlie, but a pure random draw decides Hold or Sell</li></ul></article>
+      <article class="port-card random"><span class="eyebrow">Portfolio one</span><h3>The Random Portfolio</h3><p>Every random pick receives a virtual $1,000 position. No quality test and no valuation test. The duds count too.</p><ul><li>Every draw is included</li><li>Reviewed yearly like Warren–Charlie, but a pure random draw decides Hold or Sell</li></ul></article>
       <article class="port-card wc"><span class="eyebrow">Portfolio two</span><h3>The Warren–Charlie Portfolio</h3><p>A company receives a virtual $1,000 position only if it passes all seven of Buffett and Munger’s tests below, including price.</p><ul><li>Only “Pass” decisions are included</li><li>Measures what discipline adds, or costs</li></ul></article>
     </div>
   </section>
@@ -105,7 +105,7 @@
       <div><div class="eyebrow">Their rules</div><blockquote>“It’s far better to buy a wonderful company at a fair price than a fair company at a wonderful price.”</blockquote><p>Warren Buffett, 1989 letter. Buffett and Munger stayed inside their circle of competence, looked for durable economics, trusted evidence over excitement, and refused to pay any price just because a business was admired.</p><p class="credit">Original illustration made for this experiment. It is not an official image, and it does not imply any endorsement by the people it was inspired by.</p></div>
     </div>
     <div class="finish">
-      <div><div class="eyebrow">No finish line</div><h3>An experiment without an expiry date.</h3><p>No annual resets, no erased mistakes and no editing the scoreboard after the game. Every selection, rejection, win, loss and delisting stays in the record.</p></div>
+      <div><div class="eyebrow">No finish line</div><h3>An experiment without an expiry date.</h3><p>No annual resets and no tidying the scoreboard after the game. Every pick, pass, fail, win and loss stays in the record.</p></div>
       <button class="btn btn-plain" type="button" data-goto="companies">The full record →</button>
     </div>
   </section>
@@ -280,7 +280,7 @@
 <section class="panel" id="discussion" role="tabpanel" aria-labelledby="tab-discussion" tabindex="-1" hidden>
   <div class="tab-bg"><img src="img/discussion.webp" alt="" loading="lazy"></div>
   <div class="tab-inner">
-    <div class="tab-head"><div class="tab-tag">The discussion table</div><h2>Good questions welcome.</h2><p>I’m interested in evidence, not volume. Disagreement with my reasoning is welcome when it comes with something better than a hunch.</p></div>
+    <div class="tab-head"><div class="tab-tag">The discussion table</div><h2>Good questions welcome.</h2><p>Good evidence beats a loud opinion. Disagreement is welcome, especially with a number or a filing behind it.</p></div>
     <div class="disc">
       <div class="glass pad scroller">
         <label class="mini">Thread <select id="thread"></select></label>
@@ -303,7 +303,7 @@
           <li><span>2</span>An AI moderator reads every comment first. Anything doubtful, and anything with a link, waits for me.</li>
           <li><span>3</span>Plain text only: no pictures, no HTML, nothing explicit, gory or hateful.</li>
           <li><span>4</span>Evidence beats adjectives: a filing, a number or a page.</li>
-          <li><span>5</span>Comments are kept permanently, like the picks themselves.</li>
+          <li><span>5</span>Comments stay up, like the picks themselves.</li>
           <li><span>6</span>One comment or reply a minute, ten a day, and one thumb per comment. Good thoughts keep.</li>
         </ul>
         <div class="threads" id="threads"></div>
@@ -316,7 +316,7 @@
 <section class="panel" id="companies" role="tabpanel" aria-labelledby="tab-companies" tabindex="-1" hidden>
   <div class="tab-bg"><img src="img/companies.webp" alt="" loading="lazy"></div>
   <div class="tab-inner">
-    <div class="tab-head"><div class="tab-tag">The archive</div><h2>Every company, kept on the record.</h2><p>Every company I’ve looked at stays here, including the ones I rejected. Especially the ones I rejected.</p><p class="rec-links"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Every pick, trade and verdict is on a public record: <a href="ledger.html">the record, entry by entry</a> · <a href="verify.html">how anyone can check it</a></p></div>
+    <div class="tab-head"><div class="tab-tag">The archive</div><h2>Every company, kept on the record.</h2><p>Every company picked so far is listed here, including the ones that didn’t make the Warren–Charlie Portfolio.</p><p class="rec-links"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Every pick, trade and verdict is on a public record: <a href="ledger.html">the record, entry by entry</a> · <a href="verify.html">how anyone can check it</a></p></div>
     <div class="glass pad arch">
       <div class="seg arch-seg" role="group" aria-label="View"><button type="button" data-pane="rec" aria-pressed="true">Record</button><button type="button" data-pane="stats" aria-pressed="false">Pass/Fail numbers</button><button type="button" data-pane="mist" aria-pressed="false">Mistakes</button><button type="button" data-pane="letters" aria-pressed="false">Letters</button></div>
       <div class="pane arch-pane" data-pane-body="rec">
