@@ -258,44 +258,74 @@ function perf(pf) {
 }
 
 const C_PF = "#00806a", C_BM = "#b07a2a", C_EW = "#5a64a8";
-function drawChart(el, rows, pfName) {
-  if (rows.length < 2) { el.innerHTML = `<div class="empty">The chart starts once a second price point is recorded.</div>`; return; }
-  const P = document.documentElement.classList.contains("portrait");
-  const W = P ? 400 : 900, H = P ? 240 : 300, m = P ? {l:44, r:84, t:14, b:26} : {l:58, r:120, t:16, b:30};
-  const xs = rows.map(r => dnum(r.d)), x0 = Math.min(...xs), x1 = Math.max(...xs);
-  const ymax = Math.max(...rows.flatMap(r => [r.v, r.b, r.r || 0])) * 1.08;
-  const X = t => m.l + (t - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - v / ymax * (H - m.t - m.b);
-  const path = k => rows.map((r, i) => `${i ? "L" : "M"}${X(dnum(r.d)).toFixed(1)},${Y(r[k]).toFixed(1)}`).join("");
-  const step = Math.pow(10, Math.floor(Math.log10(ymax / 4))), nice = [1, 2, 2.5, 5, 10].map(s => s * step).find(s => ymax / s <= 5);
-  let grid = "";
-  for (let v = 0; v <= ymax; v += nice) grid += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">$${v >= 1000 ? (v / 1000) + "k" : v}</text>`;
-  const ticks = []; const s = new Date(x0); s.setDate(1);
-  for (let d = new Date(s.getFullYear(), s.getMonth() + 1, 1); d.getTime() <= x1; d.setMonth(d.getMonth() + 1)) ticks.push(new Date(d));
-  const every = Math.ceil(ticks.length / 7);
-  const xt = ticks.filter((_, i) => i % every === 0).map(d => `<text x="${X(d.getTime())}" y="${H - 8}" text-anchor="middle" class="ax">${d.toLocaleDateString("en-US", {month:"short", year:"2-digit"})}</text>`).join("");
-  const L = rows[rows.length - 1], ly1 = Y(L.v), ly2 = Y(L.b), sep = Math.abs(ly1 - ly2) < 16 ? (ly1 < ly2 ? -8 : 8) : 0;
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pfName)} value compared with the same dollars in the S&P 500 and the equal-weight S&P 500">
-    ${grid}${xt}
-    <path d="${path("dep")}" class="dep"/>
-    <path d="${path("r")}" fill="none" stroke="${C_EW}" stroke-width="2" stroke-dasharray="2 4"/>
-    <path d="${path("b")}" fill="none" stroke="${C_BM}" stroke-width="2" stroke-dasharray="6 4"/>
-    <path d="${path("v")}" fill="none" stroke="${C_PF}" stroke-width="2.25"/>
-    <circle cx="${X(dnum(L.d))}" cy="${ly1}" r="4" fill="${C_PF}" stroke="#fff" stroke-width="2"/>
-    <circle cx="${X(dnum(L.d))}" cy="${ly2}" r="4" fill="${C_BM}" stroke="#fff" stroke-width="2"/>
-    <text x="${X(dnum(L.d)) + 10}" y="${ly1 + 4 + sep}" class="lbl">Portfolio</text>
-    <text x="${X(dnum(L.d)) + 10}" y="${ly2 + 4 - sep}" class="lbl">S&amp;P 500</text>
+// Chart view, kept when switching portfolios: "ret" = gain or loss in dollars (value minus the money put in; new
+// money lifts value and money in alike, so the lines don't jump when a pick is bought), "val" = value in dollars. Range: the last month, 3 months, year, 5 years, or all.
+const CH = {mode: "ret", range: "all"};
+const RANGES = [["1m", "1M", 31], ["3m", "3M", 92], ["1y", "1Y", 366], ["5y", "5Y", 1827], ["all", "All", Infinity]];
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || Math.abs(hi) || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => span / x <= n) || 10 * mag;
+  const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, out = [];
+  for (let v = a; v <= b + step / 2; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function drawChart(el, rowsAll, pfName) {
+  rowsAll = (rowsAll || []).filter(r => r.dep > 0);
+  if (rowsAll.length < 2) { el.innerHTML = `<div class="empty">${rowsAll.length ? "The chart starts once a second closing price is recorded." : "Nothing bought yet, so there is nothing to chart."}</div>`; return; }
+  const DAY = 864e5, lastT = dnum(rowsAll[rowsAll.length - 1].d), spanDays = (lastT - dnum(rowsAll[0].d)) / DAY;
+  const avail = RANGES.filter(([k, , d]) => k === "all" || spanDays > d * 1.15);
+  if (!avail.some(([k]) => k === CH.range)) CH.range = "all";
+  const days = RANGES.find(([k]) => k === CH.range)[2];
+  let rows = rowsAll.filter(r => lastT - dnum(r.d) <= days * DAY);
+  if (rows.length < 2) rows = rowsAll.slice(-2);
+  const ret = CH.mode === "ret", P = document.documentElement.classList.contains("portrait");
+  const val = (r, k) => ret ? r[k] - r.dep : r[k];
+  const SER = [["v", "Portfolio", C_PF, ""], ["b", "S&P 500", C_BM, "6 4"], ["r", "Equal-weight", C_EW, "2 4"]].filter(([k]) => rows.every(r => r[k] != null));
+  const W = P ? 400 : 900, H = P ? 250 : 300, m = P ? {l:46, r:110, t:14, b:26} : {l:62, r:150, t:16, b:30};
+  const xs = rows.map(r => dnum(r.d)), x0 = xs[0], x1 = xs[xs.length - 1];
+  let vals = rows.flatMap(r => SER.map(([k]) => val(r, k)).concat(ret ? [0] : [r.dep]));
+  const L0dep = rows[rows.length - 1].dep;
+  let lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max((hi - lo) * 0.1, ret ? Math.max(5, L0dep * 0.002) : Math.max(10, hi * 0.01));
+  const ticks = niceTicks(lo - pad, hi + pad, P ? 4 : 5); lo = ticks[0]; hi = ticks[ticks.length - 1];
+  const X = t => m.l + (t - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - (v - lo) / (hi - lo || 1) * (H - m.t - m.b);
+  const money = v => "$" + (Math.abs(v) >= 1e6 ? +(Math.abs(v) / 1e6).toFixed(2) + "M" : Math.abs(v) >= 1e4 ? +(Math.abs(v) / 1e3).toFixed(1) + "k" : Math.round(Math.abs(v)).toLocaleString());
+  const fmtY = v => ret ? (v === 0 ? "$0" : (v > 0 ? "+" : "−") + money(v)) : money(v);
+  const grid = ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="gl${ret && v === 0 ? " zero" : ""}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${fmtY(v)}</text>`).join("");
+  // Time ticks that suit the span: days, months or years
+  const span = (x1 - x0) / DAY, xt = [];
+  if (span <= 75) { const stepD = Math.max(1, Math.ceil(span / (P ? 4 : 7))); for (let t = x0; t <= x1; t += stepD * DAY) xt.push([t, new Date(t).toLocaleDateString("en-US", {month: "short", day: "numeric"})]); }
+  else if (span <= 3 * 365) { const d = new Date(x0); d.setDate(1); d.setMonth(d.getMonth() + 1); const ms = []; for (; d.getTime() <= x1; d.setMonth(d.getMonth() + 1)) ms.push(new Date(d)); const ev = Math.ceil(ms.length / (P ? 4 : 7)); ms.filter((_, i) => i % ev === 0).forEach(d => xt.push([d.getTime(), d.toLocaleDateString("en-US", {month: "short", year: "2-digit"})])); }
+  else { const ys = []; for (let y = new Date(x0).getFullYear() + 1; new Date(y, 0, 1).getTime() <= x1; y++) ys.push(y); const ev = Math.ceil(ys.length / (P ? 4 : 8)); ys.filter((_, i) => i % ev === 0).forEach(y => xt.push([new Date(y, 0, 1).getTime(), String(y)])); }
+  const xtH = xt.map(([t, l]) => `<text x="${X(t)}" y="${H - 8}" text-anchor="middle" class="ax">${l}</text>`).join("");
+  const path = k => rows.map((r, i) => `${i ? "L" : "M"}${X(dnum(r.d)).toFixed(1)},${Y(val(r, k)).toFixed(1)}`).join("");
+  // End labels with each line's figure, pushed apart so they never overlap
+  const L = rows[rows.length - 1], lx = X(dnum(L.d));
+  const labs = SER.map(([k, n, c]) => ({k, n, c, y: Y(val(L, k)), t: ret ? `${L[k] >= L.dep ? "+" : "−"}${money(L[k] - L.dep)} · ${pctFmt(L[k] / L.dep - 1)}` : money(L[k])})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labs.length; i++) labs[i].ly = Math.max(labs[i].y, (labs[i - 1].ly ?? labs[i - 1].y) + 30);
+  labs[0].ly = labs[0].ly ?? labs[0].y;
+  const over = labs[labs.length - 1].ly - (H - m.b + 4); if (over > 0) labs.forEach(l => l.ly -= over);
+  const lines = SER.slice().reverse().map(([k, , c, dash]) => `<path d="${path(k)}" fill="none" stroke="${c}" stroke-width="${k === "v" ? 2.5 : 2}"${dash ? ` stroke-dasharray="${dash}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`).join("");
+  // each label carries its own colour key and a thin leader from its line's end, so a label pushed aside still names the right line
+  const ends = labs.map(l => `<circle cx="${lx}" cy="${l.y}" r="4" fill="${l.c}" stroke="#fff" stroke-width="2"/>${Math.abs(l.ly - l.y) > 3 ? `<path d="M${lx + 5},${l.y}L${lx + 11},${l.ly - 6}" stroke="${l.c}" stroke-width="1" fill="none"/>` : ""}<rect x="${lx + 12}" y="${l.ly - 9}" width="8" height="3" rx="1.5" fill="${l.c}"/><text x="${lx + 24}" y="${l.ly - 2}" class="lbl">${esc(l.n)}</text><text x="${lx + 24}" y="${l.ly + 12}" class="lbv">${esc(l.t)}</text>`).join("");
+  const ctl = (k, label, on, kind) => `<button type="button" class="${on ? "on" : ""}" data-${kind}="${k}" aria-pressed="${on}">${label}</button>`;
+  el.innerHTML = `<div class="chart-ctl"><div class="seg" role="group" aria-label="Show">${ctl("ret", "Gain or loss", ret, "mode")}${ctl("val", "Value", !ret, "mode")}</div>
+    ${avail.length > 1 ? `<div class="seg" role="group" aria-label="Period">${avail.map(([k, l]) => ctl(k, l, k === CH.range, "range")).join("")}</div>` : ""}</div>
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pfName)}: ${ret ? "gain or loss on the money put in" : "value"} compared with the same dollars in the S&P 500 and the equal-weight S&P 500. Now: ${labs.map(l => esc(l.n) + " " + esc(l.t)).join(", ")}.">
+    ${grid}${xtH}${ret ? "" : `<path d="${path("dep")}" class="dep"/>`}${lines}${ends}
     <line class="xh" y1="${m.t}" y2="${H - m.b}" x1="-10" x2="-10"/>
     <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" class="hit"/>
   </svg>
-  <div class="legend chart-legend"><span><i class="sw" style="background:${C_PF}"></i>Portfolio value</span><span><i class="sw dash" style="border-color:${C_BM}"></i>Same dollars in the S&amp;P 500 (SPY)</span><span><i class="sw dash" style="border-color:${C_EW};border-top-style:dotted"></i>Equal-weight S&amp;P (RSP)</span><span><i class="sw dep-sw"></i>Capital in</span></div>
+  <div class="legend chart-legend"><span><i class="sw" style="background:${C_PF}"></i>Portfolio</span><span><i class="sw dash" style="border-color:${C_BM}"></i>Same dollars in the S&amp;P 500 (SPY)</span><span><i class="sw dash" style="border-color:${C_EW};border-top-style:dotted"></i>Equal-weight S&amp;P (RSP)</span>${ret ? "" : `<span><i class="sw dep-sw"></i>Money put in</span>`}</div>
   <div class="tip" hidden></div>`;
+  el.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { CH.mode = b.dataset.mode; drawChart(el, rowsAll, pfName); });
+  el.querySelectorAll("[data-range]").forEach(b => b.onclick = () => { CH.range = b.dataset.range; drawChart(el, rowsAll, pfName); });
   const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xh");
   const move = e => {
     const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
     let best = rows[0]; rows.forEach(row => { if (Math.abs(X(dnum(row.d)) - px) < Math.abs(X(dnum(best.d)) - px)) best = row; });
     const bx = X(dnum(best.d)); xh.setAttribute("x1", bx); xh.setAttribute("x2", bx);
     tip.hidden = false;
-    tip.innerHTML = `<b>${esc(shortDate(best.d))}</b><span><i class="sw" style="background:${C_PF}"></i>Portfolio ${fmtUSD(best.v)} (${pctFmt(best.v / best.dep - 1)})</span><span><i class="sw dash" style="border-color:${C_BM}"></i>S&amp;P 500 ${fmtUSD(best.b)} (${pctFmt(best.b / best.dep - 1)})</span><span><i class="sw dash" style="border-color:${C_EW}"></i>Equal-weight ${fmtUSD(best.r)} (${pctFmt(best.r / best.dep - 1)})</span><span class="note">Cash ${fmtUSD(best.cash)} · capital in ${fmtUSD(best.dep)}</span>`;
+    tip.innerHTML = `<b>${esc(shortDate(best.d))}</b>` + SER.map(([k, n, c, dash]) => `<span><i class="sw${dash ? " dash" : ""}" style="${dash ? "border-color" : "background"}:${c}"></i>${esc(n)} ${fmtUSD(best[k])} (${pctFmt(best[k] / best.dep - 1)})</span>`).join("") + `<span class="note">Money put in ${fmtUSD(best.dep)} · cash ${fmtUSD(best.cash)}</span>`;
     const left = bx / W * r.width; tip.style.left = Math.min(Math.max(left + 12, 0), r.width - 230) + "px";
   };
   svg.querySelector(".hit").addEventListener("pointermove", move);
@@ -330,7 +360,7 @@ function renderPortfolios() {
     <div class="kpi"><b>${P.value > 0 ? pctFmt(P.mdd) : "—"}</b><span>Maximum drawdown</span></div>`;
   drawChart($("#pfChart"), P.rows, meta.title);
   if (!$("#liveState")) $("#pfKpis").insertAdjacentHTML("afterend", '<p class="note live-state" id="liveState"></p>');
-  $("#chartCap").textContent = `Every new position brings $1,000 of fresh money, and the same dollars buy the S&P 500 and the equal-weight S&P on the same day; the benchmarks are never sold. Steps up mark new money. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
+  $("#chartCap").textContent = `Every new position brings $1,000 of fresh money, and the same dollars buy the S&P 500 and the equal-weight S&P on the same day; the benchmarks are never sold. Gain or loss is the value minus the money put in, so every line starts at zero; in the Value view, steps up mark new money. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
   $("#posTable").innerHTML = P.pos.slice().reverse().map(x => {
     const d = x.ret - x.bret, rule = x.exit?.rule;
     const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(rule)} · ${esc(RULE_NAMES[rule] || "")}</div>` : `<span class="chip pass">Held</span>${x.lots.length > 1 ? `<div class="note">${x.lots.length - 1} top-up${x.lots.length > 2 ? "s" : ""}</div>` : ""}`;
