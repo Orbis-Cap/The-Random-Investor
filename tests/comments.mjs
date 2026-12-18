@@ -146,3 +146,16 @@ assert.equal(JSON.parse(files.get("comments/counts.json").text).general, 1 + 0, 
 await mod.bumpCount("general");
 assert.equal(JSON.parse(files.get("comments/counts.json").text).general, 2);
 console.log("comments: all checks passed");
+
+// Text only: no HTML, images, embeds or hidden characters; any link sends the comment to the owner
+{
+  const k = new Set(["general"]), c = (body, name = "Ann Lee") => mod.check({ thread: "general", name, body, opened: Date.now() - 10000 }, k);
+  for (const bad of ["see <b>this</b> now please", "look ![x](http://a/b.png) now", "<img src=x onerror=alert(1)>", "javascript:alert(1) in text", "data:image/png;base64,AAAA here", "hi\u200bthere hidden text", "flip \u2066this\u2069 around", "<!-- note --> hidden"])
+    assert.ok(c(bad).err, bad);
+  assert.ok(c("normal comment text", "www.spam.com").err);
+  for (const ok of ["A < B and 3 > 2 is true", "Price was $3.50. Fine.", "Family \u{1F468}\u200D\u{1F469} emoji ok", "price<100 and debt<2x are fine", "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645 text in Persian"]) assert.equal(c(ok).err, undefined, ok);
+  assert.equal(c("see bit.ly/abc for gains").links, 1);
+  assert.equal(c("visit https://example.org today").links >= 1, true);
+  assert.equal(c("no links in this one at all").links, 0);
+  console.log("comments: text-only checks passed");
+}

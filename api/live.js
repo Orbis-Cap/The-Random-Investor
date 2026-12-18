@@ -14,9 +14,11 @@ export default async function handler(req, res) {
     for (const pf of Object.values(site.portfolios)) for (const p of pf.positions) if (!p.exit && p.ticker) tickers.push(p.ticker);
     if (site.meta.sample) tickers = []; // sample companies are fictional
   } catch { tickers = []; }
-  // ?symbols=SPY,RSP  (up to 5, for checking the feed by hand)
-  const ask = String(req.query?.symbols || "").toUpperCase().split(",").map(x => x.trim()).filter(x => /^[A-Z.]{1,6}$/.test(x)).slice(0, 5);
-  if (ask.length) tickers = ask;
+  // ?symbols=SPY,RSP  (up to 5, for checking the feed by hand). Only the benchmarks and tickers the site
+  // already shows, so the endpoint can't be used as an open Finnhub relay (quota and data licence).
+  const allowed = new Set(["SPY", "RSP", ...tickers]);
+  const ask = String(req.query?.symbols || "").toUpperCase().split(",").map(x => x.trim()).filter(x => /^[A-Z.]{1,6}$/.test(x) && allowed.has(x)).slice(0, 5);
+  if (req.query?.symbols) tickers = ask;
   tickers = [...new Set(tickers)].slice(0, 50); // free tier: 60 calls a minute
   const quotes = {};
   await Promise.all(tickers.map(async t => {
