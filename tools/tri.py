@@ -35,6 +35,8 @@ def cmd_verify(args):
         print("append-only: ok")
     evs = ledger.load(ROOT, use_sample(args))
     ok, probs, head = ledger.verify(evs)
+    if ledger.mode(ROOT) == "live" and not use_sample(args) and any(e.get("test_fixture") for e in evs):
+        ok, probs = False, probs + ["a test entry (test_fixture) is in the permanent record"]
     print(f"{len(evs)} events, head {head}")
     if not ok:
         print("\n".join(probs))
@@ -89,7 +91,7 @@ def to_site(res, evs, sample, as_of, head, data):
         own_t = (dec.get("tests") or {}) if dec else {}
         # The owner's decision is final: each test shows the owner's call where one was recorded, else the AI's.
         one = card_lines(base) if base else {}
-        crit = {k: [own_t.get(k, ai_t.get(k)), one.get(k, "")] for k in TEST_KEYS if base and k in base["tests"]}
+        crit = {k: [own_t.get(k, ai_t.get(k)), one.get(k, "")] for k in TEST_KEYS if (base and k in base["tests"]) or k in own_t}
         wc_exit = next((p["exit"] for p in res["portfolios"]["wc"]["positions"] if p["id"] == cid and p["exit"]), None)
         revs = [dict(date=r["date"], type=("Annual review (10-K)" if r["kind"] == "annual" else "Event review (8-K)" if r["kind"] == "event" else r["kind"].capitalize() + " review"),
                      result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(cid, [])]
@@ -117,7 +119,8 @@ def to_site(res, evs, sample, as_of, head, data):
                                            research=research_detail(cid, s)) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
                           randomReviews=res["random_reviews"].get(cid, []), dividends=res["dividends"].get(cid, []),
-                          history=sorted(res["history"].get(cid, []), key=lambda h: h["date"])))
+                          history=sorted(res["history"].get(cid, []), key=lambda h: h["date"]), test_entry=bool(e.get("test_fixture"))))
+    picks.sort(key=lambda p: p["date"])    # by draw date: test entries are dated in the past but written later
     spy = data["SPY"]
     stats = make_stats(picks, evs, res)
     letters = []
@@ -427,7 +430,7 @@ def write_draw(evs, out, sample):
             req = e
         elif e["type"] in ("draw", "draw_void") and req and e["seq"] > req["seq"]:
             req = None
-    draws = [e for e in evs if e["type"] == "draw"]
+    draws = [e for e in evs if e["type"] == "draw" and (e.get("seed") or {}).get("round")]   # drand draws only; test entries have none
     last = draws[-1] if draws else None
     d = dict(sample=sample, open=None, last=None)
     if req:
