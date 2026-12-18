@@ -50,7 +50,7 @@ details.e[open]>summary{background:var(--paper);border-bottom:1px solid var(--li
 .seq{font:700 13px ui-monospace,Menlo,monospace;color:var(--gold)}.when{color:var(--muted);font-size:14px}.tag{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin-right:8px}
 table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #f0eadc;vertical-align:top;font-size:14px;word-break:break-word}td:first-child{width:30%;color:var(--muted);font-weight:700}
 pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;border-radius:6px;font-size:13px;margin:0}
-.fields{padding:8px 13px 12px}.more{margin-top:10px}.btn2{background:#fff;color:var(--sea);border:1px solid var(--sea)}
+.fields{padding:8px 13px 12px}.more{margin-top:10px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:var(--sea);border:1px solid var(--sea)}
 .kpis{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px}.kpis b{color:var(--sea);font-size:18px}
 @media (max-width:560px){details.e>summary{grid-template-columns:44px 1fr}details.e>summary .what{grid-column:1/-1}h1{font-size:28px}}
 </style></head><body><main>
@@ -69,7 +69,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;bor
 </section>
 <section>
 <div class="bar"><input id="q" type="search" placeholder="Search: a ticker, a company, a word, a date…" aria-label="Search"><select id="type" aria-label="Kind of entry"></select><select id="yr" aria-label="Year"></select><select id="ord" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>
-<p class="note" id="count"></p><ul class="list" id="list"></ul><p class="more"><button id="more" class="btn2" hidden>Show more</button></p>
+<p class="note" id="count"></p><p class="foldbar" style="text-align:right;margin:4px 0"><button type="button" class="lnk" data-x="1">Expand all shown</button> · <button type="button" class="lnk" data-x="0">Collapse all</button></p><ul class="list" id="list"></ul><p class="more"><button id="more" class="btn2" hidden>Show more</button></p>
 </section>
 <section><h2>How the record is kept</h2><details><summary>The format, in full</summary><pre id="fmt"></pre></details>
 <p class="note">The master copy is kept privately. This file is a public copy, checked against the master before it was made: __N__ entries, newest fingerprint <code>__HEAD__</code>.</p></section>
@@ -111,6 +111,7 @@ function render() {
 }
 ["q", "type", "yr", "ord"].forEach(id => $("#" + id).addEventListener(id === "q" ? "input" : "change", () => { shown = 100; render(); }));
 $("#more").onclick = () => { shown += 100; render(); }; render();
+document.querySelectorAll(".foldbar [data-x]").forEach(b => b.onclick = () => document.querySelectorAll("#list details.e").forEach(d => { d.open = b.dataset.x === "1"; }));
 $("#check").onclick = () => {
   const r = $("#res"); r.className = "result"; r.textContent = "Checking…";
   setTimeout(() => {
@@ -122,7 +123,7 @@ $("#check").onclick = () => {
       if (e.prev !== prev || e.seq !== i) { r.className = "result bad"; r.textContent = `Entry ${e.seq} doesn't point to the entry before it, so something was removed or slipped in between.`; return; }
       prev = m[1];
     }
-    r.className = "result ok"; r.textContent = `All ${num(LINES.length)} entries check out and the chain is unbroken. Newest fingerprint: ${prev.slice(0, 16)}…` + (prev === META.head ? "" : " (this differs from the fingerprint printed on the page, so the page text was altered)");
+    r.className = "result ok"; r.textContent = `${LINES.length === 1 ? "The one entry checks" : `All ${num(LINES.length)} entries check`} out and the chain is unbroken. Newest fingerprint: ${prev.slice(0, 16)}…` + (prev === META.head ? "" : " (this differs from the fingerprint printed on the page, so the page text was altered)");
     stampCheck();
   }, 30);
 };

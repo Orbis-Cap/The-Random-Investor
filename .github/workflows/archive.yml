@@ -69,7 +69,7 @@ jobs:
           a.append({"month": m, "file": f"tri-site-{m}.zip", "sha256": sha, "url": url, "record": f"archive/tri-record-{m}.html", "record_sha256": rsha})
           json.dump(a, open(f, "w"), indent=1)
           PY
-          python3 tools/tri.py add archive "{\"file\": \"tri-site-$M.zip\", \"sha256\": \"$SHA\", \"url\": \"$URL\"}"
+          python3 tools/tri.py add archive "{\"file\": \"tri-site-$M.zip\", \"sha256\": \"$SHA\", \"url\": \"$URL\", \"record\": \"archive/tri-record-$M.html\", \"record_sha256\": \"$RSHA\"}"
           python3 tools/tri.py build
       - name: Seal the previous year (January only)
         if: env.LIVE == '1' && (endsWith(env.M, '-01'))

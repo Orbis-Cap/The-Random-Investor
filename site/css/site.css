@@ -803,4 +803,18 @@ button.thread{width:100%;background:none;border-left:0;border-right:0;border-bot
 .ld-find select,.ld-find input{font:15px var(--sans);padding:9px 12px;border:1px solid #d9d1bf;border-radius:10px;background:#fff;color:var(--ink);min-width:0}
 .ld-find .note{grid-column:1/-1;margin:0}
 .portrait .ld-find{grid-template-columns:1fr}
-.ld-find[hidden]{display:none}
+.ld-find[hidden],.ld-dialog [hidden]{display:none!important}
+/* Lists that grow every year fold by year (app.js foldYears / tfold) */
+.fold-bar{display:flex;gap:6px;justify-content:flex-end;align-items:center;font-size:14px;margin:0 0 6px}
+.fold-bar .linkish{font-size:14px}
+details.fold{margin-bottom:6px;border-top:1px solid var(--line,rgba(0,0,0,.08))}
+details.fold>summary{cursor:pointer;padding:8px 4px;font-family:var(--serif);font-size:17px}
+details.fold>summary .note{font-family:var(--sans,inherit);font-size:13px;margin-left:6px}
+details.fold[open]>summary{margin-bottom:4px}
+tbody.tfold .grp th{padding:0;text-align:left;background:rgba(250,246,238,.6)}
+.grp-btn{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:baseline;width:100%;padding:9px 10px;cursor:pointer;font-family:var(--serif);font-size:17px}
+.grp-btn:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.grp-btn::before{content:"▾";font-size:13px;transition:transform .15s}
+tbody.tfold.shut .grp-btn::before{transform:rotate(-90deg)}
+tbody.tfold.shut tr:not(.grp){display:none}
+.grp-btn .note{font-family:var(--sans,inherit);font-size:13px;letter-spacing:0;text-transform:none}
