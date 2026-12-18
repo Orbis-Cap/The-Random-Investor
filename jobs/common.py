@@ -1,6 +1,6 @@
 """Shared helpers for the scheduled jobs (standard library only)."""
 import hashlib, json, os, sys, urllib.request, datetime as dt
-PROTOCOL_VERSION = "2.5"   # research/PROTOCOL.md; a changed rule is a new major version (section 5)
+PROTOCOL_VERSION = "2.6"   # research/PROTOCOL.md; a changed rule is a new major version (section 5)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import ledger  # noqa: E402
@@ -119,3 +119,9 @@ def first_session_after(decided_at):
     while d.weekday() >= 5:
         d += dt.timedelta(days=1)
     return d.isoformat()
+
+
+def protocol_sha256():
+    """SHA-256 of research/PROTOCOL.md exactly as read for this run (section 5: every verdict names its text)."""
+    import hashlib
+    return hashlib.sha256(open(os.path.join(ROOT, "research", "PROTOCOL.md"), "rb").read()).hexdigest()
