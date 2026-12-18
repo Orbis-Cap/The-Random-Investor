@@ -129,7 +129,14 @@ const { unseal } = await import("../api/comments.js");
 const held = heldText.trim().split("\n").map(l => unseal(JSON.parse(l)));
 assert.equal(held.at(-1).parent, "abc123def");
 assert.equal(held.at(-1).body, reply.body);
-assert.equal(unseal({ sealed: "v1." + Buffer.from("x".repeat(40)).toString("base64") }), null);   // tampered or wrong key: unreadable, not a crash
+assert.equal(unseal({ sealed: "v1." + Buffer.from("x".repeat(40)).toString("base64") })._locked, true);   // tampered or wrong key: kept, marked locked, not a crash
+// A changed desk address: rows stay locked (kept, never dropped) until the old one is given in DESK_KEY_OLD
+const row0 = JSON.parse(heldText.trim().split("\n").at(-1)), oldPath = process.env.ADMIN_PATH;
+process.env.ADMIN_PATH = "a-brand-new-desk-path-9876543";
+assert.equal(unseal(row0)._locked, true);
+process.env.DESK_KEY_OLD = oldPath;
+assert.equal(unseal(row0).body, reply.body);
+process.env.ADMIN_PATH = oldPath; delete process.env.DESK_KEY_OLD;
 
 // Counts: rebuilt from the thread files the first time, then bumped
 r = await call("GET", { query: { counts: "1" } });

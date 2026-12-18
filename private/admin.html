@@ -557,6 +557,7 @@ async function loadHeld() {
       <p class="body">${esc(c.body)}</p>${c.why ? `<p class="why">Why it was held: ${esc(c.why)}</p>` : ""}
       <div class="actions"><button class="btn small" data-mod="approve" data-t="${esc(c.thread)}" data-c="${esc(c.id)}">Approve</button><button class="btn small danger" data-mod="reject" data-t="${esc(c.thread)}" data-c="${esc(c.id)}">Reject</button></div>
       <div class="status" data-res="${esc(c.id)}"></div></div>`).join("") : '<p class="empty">Nothing is waiting. Every recent comment was clearly fine or clearly not.</p>';
+    if (j.locked) box.insertAdjacentHTML("afterbegin", `<p class="empty">${j.locked} held comment${j.locked === 1 ? "" : "s"} couldn't be opened: they were locked with a different key. Put the old desk address (or old DESK_KEY) in the Vercel variable DESK_KEY_OLD and reload. They are kept safe meanwhile.</p>`);
   } catch (err) { $("#tComments b").textContent = "?"; box.innerHTML = `<p class="empty">Couldn't load them just now (${esc(err.message)}). Reload the page to try again.</p>`; }
 }
 document.addEventListener("click", async ev => {
@@ -684,7 +685,7 @@ function saveNote() {
   const v = $("#cSaveTo").value;
   const hasAi = (pickById($("#cId").value) || {}).ai;
   $("#cSaveNote").textContent = v === "verdict" ? "Checked against the research rules first. The record also shows how many times I asked for a full verdict and what each answer said."
-    : v === "notes" ? `Never on the site; the private backup copies them too.${heading() === "verdict" && hasAi ? " This company already has the AI's verdict, and the first one stands, so a new one can only go here." : ""}`
+    : v === "notes" ? `Never on the site. Stored locked (encrypted) in the record's public repository, so only this desk can read them.${heading() === "verdict" && hasAi ? " This company already has the AI's verdict, and the first one stands, so a new one can only go here." : ""}`
     : "Copied into the open form below. It's saved as my words, so I edit it first.";
 }
 $("#cHead").onchange = () => fillQuestion(false);
@@ -830,7 +831,7 @@ async function loadNotes() {
   try {
     const r = await fetch("/api/admin?action=notes&id=" + encodeURIComponent(id), {credentials: "same-origin"});
     if (!r.ok) return;
-    const ns = (await r.json()).notes || [];
+    const jn = await r.json(), ns = jn.notes || [];
     $("#cNoteCount").textContent = ns.length;
     // Each note is its own entry: it folds open and shut, and has its own Copy button. The newest starts open.
     if (ns.length) $("#cNoteList").innerHTML = ns.map((n, i) => `<details class="note1"${i === 0 ? " open" : ""} data-i="${i}">
@@ -838,6 +839,7 @@ async function loadNotes() {
       <span class="q1">${esc((n.question || "Full verdict").slice(0, 140))}${(n.question || "").length > 140 ? "…" : ""}</span></summary>
       <div class="nbody">${n.question ? `<div class="q">${esc(n.question)}</div>` : ""}<div class="body">${esc(n.answer)}</div>
       <div class="actions"><button class="mini" type="button" data-copy="${i}">Copy to clipboard</button><small class="cstat" role="status"></small></div></div></details>`).join("");
+    if (jn.locked) $("#cNoteList").insertAdjacentHTML("afterbegin", `<p class="empty">${jn.locked} note${jn.locked === 1 ? "" : "s"} couldn't be opened: they were locked with a different key. Put the old desk address (or old DESK_KEY) in the Vercel variable DESK_KEY_OLD and reload. They are kept safe meanwhile.</p>`);
     NOTES = ns;
   } catch {}
 }
