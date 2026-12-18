@@ -55,7 +55,7 @@ TRI writes about companies the way Buffett and Munger wrote their letters: plain
 7. **Never invent quotes.** Quote Buffett or Munger only from a named letter, talk or interview, word for word. If unsure of the exact words, paraphrase and say "as Buffett put it in the 1988 letter" or similar, without quotation marks. Never put words in their mouths.
 8. **Wit never replaces substance.** A funny line that drops a number, a step or a citation is a fault, and the run fails the schema check.
 9. **Plain words for the site.** After a verdict is fixed, a separate step (`jobs/plain.py`) retells each test in 2 to 5 plain sentences for a reader who has never read an annual report: verdict first, every term explained, dry wit where it fits, no step or form numbers, no new figures (checked against the full working). It also writes a 3-to-4-word tag per test, shown beside the heading, in the spirit of Buffett's one-line quips (for example, fictional: "Printing shares, not profits."). It never changes a result; the full working stays on the record beside it.
-10. **Each test ends with a one-liner** (`one_liner` in the JSON, under 20 words) that a reader could repeat to a friend.
+10. **Each test ends with a one-liner** (`one_liner` in the JSON, under 20 words) that a reader could repeat to a friend. It is about the company, in plain words: no protocol, pack, script, step, item, section, test-number or method names, no field names, and no talk of the AI itself. A one-liner with such words is refused.
 
 **Do and don't (fictional examples):**
 
@@ -344,7 +344,7 @@ One JSON per run. The combined verdict adds a `votes` list (each run's result pe
       "result": "pass",
       "failed_steps": [],
       "reasoning": "Verdict sentence first, then at least 150 words…",
-      "one_liner": "Under 20 words, House style.",
+      "one_liner": "Under 20 words, House style, about the company in plain words (no protocol, step or method names).",
       "figures": [{
         "metric": "roe_10y_avg", "value": 0.22,
         "peer_median": 0.12, "peer_p25": 0.08, "peer_p75": 0.17, "company_percentile": 88,
