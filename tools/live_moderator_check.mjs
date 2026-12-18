@@ -46,7 +46,7 @@ async function run(label, fallback) {
     let m;
     if (fallback) {
       const { moderate: mod } = await import("../api/comments.js");
-      m = await mod(c, undefined, ["gemini:busy-model-that-does-not-exist", ...(JSON.parse(fs.readFileSync("research/models-in-use.json")).chain.filter(x => x.startsWith("openrouter:")).slice(0, 2))]);
+      m = await mod(c, undefined, ["gemini:busy-model-that-does-not-exist", ...(JSON.parse(fs.readFileSync("research/models-in-use.json")).chain.filter(x => x.startsWith("openrouter:")))]);
     } else m = await realAsk(c);
     console.log(`[${label}] ${what}:\n  ` + trace.splice(0).join("\n  "));
     await pause(4000);
