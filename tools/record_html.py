@@ -56,13 +56,13 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;bor
 </style></head><body><main>
 <h1>The Random Investor: the complete record</h1>
 <p>Every draw, purchase, verdict, decision and sale, exactly as stored, up to __AS_OF__. This one file is the whole record. It opens in any browser, with no internet and nothing else to download.</p>
-<p class="note" id="test" hidden>This copy is of the test record, which will be wiped before the experiment officially starts.</p>
+<p class="note" id="test" hidden>This copy is of the test record, which will be cleared before the experiment officially starts.</p>
 <section>
 <div class="kpis"><span><b>__N__</b> entries</span><span>Newest fingerprint <code>__HEAD16__…</code></span></div>
 <p><button id="check">Check every entry now</button></p>
 <p id="res" class="result" role="status"></p>
 <p class="note">Every entry carries a fingerprint (SHA-256, a public formula) worked out from its exact words, and each fingerprint includes the one before. The button works every fingerprint out again, right here, and confirms the chain is unbroken.</p>
-<p class="note">That catches a careless edit. A careful forger could rework every fingerprint after the change, so the check below matters more: the newest fingerprint must match the one stamped into Bitcoin and the one printed on the site's verify page. A change anywhere earlier would alter it.</p>
+<p class="note">That catches a careless edit. Someone determined could rework every fingerprint after the change, so the check below matters more: the newest fingerprint must match the one stamped into Bitcoin and the one printed on the site's verify page. A change anywhere earlier would alter it.</p>
 </section>
 <section><h2>Does this copy match the Bitcoin stamp?</h2>
 <div id="stamp"></div>

@@ -12,7 +12,7 @@ const IS_SAMPLE = !!LEDGER.meta?.sample;
 const MODE = LEDGER.meta?.mode || (IS_SAMPLE ? "sample" : "live");
 const ABOUT = {
   sample: ["Preview · sample data", `<p><b>Sample only:</b> every company, price and portfolio value here is a fictional example. None of it is a real pick, decision or price.</p><p><b>Working:</b> every tab, the calendar, the archive, company records, both portfolios with cash, costs, dividends and benchmarks, the Pass/Fail numbers and the verify page.</p>`],
-  staging: ["Test run · record will be reset", `<p><b>This is a test run.</b> The draws, prices and decisions shown are real data, but the record is a rehearsal: it will be wiped before the experiment officially starts, and nothing here is final.</p><p>On launch day the permanent, timestamped record begins from zero. Until then, entries can be reset while the site is finished.</p>`],
+  staging: ["Test run · record will be reset", `<p><b>This is a test run.</b> The draws, prices and decisions shown are real data, but the record is a rehearsal: it will be cleared before the experiment officially starts, and nothing here is final.</p><p>On launch day the permanent, timestamped record begins from zero. Until then, entries can be reset while the site is finished.</p>`],
   live: [null, ""]
 }[MODE];
 if (MODE === "live") $$(".preview-badge, .sample-flag").forEach(el => el.remove());
@@ -664,7 +664,7 @@ function renderStats() {
     ${S.got_away.length ? `<h4 class="sub-h">The ones that got away</h4>${foldYears(S.got_away, g => (PICKS.find(p => p.id === g.id) || {}).date, xs => `<ul class="plain">${xs.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}. Their rules don’t promise to catch every winner, only to avoid the big losers.</li>`).join("")}</ul>`, plural("company", "companies"))}` : ""}
     ${IS_SAMPLE ? '<p class="note">Fictional sample data.</p>' : ""}`;
   labelCells($("#statsPane"));
-  $("#mistPane").innerHTML = `<p class="note" style="margin-bottom:12px">Every Warren–Charlie sale is listed here until I write its post-mortem. Mistakes are not erased; they are explained.</p>` +
+  $("#mistPane").innerHTML = `<p class="note" style="margin-bottom:12px">Every Warren–Charlie sale is listed here with a short post-mortem once I write it. Mistakes stay in, each with a note on what went wrong.</p>` +
     (S.mistakes.length ? foldYears(S.mistakes.slice().sort((a, b) => b.date.localeCompare(a.date)), m => m.date, xs => xs.map(m => `<div class="review"><div class="row"><b><button class="linkish" data-open="${esc(m.id)}">${esc(m.ticker)}</button> · ${esc(shortDate(m.date))}</b><span class="chip ${m.kind === "exit" ? "exit" : "hold"}">${m.kind === "exit" ? "Post-mortem due" : "Post-mortem"}</span></div>${m.lesson ? `<p><b>Lesson:</b> ${esc(m.lesson)}</p>` : ""}<p>${esc(m.text)}</p></div>`).join(""), plural("sale", "sales")) : `<p class="note">No mistakes recorded yet. Give it time.</p>`);
   const L = LEDGER.letters || [];
   $("#lettersPane").innerHTML = L.length ? foldBar(L.length) + L.map(l => `<details class="letter"${l === L[0] ? " open" : ""}><summary><b>${esc(l.title)}</b>${l.draft ? ' <span class="chip">Draft</span>' : ""}</summary><div class="letter-body">${mdLite(l.text)}</div></details>`).join("") : `<p class="note">The first annual letter arrives after the first full year.</p>`;
