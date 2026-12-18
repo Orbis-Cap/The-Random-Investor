@@ -620,7 +620,10 @@ function verdictBlock(p) {
     <div class="vh-calls">${mini("AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${flag(p.agreement)}</div>
     <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
     <p class="note">${A ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}. ` : "Nothing is bought until I decide. "}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
-  const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">Judged by ${esc(models.length > 1 ? models.slice(0, -1).join(", ") + " and " + models.at(-1) : models[0])}, free AI models${A.calibrated === false ? " still being tested on past companies" : ""}.</p>` : "";
+  const runs = String(A?.model || "").split(",").filter(Boolean).length, still = A?.calibrated === false ? ", still being tested on past companies" : "";
+  const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">${models.length > 1
+    ? `Judged by ${esc(models.slice(0, -1).join(", ") + " and " + models.at(-1))}, free AI models${still}.`
+    : `${runs > 1 ? `All ${["", "", "two", "three"][runs] || runs} answers came from one free AI model, ${esc(models[0])}${still}. Two different models are preferred, when more than one is free to answer.` : `Judged by ${esc(models[0])}, a free AI model${still}.`}`}</p>` : "";
   // A verdict I asked for by hand says so, with every answer I got, so a favourable one can't be picked quietly
   const ord = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
   const ak = A?.asked, times = n => ["once", "twice", "three times"][n - 1] || n + " times";
@@ -630,7 +633,8 @@ function verdictBlock(p) {
   const reviewHtml = R ? `<p class="note vs-foot">Before it was posted, a second AI (${esc([...new Set((R.reviewers || [R.reviewer]).map(m => niceModel(m || "")))].join(" and "))}) checked this verdict against the same evidence and rules${R.outcome === "agreed"
     ? (R.objections ? `, raised ${R.objections} question${R.objections > 1 ? "s" : ""} over ${rn(R.rounds)}, and then agreed.` : " and agreed.")
     : `. After ${rn(R.rounds)} of questions it still disagrees on ${R.disputed.map(k => esc(TN[k] || k)).join(", ")}.`}${R.changed?.length ? ` ${R.changed.length > 1 ? "Those questions corrected" : "Its questions corrected"} ${R.changed.map(k => esc(TN[k] || k)).join(", ")}.` : ""}</p>` : "";
-  const replacedHtml = A?.replaced?.length ? `<p class="note vs-foot">${A.replaced.map(v => `An earlier AI verdict of ${esc(shortDate(v.date))} said <span class="run ${v.result === "pass" ? "pass" : "fail"}">${v.result === "pass" ? "Pass" : "Fail"}</span>.`).join(" ")} It was replaced before I decided${A.rerun_reason ? `, because ${esc(A.rerun_reason.replace(/^[A-Z]/, c => c.toLowerCase()).replace(/\.$/, ""))}` : ""}.</p>` : "";
+  const lc = t => esc(String(t).replace(/^[A-Z]/, c => c.toLowerCase()).replace(/\.$/, ""));
+  const replacedHtml = A?.replaced?.length ? `<p class="note vs-foot">${A.replaced.map(v => `An earlier AI verdict of ${esc(shortDate(v.date))} said <span class="run ${v.result === "pass" ? "pass" : "fail"}">${v.result === "pass" ? "Pass" : "Fail"}</span>${v.why ? ` and was replaced before I decided, because ${lc(v.why)}` : " and was replaced before I decided"}.`).join(" ")}</p>` : "";
   const changed = p.agreement === "overridden" || p.agreement === "tests_differ";
   const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}${helped("commentary")}</p>` : ""}${changed ? `<p><b>Why I changed it:</b> ${esc(O.reason)}${helped("reason")}</p>` : ""}${!O.commentary && !changed ? `<p class="note">Nothing to add. The AI got it right.</p>` : ""}` : `<p class="note">Still thinking. Their rules say there is no hurry.</p>`;
   return `<section class="verdict"><h4 class="sub-h">The verdict: the AI and me</h4>${head}
