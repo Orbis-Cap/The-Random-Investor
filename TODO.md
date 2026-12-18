@@ -105,7 +105,7 @@ Open
 - Launch post.
 - Optional custom domain.
 - GitLab token for the second archive copy (if chosen).
-- Before Go live: the record points at releases in a PRIVATE repo (draw-sources, web-sources, monthly archive-YYYY-MM), so visitors can't fetch the Nasdaq Trader originals, the website source files or the monthly copies. Fix before Go live: a public mirror repo that holds those releases, or have the build serve them from the site (reviewer, 12 Dec). DONE for draw-sources (d4143e3: kept in data/universe/sources, served by the site, checked on /verify). Still open: web-sources (company PDFs, often many MB) and the monthly site zip. The one-page record is already public on the site. Both wait on the archive-host choice: a public GitLab project could hold them.
+- Before Go live: the record points at releases in a PRIVATE repo (draw-sources, web-sources, monthly archive-YYYY-MM), so visitors can't fetch the Nasdaq Trader originals, the website source files or the monthly copies. Fix before Go live: a public mirror repo that holds those releases, or have the build serve them from the site (reviewer, 12 Dec). DONE for draw-sources (d4143e3: kept in data/universe/sources, served by the site, checked on /verify). Web-sources and the monthly site zip become reachable once the repo is public (owner chose, 18 Dec: make the repo public; archives on GitHub only, plus the site's copies). Check once it's public.
 - Final word to Go live.
 
 ## Portfolio mechanics
