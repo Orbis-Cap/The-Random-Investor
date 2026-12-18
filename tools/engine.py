@@ -76,8 +76,12 @@ def cents_up(x):
 
 
 def half_spread(params, market_cap):
+    """The spread for a company's size. A company with no market value on file pays the costliest tier,
+    never the cheapest, so a missing figure can't make a trade look cheaper than it was."""
+    if market_cap is None:
+        return max(t["half_spread"] for t in params["spread_tiers"])
     for tier in params["spread_tiers"]:
-        if market_cap is None or market_cap >= tier["min_cap"]:
+        if market_cap >= tier["min_cap"]:
             return tier["half_spread"]
     return params["spread_tiers"][-1]["half_spread"]
 
