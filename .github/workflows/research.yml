@@ -19,6 +19,7 @@ jobs:
       PYTHONUNBUFFERED: "1"
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      TRI_TIINGO_WAITS: "1"   # at most one 16-minute wait on Tiingo's hourly limit (the price cache makes a second unlikely); waiting is billed
       SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
