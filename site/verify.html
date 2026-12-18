@@ -34,6 +34,11 @@ details{margin-top:12px;border-top:1px solid #e7dfcd;padding-top:10px}summary{cu
 .checks{list-style:none;padding:0;margin:10px 0;font-weight:400;color:#1d2b28}.checks li{margin:8px 0;padding-left:30px;position:relative}
 .checks li::before{content:"✓";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#dcefe4;color:#1f6b4f;text-align:center;line-height:22px;font-weight:900;font-size:13px}
 .checks li.x::before{content:"✗";background:#f6dfd6;color:#a2412b}
+.checks li.wait::before{content:"…";background:#f3ead2;color:#7a5c12}
+.stamps li{padding:12px 14px 12px 44px;border:1px solid #e4ddcf;border-radius:14px;background:#fffdf8}.stamps li::before{left:12px;top:12px}
+.kv{display:grid;grid-template-columns:112px 1fr;gap:10px;margin-top:5px;font-size:15px}.kv>span:first-child{color:#5a6763}.kv>span+span{min-width:0;overflow-wrap:anywhere}
+@media (max-width:560px){.kv{grid-template-columns:1fr;gap:0;margin-top:8px}.kv>span:first-child{font-size:13px}.stamps li{padding-left:40px}}.kv.chk.ok{color:#1f6b4f}.kv.chk.bad{color:#a2412b}
+.stamphead{margin:6px 0 2px}
 .gloss dt{font-weight:700;margin-top:10px}.gloss dd{margin:2px 0 0;color:#3f4843}
 .dl li{margin:6px 0}.tablewrap{overflow-x:auto}
 code{word-break:break-all}
@@ -61,11 +66,19 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p class="note">Every entry can also be read one by one, with search and filters, on <a href="ledger.html">the record, entry by entry</a>.</p>
 </details></section>
 
-<section><h2>2. Proof of the date, written into Bitcoin</h2>
+<section id="stamps"><h2>2. Proof of the date, written into Bitcoin</h2>
 <p>A chain of seals shows nothing was changed, but not when it was written. So once a day the newest fingerprint is written into Bitcoin, the most closely watched public ledger in the world, through a free service called <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>. After that, nobody, me included, can claim the record looked different on that day. Each stamp takes a few hours to be confirmed.</p>
 <div id="proofs"></div>
+<p><button id="stampcheck" hidden>Check the stamps against the record</button></p>
+<p id="stampres" class="result" role="status"></p>
 <details><summary>How anyone can check a stamp</summary>
-<p class="note">Download a stamp's proof and the small text file beside it, then drop both on <a href="https://opentimestamps.org" rel="noopener">opentimestamps.org</a>, or run <code>ots verify</code>. It shows the Bitcoin block and its date. The fingerprint in the text file is the same one written on that entry in the downloaded record.</p>
+<ol class="steps">
+<li>Each stamp is a small text file naming one entry of the record and its fingerprint, plus a proof file made from that text.</li>
+<li>The button above checks, in this browser, that the proof was made from exactly that text, and that the fingerprint in the text is the one written on that entry of the record.</li>
+<li>To see the Bitcoin side, download both files and drop them on <a href="https://opentimestamps.org" rel="noopener">opentimestamps.org</a>, or run <code>ots verify</code> on a computer. It names the Bitcoin block and its date, the same block linked above.</li>
+<li>Because each fingerprint includes every entry before it, a stamp on entry 11 also vouches for entries 0 to 10.</li>
+</ol>
+<p class="note">The stamps go through OpenTimestamps' public servers, run by different people, which gather many fingerprints into one Bitcoin transaction. The block links open two independent Bitcoin explorers, mempool.space and blockstream.info. The proof itself needs neither: anyone with a copy of Bitcoin can check it.</p>
 </details></section>
 
 <section><h2>3. Was each company really picked by chance?</h2>
@@ -116,14 +129,49 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <script>
 const V = window.TRI_VERIFY || {archives: [], proofs: []}, $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pr = (V.proofs || []).slice().reverse(), day = t => new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
-$("#proofs").innerHTML = pr.length ? `<p><b>${pr.filter(p => p.bitcoin).length} of ${pr.length} stamps confirmed in Bitcoin.</b></p><ul class="checks">` + pr.map(p =>
-  `<li class="${p.bitcoin ? "" : "x"}">Record up to entry ${esc(p.seq)} (${esc(p.year)}): ${p.bitcoin ? "confirmed in Bitcoin" : "waiting for a Bitcoin block (a few hours)"} · <a href="data/proofs/${esc(p.proof)}" download>proof</a> · <a href="data/proofs/${esc(p.text)}" download>text file</a></li>`).join("") + "</ul>"
-  : `<p class="note">Stamps start on the day the permanent record begins. The current record is a test run that will be wiped first, so it isn't stamped.</p>`;
+const num = n => Number(n).toLocaleString(), what = p => [p.entry_type ? String(p.entry_type).replace(/_/g, " ") : "", p.ticker || ""].filter(Boolean).join(", ");
+const blockLinks = p => `block <a href="https://mempool.space/block/${esc(p.block_hash || p.block)}" rel="noopener">${num(p.block)}</a>${p.block_time ? `, mined ${esc(day(p.block_time))}` : ""} <span class="note">(also on <a href="https://blockstream.info/${p.block_hash ? "block/" + esc(p.block_hash) : "block-height/" + esc(p.block)}" rel="noopener">blockstream.info</a>)</span>`;
+const stampCard = p => `<li class="${p.bitcoin ? "" : "wait"}"><b>The record up to entry ${esc(p.seq)}</b>${what(p) || p.entry_date ? `<span class="note"> · ${esc(what(p))}${p.entry_date ? `${what(p) ? ", " : ""}dated ${esc(day(p.entry_date))}` : ""}</span>` : ""}
+  <div class="kv"><span>Fingerprint</span><span><code title="${esc(p.hash || "")}">${esc((p.hash || p.hash12).slice(0, 16))}…</code></span></div>
+  <div class="kv"><span>In Bitcoin</span><span>${p.bitcoin && p.block ? blockLinks(p) : p.bitcoin ? "confirmed" : "waiting for the next Bitcoin block (usually a few hours)"}</span></div>
+  ${(p.calendars || []).length ? `<div class="kv"><span>Sent through</span><span>${p.calendars.map(esc).join(", ")}</span></div>` : ""}
+  <div class="kv"><span>Files</span><span><a href="data/proofs/${esc(p.proof)}" download>proof</a> · <a href="data/proofs/${esc(p.text)}" download>text file</a></span></div>
+  <div class="kv chk" id="chk-${pr.indexOf(p)}" hidden></div></li>`;
+let shownN = Math.min(pr.length, 5);
+const drawStamps = () => {
+  const last = pr.find(p => p.bitcoin), test = pr.some(p => p.dir === "proofs/test-run");
+  $("#proofs").innerHTML = `<p class="stamphead">${last ? `<b>Newest confirmed stamp:</b> the record up to entry ${esc(last.seq)}${last.block ? `, written into Bitcoin ${blockLinks(last)}` : ", written into Bitcoin"}.` : `<b>Newest stamp:</b> the record up to entry ${esc(pr[0].seq)}, waiting for its first Bitcoin block.`}</p>
+  <p class="note">${pr.filter(p => p.bitcoin).length} of ${pr.length} stamps confirmed so far.${test ? " These are the test record's stamps, a full rehearsal; they are set aside when the permanent record begins." : ""}</p>
+  <ul class="checks stamps">${pr.slice(0, shownN).map(stampCard).join("")}</ul>` + (shownN < pr.length ? `<p><button id="morestamps">Show all ${num(pr.length)} stamps</button></p>` : "");
+  const m = $("#morestamps"); if (m) m.onclick = () => { shownN = pr.length; drawStamps(); };
+};
+if (pr.length) { drawStamps(); $("#stampcheck").hidden = false; }
+else $("#proofs").innerHTML = `<p class="note">Stamps start on the day the permanent record begins. The current record is a test run that will be wiped first, so it isn't stamped.</p>`;
 $("#headfp").textContent = V.head || "";
 if (V.record) $("#recfp").innerHTML = ` Fingerprint: <code>${esc(V.record.sha256)}</code>`;
 $("#arch").innerHTML = V.archives.length ? V.archives.slice().reverse().map(a => `<tr><td>${esc(a.month)}</td><td>${a.url ? `<a href="${esc(a.url)}" rel="noopener">${esc(a.file)}</a>` : `<a href="${esc(a.file)}" download>${esc(a.file)}</a>`}${a.note ? `<div class="note">${esc(a.note)}</div>` : ""}</td><td><code>${esc(a.sha256)}</code></td></tr>` + (a.record ? `<tr><td></td><td><a href="${esc(a.record)}" download>The record as one page</a></td><td><code>${esc(a.record_sha256)}</code></td></tr>` : "")).join("") : `<tr><td colspan="3" class="note">The first copy is made on the first of next month.</td></tr>`;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 const sha = async t => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+$("#stampcheck").onclick = async () => {
+  const r = $("#stampres"); r.className = "result"; r.textContent = "Checking…";
+  try {
+    const bySeq = {};
+    for (const l of (await (await fetch("data/ledger.jsonl", {cache: "no-store"})).text()).split("\n").filter(Boolean)) { const e = JSON.parse(l); bySeq[e.seq] = e.hash; }
+    let good = 0;
+    const list = pr.slice(0, shownN);
+    for (const p of list) {
+      const box = document.getElementById("chk-" + pr.indexOf(p));
+      const [t, o] = await Promise.all([p.text, p.proof].map(async f => (await fetch("data/proofs/" + f, {cache: "no-store"})).arrayBuffer()));
+      const ob = new Uint8Array(o), made = ob[32] === 8 && hex(ob.slice(33, 65)) === hex(await crypto.subtle.digest("SHA-256", t));
+      const h = (new TextDecoder().decode(t).match(/hash ([0-9a-f]{64})/) || [])[1], same = !!h && bySeq[p.seq] === h;
+      if (made && same) good++;
+      box.hidden = false; box.className = "kv chk " + (made && same ? "ok" : "bad");
+      box.innerHTML = `<span>Checked here</span><span>${made ? "the proof was made from exactly this text file" : "the proof was NOT made from this text file"}; ${same ? `its fingerprint is the one on entry ${esc(p.seq)} of the record.` : `its fingerprint is NOT the one on entry ${esc(p.seq)} of the record.`}</span>`;
+    }
+    r.className = "result " + (good === list.length ? "ok" : "bad");
+    r.textContent = good === list.length ? `All ${list.length} stamps shown match the record.` : `${list.length - good} of ${list.length} stamps don't match the record. I want to hear about it on the Discussion page.`;
+  } catch (e) { r.className = "result bad"; r.textContent = "The check couldn't finish: " + e; }
+};
 $("#run").onclick = async () => {
   const r = $("#res"); r.className = "result"; r.textContent = "Checking…";
   try {

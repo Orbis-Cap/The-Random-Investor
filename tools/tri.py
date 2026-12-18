@@ -476,7 +476,11 @@ def cmd_build(args):
     for f in glob.glob(os.path.join(pdir, "*")):
         os.remove(f)
     proofs = [] if sample else _stamp.status(test=ledger.mode(ROOT) == "staging")   # the test record shows its own test stamps
-    for pr in proofs:
+    by_seq, tick = {e["seq"]: e for e in evs}, {pk["id"]: pk.get("ticker") for pk in site["picks"]}
+    for pr in proofs:   # what the stamped entry was, for the verify page (date, kind, company)
+        e = by_seq.get(pr["seq"])
+        if e:
+            pr.update(entry_date=e.get("date"), entry_type=e.get("type"), ticker=tick.get(e.get("id")), entry_matches=e.get("hash") == pr.get("hash"))
         for n in (pr["proof"], pr["text"]):
             if os.path.exists(os.path.join(ROOT, pr["dir"], n)):
                 shutil.copy(os.path.join(ROOT, pr["dir"], n), pdir)
