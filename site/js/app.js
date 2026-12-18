@@ -59,12 +59,15 @@ const plural = (w, ws) => n => `${n} ${n === 1 ? w : ws}`;
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-fold]"); if (b) {
     const box = b.closest(".fold-scope") || b.closest(".pane, .dlg-body, section") || document, open = b.dataset.fold === "open";
-    box.querySelectorAll("details.fold, details.yr, details.letter").forEach(d => { d.open = open; });
+    box.querySelectorAll("details.fold, details.yr, details.letter, details.co-d").forEach(d => { d.open = open; });
+    box.querySelectorAll("tr.pos-row").forEach(r => setPos(r, open));
     box.querySelectorAll("tbody.tfold").forEach(t => setTfold(t, open));
     return;
   }
   const g = e.target.closest("tbody.tfold .grp-btn"); if (g) setTfold(g.closest("tbody"), g.getAttribute("aria-expanded") !== "true");
+  const t = e.target.closest(".pos-tg"); if (t) { e.stopImmediatePropagation(); setPos(t.closest("tr"), t.getAttribute("aria-expanded") !== "true"); }
 });
+function setPos(r, open) { r.querySelector(".pos-tg").setAttribute("aria-expanded", open); r.nextElementSibling.hidden = !open; }
 function setTfold(t, open) { t.classList.toggle("shut", !open); t.querySelector(".grp-btn")?.setAttribute("aria-expanded", open); }
 function yearOptions(items, dateOf, opt) {
   const g = byYear(items, dateOf);
@@ -389,16 +392,22 @@ function renderPortfolios() {
   drawChart($("#pfChart"), P.rows, meta.title);
   if (!$("#liveState")) $("#pfKpis").insertAdjacentHTML("afterend", '<p class="note live-state" id="liveState"></p>');
   $("#chartCap").textContent = `Every new position brings $1,000 of fresh money, and the same dollars buy the S&P 500 and the equal-weight S&P on the same day; the benchmarks are never sold. Gain or loss is the value minus the money put in, so every line starts at zero; in the Value view, steps up mark new money. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
+  let firstPos = true;
+  const posMore = x => `<tr class="pos-more"${firstPos ? "" : " hidden"}><td colspan="12"><div class="pos-detail">
+    <b>${esc(x.ticker)}</b>: ${x.lots.map(l => `${l.kind === "entry" ? "bought" : "topped up"} ${esc(shortDate(l.date))}, ${fmtUSD(l.amount)} at ${fmtUSD(l.price)} a share (${Number(l.shares).toLocaleString("en-US", {maximumFractionDigits: 4})} shares)`).join("; ")}.
+    ${x.exit ? `Sold ${esc(shortDate(x.exit.date))}${x.exit.price ? ` at ${fmtUSD(x.exit.price)}` : ""} under rule ${esc(x.exit.rule)} (${esc(RULE_NAMES[x.exit.rule] || "")}).` : `Average cost ${fmtUSD(x.avg_cost)} a share.`}
+    Dividends ${fmtUSD(x.dividends)} · costs ${fmtUSD(x.fees)} · <button type="button" class="linkish" data-open="${esc(x.p.id)}">Open the company's record</button></div></td></tr>`;
   const posRow = x => {
     const d = x.ret - x.bret, rule = x.exit?.rule;
     const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(rule)} · ${esc(RULE_NAMES[rule] || "")}</div>` : `<span class="chip pass">Held</span>${x.lots.length > 1 ? `<div class="note">${x.lots.length - 1} top-up${x.lots.length > 2 ? "s" : ""}</div>` : ""}`;
-    return `<tr data-open="${esc(x.p.id)}" tabindex="0"><td><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${esc(shortDate(x.date))}</td>
+    const more = posMore(x), open = firstPos; firstPos = false;
+    return `<tr class="pos-row" data-open="${esc(x.p.id)}" tabindex="0"><td><button type="button" class="pos-tg" aria-expanded="${open}" aria-label="Show or hide ${esc(x.ticker)}'s purchases"></button><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${esc(shortDate(x.date))}</td>
       <td class="num">${fmtUSD(x.entry)}</td><td class="num">${fmtUSD(x.last)}${x.live ? ' <span class="live-dot" title="Live price">live</span>' : ""}</td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
-      <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>`;
+      <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>${more}`;
   };
   const groups = byYear(P.pos.slice().reverse(), x => x.date), tbl = $("#posTbl");
   tbl.querySelectorAll("tbody").forEach(t => t.remove());
-  $("#posFold").innerHTML = foldBar(groups.length);
+  $("#posFold").innerHTML = foldBar(P.pos.length);
   tbl.insertAdjacentHTML("beforeend", groups.map(([y, xs], i) => `<tbody class="tfold${i ? " shut" : ""}"><tr class="grp"><th colspan="12"><button type="button" class="grp-btn" aria-expanded="${!i}"><b>${esc(y)}</b> <span class="note">${xs.length} position${xs.length === 1 ? "" : "s"} entered · ${xs.filter(x => !x.exit).length} still held</span></button></th></tr>${xs.map(posRow).join("")}</tbody>`).join("")
     + `<tbody id="posTable"><tr class="cash-row"><td><b>CASH</b></td><td>Sale proceeds, dividends and interest, earning the 3-month T-bill rate</td><td></td><td></td><td></td><td></td><td class="num">${fmtUSD(P.cash)}</td><td></td><td></td><td></td><td></td><td><span class="chip">${pctFmt(P.cash / P.value).replace("+","")}</span></td></tr>
     <tr class="total-row"><td><b>TOTAL</b></td><td>Capital in ${fmtUSD(P.dep)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${fmtUSD(P.value)}</b></td><td class="num"><b>${pctFmt(P.ret)}</b></td><td class="num">${pctFmt(P.bret)}</td><td class="num ${diff >= 0 ? "pos" : "neg"}">${ppFmt(diff)}</td><td class="num">${fmtUSD(T.fees)}</td><td></td></tr></tbody>`);
@@ -577,10 +586,19 @@ function archiveList() {
     && (st === "all" || (st === "held") === !!(p.held?.random || p.held?.wc))
     && (pf === "all" || (pf === "random" ? true : p.in_wc)));
 }
-const coRow = p => `<button type="button" class="co" data-open="${esc(p.id)}" data-month="${p.date.slice(0, 7)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}${p.old_tickers?.length ? " · was " + p.old_tickers.map(esc).join(", ") : ""}</span></span><span class="dt">${esc(shortDate(p.date))}</span><span class="chips">${chip(p.decision)}${flag(p.agreement)}</span></button>`;
+// Each company folds on its own: the newest is open, the rest folded, and the summary line opens it.
+const coBody = p => {
+  const crit = CRITERIA.filter(([k]) => p.criteria?.[k]), awaiting = p.agreement === "awaiting";
+  const wc = !p.in_wc ? "not bought" : p.held?.wc ? "held" : "exited";
+  return `<div class="co-more">
+    <p class="note">Drawn ${esc(shortDate(p.date))}${p.entry?.price ? ` · bought for the Random Portfolio at ${fmtUSD(p.entry.price)} (${esc(p.entry.asOf)})` : ""} · Random Portfolio: ${p.held?.random ? "held" : "sold"} · Warren–Charlie: ${wc}</p>
+    ${crit.length ? `<p class="co-th">${awaiting ? "The seven tests, as the AI answered them (my decision is still to come)" : "The seven tests"}</p><ul class="co-tests">${crit.map(([k, t]) => { const [r, line] = p.criteria[k]; return `<li>${chip(r)}<span><b>${esc(t)}.</b> ${esc(line || "")}</span></li>`; }).join("")}</ul>` : `<p class="note">No verdict yet.</p>`}
+    <p class="co-acts"><button type="button" class="btn btn-primary btn-small" data-open="${esc(p.id)}">Open the full record</button>${window.TRI_discuss ? `<button type="button" class="linkish" data-discuss="${esc(p.id)}">Discuss ${esc(p.ticker)}</button>` : ""}</p></div>`;
+};
+const coRow = (p, open) => `<details class="co-d"${open ? " open" : ""}><summary class="co" data-month="${p.date.slice(0, 7)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}${p.old_tickers?.length ? " · was " + p.old_tickers.map(esc).join(", ") : ""}</span></span><span class="dt">${esc(shortDate(p.date))}</span><span class="chips">${chip(p.decision)}${flag(p.agreement)}</span></summary>${coBody(p)}</details>`;
 function fillYear(det, rows) {
   const box = det.querySelector(".yr-rows"); let n = box.childElementCount;
-  box.insertAdjacentHTML("beforeend", rows.slice(n, n + 120).map(coRow).join(""));
+  box.insertAdjacentHTML("beforeend", rows.slice(n, n + 120).map((p, i) => coRow(p, n + i === 0 && det === $("#coList details.yr"))).join(""));
   n = box.childElementCount;
   det.querySelector(".yr-more").hidden = n >= rows.length;
 }
@@ -591,7 +609,7 @@ function renderArchive() {
   const byYear = list.reduce((m, p) => ((m[p.date.slice(0, 4)] ||= []).push(p), m), {});
   const years = Object.keys(byYear).sort().reverse();
   if (!YEARS_OPEN.size || q) { YEARS_OPEN.clear(); YEARS_OPEN.add(years[0]); if (q) years.forEach(y => YEARS_OPEN.add(y)); }
-  $("#coList").innerHTML = foldBar(years.length) + years.map(y => `<details class="yr" data-year="${y}"${YEARS_OPEN.has(y) ? " open" : ""}><summary><b>${y}</b> <span class="note">${byYear[y].length} compan${byYear[y].length === 1 ? "y" : "ies"} · ${byYear[y].filter(p => p.decision === "pass").length} passed</span></summary><div class="yr-rows co-list"></div><div class="yr-more" hidden></div></details>`).join("");
+  $("#coList").innerHTML = foldBar(list.length) + years.map(y => `<details class="yr" data-year="${y}"${YEARS_OPEN.has(y) ? " open" : ""}><summary><b>${y}</b> <span class="note">${byYear[y].length} compan${byYear[y].length === 1 ? "y" : "ies"} · ${byYear[y].filter(p => p.decision === "pass").length} passed</span></summary><div class="yr-rows co-list"></div><div class="yr-more" hidden></div></details>`).join("");
   ioArchive?.disconnect();
   ioArchive = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const d = e.target.closest("details"); fillYear(d, byYear[d.dataset.year]); } }), {root: $("#coList"), rootMargin: "400px"});
   $$("#coList details.yr").forEach(d => {
@@ -761,7 +779,8 @@ document.addEventListener("click", e => {
   const on = $("#coDialog").classList.toggle("wide"); b.setAttribute("aria-pressed", on); b.textContent = on ? "⤡ Smaller" : "⤢ Bigger";
   if (on) b.closest(".verdict").scrollIntoView({block: "start"});
 });
-document.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o) openCompany(o.dataset.open); });
+document.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o) openCompany(o.dataset.open);
+  const d = e.target.closest("[data-discuss]"); if (d && window.TRI_discuss) TRI_discuss(d.dataset.discuss); });
 $("#posTable").addEventListener("keydown", e => { if (e.key === "Enter") { const r = e.target.closest("[data-open]"); if (r) openCompany(r.dataset.open); } });
 
 /* ---------------- Reproducible draw ---------------- */

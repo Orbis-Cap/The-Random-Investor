@@ -818,3 +818,18 @@ tbody.tfold .grp th{padding:0;text-align:left;background:rgba(250,246,238,.6)}
 tbody.tfold.shut .grp-btn::before{transform:rotate(-90deg)}
 tbody.tfold.shut tr:not(.grp){display:none}
 .grp-btn .note{font-family:var(--sans,inherit);font-size:13px;letter-spacing:0;text-transform:none}
+/* One company per fold (Companies) and one holding per fold (Holdings) */
+details.co-d{margin:0}details.co-d>summary{list-style:none;cursor:pointer}details.co-d>summary::-webkit-details-marker{display:none}
+details.co-d>summary.co{position:relative;padding-left:34px}
+details.co-d>summary.co::before{content:"▸";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);transition:transform .15s}
+details.co-d[open]>summary.co::before{transform:translateY(-50%) rotate(90deg)}
+details.co-d[open]>summary.co{border-bottom-left-radius:0;border-bottom-right-radius:0;border-color:var(--gold)}
+.co-more{background:#fff;border:1px solid var(--gold);border-top:0;border-radius:0 0 12px 12px;padding:10px 18px 14px;margin-top:-1px}
+.co-th{font:700 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 0 6px}
+.co-tests{list-style:none;padding:0;margin:0;display:grid;gap:6px}.co-tests li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;font-size:14px;line-height:1.45}
+.co-acts{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
+.pos-tg{all:unset;cursor:pointer;display:inline-block;width:18px;margin-right:4px;text-align:center;font-size:12px;color:var(--muted)}
+.pos-tg::before{content:"▸";display:inline-block;transition:transform .15s}.pos-tg[aria-expanded=true]::before{transform:rotate(90deg)}
+.pos-tg:focus-visible{outline:2px solid currentColor;border-radius:3px}
+tr.pos-more td{background:rgba(250,246,238,.7);font-size:14px;line-height:1.5;white-space:normal}
+.pos-detail{max-width:820px;padding:2px 0 4px}
