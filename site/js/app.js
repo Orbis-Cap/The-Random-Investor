@@ -227,7 +227,7 @@ function renderEntry() {
   if (recs.length) {
     h += recs.map(r => `<div class="entry-item"><div class="row"><span class="tick">${esc(r.ticker)}</span>${chip(r.decision)}</div>
       <div style="font-weight:700;margin-top:4px">${esc(r.name)}</div>
-      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${r.entry?.price ? `${fmtUSD(r.entry.price)} <span class="note">(${esc(r.entry.source)})</span>` : `<span class="note">Bought at the next close after the draw; that close isn't in yet.</span>`}</dd><dt>Portfolios</dt><dd>Random${RANDOM_EXITS[r.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[r.id].date)) + ")" : ""}${r.decision === "pass" ? (r.exit ? " (Warren–Charlie until " + esc(shortDate(r.exit.date)) + ")" : " + Warren–Charlie") : " only"}</dd></dl>
+      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${r.entry?.price ? `${fmtUSD(r.entry.price)} <span class="note">(${esc(r.entry.source)})</span>` : `<span class="note">Bought at the first market close after the draw; that close isn't in yet.</span>`}</dd><dt>Portfolios</dt><dd>Random${RANDOM_EXITS[r.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[r.id].date)) + ")" : ""}${r.decision === "pass" ? (r.exit ? " (Warren–Charlie until " + esc(shortDate(r.exit.date)) + ")" : " + Warren–Charlie") : " only"}</dd></dl>
       <button class="btn btn-plain btn-small" type="button" data-open="${esc(r.id)}">Company record →</button></div>`).join("");
   }
   const evs = REVIEWS_BY_DATE[k] || [];
@@ -419,7 +419,7 @@ function drawChart(el, rowsAll, pfName) {
 
 let pfSel = "random";
 const PF_META = {
-  random: {title:"The Random Portfolio", desc:"Every draw is bought at the next close, paid from Cash first. Once a year an unweighted random draw decides Hold or Sell for each holding, whatever its size or result. Sale proceeds and dividends wait in Cash, earning the T-bill rate, until the next pick spends them."},
+  random: {title:"The Random Portfolio", desc:"Every draw is bought at the first market close after it, paid from Cash first. Once a year an unweighted random draw decides Hold or Sell for each holding, whatever its size or result. Sale proceeds and dividends wait in Cash, earning the T-bill rate, until the next pick spends them."},
   wc: {title:"The Warren–Charlie Portfolio", desc:"Only companies that pass all seven of Buffett and Munger’s tests are entered. Each is looked at again when a new annual report or material news arrives. A business that still passes, at a price that still passes Test 7, gets topped up from Cash. Sales happen only under their exit rules X1 to X4."}
 };
 function renderPortfolios() {

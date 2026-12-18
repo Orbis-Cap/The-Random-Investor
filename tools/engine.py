@@ -1,8 +1,8 @@
 """TRI portfolio engine: replays the event log day by day and computes both
 portfolios with the approved mechanics (see TODO.md, "Portfolio mechanics").
 
-- $1,000 per entry, fractional shares. Random buys at the next close after the
-  draw; Warren–Charlie buys at the close on the owner's decision day.
+- $1,000 per entry, fractional shares. One buy rule for both (jobs/common.buy_session): the first
+  U.S. close after the pick or the owner's decision became known.
 - A visible Cash line in each portfolio. Cash earns the 3-month T-bill rate
   (daily accrual, actual/365). Dividends are paid into Cash in both portfolios.
 - Warren–Charlie reviews: an exit sells everything (X1–X4 only). A Hold where
@@ -284,7 +284,7 @@ def run(events, data, params, as_of):
                 paid = "" if not new_money or fresh >= params["stake"] - 0.005 else (
                     f", paid from Cash" if fresh == 0 else f", {params['stake'] - fresh:,.2f} from Cash and {fresh:,.2f} new money")
                 hist(cid, d, f"Bought for the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {ev['price']:.2f}{paid}"
-                     + ("" if p.key == "random" else " (decision-day close; Test 7 re-run at this price)"))
+                     + ("" if p.key == "random" else " (first close after the decision; Test 7 re-run at this price)"))
             elif t == "ai_verdict":
                 verdicts[cid] = ev
                 hist(cid, d, f"AI verdict: {ev['result'].capitalize()} (advice; the owner's decision is final)")

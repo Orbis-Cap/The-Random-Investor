@@ -84,7 +84,7 @@ lines in `.github/workflows/`. Bot pushes carry `[skip ci]` so they don't loop.
 |---|---|---|
 | Friday 22:30 UTC | universe | frozen list of eligible common stocks + `universe` event |
 | Whenever the owner asks (desk "Draw now" or Weekly step=draw); Monday 14:15 UTC only if no draw in 7 days | draw | `draw_request` (a drand round ~5 min ahead, pushed first; voided in public if GitHub's push log shows it landed after the round), then the `draw` seeded by that round; CIK is the permanent id; at most one a day |
-| Weekdays 21:45 UTC | daily | closes, dividends, splits, T-bill; Random `buy` at next close; yearly `random_review`; EDGAR issues for reviews |
+| Weekdays 21:45 UTC | daily | closes, dividends, splits, T-bill; Random `buy` at the first close after the draw; yearly `random_review`; EDGAR issues for reviews |
 | On demand | research | evidence pack (script) → 3 AI runs on 2+ models → `ai_verdict` in a pull request |
 | Owner | owner desk | `owner_decision` (accept or override with a written reason); the nightly daily job then makes the W–C `buy` at the first close after the decision; W–C `review` events; held comments |
 | Monthly | archive | offline site zip + ledger zip (GitHub release; GitLab package and repo mirror when its token is set), yearly seal |

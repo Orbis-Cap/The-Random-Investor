@@ -121,7 +121,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 | ID | Mechanic |
 |---|---|
 | M1 | Each pick gets $1,000 of fresh virtual money; fractional shares are allowed. A company drawn again gets a new $1,000 Random lot. In W–C, a company already held is treated as a review of the holding, with no new money. A company not held gets a fresh entry review (approved 9 Dec). |
-| M2 | Random buys at the next close after the draw. W–C buys at the close on the owner's decision day, after Test 7 is re-run at that price. |
+| M2 | One buy rule (owner, 18 Dec): the first U.S. close after the pick or decision is known (before the close: that day; after it, weekends, holidays: the next trading day). Random from the drand round's publication; W–C from the recorded Pass, after Test 7 is re-run at that price. Never the open. |
 | M3 | Random exits: a yearly review from each holding's first buy. It falls on the first trading day on or after the anniversary and is never skipped. An unweighted drand draw decides Hold or Sell (odd last hex digit = Sell). It ignores size, gain or loss, count and W–C. |
 | M4 | W–C reviews after each 10-K and each material 8-K, with a 10-Q scan. Exits only under X1–X4. A top-up from Cash at a Hold review when all tests pass and Test 7 passes, largest margin of safety first, up to the whole Cash balance. |
 | M5 | Cash is a visible line. Sale proceeds and dividends go to Cash in both portfolios, with no reinvestment. Cash earns the 3-month T-bill rate (FRED DTB3). |
