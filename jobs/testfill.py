@@ -303,6 +303,9 @@ def decade(years, count, pass_pct):
             after = [r for r in data if r["date"] > d.isoformat()]
             if not after or after[0]["date"] > (d + dt.timedelta(days=5)).isoformat() or after[-1]["date"] < (dt.date.today() - dt.timedelta(days=6)).isoformat():
                 _yahoo.pop(sym, None); continue                   # not listed yet then, gaps, or no recent closes: pick again
+            if any(max(b["close"] / a["close"], a["close"] / b["close"]) > 2.5 and b["splitFactor"] == 1
+                   for a, b in zip(after, after[1:]) if a["close"] > 0 and b["close"] > 0):
+                _yahoo.pop(sym, None); continue                   # a one-day move over 2.5x with no split: likely a split Yahoo missed
             break
         used.add(cik)
         cid = f"CIK{cik}"
