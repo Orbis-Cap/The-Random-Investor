@@ -7,7 +7,7 @@ time, from the raw close and the dividend paid that day (bench_levels): Tiingo's
 are re-based at every ex-date, so stored adjusted levels would silently drop each dividend. Dividends and splits become ledger events.
 T-bill: FRED DTB3 (3-month, secondary market), no key needed."""
 import csv, datetime as dt, io, os
-from common import ROOT, get, add, events, today, held, company, first_session_after
+from common import ROOT, get, add, events, today, held, company, first_session_after, buy_session
 
 KEY = os.environ.get("PRICE_API_KEY", "")
 PDIR = os.path.join(ROOT, "data", "prices")
@@ -108,10 +108,10 @@ def main():
     ids = held(evs, "random") | held(evs, "wc")
     bought = {e["id"] for e in evs if e["type"] == "buy" and e["portfolio"] == "random"}
     pending = [e for e in evs if e["type"] == "draw" and (e["id"] not in bought or e.get("redraw")) and
-               not any(b["type"] == "buy" and b["portfolio"] == "random" and b["id"] == e["id"] and b["date"] > e["date"] for b in evs)]
+               not any(b["type"] == "buy" and b["portfolio"] == "random" and b["id"] == e["id"] and b["seq"] > e["seq"] for b in evs)]
     ids |= {e["id"] for e in pending}
-    # Warren–Charlie entries: the owner's Pass decision buys at that day's close, after Test 7 is
-    # re-run by the script at that price (M2). A Test 7 fail at that close means no buy, noted.
+    # Warren–Charlie entries: the owner's Pass decision buys at the first close after it is recorded (buy_session),
+    # after Test 7 is re-run by the script at that price (M2). A Test 7 fail at that close means no buy, noted.
     wc_pending = []
     for dcs in [e for e in evs if e["type"] == "owner_decision" and e["decision"] == "pass"]:
         cid = dcs["id"]
@@ -149,14 +149,15 @@ def main():
                 new_events.append(dict(type="split", date=d, id=cid, ratio=r["splitFactor"], source="Tiingo splitFactor"))
         for e in pending:
             if e["id"] == cid:
-                nxt = next((r for r in data if r["date"][:10] > e["date"]), None)
+                start = buy_session(e)
+                nxt = next((r for r in data if r["date"][:10] >= start), None)
                 if nxt:
                     new_events.append(dict(type="buy", date=nxt["date"][:10], portfolio="random", id=cid, price=nxt["close"],
-                                           kind="redraw" if e.get("redraw") else "entry", source="Tiingo close, next trading day after the draw"))
+                                           kind="redraw" if e.get("redraw") else "entry", source="Tiingo close, the first close after the draw"))
         for dcs in wc_pending:
             if dcs["id"] != cid:
                 continue
-            start = first_session_after(dcs["decided_at"]) if dcs.get("decided_at") else dcs["date"]
+            start = buy_session(dcs) if dcs.get("decided_at") else dcs["date"]
             row = next((r for r in data if r["date"][:10] >= start), None)
             if not row:
                 continue
@@ -171,7 +172,7 @@ def main():
             t7 = evidence.retest7(stored, row["close"])
             if t7["result"] == "pass":
                 new_events.append(dict(type="buy", date=d7, portfolio="wc", id=cid, price=row["close"], kind="entry", test7="pass",
-                                       margin_of_safety=t7["margin_of_safety"], source="Tiingo close on the decision day; Test 7 re-run at that price"))
+                                       margin_of_safety=t7["margin_of_safety"], source="Tiingo close, the first close after the decision; Test 7 re-run at that price"))
             else:
                 new_events.append(dict(type="note", date=d7, id=cid, topic="test7_recheck",
                                        text=f"No Warren–Charlie buy: at the decision-day close of {row['close']} Test 7 no longer passes "

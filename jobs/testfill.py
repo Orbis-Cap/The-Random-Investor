@@ -15,7 +15,7 @@ What it writes, every entry marked test_fixture=true:
 Refuses to run once the site is live. Go live sets the whole test record aside."""
 import datetime as dt, json, os, secrets, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from common import ROOT, get, add, events, staging
+from common import ROOT, get, add, events, staging, buy_session
 import ledger, universe, prices
 
 FROM, TO = dt.date(2026, 5, 4), dt.date(2026, 10, 30)
@@ -80,19 +80,19 @@ def main(count=5, passes=3):
                         sector=prof.get("finnhubIndustry"), exchange=us or prof.get("exchange"),
                         market_cap=(prof.get("marketCapitalization") or 0) * 1e6 or None,
                         seed=dict(method="test-fixture", note="Picked by Python's secrets module for the test record, not by a public random number")))
-        after = [r for r in data if r["date"][:10] > d.isoformat()]
-        buy = after[0]
+        start = buy_session(dict(date=d.isoformat()))   # the one buy rule; a date with no time counts as after that close
+        buy = next(r for r in data if r["date"][:10] >= start)
         new.append(dict(type="buy", date=buy["date"][:10], portfolio="random", id=cid, price=buy["close"], kind="entry", test_fixture=True,
-                        source="Tiingo close, next trading day after the draw"))
+                        source="Tiingo close, the first close after the draw"))
         dd = weekday_between(d + dt.timedelta(days=5), d + dt.timedelta(days=25))
         ok = i in passing
         fails = [] if ok else rng.sample(TESTS, rng.randint(1, 4))
         new.append(dict(type="owner_decision", date=dd.isoformat(), id=cid, decision="pass" if ok else "fail", accepts_ai=False, test_fixture=True,
                         reason=NOTE, tests={k: ("fail" if k in fails else "pass") for k in TESTS}, decided_at=dd.isoformat() + "T15:00:00Z"))
         if ok:
-            row = next((r for r in data if r["date"][:10] >= dd.isoformat()), None)
+            row = next((r for r in data if r["date"][:10] >= buy_session(dict(date=dd.isoformat(), decided_at=dd.isoformat() + "T15:00:00Z"))), None)
             new.append(dict(type="buy", date=row["date"][:10], portfolio="wc", id=cid, price=row["close"], kind="entry", test7="pass", test_fixture=True,
-                            source="Tiingo close on the decision day (test entry: no Test 7 figures to re-run)"))
+                            source="Tiingo close, the first close after the decision (test entry: no Test 7 figures to re-run)"))
         for r in data:
             rd = r["date"][:10]
             if rd < buy["date"][:10]:
