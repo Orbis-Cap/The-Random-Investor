@@ -1,0 +1,84 @@
+name: Go-live rehearsal (a copy on the runner; nothing is pushed or recorded)
+# Runs GO LIVE on the runner's own copy and then each mechanism once, so the real GO LIVE holds no
+# surprises. Read-only permissions: this job can't push, open issues or change anything.
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: go-live-rehearsal, cancel-in-progress: true }
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+      FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Tests (Python and Node)
+        run: |
+          pip install -q pytest==9.2.0
+          python3 -m pytest -q tests
+          for f in tests/*.mjs; do node "$f" || exit 1; done
+      - name: GO LIVE on this copy, then verify, build and the public-files check
+        run: |
+          python3 tools/tri.py go-live "GO LIVE"
+          python3 tools/tri.py verify && python3 tools/tri.py build && python3 tools/public_check.py
+          echo "## After GO LIVE" >> $GITHUB_STEP_SUMMARY
+          echo "Left in the test run's places (should be none):" >> $GITHUB_STEP_SUMMARY
+          { ls events/staging data/prices research site/data/research site/data/universe proofs site/archive 2>&1; } | sed 's/^/    /' >> $GITHUB_STEP_SUMMARY
+          python3 - >> $GITHUB_STEP_SUMMARY <<'PY'
+          import json
+          s = json.load(open("site/data/site.json")); c = open("site/data/comments.js").read().strip()
+          print(f"\n- picks on the site: {len(s.get('picks', []))}\n- comments on the site: {c}\n- mode: {json.load(open('config/mode.json'))['mode']}")
+          PY
+      - name: Draw (dry run - drand round, the exchanges' list, the pick math; records nothing)
+        run: |
+          npm i --no-save --no-package-lock @noble/curves@1.9.7
+          python3 jobs/draw.py check
+      - name: Nightly prices on the live record (benchmarks and T-bill; no holdings yet)
+        run: python3 jobs/prices.py && python3 jobs/random_review.py && python3 tools/tri.py verify && python3 tools/tri.py build
+      - name: Research evidence for a real company (EDGAR figures and filings; no AI is asked)
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          sys.path.insert(0, "jobs"); import evidence
+          p = evidence.build("0000047111", "2026-12-18", None, ticker="HSY")
+          y = p.get("years_of_history"); docs = list((p.get("documents") or {}).keys())
+          print(f"Hershey evidence pack: {len(json.dumps(p)) // 1024} KB, years of history {y}, documents {docs}")
+          assert y and docs, "evidence pack came back empty"
+          PY
+          rm -rf research/*/web
+      - name: Monthly archive (files only) and the public-files check on what it would publish
+        run: |
+          M=rehearsal; mkdir -p dist
+          (cd site && zip -qr ../dist/tri-site-$M.zip .)
+          zip -qr dist/tri-ledger-$M.zip events config data proofs research -x 'research/cache/*' 'research/**/tmp/*'
+          python3 tools/public_check.py
+          unzip -l dist/tri-site-$M.zip | tail -1; unzip -l dist/tri-ledger-$M.zip | tail -1
+      - name: No secret value anywhere in the files this copy would publish
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}
+          SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
+        run: |
+          python3 tools/public_check.py
+          for z in dist/*.zip; do mkdir -p /tmp/z && unzip -qo "$z" -d /tmp/z; done
+          python3 - <<'PY'
+          import os
+          keys = [os.environ[k] for k in ("GEMINI_API_KEY","OPENROUTER_API_KEY","TRI_PRIVATE_TOKEN","SIMFIN_API_KEY","FINNHUB_API_KEY","PRICE_API_KEY","SEC_CONTACT") if len(os.environ.get(k) or "") >= 8]
+          hits = 0
+          for d, _, fs in os.walk("/tmp/z"):
+              for f in fs:
+                  b = open(os.path.join(d, f), "rb").read()
+                  hits += sum(k.encode() in b for k in keys)
+          print(f"secret values found inside the archive zips: {hits} (checked {len(keys)} secrets)")
+          raise SystemExit(1 if hits else 0)
+          PY
+      - run: echo "Rehearsal finished. Nothing was pushed." >> $GITHUB_STEP_SUMMARY
