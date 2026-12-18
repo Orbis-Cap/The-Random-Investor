@@ -16,7 +16,7 @@ ollama (local), claude (paid, Anthropic SDK). Keys come only from environment se
   python3 jobs/research.py CIK0000320193 [--kind entry|review] [--date YYYY-MM-DD] [--pack-only]
 """
 import argparse, collections, datetime as dt, json, os, re, statistics, sys, time, urllib.error, urllib.request
-from common import ROOT, get, add, events, company, PROTOCOL_VERSION
+from common import ROOT, get, add, events, company, PROTOCOL_VERSION, protocol_sha256
 
 PROTOCOL = open(os.path.join(ROOT, "research", "PROTOCOL.md"), encoding="utf-8").read()
 DEFAULT_MODELS = "auto"   # see jobs/models.py
@@ -531,7 +531,7 @@ def main():
         sys.exit(f"Review (section 4d) incomplete: {e}. Nothing recorded; run the research again later.")
     import models
     in_use = json.load(open(os.path.join(ROOT, "research", "models-in-use.json")))
-    rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=PROTOCOL_VERSION, kind=a.kind, judged_at=dict(date=a.date, price=a.price),
+    rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=PROTOCOL_VERSION, protocol_sha256=protocol_sha256(), kind=a.kind, judged_at=dict(date=a.date, price=a.price),
                models=used, runs=runs, combined=combo, combined_before_review=first, review=rev, consensus=rev["outcome"] == "agreed", pack_file=pack_f)
     fname = f"{a.date}-{a.kind}.json"
     n = 2
@@ -541,7 +541,7 @@ def main():
     import hashlib
     rec_sha = hashlib.sha256(open(os.path.join(outdir, fname), "rb").read()).hexdigest()   # the record pins the research file
     if rev["outcome"] != "agreed":   # the owner's rule: no consensus, no verdict (section 4d)
-        ev = dict(type="ai_no_consensus", date=a.date, id=a.id, kind=a.kind, protocol=PROTOCOL_VERSION, model=",".join(used),
+        ev = dict(type="ai_no_consensus", date=a.date, id=a.id, kind=a.kind, protocol=PROTOCOL_VERSION, protocol_sha256=protocol_sha256(), model=",".join(used),
                   file=f"research/{a.id}/{fname}", file_sha256=rec_sha, disputed=[TEST_KEYS[i - 1] for i in rev["disputed"]],
                   reviewers=rev.get("reviewers") or [rev["reviewer"]], rounds=_rounds(rev))
         if earlier and a.kind == "entry":   # a re-run that stalls sets the earlier verdict aside too (the owner sees no AI verdict)
@@ -550,10 +550,11 @@ def main():
             os.makedirs(os.path.join(ROOT, "inbox"), exist_ok=True)
             json.dump(ev, open(os.path.join(ROOT, "inbox", f"ai-{a.id}-{a.date}-no-consensus.json"), "w"), indent=1)
         else:
+            protocol_entry(ev)
             add(ev)
         print(f"No consensus after {_rounds(rev)} rounds of questions on {ev['disputed']}: no verdict posted; the stalemate is recorded.")
         return
-    ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use, used), protocol=PROTOCOL_VERSION, kind=a.kind, result=combo["overall"],
+    ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use, used), protocol=PROTOCOL_VERSION, protocol_sha256=protocol_sha256(), kind=a.kind, result=combo["overall"],
              tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"],
                                             **({"revised_from": t["revised_from"]} if t.get("revised_from") else {}), **({"disputed": True} if t.get("disputed") else {})}
                     for t in combo["tests"]},
@@ -565,7 +566,15 @@ def main():
         json.dump(ev, open(os.path.join(ROOT, "inbox", f"ai-{a.id}-{a.date}.json"), "w"), indent=1)
         print("verdict saved to inbox/")
     else:
+        protocol_entry(ev)
         add(ev)
+
+
+def protocol_entry(ev):
+    import ledger
+    e = ledger.protocol_entry(ROOT, ev)
+    if e:
+        print("added config_change: protocol", e["protocol"], e["protocol_sha256"][:16])
 
 
 if __name__ == "__main__":
