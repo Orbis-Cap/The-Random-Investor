@@ -178,7 +178,7 @@ const drawStamps = () => {
   const m = $("#morestamps"); if (m) m.onclick = () => { shownN = pr.length; drawStamps(); };
 };
 if (pr.length) { drawStamps(); $("#stampcheck").hidden = false; }
-else $("#proofs").innerHTML = `<p class="note">Stamps start on the day the permanent record begins. The current record is a test run that will be wiped first, so it isn't stamped.</p>`;
+else $("#proofs").innerHTML = `<p class="note">No stamps yet. The first is made within a day of the first entry.</p>`;
 $("#headfp").textContent = V.head || "";
 if (V.record) $("#recfp").innerHTML = ` Fingerprint: <code>${esc(V.record.sha256)}</code>`;
 $("#arch").innerHTML = V.archives.length ? V.archives.slice().reverse().map(a => `<tr><td>${esc(a.month)}</td><td>${a.url ? `<a href="${esc(a.url)}" rel="noopener">${esc(a.file)}</a>` : `<a href="${esc(a.file)}" download>${esc(a.file)}</a>`}${a.note ? `<div class="note">${esc(a.note)}</div>` : ""}</td><td><code>${esc(a.sha256)}</code></td></tr>` + (a.record ? `<tr><td></td><td><a href="${esc(a.record)}" download>The record as one page</a></td><td><code>${esc(a.record_sha256)}</code></td></tr>` : "")).join("") : `<tr><td colspan="3" class="note">The first copy is made on the first of next month.</td></tr>`;
@@ -205,24 +205,38 @@ $("#stampcheck").onclick = async () => {
   } catch (e) { r.className = "result bad"; r.textContent = "The check couldn't finish: " + e; }
 };
 const ans = (id, good, text) => { const el = document.getElementById(id); el.querySelector(".mark").className = "mark " + (good === null ? "wait" : good ? "ok" : "bad"); el.querySelector(".a").innerHTML = text; };
-const chainCheck = async () => {
+// The record is kept in yearly files (parts past 25 MB). The check walks them file by file, so it stays the same
+// check in fifty years. Opening the page checks the newest files up to AUTO_BYTES; the button checks every file.
+const AUTO_BYTES = 8 * 1024 * 1024;
+const chainCheck = async (full = true) => {
   const r = $("#res"); r.className = "result"; r.textContent = "Checking…";
   try {
-    const text = await (await fetch("data/ledger.jsonl", {cache: "no-store"})).text();
-    const lines = text.split("\n").filter(Boolean); let prev = "0".repeat(64);
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i], m = line.match(/"hash":"([0-9a-f]{64})"/), ev = JSON.parse(line);
-      // the fingerprint covers the same line without its own "hash" field
-      const body = line.replace(/,"hash":"[0-9a-f]{64}"/, "").replace(/"hash":"[0-9a-f]{64}",?/, "");
-      if (!m || await sha(body) !== m[1]) throw `entry ${i + 1} no longer matches its own fingerprint, so it was changed after it was written.`;
-      if (ev.prev !== prev) throw `entry ${i + 1} doesn't point to entry ${i}, so something was removed or slipped in between.`;
-      prev = m[1];
+    let ix;
+    try { ix = await (await fetch("data/ledger/index.json", {cache: "no-store"})).json(); } catch (e) { ix = null; }
+    const files = ix && ix.files && ix.files.length ? ix.files.map(f => ({...f, url: "data/ledger/" + f.file}))
+      : [{url: "data/ledger.jsonl", first_seq: 0, first_prev: "0".repeat(64)}];   // older builds: one file
+    let start = 0;
+    if (!full) { let b = 0; start = files.length; while (start > 0 && (b + (files[start - 1].bytes || 0) <= AUTO_BYTES || start === files.length)) b += files[--start].bytes || 0; }
+    let n = 0, prev = files[start].first_prev || "0".repeat(64), seq = files[start].first_seq || 0;
+    for (const f of files.slice(start)) {
+      const lines = (await (await fetch(f.url, {cache: "no-store"})).text()).split("\n").filter(Boolean);
+      for (const line of lines) {
+        const m = line.match(/"hash":"([0-9a-f]{64})"/), ev = JSON.parse(line);
+        // the fingerprint covers the same line without its own "hash" field
+        const body = line.replace(/,"hash":"[0-9a-f]{64}"/, "").replace(/"hash":"[0-9a-f]{64}",?/, "");
+        if (!m || await sha(body) !== m[1]) throw `entry ${seq} no longer matches its own fingerprint, so it was changed after it was written.`;
+        if (ev.prev !== prev || ev.seq !== seq) throw `entry ${seq} doesn't point to the entry before it, so something was removed or slipped in between.`;
+        prev = m[1]; seq++; n++;
+      }
     }
-    r.className = "result ok"; r.innerHTML = `All ${lines.length} entries check out. Nothing has been changed.` + (V.sample ? " (sample record)" : "") + ` <span class="note">Newest fingerprint: ${prev.slice(0, 16)}…</span>`;
-    ans("a-chain", true, `No. All ${lines.length.toLocaleString()} entries still match their seals.`);
+    const total = ix ? ix.events : n, part = n < total;
+    if (!total) { r.className = "result"; r.textContent = "Nothing has been written in the record yet."; ans("a-chain", null, "Nothing has been written in the record yet, so there is nothing to change."); return; }
+    r.className = "result ok"; r.innerHTML = (part ? `The newest ${n.toLocaleString()} of ${total.toLocaleString()} entries check out.` : `All ${n.toLocaleString()} entries check out. Nothing has been changed.`) + (V.sample ? " (sample record)" : "") + ` <span class="note">Newest fingerprint: ${prev.slice(0, 16)}…</span>`;
+    ans("a-chain", true, part ? `No. The newest ${n.toLocaleString()} entries were checked as this page opened and still match their seals. The button under Technical details checks all ${total.toLocaleString()}.`
+                              : `No. All ${n.toLocaleString()} entries still match their seals.`);
   } catch (e) { r.className = "result bad"; r.textContent = "Problem: " + e; ans("a-chain", false, "Something doesn't match: " + esc(e)); }
 };
-$("#run").onclick = chainCheck;
+$("#run").onclick = () => chainCheck(true);
 const D = window.TRI_DRAW, out = $("#drawres");
 if (!D || !D.last) { $("#redo").disabled = true; out.innerHTML = `<p class="note">No draw on the record yet.</p>`; }
 const drawCheck = async () => {
@@ -251,11 +265,11 @@ const drawCheck = async () => {
 };
 $("#redo").onclick = drawCheck;
 // The answers at the top: every check runs as the page opens
-chainCheck();
+chainCheck(false);
 if (D && D.last) drawCheck(); else ans("a-draw", null, "No company has been drawn yet.");
 { const c = pr.find(p => p.bitcoin), w = pr[0], test = pr.some(p => p.dir === "proofs/test-run");
-  ans("a-date", c ? true : null, (c ? `No. Everything up to entry ${esc(c.seq)} was stamped into Bitcoin${c.block_time ? ` on ${esc(day(c.block_time))}` : ""}.` + (w && w !== c ? " Newer entries get their stamp within a day." : "")
-    : w ? "The first stamp is waiting for Bitcoin, which takes a few hours." : "Stamps begin on the day the permanent record starts.") + (test ? ' <span class="note">(These stamps are for the test record, a full rehearsal.)</span>' : ""));
+  ans("a-date", c ? true : null, (c ? `No. Everything up to entry ${esc(c.seq)} was stamped into Bitcoin${c.block_time ? ` on ${esc(day(c.block_time))}` : ""}.` + (c.seq < (V.events || 0) - 1 ? " Newer entries get their stamp within a day." : "")
+    : w ? "The first stamp is waiting for Bitcoin, which takes a few hours." : "No stamps yet. The first is made within a day of the first entry, and confirmed by Bitcoin a few hours later.") + (test ? ' <span class="note">(These stamps are for the test record, a full rehearsal.)</span>' : ""));
   const n = (V.archives || []).length;
   ans("a-copies", true, n ? `Yes. ${n > 1 ? n + " monthly copies so far, each with its fingerprint" : "One monthly copy so far, with its fingerprint"}, plus the one-page record below.` : "Yes. The whole record can be downloaded below, and the first dated monthly copy is made on the first of next month."); }
 // A link straight to a technical part opens the fold
