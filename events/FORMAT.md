@@ -73,7 +73,8 @@ print(n, "entries check out; newest fingerprint", prev)
 - On 1 January a `seal` entry records the last fingerprint of the year before. Nothing can be dated into a
   sealed year.
 - On the first of every month the whole site, with the record and this file, is packed into one offline copy.
-  The copy is stored on GitHub and on GitLab, and an `archive` entry records its SHA-256.
+  The copy is kept as a GitHub release and on the site itself (the record as one page, `archive/tri-record-YYYY-MM.html`),
+  and an `archive` entry records the SHA-256 of both (`sha256`, `record_sha256`), so a copy swapped later no longer matches.
 
 ## Kinds of entry
 
