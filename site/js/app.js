@@ -320,7 +320,7 @@ function renderPortfolios() {
   const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held, diff = P.ret != null && P.bret != null ? P.ret - P.bret : NaN;
   const T = P.totals;
   $("#pfKpis").innerHTML = `
-    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : "Value on " + esc(shortDate(AS_OF))} · ${fmtUSD(P.dep).replace(".00","")} in</span></div>
+    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(".00","")} in</span></div>
     <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Total return</span></div>
     <div class="kpi"><b>${pctFmt(P.bret)}</b><span>S&amp;P 500, same dollars and dates</span></div>
     <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${isNaN(diff) ? "Compared with" : diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
