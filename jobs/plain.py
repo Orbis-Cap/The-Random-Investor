@@ -203,7 +203,7 @@ Retell each test for a curious reader who has never read an annual report, the w
 - Use everyday words instead of finance words. If one term is unavoidable, explain it once, briefly. Never stack explanations.
 - End with dry wit or a homespun comparison where it fits (a toll bridge, a leaky boat, a corner shop), aimed at the situation, never at people. Wit never replaces the reason.
 - Use only facts and numbers from the full working. Add no new numbers.
-- No step numbers, form or item numbers, method codes, field names, quotation marks, exclamation marks or hype words. Write about the company in the third person, by name or as "the company". Never address the reader.
+- No step numbers, form or item numbers, method codes, field names, quotation marks, exclamation marks or hype words. Write about the company in the third person, by name or as "the company". Never address the reader. Keep it friendly and fun: gentle wit about the business, never mocking, insulting or threatening anyone.
 
 A good example (fictional): "Fail. The company keeps printing new shares to pay its bills, and the count rose 160% in one year. Each owner's slice of the pie keeps getting thinner. Buffett liked managers who treat shares like family silver, not loose change."
 
