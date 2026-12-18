@@ -111,9 +111,9 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
   const pr = ((window.TRI_VERIFY || {}).proofs || []).slice().reverse(), c = pr.find(p => p.bitcoin), n = document.getElementById("stampnote");
   if (!pr.length || !n) return;
   const d = t => new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
-  n.innerHTML = (c ? `Newest Bitcoin stamp: the record up to entry ${c.seq}` + (c.block ? `, in block ${Number(c.block).toLocaleString()}` + (c.block_time ? ` (${d(c.block_time)})` : "") : "") + "."
-                   : `Newest stamp: the record up to entry ${pr[0].seq}, waiting for its first Bitcoin block.`)
-    + ` Every stamp, with its proof and source, is on <a href="verify.html#stamps">the page about checking the record</a>.`;
+  n.innerHTML = (c ? `Everything up to entry ${c.seq} is stamped into Bitcoin` + (c.block_time ? ` as of ${d(c.block_time)}` : "") + ", so it can't be backdated or quietly rewritten."
+                   : `The newest entries are waiting for their Bitcoin stamp, which takes a few hours.`)
+    + ` <a href="verify.html">How anyone can check it</a>.`;
   n.hidden = false;
 })();
 </script>
