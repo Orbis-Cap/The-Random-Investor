@@ -47,9 +47,15 @@ jobs:
         run: python3 jobs/prices.py && python3 jobs/random_review.py && python3 tools/tri.py verify && python3 tools/tri.py build
       - name: Research evidence for a real company (EDGAR figures and filings; no AI is asked)
         run: |
-          python3 jobs/research.py CIK0000047111 --kind entry --pack-only
-          ls -la research/CIK0000047111/
-          rm -rf research/CIK0000047111 research/*/web
+          python3 - <<'PY'
+          import json, sys
+          sys.path.insert(0, "jobs"); import evidence
+          p = evidence.build("0000047111", "2026-12-18", None, ticker="HSY")
+          y = p.get("years_of_history"); docs = list((p.get("documents") or {}).keys())
+          print(f"Hershey evidence pack: {len(json.dumps(p)) // 1024} KB, years of history {y}, documents {docs}")
+          assert y and docs, "evidence pack came back empty"
+          PY
+          rm -rf research/*/web
       - name: Monthly archive (files only) and the public-files check on what it would publish
         run: |
           M=rehearsal; mkdir -p dist
