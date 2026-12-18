@@ -87,6 +87,11 @@ Open
 - ✓ Go live rehearsal on a copy: wrong phrase refused, GO LIVE worked, chain ok, a second Go live and a Reset are refused once live, an edited line is caught.
 - ✓ Price files live in the repo (and in every monthly archive); research caches sit in Actions caches and refill from the providers when missing.
 
+- ○ (18 Dec 2026, reviewer's 20-year simulation: 3,176 companies, about 49k entries, about 7 MB of site.json) Load the site's data per
+  year before it gets near that size: closed positions, trades and company histories in yearly files, loaded when a year is
+  opened. The chart already thins old rows (tri.chart_rows); values CSVs keep every row. Check site.json's size at each
+  January archive run and do this before it passes 2 MB.
+
 ## 4. Data analysis and validation (last)
 
 - ✓ Evidence pack 2.0: figures as restated by the judging date (owner switched from first reported, 11 Dec), peer rule, Test 7 as written, filing text, blinding.
