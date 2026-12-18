@@ -70,7 +70,7 @@ jobs:
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           rm -rf data/universe/sources
-          tools/push.sh "Weekly job [skip ci]" events data site/data site/feed.xml proofs
+          tools/push.sh "Weekly job [skip ci]" events data site/data site/feed.xml proofs research/models-in-use.json
       - name: Start Warren–Charlie research for the new pick (30-day window opens)
         if: steps.draw.outputs.drawn != ''
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", ID: "${{ steps.draw.outputs.drawn }}" }

@@ -13,7 +13,9 @@ for t in 1 2 3 4 5; do
   # Generated files left uncommitted (a build that wasn't part of this commit) must not block the
   # rebase: drop them; they are rebuilt below from the caught-up log.
   git checkout -q -- site/data site/feed.xml 2>/dev/null; git clean -fdq site/data 2>/dev/null
-  if git pull --rebase -q origin main; then
+  # --autostash: a file a step rewrote but this push doesn't carry (e.g. the model list) is set
+  # aside and put back, so it can never block the record from being saved.
+  if out=$(git pull --rebase --autostash -q origin main 2>&1); then
     # A clean text rebase can still leave the hash chain wrong if two writers ever appended at once.
     if [ -f tools/tri.py ] && ! python3 tools/tri.py verify; then
       echo "the log's hash chain does not verify after catching up with main: not pushing"; exit 1
@@ -24,7 +26,8 @@ for t in 1 2 3 4 5; do
     fi
     git push -q origin HEAD:main && { echo "pushed"; exit 0; }
   else
-    echo "rebase stopped (a real clash, probably in events/): not pushing"; git rebase --abort; exit 1
+    echo "could not catch up with main: not pushing. git said:"; echo "$out"
+    git status --short | head -20; git rebase --abort 2>/dev/null; exit 1
   fi
   sleep $((t * 4))
 done
