@@ -34,6 +34,14 @@ details{margin-top:12px;border-top:1px solid #e7dfcd;padding-top:10px}summary{cu
 .checks{list-style:none;padding:0;margin:10px 0;font-weight:400;color:#1d2b28}.checks li{margin:8px 0;padding-left:30px;position:relative}
 .checks li::before{content:"✓";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#dcefe4;color:#1f6b4f;text-align:center;line-height:22px;font-weight:900;font-size:13px}
 .checks li.x::before{content:"✗";background:#f6dfd6;color:#a2412b}
+.answers{padding:8px 22px}.ans{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid #eee5d4}.ans:last-child{border-bottom:0}
+.ans h2{font-size:20px;margin:0 0 4px;line-height:1.3}.ans .a{margin:0 0 4px;font-weight:700}.ans .why{margin:0;color:#5a6763;font-size:15px}
+.mark{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;margin-top:2px}
+.mark.ok{background:#dcefe4;color:#1f6b4f}.mark.ok::before{content:"✓"}.mark.bad{background:#f6dfd6;color:#a2412b}.mark.bad::before{content:"✗"}
+.mark.wait{background:#f3ead2;color:#7a5c12}.mark.wait::before{content:"…"}
+.dlbtn{display:inline-block;font-weight:700;padding:10px 18px;border-radius:24px;background:#0f4a40;color:#fff!important;text-decoration:none}
+details.tech{background:rgba(250,246,238,.94);border:1px solid rgba(255,255,255,.6);border-radius:14px;padding:14px 22px;margin:18px 0;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+details.tech>summary{font-size:18px}details.tech section{box-shadow:none!important;backdrop-filter:none;background:#fff!important}
 .checks li.wait::before{content:"…";background:#f3ead2;color:#7a5c12}
 .stamps li{padding:12px 14px 12px 44px;border:1px solid #e4ddcf;border-radius:14px;background:#fffdf8}.stamps li::before{left:12px;top:12px}
 .kv{display:grid;grid-template-columns:112px 1fr;gap:10px;margin-top:5px;font-size:15px}.kv>span:first-child{color:#5a6763}.kv>span+span{min-width:0;overflow-wrap:anywhere}
@@ -49,9 +57,28 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
   <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
 </header><main>
 <h1>Anyone can check the record</h1>
-<p>This page lets anyone check three things for themselves, with one click each: that no entry in the record has been changed since it was written, that each company was picked by chance and not by me, and that copies of everything sit where I can't quietly edit them. No technical knowledge is needed. The details are folded away for the curious.</p>
+<p>Four plain questions, each answered by a check that runs on this page every time it opens. Nothing to install, and nothing taken on my word.</p>
 
-<section><h2>1. Has anything been changed?</h2>
+<section class="answers" aria-live="polite">
+<div class="ans" id="a-chain"><span class="mark wait" aria-hidden="true"></span><div><h2>Has anything in the record been changed?</h2><p class="a">Checking…</p>
+<p class="why">Every entry carries a seal made from its exact words and from the entry before it. Change a single letter anywhere and the seals stop matching.</p></div></div>
+<div class="ans" id="a-date"><span class="mark wait" aria-hidden="true"></span><div><h2>Could it have been quietly rewritten later?</h2><p class="a">Checking…</p>
+<p class="why">Once a day the record's newest seal is written into Bitcoin: a public timestamp that nobody, me included, can fake or backdate. It proves the record already read exactly like this on that day.</p></div></div>
+<div class="ans" id="a-draw"><span class="mark wait" aria-hidden="true"></span><div><h2>Was the latest company picked by chance?</h2><p class="a">Checking…</p>
+<p class="why">Each pick comes from a public random number that didn't exist yet when the draw was asked for. Worked out again here from the same list and number, it has to land on the same company.</p></div></div>
+<div class="ans" id="a-copies"><span class="mark wait" aria-hidden="true"></span><div><h2>Is a copy kept where I can't quietly edit it?</h2><p class="a">Checking…</p>
+<p class="why">A dated copy of everything is made each month and never replaced, and the whole record can be downloaded below as one page that checks itself.</p></div></div>
+</section>
+
+<section><h2>Keep a copy</h2>
+<p><a class="dlbtn" href="data/ledger/tri-record.html" download="tri-record.html">Download the whole record as one page</a></p>
+<p class="note">It opens in any browser without the internet, can be searched, and checks every entry with one button. The record can also be read <a href="ledger.html">entry by entry</a> on this site.</p>
+<p class="note">If anything here ever fails to match, the record has been tampered with or I've made a mistake. Either way it deserves daylight, and I want to hear about it on the Discussion page.</p>
+</section>
+
+<details class="tech"><summary>Technical details, for the curious</summary>
+
+<section><h2>The seals, entry by entry</h2>
 <p>Every entry in the record carries a fingerprint: a short code worked out from its exact words. Each fingerprint also includes the fingerprint of the entry before it, so the entries are linked like a chain of wax seals. Change a single letter anywhere and its seal breaks, and so does every seal after it.</p>
 <p><button id="run">Check every entry now</button></p>
 <p id="res" class="result" role="status"></p>
@@ -66,7 +93,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p class="note">Every entry can also be read one by one, with search and filters, on <a href="ledger.html">the record, entry by entry</a>.</p>
 </details></section>
 
-<section id="stamps"><h2>2. Proof of the date, written into Bitcoin</h2>
+<section id="stamps"><h2>The Bitcoin stamps</h2>
 <p>A chain of seals shows nothing was changed, but not when it was written. So once a day the newest fingerprint is written into Bitcoin, the most closely watched public ledger in the world, through a free service called <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>. After that, nobody, me included, can claim the record looked different on that day. Each stamp takes a few hours to be confirmed.</p>
 <div id="proofs"></div>
 <p><button id="stampcheck" hidden>Check the stamps against the record</button></p>
@@ -81,7 +108,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p class="note">The stamps go through OpenTimestamps' public servers, run by different people, which gather many fingerprints into one Bitcoin transaction. The block links open two independent Bitcoin explorers, mempool.space and blockstream.info. The proof itself needs neither: anyone with a copy of Bitcoin can check it.</p>
 </details></section>
 
-<section><h2>3. Was each company really picked by chance?</h2>
+<section><h2>How the draw works</h2>
 <p>Each company comes from a random number that nobody controls, not even me. The draw works like this:</p>
 <ol class="steps">
 <li><b>The list.</b> When I ask for a draw, the full list of U.S.-listed stocks is fetched fresh from the exchanges' own published list and saved into the record, with its fingerprint.</li>
@@ -95,17 +122,17 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p class="note">Join the random number, the words <code>TRI|draw</code>, the date and the list's fingerprint, with <code>|</code> between them. Run that through SHA-256, read the result as one very large number, divide it by the number of stocks in the list and keep the remainder. Counting from zero down the A-to-Z list, that remainder lands on the company. Each company's page shows the three times under "How chance picked it". The yearly random reviews in the Random Portfolio use the same random numbers: an odd last character means Sell, an even one means Hold.</p>
 </details></section>
 
-<section><h2>4. The Warren–Charlie verdicts</h2>
+<section><h2>The Warren–Charlie verdicts</h2>
 <p>For every company, an AI checks the company against Buffett and Munger's tests using the company's own filings. A second, different AI questions that verdict, and only a verdict both agree on is posted. The record keeps the figures the AI was given, every answer it gave, which AI gave it and which version of the rules it followed. My own decision is a separate entry beside it, with my reasons in writing whenever I disagree. Before any AI was trusted, it was tested on fixed past cases with known answers.</p></section>
 
-<section id="copies"><h2>5. Copies kept elsewhere</h2>
+<section id="copies"><h2>Monthly copies</h2>
 <p>On the first of each month the whole site is packed into one file that opens on any computer without the internet. It is stored on GitHub, where the record's own code and history are open to anyone, and the record itself is also kept on this site as a single page. Each copy's fingerprint is listed, so anyone can confirm a download is the real thing, and anyone can keep a copy of their own.</p>
 <p>Each month also gets the record on its own as a single page, kept on this site and never replaced. It opens in any browser without the internet, can be searched, and checks its own entries with one button.</p>
 <div class="tablewrap"><table><thead><tr><th>Month</th><th>Copy</th><th>Fingerprint</th></tr></thead><tbody id="arch"></tbody></table></div></section>
 
-<section><h2>6. Download everything</h2>
+<section><h2>Every file</h2>
 <ul class="dl">
-<li><a href="data/ledger/tri-record.html" download="tri-record.html">The whole record as one page</a>: every entry exactly as stored, in one file that opens in any browser, works without the internet and checks itself.<span id="recfp" class="note"></span> <span class="note">To be sure a copy is genuine, compare its newest fingerprint with the one here, <code id="headfp"></code>, and with the Bitcoin stamps in section 2. A careful forger can make a changed copy pass its own check, but cannot make it end on the same fingerprint.</span></li>
+<li><a href="data/ledger/tri-record.html" download="tri-record.html">The whole record as one page</a>: every entry exactly as stored, in one file that opens in any browser, works without the internet and checks itself.<span id="recfp" class="note"></span> <span class="note">To be sure a copy is genuine, compare its newest fingerprint with the one here, <code id="headfp"></code>, and with the Bitcoin stamps above. A careful forger can make a changed copy pass its own check, but cannot make it end on the same fingerprint.</span></li>
 <li><a href="ledger.html">Read the record entry by entry</a>, with search and filters, or <a href="data/ledger.jsonl" download>download the full record</a>: every entry, one per line, exactly as checked above.</li>
 <li><a href="data/site.json" download>Everything the site shows</a>, in one file.</li>
 <li>The Random Portfolio: <a href="data/trades-random.csv" download>every trade</a> and <a href="data/values-random.csv" download>its value each day</a> (open in any spreadsheet).</li>
@@ -113,8 +140,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <li><a href="feed.xml">A feed of new entries</a>, for news readers.</li>
 </ul></section>
 
-<section><h2>7. If something doesn't match</h2>
-<p>Then the record has been tampered with, or I've made a mistake. Either way it deserves daylight. I want to hear about it on the Discussion page, with the entry number.</p></section>
+
 
 <section><h2>Words used on this page</h2>
 <dl class="gloss">
@@ -123,6 +149,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <dt>drand</dt><dd>A public random number service run by a group of independent organisations (the League of Entropy). A new number comes out every few seconds, signed by the group so anyone can tell it's genuine.</dd>
 <dt>Bitcoin timestamp</dt><dd>A fingerprint written into Bitcoin's public ledger. It proves the text existed by the time of that Bitcoin block.</dd>
 </dl></section>
+</details>
 </main>
 <script src="data/verify.js"></script>
 <script src="data/draw.js" onerror="window.TRI_DRAW=null"></script>
@@ -177,7 +204,8 @@ $("#stampcheck").onclick = async () => {
     r.textContent = good === list.length ? `All ${list.length} stamps shown match the record.` : `${list.length - good} of ${list.length} stamps don't match the record. I want to hear about it on the Discussion page.`;
   } catch (e) { r.className = "result bad"; r.textContent = "The check couldn't finish: " + e; }
 };
-$("#run").onclick = async () => {
+const ans = (id, good, text) => { const el = document.getElementById(id); el.querySelector(".mark").className = "mark " + (good === null ? "wait" : good ? "ok" : "bad"); el.querySelector(".a").innerHTML = text; };
+const chainCheck = async () => {
   const r = $("#res"); r.className = "result"; r.textContent = "Checking…";
   try {
     const text = await (await fetch("data/ledger.jsonl", {cache: "no-store"})).text();
@@ -191,11 +219,13 @@ $("#run").onclick = async () => {
       prev = m[1];
     }
     r.className = "result ok"; r.innerHTML = `All ${lines.length} entries check out. Nothing has been changed.` + (V.sample ? " (sample record)" : "") + ` <span class="note">Newest fingerprint: ${prev.slice(0, 16)}…</span>`;
-  } catch (e) { r.className = "result bad"; r.textContent = "Problem: " + e; }
+    ans("a-chain", true, `No. All ${lines.length.toLocaleString()} entries still match their seals.`);
+  } catch (e) { r.className = "result bad"; r.textContent = "Problem: " + e; ans("a-chain", false, "Something doesn't match: " + esc(e)); }
 };
+$("#run").onclick = chainCheck;
 const D = window.TRI_DRAW, out = $("#drawres");
 if (!D || !D.last) { $("#redo").disabled = true; out.innerHTML = `<p class="note">No draw on the record yet.</p>`; }
-$("#redo").onclick = async () => {
+const drawCheck = async () => {
   const l = D.last, u = l.universe || {}, rows = [], ok = (good, text) => rows.push(`<li class="${good ? "" : "x"}">${text}</li>`);
   out.className = "result"; out.textContent = "Working it out…";
   try {
@@ -215,7 +245,20 @@ $("#redo").onclick = async () => {
     ok(idx === l.index && (!pick || pick[0] === l.ticker), `The sum gives position ${(idx + 1).toLocaleString()} of ${(l.n || list.length).toLocaleString()} in the A-to-Z list: <b>${esc(pick ? pick[0] : "?")}</b>${pick ? ` (${esc(pick[1])})` : ""}.`);
     const all = rows.every(x => !x.includes('class="x"'));
     out.className = "result " + (all ? "ok" : "bad");
+    ans("a-draw", all, all ? `Yes. ${esc(l.ticker)} was drawn on ${esc(day(l.date))}, and worked out again here it is the same company.` : "Something in the latest draw doesn't match the record.");
     out.innerHTML = `<ul class="checks">${rows.join("")}</ul>${all ? `The record says ${esc(l.ticker)} was drawn on ${esc(day(l.date))}. Worked out again here, it is the same company.` : "Something here doesn't match the record. I want to hear about it on the Discussion page."}`;
-  } catch (e) { out.className = "result bad"; out.textContent = "The check couldn't finish: " + e; }
+  } catch (e) { out.className = "result bad"; out.textContent = "The check couldn't finish: " + e; ans("a-draw", null, "The check couldn't finish in this browser. The steps are under Technical details."); }
 };
+$("#redo").onclick = drawCheck;
+// The answers at the top: every check runs as the page opens
+chainCheck();
+if (D && D.last) drawCheck(); else ans("a-draw", null, "No company has been drawn yet.");
+{ const c = pr.find(p => p.bitcoin), w = pr[0], test = pr.some(p => p.dir === "proofs/test-run");
+  ans("a-date", c ? true : null, (c ? `No. Everything up to entry ${esc(c.seq)} was stamped into Bitcoin${c.block_time ? ` on ${esc(day(c.block_time))}` : ""}.` + (w && w !== c ? " Newer entries get their stamp within a day." : "")
+    : w ? "The first stamp is waiting for Bitcoin, which takes a few hours." : "Stamps begin on the day the permanent record starts.") + (test ? ' <span class="note">(These stamps are for the test record, a full rehearsal.)</span>' : ""));
+  const n = (V.archives || []).length;
+  ans("a-copies", true, n ? `Yes. ${n > 1 ? n + " monthly copies so far, each with its fingerprint" : "One monthly copy so far, with its fingerprint"}, plus the one-page record below.` : "Yes. The whole record can be downloaded below, and the first dated monthly copy is made on the first of next month."); }
+// A link straight to a technical part opens the fold
+const openTo = () => { const t = location.hash && document.querySelector(location.hash); if (t && t.closest("details.tech")) { t.closest("details.tech").open = true; t.scrollIntoView(); } };
+openTo(); addEventListener("hashchange", openTo);
 </script></body></html>

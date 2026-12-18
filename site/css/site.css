@@ -784,3 +784,7 @@ button.thread{width:100%;background:none;border-left:0;border-right:0;border-bot
 .ld-status{min-height:1.4em;margin:10px 0 0;color:var(--ink-2)}
 .ld-how{font-size:14px;color:var(--ink-2);display:grid;gap:10px;margin-top:10px}
 .ld-how code{word-break:break-all}
+
+/* Links to the public record and its checks, on the tabs where the numbers live (kept on phones too) */
+.tab-head p.rec-links,.portrait .tab-head p.rec-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:14px;line-height:1.4;color:#f3efe6}
+.rec-links svg{flex:none}.rec-links a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
