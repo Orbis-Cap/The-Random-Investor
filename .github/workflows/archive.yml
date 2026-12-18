@@ -30,6 +30,7 @@ jobs:
         if: env.REHEARSE == '1'
         run: |
           python3 tools/tri.py verify && python3 tools/tri.py build
+          python3 tools/public_check.py   # nothing private may go into a download
           M=$(date -u +%Y-%m)-rehearsal; mkdir -p dist
           (cd site && zip -qr ../dist/tri-site-$M.zip .)
           zip -qr dist/tri-ledger-$M.zip events config data proofs research -x 'research/cache/*' 'research/**/tmp/*'
@@ -51,6 +52,7 @@ jobs:
         if: env.LIVE == '1'
         run: |
           python3 tools/tri.py verify && python3 tools/tri.py build
+          python3 tools/public_check.py   # nothing private may go into a download
           M=$(date -u +%Y-%m); mkdir -p dist
           (cd site && zip -qr ../dist/tri-site-$M.zip .)
           zip -qr dist/tri-ledger-$M.zip events config data proofs research -x 'research/cache/*' 'research/**/tmp/*'
