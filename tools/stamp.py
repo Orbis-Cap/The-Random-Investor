@@ -63,13 +63,14 @@ def upgrade():
             print(("confirmed " if confirmed(p) else "still pending ") + os.path.basename(p))
 
 
-def status():
-    """For the verify page: head proofs of the permanent log (old-style or test-run proofs left out)."""
+def status(test=False):
+    """For the verify page: head proofs of the permanent log (old-style proofs left out). test=True: the test
+    record's proofs in proofs/test-run/, so the whole path (stamp, Bitcoin, page match) runs before Go live."""
     out = []
-    for p in sorted(glob.glob(os.path.join(PDIR, "*.txt.ots"))):
+    for p in sorted(glob.glob(os.path.join(PDIR, "test-run" if test else "", "*.txt.ots"))):
         m = NAME.match(os.path.basename(p))
         if m:
-            out.append(dict(year=int(m[1]), seq=int(m[2]), hash12=m[3], proof=os.path.basename(p),
+            out.append(dict(year=int(m[1]), seq=int(m[2]), hash12=m[3], proof=os.path.basename(p), dir="proofs/test-run" if test else "proofs",
                             text=os.path.basename(p)[:-4], bitcoin=confirmed(p)))
     return out
 

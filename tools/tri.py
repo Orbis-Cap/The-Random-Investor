@@ -126,7 +126,7 @@ def to_site(res, evs, sample, as_of, head, data):
         txt = open(f, encoding="utf-8").read()
         title = next((l.lstrip("# ").strip() for l in txt.splitlines() if l.startswith("#")), os.path.basename(f))
         letters.append(dict(year=os.path.basename(f)[:4], title=title, text=txt, draft="DRAFT" in txt[:200]))
-    return dict(stats=stats, letters=letters, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+    return dict(stats=stats, letters=letters, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                           events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
                 picks=picks, portfolios=res["portfolios"])
@@ -288,6 +288,16 @@ def comment_files():
     return [(os.path.basename(f)[:-6], open(f, encoding="utf-8").read()) for f in sorted(glob.glob(os.path.join(ROOT, "comments", "*.jsonl")))]
 
 
+def last_close(sample, as_of):
+    """The newest market close the values use (SPY's last row on or before as_of), so the site can say which close."""
+    f = os.path.join(ROOT, "data", "sample" if sample else "", "prices", "SPY.csv")
+    try:
+        ds = [l.split(",")[0] for l in open(f).read().split("\n")[1:] if l[:4].isdigit() and l.split(",")[0] <= as_of]
+        return ds[-1] if ds else None
+    except OSError:
+        return None
+
+
 def display_name(n):
     """'NioCorp Developments Ltd. - Common Stock' -> 'NioCorp Developments Ltd.' (the record keeps the listed name)."""
     if not n:
@@ -349,10 +359,10 @@ def write_ledger_view(evs, out, sample, head, site):
     stamp = None
     if not sample:   # the newest stamped head (a Bitcoin-confirmed one if there is one), so a copy can be held against it
         import stamp as _st, base64
-        sts = [x for x in _st.status() if x["seq"] < len(chk)]
+        sts = [x for x in _st.status(test=ledger.mode(ROOT) == "staging") if x["seq"] < len(chk)]
         best = ([x for x in sts if x["bitcoin"]] or sts)[-1:]
         for x in best:
-            pt, po = os.path.join(ROOT, "proofs", x["text"]), os.path.join(ROOT, "proofs", x["proof"])
+            pt, po = os.path.join(ROOT, x["dir"], x["text"]), os.path.join(ROOT, x["dir"], x["proof"])
             if os.path.exists(pt) and os.path.exists(po):
                 txt = open(pt, encoding="utf-8").read()
                 m = re.search(r"hash ([0-9a-f]{64})", txt)
@@ -465,11 +475,11 @@ def cmd_build(args):
     import stamp as _stamp
     for f in glob.glob(os.path.join(pdir, "*")):
         os.remove(f)
-    proofs = _stamp.status()   # head proofs of the permanent log; test-run proofs stay out of the site
+    proofs = [] if sample else _stamp.status(test=ledger.mode(ROOT) == "staging")   # the test record shows its own test stamps
     for pr in proofs:
         for n in (pr["proof"], pr["text"]):
-            if os.path.exists(os.path.join(ROOT, "proofs", n)):
-                shutil.copy(os.path.join(ROOT, "proofs", n), pdir)
+            if os.path.exists(os.path.join(ROOT, pr["dir"], n)):
+                shutil.copy(os.path.join(ROOT, pr["dir"], n), pdir)
     arch_f = os.path.join(ROOT, "data", "archives.json")
     archives = json.load(open(arch_f)) if os.path.exists(arch_f) else []
     open(os.path.join(out, "verify.js"), "w").write("window.TRI_VERIFY=" + json.dumps(dict(
