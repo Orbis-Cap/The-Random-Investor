@@ -291,7 +291,7 @@ function perf(pf) {
 const C_PF = "#00806a", C_BM = "#b07a2a", C_EW = "#5a64a8";
 // Chart view, kept when switching portfolios: "ret" = gain or loss in dollars (value minus the money put in; new
 // money lifts value and money in alike, so the lines don't jump when a pick is bought), "val" = value in dollars. Range: the last month, 3 months, year, 5 years, or all.
-const CH = {mode: "ret", range: "all"};
+const CH = {mode: "pct", range: "all"};   // compared on returns (owner, 18 Dec): holdings and money put in differ, so % per unit leads
 const RANGES = [["1m", "1M", 31], ["3m", "3M", 92], ["1y", "1Y", 366], ["5y", "5Y", 1827], ["all", "All", Infinity]];
 function niceTicks(lo, hi, n = 5) {
   const span = hi - lo || Math.abs(hi) || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -309,18 +309,21 @@ function drawChart(el, rowsAll, pfName) {
   const days = RANGES.find(([k]) => k === CH.range)[2];
   let rows = rowsAll.filter(r => lastT - dnum(r.d) <= days * DAY);
   if (rows.length < 2) rows = rowsAll.slice(-2);
-  const ret = CH.mode === "ret", P = document.documentElement.classList.contains("portrait");
-  const val = (r, k) => ret ? r[k] - r.dep : r[k];
+  const mode = ["pct", "gain", "val"].includes(CH.mode) ? CH.mode : "pct", pct = mode === "pct", ret = mode !== "val", P = document.documentElement.classList.contains("portrait");
+  // Return per unit: new money buys units at that day's value, so it never moves the line. Rebased to the period's first day.
+  const UK = {v: "u", b: "ub", r: "ur"}, unit = (r, k) => r[UK[k]] ?? r[k] / r.dep, base = rows[0];
+  const val = (r, k) => pct ? unit(r, k) / unit(base, k) - 1 : mode === "gain" ? r[k] - r.dep : r[k];
   const SER = [["v", "Portfolio", C_PF, ""], ["b", "S&P 500", C_BM, "6 4"], ["r", "Equal-weight", C_EW, "2 4"]].filter(([k]) => rows.every(r => r[k] != null));
   const W = P ? 400 : 900, H = P ? 250 : 300, m = P ? {l:46, r:110, t:14, b:26} : {l:62, r:150, t:16, b:30};
   const xs = rows.map(r => dnum(r.d)), x0 = xs[0], x1 = xs[xs.length - 1];
   let vals = rows.flatMap(r => SER.map(([k]) => val(r, k)).concat(ret ? [0] : [r.dep]));
   const L0dep = rows[rows.length - 1].dep;
-  let lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max((hi - lo) * 0.1, ret ? Math.max(5, L0dep * 0.002) : Math.max(10, hi * 0.01));
+  let lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max((hi - lo) * 0.1, pct ? 0.002 : ret ? Math.max(5, L0dep * 0.002) : Math.max(10, hi * 0.01));
   const ticks = niceTicks(lo - pad, hi + pad, P ? 4 : 5); lo = ticks[0]; hi = ticks[ticks.length - 1];
   const X = t => m.l + (t - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - (v - lo) / (hi - lo || 1) * (H - m.t - m.b);
   const money = v => "$" + (Math.abs(v) >= 1e6 ? +(Math.abs(v) / 1e6).toFixed(2) + "M" : Math.abs(v) >= 1e4 ? +(Math.abs(v) / 1e3).toFixed(1) + "k" : Math.round(Math.abs(v)).toLocaleString());
-  const fmtY = v => ret ? (v === 0 ? "$0" : (v > 0 ? "+" : "−") + money(v)) : money(v);
+  const pctAx = v => v === 0 ? "0%" : (v > 0 ? "+" : "−") + +(Math.abs(v) * 100).toFixed(Math.abs(hi - lo) < 0.05 ? 1 : 0) + "%";
+  const fmtY = v => pct ? pctAx(v) : ret ? (v === 0 ? "$0" : (v > 0 ? "+" : "−") + money(v)) : money(v);
   const grid = ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="gl${ret && v === 0 ? " zero" : ""}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${fmtY(v)}</text>`).join("");
   // Time ticks that suit the span: days, months or years
   const span = (x1 - x0) / DAY, xt = [];
@@ -331,7 +334,7 @@ function drawChart(el, rowsAll, pfName) {
   const path = k => rows.map((r, i) => `${i ? "L" : "M"}${X(dnum(r.d)).toFixed(1)},${Y(val(r, k)).toFixed(1)}`).join("");
   // End labels with each line's figure, pushed apart so they never overlap
   const L = rows[rows.length - 1], lx = X(dnum(L.d));
-  const labs = SER.map(([k, n, c]) => ({k, n, c, y: Y(val(L, k)), t: ret ? `${L[k] >= L.dep ? "+" : "−"}${money(L[k] - L.dep)} · ${pctFmt(L[k] / L.dep - 1)}` : money(L[k])})).sort((a, b) => a.y - b.y);
+  const labs = SER.map(([k, n, c]) => ({k, n, c, y: Y(val(L, k)), t: pct ? pctFmt(val(L, k)) : ret ? `${L[k] >= L.dep ? "+" : "−"}${money(L[k] - L.dep)}` : money(L[k])})).sort((a, b) => a.y - b.y);
   for (let i = 1; i < labs.length; i++) labs[i].ly = Math.max(labs[i].y, (labs[i - 1].ly ?? labs[i - 1].y) + 30);
   labs[0].ly = labs[0].ly ?? labs[0].y;
   const over = labs[labs.length - 1].ly - (H - m.b + 4); if (over > 0) labs.forEach(l => l.ly -= over);
@@ -339,9 +342,9 @@ function drawChart(el, rowsAll, pfName) {
   // each label carries its own colour key and a thin leader from its line's end, so a label pushed aside still names the right line
   const ends = labs.map(l => `<circle cx="${lx}" cy="${l.y}" r="4" fill="${l.c}" stroke="#fff" stroke-width="2"/>${Math.abs(l.ly - l.y) > 3 ? `<path d="M${lx + 5},${l.y}L${lx + 11},${l.ly - 6}" stroke="${l.c}" stroke-width="1" fill="none"/>` : ""}<rect x="${lx + 12}" y="${l.ly - 9}" width="8" height="3" rx="1.5" fill="${l.c}"/><text x="${lx + 24}" y="${l.ly - 2}" class="lbl">${esc(l.n)}</text><text x="${lx + 24}" y="${l.ly + 12}" class="lbv">${esc(l.t)}</text>`).join("");
   const ctl = (k, label, on, kind) => `<button type="button" class="${on ? "on" : ""}" data-${kind}="${k}" aria-pressed="${on}">${label}</button>`;
-  el.innerHTML = `<div class="chart-ctl"><div class="seg" role="group" aria-label="Show">${ctl("ret", "Gain or loss", ret, "mode")}${ctl("val", "Value", !ret, "mode")}</div>
+  el.innerHTML = `<div class="chart-ctl"><div class="seg" role="group" aria-label="Show">${ctl("pct", "Return", pct, "mode")}${ctl("gain", "Gain in $", mode === "gain", "mode")}${ctl("val", "Value", !ret, "mode")}</div>
     ${avail.length > 1 ? `<div class="seg" role="group" aria-label="Period">${avail.map(([k, l]) => ctl(k, l, k === CH.range, "range")).join("")}</div>` : ""}</div>
-  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pfName)}: ${ret ? "gain or loss on the money put in" : "value"} compared with the same dollars in the S&P 500 and the equal-weight S&P 500. Now: ${labs.map(l => esc(l.n) + " " + esc(l.t)).join(", ")}.">
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pfName)}: ${pct ? "return" : ret ? "gain or loss on the money put in" : "value"} compared with the same dollars in the S&P 500 and the equal-weight S&P 500. Now: ${labs.map(l => esc(l.n) + " " + esc(l.t)).join(", ")}.">
     ${grid}${xtH}${ret ? "" : `<path d="${path("dep")}" class="dep"/>`}${lines}${ends}
     <line class="xh" y1="${m.t}" y2="${H - m.b}" x1="-10" x2="-10"/>
     <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" class="hit"/>
@@ -356,7 +359,7 @@ function drawChart(el, rowsAll, pfName) {
     let best = rows[0]; rows.forEach(row => { if (Math.abs(X(dnum(row.d)) - px) < Math.abs(X(dnum(best.d)) - px)) best = row; });
     const bx = X(dnum(best.d)); xh.setAttribute("x1", bx); xh.setAttribute("x2", bx);
     tip.hidden = false;
-    tip.innerHTML = `<b>${esc(shortDate(best.d))}</b>` + SER.map(([k, n, c, dash]) => `<span><i class="sw${dash ? " dash" : ""}" style="${dash ? "border-color" : "background"}:${c}"></i>${esc(n)} ${fmtUSD(best[k])} (${pctFmt(best[k] / best.dep - 1)})</span>`).join("") + `<span class="note">Money put in ${fmtUSD(best.dep)} · cash ${fmtUSD(best.cash)}</span>`;
+    tip.innerHTML = `<b>${esc(shortDate(best.d))}</b>` + SER.map(([k, n, c, dash]) => `<span><i class="sw${dash ? " dash" : ""}" style="${dash ? "border-color" : "background"}:${c}"></i>${esc(n)} ${pctFmt(unit(best, k) / unit(base, k) - 1)} · ${fmtUSD(best[k])}</span>`).join("") + `<span class="note">Money put in ${fmtUSD(best.dep)} · cash ${fmtUSD(best.cash)}</span>`;
     const left = bx / W * r.width; tip.style.left = Math.min(Math.max(left + 12, 0), r.width - 230) + "px";
   };
   svg.querySelector(".hit").addEventListener("pointermove", move);
@@ -365,7 +368,7 @@ function drawChart(el, rowsAll, pfName) {
 
 let pfSel = "random";
 const PF_META = {
-  random: {title:"The Random Portfolio", desc:"Every draw is bought at the next close. Once a year an unweighted random draw decides Hold or Sell for each holding, whatever its size or result. Sale proceeds and dividends wait in Cash, earning the T-bill rate."},
+  random: {title:"The Random Portfolio", desc:"Every draw is bought at the next close, paid from Cash first. Once a year an unweighted random draw decides Hold or Sell for each holding, whatever its size or result. Sale proceeds and dividends wait in Cash, earning the T-bill rate, until the next pick spends them."},
   wc: {title:"The Warren–Charlie Portfolio", desc:"Only companies that pass all seven of Buffett and Munger’s tests are entered. Each is looked at again when a new annual report or material news arrives. A business that still passes, at a price that still passes Test 7, gets topped up from Cash. Sales happen only under their exit rules X1 to X4."}
 };
 function renderPortfolios() {
@@ -382,16 +385,16 @@ function renderPortfolios() {
   const T = P.totals;
   $("#pfKpis").innerHTML = `
     <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(".00","")} in</span></div>
-    <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Total return</span></div>
-    <div class="kpi"><b>${pctFmt(P.bret)}</b><span>S&amp;P 500, same dollars and dates</span></div>
+    <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Return${P.ann != null ? ` · ${pctFmt(P.ann)} a year` : ""}</span></div>
+    <div class="kpi"><b>${pctFmt(P.bret)}</b><span>S&amp;P 500 over the same time${P.bann != null ? ` · ${pctFmt(P.bann)} a year` : ""}</span></div>
     <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${isNaN(diff) ? "Compared with" : diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
     <div class="kpi"><b>${pctFmt(P.rret)}</b><span>Equal-weight S&amp;P (RSP)</span></div>
     <div class="kpi"><b>${held}${exited ? ` <small>+ ${exited} closed</small>` : ""}</b><span>Positions held</span></div>
     <div class="kpi"><b>${fmtUSD(P.cash)}</b><span>${P.value > 0 ? `Cash (${pctFmt(P.cash / P.value).replace("+","")} of value)` : "Cash"}</span></div>
-    <div class="kpi"><b>${P.value > 0 ? pctFmt(P.mdd) : "—"}</b><span>Maximum drawdown</span></div>`;
+    <div class="kpi"><b>${P.value > 0 ? pctFmt(P.mdd) : "—"}</b><span>Largest fall from a high</span></div>`;
   drawChart($("#pfChart"), P.rows, meta.title);
   if (!$("#liveState")) $("#pfKpis").insertAdjacentHTML("afterend", '<p class="note live-state" id="liveState"></p>');
-  $("#chartCap").textContent = `Every new position brings $1,000 of fresh money, and the same dollars buy the S&P 500 and the equal-weight S&P on the same day; the benchmarks are never sold. Gain or loss is the value minus the money put in, so every line starts at zero; in the Value view, steps up mark new money. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
+  $("#chartCap").textContent = `The portfolios are compared on returns, not size, because they hold different companies and different amounts. Return is worked out per unit, like a fund's price: new money buys units at that day's value, so it never moves the line. Each new position is $1,000, paid from Cash first; only money that Cash can't cover is new, and exactly that new money buys the S&P 500 and the equal-weight S&P on the same day, never sold. Gain on money put in: ${pctFmt(P.gain)} (S&P ${pctFmt(P.bgain)}). Gain in $ is the value minus the money put in; in the Value view, steps up mark new money. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
   let firstPos = true;
   const posMore = x => `<tr class="pos-more"${firstPos ? "" : " hidden"}><td colspan="12"><div class="pos-detail">
     <b>${esc(x.ticker)}</b>: ${x.lots.map(l => `${l.kind === "entry" ? "bought" : "topped up"} ${esc(shortDate(l.date))}, ${fmtUSD(l.amount)} at ${fmtUSD(l.price)} a share (${Number(l.shares).toLocaleString("en-US", {maximumFractionDigits: 4})} shares)`).join("; ")}.
