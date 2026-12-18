@@ -796,3 +796,11 @@ button.thread{width:100%;background:none;border-left:0;border-right:0;border-bot
 .chart-ctl button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .chart .gl.zero{stroke:#b9b3a3;stroke-width:1.25}
 .chart .lbv{font:12px var(--sans);fill:#4a5350}
+
+/* Draw dialog: choose or find any draw on the record */
+.ld-find{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px 16px;margin:4px 0 6px}
+.ld-find label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#5a6763;font-weight:700}
+.ld-find select,.ld-find input{font:15px var(--sans);padding:9px 12px;border:1px solid #d9d1bf;border-radius:10px;background:#fff;color:var(--ink);min-width:0}
+.ld-find .note{grid-column:1/-1;margin:0}
+.portrait .ld-find{grid-template-columns:1fr}
+.ld-find[hidden]{display:none}
