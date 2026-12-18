@@ -43,7 +43,7 @@ jobs:
       - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
         run: |
           pip install -q opentimestamps-client
-          python3 tools/stamp.py stamp; python3 tools/stamp.py upgrade
+          python3 tools/stamp.py stamp; python3 tools/stamp.py stamp --test; python3 tools/stamp.py upgrade   # --test: the test record is stamped too, so the path is proven before Go live
           python3 tools/tri.py build
       - name: Commit
         run: |
