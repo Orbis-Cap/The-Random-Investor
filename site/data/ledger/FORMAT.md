@@ -15,6 +15,9 @@ read and check it decades from now without any of this project's code.
 - Until the owner types GO LIVE, the record is a test run kept in `events/staging/`, which can be wiped.
   After that, files are only ever added to at the end. A line is never edited or removed. Mistakes are fixed
   by a new `correction` entry.
+- At GO LIVE the test run's entries are removed and its Bitcoin stamps move to `proofs/test-run/`. Research files
+  written for test-run companies (`research/CIK…/`) and test-run draw lists (`data/universe/`) stay in the repository
+  but nothing in the permanent record points to them.
 
 ## An entry
 
@@ -73,7 +76,8 @@ print(n, "entries check out; newest fingerprint", prev)
 - On 1 January a `seal` entry records the last fingerprint of the year before. Nothing can be dated into a
   sealed year.
 - On the first of every month the whole site, with the record and this file, is packed into one offline copy.
-  The copy is stored on GitHub and on GitLab, and an `archive` entry records its SHA-256.
+  The copy is kept as a GitHub release and on the site itself (the record as one page, `archive/tri-record-YYYY-MM.html`),
+  and an `archive` entry records the SHA-256 of both (`sha256`, `record_sha256`), so a copy swapped later no longer matches.
 
 ## Kinds of entry
 
