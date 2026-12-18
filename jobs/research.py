@@ -207,6 +207,14 @@ def check(run, kind, corpus=None):
                             "only the test's own steps can fail it")
         if len(str(t.get("one_liner", "")).split()) >= 20 or not t.get("one_liner"):
             errs.append(f"test {t.get('id')}: one_liner must be under 20 words")
+        import plain   # the one-liner can reach a visitor: no inside words (protocol, pack, step 3, Method C, field_names…)
+        for pat in plain.JARGON + plain.INTERNALS:
+            if pat in (r"\bfield\b", r"\bobject\b"):   # ordinary words in a company's own business (an oil field)
+                continue
+            m = re.search(pat, str(t.get("one_liner", "")), re.I)
+            if m:
+                errs.append(f"test {t.get('id')}: one_liner uses an inside word ({m.group(0)}); say it about the company in plain words")
+                break
         if t.get("id") in (1, 2, 4) and not t.get("method_answers"):
             errs.append(f"test {t.get('id')}: method_answers required")
         if corpus is not None:
