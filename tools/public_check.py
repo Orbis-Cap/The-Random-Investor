@@ -32,7 +32,7 @@ KEYS = {
     "Authorization header": r"(?i)\b(?:bearer|token)\s+[A-Za-z0-9_.-]{30,}",
 }
 # Secrets the build may see. Their values must never appear in a public file.
-SECRET_ENV = ["ADMIN_PATH", "ADMIN_PASSWORD", "DESK_KEY", "DESK_KEY_OLD", "GITHUB_TOKEN", "TRI_PRIVATE_TOKEN",
+SECRET_ENV = ["ADMIN_PATH", "ADMIN_PASSWORD", "ADMIN_PASSWORD_HASH", "DESK_KEY", "DESK_KEY_OLD", "GITHUB_TOKEN", "TRI_PRIVATE_TOKEN",
               "FINNHUB_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "PRICE_API_KEY",
               "SIMFIN_API_KEY", "BUTTONDOWN_API_KEY", "GITLAB_TOKEN", "SEC_CONTACT"]
 EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")

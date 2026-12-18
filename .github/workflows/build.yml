@@ -36,6 +36,8 @@ jobs:
         run: |
           pip install -q pytest==9.2.0
           python3 -m pytest -q tests
+      - name: Desk and comment API tests (Node)
+        run: for f in tests/*.mjs; do node "$f" || exit 1; done
       - name: Build
         run: python3 tools/tri.py build
       - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
