@@ -210,7 +210,9 @@ async function chain() {
   try {
     const m = JSON.parse(await readFile(path.join(process.cwd(), "research", "models-in-use.json"), "utf8"));
     const c = m.chain || [];
-    return [...c.filter(x => x.startsWith("gemini:")).slice(0, 2), ...c.filter(x => x.startsWith("openrouter:")).slice(0, 2)];
+    // Every model in the chain, Gemini first: on a busy day the first few are often out of quota while
+    // later ones still answer (live check, 18 Dec: only the 3rd Gemini and the 4th+ OpenRouter models replied).
+    return [...c.filter(x => x.startsWith("gemini:")), ...c.filter(x => x.startsWith("openrouter:"))];
   } catch { return ["openrouter:openrouter/free"]; }
 }
 
@@ -240,38 +242,47 @@ const tagSafe = s => String(s ?? "").replace(/</g, "‹").replace(/>/g, "›");
 
 async function ask(spec, prompt) {
   const [prov, model] = [spec.slice(0, spec.indexOf(":")), spec.slice(spec.indexOf(":") + 1)];
-  const ctl = AbortSignal.timeout(9000);
+  const ctl = AbortSignal.timeout(8000);
   if (prov === "gemini" && process.env.GEMINI_API_KEY) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", signal: ctl,
       headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: "application/json" } }) });
-    if (!r.ok) throw new Error(spec + " " + r.status);
+    if (!r.ok) throw Object.assign(new Error(spec + " " + r.status), { status: r.status });
     return (await r.json()).candidates[0].content.parts[0].text;
   }
   if (prov === "openrouter" && process.env.OPENROUTER_API_KEY) {
     const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST", signal: ctl,
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env.OPENROUTER_API_KEY },
       body: JSON.stringify({ model, temperature: 0, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }) });
-    if (!r.ok) throw new Error(spec + " " + r.status);
+    if (!r.ok) throw Object.assign(new Error(spec + " " + r.status), { status: r.status });
     return (await r.json()).choices[0].message.content;
   }
   throw new Error(spec + " not configured");
 }
 
-export async function moderate(c, askFn = ask, specs = null) {
+// A model that said "busy" or "out of quota" (429/503) or timed out is skipped for a while on this instance,
+// so each comment doesn't wait on the same dead ends. The whole read stops before the function's 30 s limit.
+const resting = new Map();   // spec -> until (ms)
+export const _resetResting = () => resting.clear();   // tests
+export async function moderate(c, askFn = ask, specs = null, budgetMs = 22000) {
+  const end = Date.now() + budgetMs;
   for (const spec of specs || await chain()) {
+    if (Date.now() > end) break;
+    if ((resting.get(spec) || 0) > Date.now()) continue;
     try {
       let t = String(await askFn(spec, PROMPT(c))).trim().replace(/^```(json)?|```$/g, "");
       const j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
       if (["approve", "reject", "hold"].includes(j.decision)) return { decision: j.decision, why: String(j.why || "").slice(0, 200), model: spec };
-    } catch { /* try the next model */ }
+    } catch (e) {   // try the next model
+      if (e && (e.status === 429 || e.status === 503 || e.name === "TimeoutError" || e.name === "AbortError")) resting.set(spec, Date.now() + 5 * 60000);
+    }
   }
   return { decision: "hold", why: "No moderator answered, so the owner reads it first.", model: null };
 }
 
 // Anything that looks like a link: a scheme, www., or a bare domain such as example.com or bit.ly/x.
 // Links are never clickable on the site, and a comment with any link waits for the owner (see the handler).
-const LINK_SRC = String.raw`(?:\b[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|ly|gg|me|xyz|info|biz|ru|cn|tk|top|app|dev|site|online|link|click|shop|live|tv|us|uk|in)\b)`;
+const LINK_SRC = String.raw`(?:\b[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|ly|gg|me|xyz|info|biz|ru|cn|tk|top|app|dev|site|online|link|click|shop|live|tv|us|uk|in|gov|edu|ai|eu|de|fr|ca|au|ws|to|cc|pw|su|ml|ga|cf|gq|zip|mov)\b|\b[a-z0-9-]+\.[a-z]{2,6}\/[^\s]*)`;
 const LINK = new RegExp(LINK_SRC, "i"), LINK_G = new RegExp(LINK_SRC, "gi");
 export function check(b, known) {
   const name = String(b.name || "").replace(/\s+/g, " ").trim(), body = String(b.body || "").replace(/\r/g, "").trim();
