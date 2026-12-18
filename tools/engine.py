@@ -92,6 +92,40 @@ def sale_fees(params, notional, shares):
     return sec, taf
 
 
+def yrs(rs):
+    return (day(rs[-1]["d"]) - day(rs[0]["d"])).days / 365.25 if len(rs) > 1 else 0.0
+
+
+def annual(rs, key):
+    """Return per year on the unit index; only once a full year is on record, since a few weeks annualised mislead."""
+    y = yrs(rs)
+    return rs[-1][key] ** (1 / y) - 1 if y >= 1 and rs[-1][key] > 0 else None
+
+
+def xirr(rs, key):
+    """Money-weighted return per year: every deposit is money in, today's value is money out. A full year at least."""
+    if yrs(rs) < 1:
+        return None
+    flows, prev = [], 0.0
+    for r in rs:
+        if r["dep"] - prev > 0.005:
+            flows.append((day(r["d"]), -(r["dep"] - prev)))
+            prev = r["dep"]
+    flows.append((day(rs[-1]["d"]), rs[-1][key]))
+    t0 = flows[0][0]
+    npv = lambda x: sum(a / (1 + x) ** ((t - t0).days / 365.25) for t, a in flows)
+    lo, hi = -0.99, 10.0
+    if npv(lo) * npv(hi) > 0:
+        return None
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        if npv(lo) * npv(mid) <= 0:
+            hi = mid
+        else:
+            lo = mid
+    return (lo + hi) / 2
+
+
 class Portfolio:
     def __init__(self, key, params):
         self.key, self.p = key, params
@@ -174,6 +208,7 @@ def run(events, data, params, as_of):
 
     pf = {"random": Portfolio("random", params), "wc": Portfolio("wc", params)}
     rows = {"random": [], "wc": []}
+    units = {k: dict(dep=0.0, u=1.0, ub=1.0, ur=1.0, nu=0.0, nub=0.0, nur=0.0) for k in rows}   # unit-value index per portfolio
     history = {}
     random_reviews = {}
     reviews = {}
@@ -215,10 +250,22 @@ def run(events, data, params, as_of):
                 p = pf[ev["portfolio"]]
                 kind = ev.get("kind", "entry")
                 new_money = kind in ("entry", "redraw")
-                p.buy(d, cid, ev["price"], params["stake"], meta, kind, deposit=new_money)
+                fresh = 0.0
                 if new_money:
-                    bench_buy(p, d, params["stake"])
-                hist(cid, d, f"Bought for the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {ev['price']:.2f}"
+                    # Cash first (owner, 18 Dec 2026): a new position is paid from Cash, and fresh money comes in
+                    # only for what Cash can't cover. The benchmarks get exactly the fresh money, on the same day.
+                    stake = params["stake"]
+                    fresh = round(max(0.0, stake - p.cash), 2) if params.get("entry_funding") == "cash_first" else stake
+                    if fresh > 0:
+                        p.deposits += fresh
+                        p.cash += fresh
+                        bench_buy(p, d, fresh)
+                    p.buy(d, cid, ev["price"], stake, meta, kind, deposit=False)
+                else:
+                    p.buy(d, cid, ev["price"], params["stake"], meta, kind, deposit=False)
+                paid = "" if not new_money or fresh >= params["stake"] - 0.005 else (
+                    f", paid from Cash" if fresh == 0 else f", {params['stake'] - fresh:,.2f} from Cash and {fresh:,.2f} new money")
+                hist(cid, d, f"Bought for the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {ev['price']:.2f}{paid}"
                      + ("" if p.key == "random" else " (decision-day close; Test 7 re-run at this price)"))
             elif t == "ai_verdict":
                 verdicts[cid] = ev
@@ -324,18 +371,29 @@ def run(events, data, params, as_of):
             for k, p in pf.items():
                 if p.deposits <= 0:
                     continue
-                rows[k].append(dict(d=str(d), v=round(p.value(prices, d), 2), cash=round(p.cash, 2), dep=round(p.deposits, 2),
-                                    b=round(p.bench_units["SPY"] * (spy.at(d) or 0), 2), r=round(p.bench_units["RSP"] * (rsp.at(d) or 0), 2)))
+                v, b, r = p.value(prices, d), p.bench_units["SPY"] * (spy.at(d) or 0), p.bench_units["RSP"] * (rsp.at(d) or 0)
+                ut = units[k]
+                new = p.deposits - ut["dep"]
+                if new > 0.005:      # new money buys units at today's value per unit before it came in, so it never moves the return
+                    for key, val in (("u", v), ("ub", b), ("ur", r)):
+                        if ut["n" + key] > 0 and val - new > 0:
+                            ut[key] = (val - new) / ut["n" + key]
+                        ut["n" + key] += new / ut[key]
+                    ut["dep"] = p.deposits
+                for key, val in (("u", v), ("ub", b), ("ur", r)):
+                    if ut["n" + key] > 0 and val > 0:
+                        ut[key] = val / ut["n" + key]
+                rows[k].append(dict(d=str(d), v=round(v, 2), cash=round(p.cash, 2), dep=round(p.deposits, 2), b=round(b, 2), r=round(r, 2),
+                                    u=round(ut["u"], 6), ub=round(ut["ub"], 6), ur=round(ut["ur"], 6)))
         d += dt.timedelta(days=1)
 
     out = {}
     for k, p in pf.items():
         rs = rows[k]
         peak, mdd = -1e9, 0.0
-        for r in rs:
-            g = r["v"] / r["dep"]
-            peak = max(peak, g)
-            mdd = min(mdd, g / peak - 1)
+        for r in rs:          # the largest fall in value per unit, so new money can't hide a fall
+            peak = max(peak, r["u"])
+            mdd = min(mdd, r["u"] / peak - 1)
         positions = []
         for pos, open_ in [(x, True) for x in p.pos.values()] + [(x, False) for x in p.closed]:
             c = companies.get(pos["id"], {})
@@ -355,9 +413,12 @@ def run(events, data, params, as_of):
         last = rs[-1] if rs else dict(v=0, b=0, r=0, dep=0, cash=0)
         out[k] = dict(rows=rs, positions=positions, cash=round(p.cash, 2), deposits=round(p.deposits, 2),
                       value=last["v"], bench=last["b"], bench_rsp=last["r"],
-                      ret=last["v"] / last["dep"] - 1 if last["dep"] else None,
-                      bret=last["b"] / last["dep"] - 1 if last["dep"] else None,
-                      rret=last["r"] / last["dep"] - 1 if last["dep"] else None,
+                      ret=last["u"] - 1 if rs else None, bret=last["ub"] - 1 if rs else None, rret=last["ur"] - 1 if rs else None,
+                      gain=last["v"] / last["dep"] - 1 if last["dep"] else None,
+                      bgain=last["b"] / last["dep"] - 1 if last["dep"] else None,
+                      rgain=last["r"] / last["dep"] - 1 if last["dep"] else None,
+                      years=yrs(rs), ann=annual(rs, "u"), bann=annual(rs, "ub"), rann=annual(rs, "ur"),
+                      xirr=xirr(rs, "v"), bxirr=xirr(rs, "b"), rxirr=xirr(rs, "r"),
                       mdd=mdd, totals={kk: round(v, 2) for kk, v in p.totals.items()},
                       trades=[{**t, "shares": round(t["shares"], 6), "amount": round(t["amount"], 2), "cost": round(t["cost"], 2)} for t in p.trades])
     return dict(portfolios=out, companies=companies, decisions=decisions, verdicts=verdicts, history=history,
