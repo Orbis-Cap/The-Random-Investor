@@ -326,3 +326,16 @@ def append(root, ev, sample=False):
 def append_only(old_text, new_text):
     """True when the new file only adds lines at the end of the old one."""
     return new_text.startswith(old_text)
+
+
+def protocol_entry(root, ev):
+    """Research protocol section 5: before the first verdict made under a protocol text the record hasn't named yet,
+    append a config_change naming its version and SHA-256, so the text is chained and stamped before it is used.
+    Returns the new entry, or None when the text is already named (or the verdict carries no SHA-256)."""
+    sha = ev.get("protocol_sha256")
+    if not sha or any(e["type"] == "config_change" and e.get("protocol_sha256") == sha for e in load(root)):
+        return None
+    params = json.load(open(os.path.join(root, "config", "params.json")))   # unchanged settings: the engine merges them as they are
+    return append(root, dict(type="config_change", date=ev["date"], params=params, protocol=ev.get("protocol"), protocol_sha256=sha,
+                             note=f"The research rules, version {ev.get('protocol')}, are used from here on. Their exact text has the fingerprint "
+                                  f"{sha}; what changed is listed in the rules' own changelog."))
