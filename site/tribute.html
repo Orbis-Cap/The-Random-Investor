@@ -65,7 +65,7 @@ a{color:#e9c98b}
   <div class="vid" id="vid">
     <!-- A self-hosted copy at site/media/tribute.mp4 plays here when present; otherwise the YouTube Short loads on click. -->
     <button class="poster" id="poster" type="button" aria-label="Play the tribute video">
-      <img src="img/portrait.webp" alt="">
+      <img src="img/portrait.webp?v=2" alt="">
       <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
       <span class="cap">The tribute<small>Play the video</small></span>
     </button>
@@ -87,7 +87,7 @@ function useYouTube() {
 function useOwnCopy() {
   const v = document.createElement("video");
   Object.assign(v, {src: "media/tribute.mp4", controls: true, playsInline: true, autoplay: true, preload: "auto"});
-  v.setAttribute("poster", "img/portrait.webp");
+  v.setAttribute("poster", "img/portrait.webp?v=2");
   v.addEventListener("error", useYouTube, {once: true});   // a broken file falls back to YouTube
   poster.replaceWith(v);
 }
