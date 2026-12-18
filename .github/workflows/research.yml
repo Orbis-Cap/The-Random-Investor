@@ -53,16 +53,19 @@ jobs:
         if: inputs.pack_only != 'yes'
         env: { TRI_INBOX: "1", TRI_RERUN_REASON: "${{ inputs.rerun_reason }}" }
         run: python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}"
-      - name: Keep the website documents read (originals to the release "web-sources", named by sha256)
+      - name: Keep the website documents read in the PRIVATE repo (copyrighted reports; the record keeps only their hashes, links and the excerpts used)
         if: always()
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        env: { PRIV: "${{ secrets.TRI_PRIVATE_TOKEN }}" }
         run: |
-          shopt -s nullglob; files=(research/*/web/files/*)
-          if [ ${#files[@]} -gt 0 ]; then
-            gh release view web-sources >/dev/null 2>&1 || gh release create web-sources --title "Company website documents" --notes "Original files read from companies' own websites (protocol section 1e), named by their sha256. Never changed or deleted."
-            for f in "${files[@]}"; do n=$(basename "$f"); gh release view web-sources --json assets --jq '.assets[].name' | grep -qx "$n" || gh release upload web-sources "$f"; done
-            rm -rf research/*/web/files
+          shopt -s nullglob; dirs=(research/*/web)
+          if [ ${#dirs[@]} -gt 0 ] && [ -n "$PRIV" ]; then
+            git clone -q --depth 1 -b web-sources "https://x-access-token:${PRIV}@github.com/Orbis-Cap/TRI-private.git" /tmp/priv
+            for d in "${dirs[@]}"; do id=$(basename "$(dirname "$d")"); mkdir -p "/tmp/priv/$id"; cp -n "$d"/*.txt "/tmp/priv/$id/" 2>/dev/null || true; cp -n "$d"/files/* /tmp/priv/ 2>/dev/null || true; done
+            (cd /tmp/priv && git add -A && git -c user.name=Orbis-Cap -c user.email=367696448+Orbis-Cap@users.noreply.github.com commit -qm "Website documents for ${{ inputs.id }}" && git push -q) || true
+          elif [ ${#dirs[@]} -gt 0 ]; then
+            echo "::notice::No TRI_PRIVATE_TOKEN secret: the website documents read were not kept (their hashes, links and the excerpts used are in the evidence pack)."
           fi
+          rm -rf research/*/web    # never into the public repository or its downloadable artifacts
       - name: "Pack only: save the packs to main"
         if: inputs.pack_only == 'yes'
         run: |

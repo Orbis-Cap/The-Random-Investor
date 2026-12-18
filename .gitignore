@@ -6,3 +6,5 @@ __pycache__/
 node_modules/
 research/**/tmp/
 research/cache/
+# Company website documents (full text and originals) are copyrighted: kept only in the private repo
+research/**/web/
