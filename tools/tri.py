@@ -668,6 +668,28 @@ def cmd_reset_staging(args):
     print("Test record cleared. Prices, universe files and research memos are kept.")
 
 
+def tidy_test_run(root=None):
+    """Go live (owner, 18 Dec: "delete every test stuff... spic and span"): the test run's own files leave the
+    repository's current files. Git history keeps them, as it keeps everything. Kept: SPY/RSP and the T-bill
+    rate (the benchmarks and cash interest), the calibration set, the protocol and the sample data the tests use."""
+    root = root or ROOT
+    gone = []
+    rm = lambda p: (shutil.rmtree(p) if os.path.isdir(p) else os.remove(p), gone.append(os.path.relpath(p, root)))
+    for f in glob.glob(os.path.join(root, "data", "prices", "*.csv")):
+        if os.path.basename(f) not in ("SPY.csv", "RSP.csv"):
+            rm(f)
+    for pat in ("research/CIK*", "data/universe/*.txt", "site/data/universe/*.txt", "site/data/research/*.js",
+                "proofs/test-run", "site/data/proofs/*", "site/archive/TRI-website-v2.html"):
+        for f in glob.glob(os.path.join(root, pat)):
+            rm(f)
+    arch = os.path.join(root, "data", "archives.json")
+    if os.path.exists(arch):   # the v2 preview copy (sample data) was the only entry before the record went live
+        a = [x for x in json.load(open(arch)) if "v2" not in str(x.get("month", "")) and "TRI-website-v2" not in str(x.get("file", ""))]
+        json.dump(a, open(arch, "w"), indent=1)
+    print(f"test run tidied: {len(gone)} files and folders removed from the current files (kept in git history)")
+    return gone
+
+
 def cmd_go_live(args):
     """Declare the site final: the record starts fresh in events/YYYY.jsonl and is permanent from here."""
     if ledger.mode(ROOT) == "live":
@@ -692,6 +714,7 @@ def cmd_go_live(args):
             os.remove(os.path.join(ROOT, "data", f))
         except FileNotFoundError:
             pass
+    tidy_test_run()
     json.dump({"mode": "live", "since": dt.date.today().isoformat(), "note": "Live. events/YYYY.jsonl is permanent and append-only."},
               open(os.path.join(ROOT, "config", "mode.json"), "w"), indent=1)
     params = json.load(open(os.path.join(ROOT, "config", "params.json")))
