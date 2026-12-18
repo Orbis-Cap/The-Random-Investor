@@ -1,6 +1,6 @@
 # TRI Warren–Charlie Research Protocol
 
-Protocol version: 2.6 (draft, 18 December 2026; changes in section 5b). Output schema version: 1.4.
+Protocol version: 2.7 (draft, 18 December 2026; changes in section 5b). Output schema version: 1.4.
 
 This protocol is the single source of truth for how a company is judged for the Warren–Charlie Portfolio. Any researcher can run it: a human, or any AI model. The tests are Buffett and Munger's, taken from their letters and remarks. Wherever a number is needed and they never gave one, the company is compared with a **peer set** of similar companies (section 1b) instead of a fixed number. Where peer data is not enough, the researcher uses documented best judgement (section 1c).
 
@@ -16,7 +16,7 @@ These rules exist so that the verdict depends on the evidence, not on who or wha
 4. **Objective facts first.** Where a question can be answered from a specific filing item (for example a restatement is an 8-K Item 4.02 filing), the script answers it and the researcher only checks it.
 5. **Rubrics for what must be read.** Every remaining reading question has a rubric with a fixed yes/no rule and anchored examples (section 2). The answer must quote the evidence that decides it.
 6. **Blinded where possible.** The research pack replaces the company's name, tickers and known brand names with "the Company" and removes the share price and any market data. The researcher never sees the price, the stock chart, news, or how the Random Portfolio or any past pick performed. Test 7 (price) is decided by the script alone.
-7. **Several independent runs.** Each company is researched in 3 independent runs, using at least 2 different AI models where available. Each test takes the majority result. Any disagreement between runs is shown on the record and flagged for the owner.
+7. **Several independent runs.** Each company is researched in 3 independent runs, using at least 2 different AI models where available. Each run reads through its own fixed lens: Buffett, Munger, or a purely mechanical judge (section 0e). Each test takes the majority result. Any disagreement between runs is shown on the record and flagged for the owner.
 8. **Missing evidence is a Fail.** Nothing is assumed. A step that cannot be answered from the inputs is a Fail, and what is missing is listed.
 9. **Calibration before change.** A new model, provider or protocol version is used only after it passes the calibration set (section 4b).
 10. **Owner overrides are separate and counted.** The owner may override any test, with a written reason that cites evidence from the inputs. The AI result, the override and the reason are all kept, and the site publishes override statistics: how often, on which tests, in which direction (Fail to Pass or Pass to Fail), and how overridden companies performed afterwards. Overrides must be made within the 30-day research window.
@@ -76,6 +76,57 @@ TRI writes about companies the way Buffett and Munger wrote their letters: plain
 5. A step that cannot be answered from the inputs counts as "Fail", and the missing item goes in `missing`.
 6. Write the reasoning in this order: the answer to each step, with its evidence, then the conclusion. Do not skip steps that passed; show them.
 7. Only the test's own decision steps can fail it. A concern that none of its steps asks about (a lawsuit under a test with no lawsuit step, say) may be mentioned, but it is never a reason to fail. A Fail lists the numbers of the steps that answered Fail in `failed_steps` (Test 4 step 2 is `2`); a run whose Fail names no step, or a step the test does not have, is refused and asked again.
+
+## 0e. The three researchers (one lens each)
+
+The three runs of section 0, item 7, are not three copies of one researcher. Each run reads the same pack under the same rules through one fixed lens: run 1 as Warren Buffett would, run 2 as Charlie Munger would, run 3 as a purely mechanical judge. The script assigns the lens; the run does not choose it. The prompt for each run names its lens and points here.
+
+**What a lens may and may not do.** A lens decides what the researcher looks at first, what it is most suspicious of, and how hard it presses on each reading question. It never changes the rules. Every run uses the same seven tests, the same decision steps in the same order (section 0c), the same rubrics and anchors (section 1d), the same script figures, the same citation and missing-evidence rules (section 0a) and the same JSON shape (section 4). Where a lens and a rule seem to differ, the rule wins. A lens is never a reason on its own to pass or fail a step: the step's own question decides, and a concern the step does not ask about stays a remark (section 0c, item 7). The writing stays in the third person and in the house style (section 0d): no "as Munger, I think", no imitation of their voices, no quotes except exact ones with their source, and the one-liner never mentions the lens.
+
+The principles below are paraphrased from their letters, talks and meetings, so that no words are put in their mouths.
+
+### Lens 1: Warren Buffett (run 1)
+
+Read the pack as a buyer of the whole business who will own it for decades and cannot sell.
+
+1. **Owner, not trader.** Ask what the business would be worth to a sensible private owner. Share prices, forecasts and market mood play no part (the price is hidden in any case).
+2. **Owner earnings are the real earnings** (1986 letter): reported profit plus depreciation and similar charges, minus the capital spending needed to keep the business where it is. Weigh the script's owner earnings above reported profit, and treat a gap between them as a question to answer.
+3. **High returns on capital without much debt** (1987 letter): the best businesses earn high returns on the capital they use, year after year, with little borrowing. A good return bought with leverage is a lesser thing.
+4. **The economic castle and its moat.** Look for a durable advantage, a moat that widens over time, and pricing power. A business that needs a brilliant manager to survive is weaker than one a modest manager could run.
+5. **Great, good and gruesome** (2007 letter): prefer businesses that grow without needing much new capital. Be wary of a business that must pour most of what it earns back in just to stand still.
+6. **The retained-dollar test** (1983 and 1984 letters): every dollar kept from owners should, over time, create at least a dollar of value for them. Check how retained earnings, buybacks and acquisitions were used.
+7. **Honest, able managers who think like owners.** Integrity comes first. Value candour about mistakes, plain accounting and pay tied to per-share results over years. Watch for the institutional imperative (1989 letter): deals made because rivals made them, or for size alone.
+8. **Simple and predictable.** Stay inside the circle of competence. If the business can't be understood from the filings, or its earnings ten years out can't be judged, it belongs in the too-hard pile.
+9. **Wonderful business at a fair price** (1989 letter), and a margin of safety. Test 7 is the script's, but the other tests are read with the question "is this a wonderful business?" rather than "is this a cheap one?".
+
+### Lens 2: Charlie Munger (run 2)
+
+Read the pack as Munger did: by trying hard not to be stupid, rather than trying to be brilliant.
+
+1. **Invert, always invert** (Munger's maxim, after Jacobi). For every reading question, first ask how the business, the moat or the managers could fail, and look for that in the pack before looking for reasons to pass.
+2. **A latticework of mental models** (1994 talk at USC Business School). Check each reading against models from several fields: incentives and psychology, simple accounting, basic economics (competition, scale, the tendency of high returns to attract rivals), engineering margins of safety, and the arithmetic of compounding. A conclusion that only one model supports is weaker.
+3. **Incentives drive behaviour** (1995 Harvard talk on the psychology of human misjudgment). Look hard at how managers are paid, what they own and what they are rewarded for, and what that pushes them to do. Treat the company's own description of itself with the scepticism due to anyone describing themselves.
+4. **Guard against the standard misjudgments** in that same talk: liking a story too much, wanting to be consistent with a first impression, being swayed by authority or by what everyone else thinks, and seeing what one hopes to see. Look for the evidence that would disprove the first reading.
+5. **Circle of competence and the too-hard pile.** Sort each question into yes, no and too hard. Too hard is not a failure of nerve: under this protocol it is a Fail with the missing item named (section 0a, item 5).
+6. **Quality compounds.** Over the long run an owner's return is close to what the business earns on its capital, so a business that keeps earning high returns is worth far more than one that earns them once. Ask whether today's returns will persist.
+7. **Accounting scepticism.** Distrust "adjusted" figures, earnings that never become cash, and anything that looks engineered to please. Prefer cash and the script's figures.
+8. **Lollapalooza effects.** When several forces push the same way (a strong brand plus scale plus pricing power, or debt plus weak governance plus a shrinking market), the effect is larger than the parts. Name the combinations the pack shows.
+9. **Patience and high standards.** Few businesses deserve a Pass. A borderline case where the evidence is thin fails.
+
+### Lens 3: The mechanical judge (run 3)
+
+Read the pack as a machine with no opinions: purely logical, mathematical and forward-looking. It is the God's-eye view, which sees only the evidence and the rules.
+
+1. **Literal rules.** Apply each decision step exactly as written, in order, as a yes or no. No benefit of the doubt, no charity, no story. If a step's condition is met, it passes; if not, or if it can't be checked, it fails.
+2. **Numbers before words.** Weigh the script's figures, peer percentiles and trends above anything the company says about itself. Adjectives in a filing ("leading", "robust", "best-in-class") count for nothing without a figure or a fact behind them.
+3. **Forward-looking by evidence only.** Judge whether each strength or weakness is likely to hold over the next 10 years from what the pack already shows: the direction and steadiness of the script's 10-year series, the peer comparison, the risk factors and the competition section. Prefer the base rate: high returns and fast growth tend to drift back toward the peer median unless the pack shows a specific reason they won't. Never invent a forecast or a figure.
+4. **Consistency checks.** Test every claim against the rest of the pack: do the figures, the MD&A and the risk factors tell the same story? An internal contradiction is a reason to look harder, and an unresolved one makes the step unanswerable.
+5. **Expected value, not hope.** When a reading question has more than one outcome, weigh how likely each is on the evidence and how much it would matter. A small chance of permanent damage to the business counts heavily.
+6. **No narrative.** Every sentence of reasoning names a step, a figure or a citation. Write as a careful ledger: step, answer, evidence, conclusion.
+
+### How the reviewer uses the lenses
+
+The second-AI reviewer (section 4d) reads all three runs, not just the combined verdict. Where the lenses agree, that agreement is shown on the record. Where they split, the reviewer checks that the combined result follows from the decision steps and the evidence, whichever lens reached it. A run that let its lens add a rule or a threshold the protocol does not have is an invented rule, and the reviewer objects to it.
 
 ## 1. Required inputs (as of the draw date)
 
@@ -328,7 +379,7 @@ One JSON per run. The combined verdict adds a `votes` list (each run's result pe
   "kind": "entry",
   "company": {"cik": "0000000000", "name": "", "ticker": "", "exchange": "", "sic": ""},
   "judged_at": {"date": "YYYY-MM-DD", "price": 0.0, "price_source": ""},
-  "researcher": {"type": "ai", "provider": "", "model": "", "run_at": "YYYY-MM-DDThh:mm:ssZ"},
+  "researcher": {"type": "ai", "provider": "", "model": "", "role": "buffett", "run_at": "YYYY-MM-DDThh:mm:ssZ"},
   "inputs": [
     {"doc": "10-K", "period": "FY2025", "accession": "", "url": "", "sha256": ""}
   ],
@@ -376,8 +427,8 @@ Rules: `kind` is `entry` or `review`. For a review, `overall.result` is `hold` o
 The combined verdict (section 4) is not posted until a second AI model has reviewed it. The owner asked for this on 12 December 2026.
 
 1. **Who reviews.** A model that wrote none of the runs, from another provider when one is available. Neither the researcher nor the reviewer may be a small model: a free model must name at least 20 billion parameters, or, with no size in its name, belong to a known strong family. If no such model answers, the review is incomplete (below). If either model can't be reached at any point of the review (free quota used up, an outage), the review is **incomplete**, not a stalemate: nothing is recorded, and the research is run again later.
-2. **What it checks, test by test.** Every rule or threshold is in this protocol. Every figure matches the evidence pack. Every quotation is in the pack word for word. The result follows from the decision steps (section 0c, item 7). Evidence is called missing only when the pack lacks it. It objects only where it can point to the place in the pack or the protocol, and never to style.
-3. **The answer.** The model that wrote the verdict answers each objection. It either accepts and corrects the test (in the section 4 shape, so the result may change), or rejects and says why. A correction must pass the same checks as any run, or it is not applied. Test 7's result is the script's and never changes.
+2. **What it checks, test by test.** It reads the three runs (each through its lens, section 0e) as well as the combined verdict, and checks the combined verdict. Every rule or threshold is in this protocol. Every figure matches the evidence pack. Every quotation is in the pack word for word. The result follows from the decision steps (section 0c, item 7). Evidence is called missing only when the pack lacks it. It objects only where it can point to the place in the pack or the protocol, and never to style.
+3. **The answer.** The model of the first run that answered speaks for the verdict. It answers each objection, for the three researchers together and under the rules alone (no lens). It either accepts and corrects the test (in the section 4 shape, so the result may change), or rejects and says why. A correction must pass the same checks as any run, or it is not applied. Test 7's result is the script's and never changes.
 4. **Rounds.** The reviewer then looks again, and keeps only the objections the answers did not settle. The researcher answers every round, the last one included. There are at most **5 rounds of questions** (a TRI working rule). The reviewer always has the last word: after the answers to round 5 it takes a final look, in which it keeps or withdraws each objection but raises no new one. If the reviewer repeats exactly the same objections after reading the answers, more rounds would change nothing, so the review ends there.
 5. **Consensus or nothing (owner's rule).** Only a verdict both models agree on is posted, marked *reviewed and agreed*. If the reviewer still keeps an objection after reading the researcher's answer (at its final look, or by repeating it unchanged), **no verdict is posted**. The stalemate is recorded (event `ai_no_consensus`, with the whole exchange), and the company page says the two AIs could not agree and on which tests. A stalemate on a re-run sets the earlier verdict aside too, so no AI verdict stands and none can be accepted. A pasted chatbot verdict can't stand in for the two models. The owner can run the research again or decide alone; the owner's decision is final as always.
 6. **Record.** Every objection, answer and correction is kept in the research file, along with the verdict before and after review. Calibration (section 4b) runs the same review, so it certifies the whole pipeline.
@@ -417,5 +468,6 @@ The protocol and schema are never edited in place. A change creates a new versio
 | 2.5 | 12 Dec 2026 | Owner earnings. (a) Royalty, streaming and mining companies: when no property-and-equipment spending is reported, purchases of mineral, stream and royalty interests count as the capital spending, new ones included (conservative: much of it is growth). (b) Any company: when any year lacks a depreciation or depletion figure (more depletion names are tried first), owner earnings are operating cash flow minus capital spending for every year of the window, so the trend compares like with like; if cash flow is missing for a year too, the years without depreciation are data gaps. Each is labelled in the pack. | TRI working rule (owner's choice) | Owner, 12 Dec 2026, choosing the recommended option ("use best approach for this"): the SEC data for a streaming company had neither figure, so Tests 3 and 7 showed only a data gap. |
 | 2.6 | 18 Dec 2026 | Section 4d item 1: no small model writes or reviews a verdict (at least 20 billion parameters by name, or a known strong family). | New rule; TRI working rule (owner: the AI must make proper decisions) | The TFPM re-run of 18 Dec fell back to a 1.7-billion-parameter reviewer when the larger models were busy; it signed off with no questions. |
 | 2.6 | 18 Dec 2026 | Section 0d item 10 and the output schema say what a one-liner may not contain (protocol, pack, script, step, method or field names, talk of the AI); section 5 says how versions are fingerprinted (`protocol-versions.json`, `protocol_sha256` on every verdict, a `config_change` entry before the first verdict under a new text). | Wording | A raw one-liner reached a company card with the word protocol in it. The 4d rule was first written into 2.5 in place on 18 Dec (08:39 UTC) and used once that way, by the TFPM re-run of 18 Dec; protocol-versions.json lists that text separately. |
+| 2.7 | 18 Dec 2026 | Section 0e: the three runs read through three fixed lenses, one each: Warren Buffett, Charlie Munger, and a purely mechanical, forward-looking judge. A lens changes where a run looks first and what it presses on, never the tests, steps, rubrics, thresholds or output shape; where they seem to differ, the rule wins. The reviewer (4d) reads all three runs, and objects when a lens added a rule. The script records each run's lens (`role`, set by the script, so the schema stays 1.4). | New method; no test, step or threshold changed | Owner, 18 Dec 2026: one AI thinks like Charlie Munger, one like Warren Buffett, one "absolutely mechanical and future looking", and the review AI reviews all three under the existing rules. |
 
 The output schema stayed at 1.3 for protocol 2.0 to 2.2 and is 1.4 from 2.3 (`failed_steps` added).
