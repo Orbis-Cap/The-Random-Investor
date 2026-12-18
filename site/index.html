@@ -154,7 +154,7 @@
 <section class="panel" id="portfolios" role="tabpanel" aria-labelledby="tab-portfolios" tabindex="-1" hidden>
   <div class="tab-bg"><img src="img/portfolios.webp" alt="" loading="lazy"></div>
   <div class="tab-inner">
-    <div class="tab-head head-row"><div><div class="tab-tag">The scoreboard</div><h2>Two portfolios. One long horizon.</h2><p>Every new position starts as a virtual $1,000. The same dollars go into the S&amp;P 500 on the same day, dividends included, and are never sold.</p><p class="rec-links"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Every pick, trade and verdict is on a public record: <a href="ledger.html">the record, entry by entry</a> · <a href="verify.html">how anyone can check it</a></p></div>
+    <div class="tab-head head-row"><div><div class="tab-tag">The scoreboard</div><h2>Two portfolios. One long horizon.</h2><p>Every new position is a virtual $1,000, paid from the portfolio’s cash first. Any new money goes into the S&amp;P 500 on the same day too, dividends included, never sold, and the two are compared on returns.</p><p class="rec-links"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Every pick, trade and verdict is on a public record: <a href="ledger.html">the record, entry by entry</a> · <a href="verify.html">how anyone can check it</a></p></div>
 <button class="btn btn-primary draw-btn" id="drawBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>See How Each Company Was Drawn</button>
     </div>
 
@@ -240,10 +240,10 @@
         <div class="rule-card">
           <h4>Experiment bookkeeping</h4>
           <ul>
-            <li>Each new pick brings $1,000 of fresh virtual money. Fractional shares are allowed.</li>
+            <li>Each new pick is a $1,000 position, paid from the portfolio’s Cash first. Fresh virtual money comes in only for the part Cash can’t cover, so sale proceeds and dividends go back to work instead of piling up. Fractional shares are allowed.</li>
             <li>The Random Portfolio buys at the next close after the draw. The Warren–Charlie Portfolio buys at the close on the day I record the decision, after re-running Test 7 at that price.</li>
             <li>A company drawn again gets a new $1,000 lot in the Random Portfolio, because chance decides everything there. In the Warren–Charlie Portfolio, one already held is simply reviewed again with no new money; one not held gets a fresh look under their tests.</li>
-            <li>Each portfolio shows its Cash. Sale proceeds and dividends go there and earn the 3-month T-bill rate, as Berkshire’s cash does.</li>
+            <li>Each portfolio shows its Cash. Sale proceeds and dividends go there and earn the 3-month T-bill rate, as Berkshire’s cash does, until the next pick spends them.</li>
             <li>Costs follow real life: $0 commission, a half-spread on every trade by company size (0.02% to 0.50%, the top rate when a company’s size isn’t on file), the SEC Section 31 fee and the FINRA trading activity fee on sales. Taxes are left out.</li>
             <li>Takeovers, mergers, spin-offs, delistings and bankruptcies follow RW2 to RW4 in both portfolios.</li>
           </ul>
@@ -262,7 +262,7 @@
         <div class="rule-card">
           <h4>Measurement</h4>
           <ul>
-            <li>Each $1,000 of new money also buys the S&amp;P 500 (SPY) and the equal-weight S&amp;P 500 (RSP) on the same date, dividends included.</li>
+            <li>Every dollar of new money also buys the S&amp;P 500 (SPY) and the equal-weight S&amp;P 500 (RSP) on the same date, dividends included. Portfolios and benchmarks are compared on returns worked out per unit, like a fund’s price, so new money never moves a return.</li>
             <li>The S&amp;P comparison is never sold, so it stands for the passive alternative. Closed positions keep their S&amp;P comparison only up to the closing date.</li>
             <li>Dividends are paid into Cash, not reinvested automatically, the way Berkshire collects them. Splits adjust share counts. Each price records its source and the date it was retrieved.</li>
             <li>Results are shown as total return in percent, so portfolios of different sizes compare fairly. Maximum drawdown is shown too.</li>
