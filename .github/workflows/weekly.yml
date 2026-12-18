@@ -46,7 +46,7 @@ jobs:
           shopt -s nullglob; f=(data/universe/sources/*.gz)
           if [ ${#f[@]} -gt 0 ]; then
             gh release view draw-sources >/dev/null 2>&1 || gh release create draw-sources --title "Draw sources" --notes "The original ticker files each draw's list was built from. Each file name starts with the first 16 characters of its SHA-256, which the record holds in full."
-            gh release upload draw-sources "${f[@]}" --clobber && rm -f "${f[@]}"
+            gh release upload draw-sources "${f[@]}" --clobber   # a second copy; the files stay in the repo, where the site serves them
           fi
       - name: Draw (with the requested round, once GitHub shows the request landed before it)
         id: draw
