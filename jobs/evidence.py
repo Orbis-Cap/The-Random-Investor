@@ -615,6 +615,11 @@ def treasury_10y(date):
 # Tiingo (free plan: about 50 requests an hour). Each symbol's full daily history is fetched once
 # and kept in research/cache/tiingo/ (the workflows keep that folder in the Actions cache), so a
 # calibration re-run costs no requests. A 429 waits for the limit to reset, a bounded number of times.
+class TiingoLimit(RuntimeError):
+    """Tiingo's hourly limit was hit and the run was told not to wait (TRI_TIINGO_STOP=1): a waiting
+    runner is billed by the minute, so the run saves what it has and the next one carries on."""
+
+
 TCACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "research", "cache", "tiingo")
 _hist = {}
 
@@ -639,6 +644,8 @@ def _tiingo_history(ticker):
             rows = [[r["date"][:10], r["close"], r.get("splitFactor") or 1.0] for r in raw]
             break
         except Exception as e:
+            if "429" in str(e) and os.environ.get("TRI_TIINGO_STOP") == "1":
+                raise TiingoLimit(f"Tiingo hourly limit reached at {t}")
             if "429" in str(e) and attempt < int(os.environ.get("TRI_TIINGO_WAITS", "4")):
                 print(f"  Tiingo hourly limit reached; waiting 16 minutes (wait {attempt + 1})", file=sys.stderr, flush=True)
                 time.sleep(960); continue
