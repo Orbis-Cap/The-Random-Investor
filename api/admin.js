@@ -18,7 +18,7 @@
 import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import path from "node:path";
-import { BRANCH, getFile, writeLines, lines, locked, gh as ghc, ensureBranch, bumpCount } from "./comments.js";
+import { BRANCH, DATA_REPO, getFile, writeLines, lines, locked, gh as ghc, ensureBranch, bumpCount } from "./comments.js";
 import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig, verdictHash } from "./_ask.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
@@ -42,7 +42,7 @@ export function afterTry(rec, ok, now = Date.now()) {
   return f >= MAX_TRIES ? { fails: 0, until: now + LOCK_MINUTES * 60000 } : { fails: f, until: 0 };
 }
 async function readLock() {
-  const r = await ghc(`/repos/${REPO}/contents/${LOCK}?ref=${BRANCH}`);
+  const r = await ghc(`/repos/${DATA_REPO}/contents/${LOCK}?ref=${BRANCH}`);
   if (r.status === 404) return { rec: {}, sha: null };
   if (!r.ok) throw new Error("lock read " + r.status);
   const j = await r.json();
@@ -51,7 +51,7 @@ async function readLock() {
 async function writeLock(rec, sha) {
   const body = { message: "Desk sign-in count [skip ci]", content: Buffer.from(JSON.stringify(rec) + "\n").toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
   if (sha) body.sha = sha;
-  const r = await ghc(`/repos/${REPO}/contents/${LOCK}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const r = await ghc(`/repos/${DATA_REPO}/contents/${LOCK}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error("lock write " + r.status);
   return (await r.json()).content?.sha || null;
 }
@@ -113,7 +113,7 @@ async function putNew(p, text, message) {
   return (await r.json()).commit?.sha;
 }
 async function heldComments() {
-  const r = await ghc(`/repos/${REPO}/contents/comments/held?ref=${BRANCH}`);
+  const r = await ghc(`/repos/${DATA_REPO}/contents/comments/held?ref=${BRANCH}`);
   if (!r.ok) return { comments: [], locked: 0 };
   const out = []; let n = 0;
   for (const f of (await r.json()).filter(f => f.name.endsWith(".jsonl"))) {
@@ -136,7 +136,7 @@ async function moderate(thread, id, decision) {
   }
   const rest = rows.filter(c => c.id !== id);
   const w2 = rest.length ? await writeLines(hp, rest, held.sha, `Held comment ${decision}d (${thread}) [skip ci]`)
-    : await ghc(`/repos/${REPO}/contents/${hp}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: `Held comment ${decision}d (${thread}) [skip ci]`, sha: held.sha, branch: BRANCH, author: AUTHOR, committer: AUTHOR }) });
+    : await ghc(`/repos/${DATA_REPO}/contents/${hp}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: `Held comment ${decision}d (${thread}) [skip ci]`, sha: held.sha, branch: BRANCH, author: AUTHOR, committer: AUTHOR }) });
   if (!w2.ok) throw new Error("GitHub said " + w2.status);
   return decision === "approve" ? "approved" : "rejected";
 }
