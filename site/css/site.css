@@ -852,3 +852,19 @@ tr.pos-more td{background:rgba(250,246,238,.7);font-size:14px;line-height:1.5;wh
 .chart .ax0{fill:#4a5350;font-weight:700}
 .chart .gl.zero{stroke:#9d978a;stroke-width:1.5}
 .portrait .chart .readout{gap:2px 12px;font-size:12.5px}
+/* Year folds: the year line scrolls with its list (owner, 18 Dec: no floating header with rows passing behind it) */
+details.yr>summary{position:static}
+/* Calendar cells (owner, 18 Dec): the date at the top left, the tickers in one row at the foot, the same in every cell */
+.day{display:grid;grid-template-rows:auto 1fr;align-items:start;gap:0}
+.day .dn{line-height:18px}
+.day .tks{align-self:end;display:flex;flex-wrap:nowrap;gap:3px;min-width:0;overflow:hidden;height:18px;align-items:center}
+.day .tks .tk{flex:none;padding:1px 5px;line-height:16px}
+.day .tks .tk.more{background:#ece6d8;color:#5b3e27}
+.day .tks .tk.ph{display:none}
+.portrait .day .tks{height:13px;gap:2px}
+.portrait .day .dn{line-height:14px}
+.portrait .day .tks .tk{padding:0 3px;line-height:12px}
+.portrait .day .tks.multi .tk{display:none}
+.portrait .day .tks.multi .tk.ph{display:inline-block}
+.day.selected .tks .tk.more{background:rgba(255,255,255,.75)!important;color:var(--sea)!important}
+.day .tks.multi .tk:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}

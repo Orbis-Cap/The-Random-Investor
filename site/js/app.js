@@ -190,6 +190,16 @@ const picker = $("#datePicker");
 picker.min = iso(minDate); picker.max = iso(maxDate);
 $("#rangeNote").textContent = `The record starts on ${shortDate(iso(minDate))}. ` + (IS_SAMPLE ? "The entries are fictional samples." : "");
 
+// Tickers sit in one row at the foot of every date cell, in the same place each time. A day with several picks shows the
+// first ticker and "+N" for the rest (on a phone, where one ticker barely fits, "N picks"); the day's panel lists them all.
+function dayChips(recs, evs) {
+  const chips = recs.map(r => `<span class="tk ${r.decision}">${esc(r.ticker)}</span>`);
+  if (evs.length) chips.push(`<span class="tk rev">${evs.length > 1 ? evs.length + " events" : evs[0].r.result === "exit" ? "Exit" : "Review"}</span>`);
+  const n = recs.length + evs.length;
+  if (!n) return "";
+  if (chips.length === 1) return `<span class="tks">${chips[0]}</span>`;
+  return `<span class="tks multi">${chips[0]}<span class="tk more">+${n - 1}</span><span class="tk more ph">${n} ${evs.length ? "on record" : "picks"}</span></span>`;
+}
 function renderCalendar(focusSel = false) {
   const g = $("#calGrid");
   const first = new Date(vy, vm, 1), days = new Date(vy, vm + 1, 0).getDate();
@@ -204,7 +214,7 @@ function renderCalendar(focusSel = false) {
     const out = d < minDate || d > maxDate;
     const cls = ["day", wk && "weekend", recs.length && "has", k === tKey && "today", k === selKey && "selected", out && "out"].filter(Boolean).join(" ");
     const label = `${longDate(d)}${recs.length ? ", " + recs.map(r => r.ticker + " " + DECISION[r.decision]).join(", ") : ", no pick"}`;
-    h += `<button type="button" class="${cls}" data-d="${k}" role="gridcell" aria-label="${esc(label)}" aria-selected="${k === selKey}" tabindex="${k === selKey ? 0 : -1}" ${out ? "disabled" : ""}>${n}${recs.map(r => `<span class="tk ${r.decision}">${esc(r.ticker)}</span>`).join("")}${(e => e.length ? `<span class="tk rev">${e.length > 1 ? e.length + " events" : e[0].r.result === "exit" ? "Exit" : "Review"}</span>` : "")(REVIEWS_BY_DATE[k] || [])}</button>`;
+    h += `<button type="button" class="${cls}" data-d="${k}" role="gridcell" aria-label="${esc(label)}" aria-selected="${k === selKey}" tabindex="${k === selKey ? 0 : -1}" ${out ? "disabled" : ""}><span class="dn">${n}</span>${dayChips(recs, REVIEWS_BY_DATE[k] || [])}</button>`;
   }
   g.innerHTML = h;
   picker.value = selKey;
