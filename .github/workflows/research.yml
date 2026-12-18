@@ -54,18 +54,27 @@ jobs:
         env: { TRI_INBOX: "1", TRI_RERUN_REASON: "${{ inputs.rerun_reason }}" }
         run: python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}"
       - name: Keep the website documents read in the PRIVATE repo (copyrighted reports; the record keeps only their hashes, links and the excerpts used)
-        if: always()
+        if: success()
         env: { PRIV: "${{ secrets.TRI_PRIVATE_TOKEN }}" }
         run: |
           shopt -s nullglob; dirs=(research/*/web)
-          if [ ${#dirs[@]} -gt 0 ] && [ -n "$PRIV" ]; then
+          if [ ${#dirs[@]} -gt 0 ]; then
+            if [ -z "$PRIV" ]; then
+              echo "::error::Company website documents were read, but the TRI_PRIVATE_TOKEN secret is missing, so they can't be kept privately. Nothing is recorded: add the secret (a token with Contents read and write on TRI-private) and run again."; exit 1
+            fi
             git clone -q --depth 1 -b web-sources "https://x-access-token:${PRIV}@github.com/Orbis-Cap/TRI-private.git" /tmp/priv
             for d in "${dirs[@]}"; do id=$(basename "$(dirname "$d")"); mkdir -p "/tmp/priv/$id"; cp -n "$d"/*.txt "/tmp/priv/$id/" 2>/dev/null || true; cp -n "$d"/files/* /tmp/priv/ 2>/dev/null || true; done
-            (cd /tmp/priv && git add -A && git -c user.name=Orbis-Cap -c user.email=367696448+Orbis-Cap@users.noreply.github.com commit -qm "Website documents for ${{ inputs.id }}" && git push -q) || true
-          elif [ ${#dirs[@]} -gt 0 ]; then
-            echo "::notice::No TRI_PRIVATE_TOKEN secret: the website documents read were not kept (their hashes, links and the excerpts used are in the evidence pack)."
+            cd /tmp/priv && git add -A
+            if ! git diff --cached --quiet; then
+              git -c user.name=Orbis-Cap -c user.email=367696448+Orbis-Cap@users.noreply.github.com commit -qm "Website documents for ${{ inputs.id }}"
+              ok=; for t in 1 2 3 4 5; do git pull -q --rebase origin web-sources && git push -q origin HEAD:web-sources && { ok=1; break; }; sleep $((t * 5)); done
+              [ -n "$ok" ] || { echo "::error::Couldn't save the website documents to TRI-private. Nothing is recorded, so no verdict cites a document that wasn't kept."; exit 1; }
+            fi
+            cd "$GITHUB_WORKSPACE"
           fi
-          rm -rf research/*/web    # never into the public repository or its downloadable artifacts
+      - name: Drop the website documents from this run (never into the public repository or its downloadable artifacts)
+        if: always()
+        run: rm -rf research/*/web
       - name: "Pack only: save the packs to main"
         if: inputs.pack_only == 'yes'
         run: |
