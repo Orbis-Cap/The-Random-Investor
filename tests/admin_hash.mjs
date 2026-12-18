@@ -1,7 +1,9 @@
 // Owner desk sign-in with ADMIN_PASSWORD_HASH (owner, 18 Dec: never hold or compare the password in plain form).
 // Run: node tests/admin_hash.mjs (prints "ok" or throws). GitHub is mocked.
 import assert from "node:assert/strict";
-const { hashPassword, checkPassword } = await import("../api/admin.js");
+import { scryptSync, randomBytes } from "node:crypto";
+const { checkPassword } = await import("../api/admin.js");
+const hashPassword = pw => { const salt = randomBytes(16); return ["scrypt", 32768, 8, 1, salt.toString("base64url"), scryptSync(pw, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString("base64url")].join("$"); };
 const pw = "correct horse battery staple";
 const h = hashPassword(pw);
 assert.match(h, /^scrypt\$32768\$8\$1\$[A-Za-z0-9_-]{22}\$[A-Za-z0-9_-]{86}$/);
@@ -34,11 +36,6 @@ assert.equal((await call({ action: "login" }, { password: "an old plain password
 const ok = await call({ action: "login" }, { password: pw });
 assert.equal(ok.code, 303);
 const cookie = ok.headers["Set-Cookie"].split(";")[0];
-const made = await call({ action: "makehash" }, { password: "a brand new long passphrase" }, cookie);
-assert.equal(made.code, 200);
-const newHash = /<code>([^<]+)<\/code>/.exec(made.body)[1];
-assert.ok(checkPassword("a brand new long passphrase", newHash));
-assert.ok(!made.body.includes("a brand new long passphrase"), "the page never shows the password back");
-assert.equal(made.headers["Cache-Control"], "no-store");
-assert.equal((await call({ action: "makehash" }, { password: "x".repeat(20) })).code, 401, "signed out can't use it");
+const r2 = await call({ action: "makehash" }, { password: "a brand new long passphrase" }, cookie);
+assert.ok(!String(JSON.stringify(r2.body)).includes("scrypt$"), "the desk no longer makes hashes");
 console.log("ok");
