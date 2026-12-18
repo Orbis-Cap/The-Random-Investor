@@ -833,3 +833,22 @@ details.co-d[open]>summary.co{border-bottom-left-radius:0;border-bottom-right-ra
 .pos-tg:focus-visible{outline:2px solid currentColor;border-radius:3px}
 tr.pos-more td{background:rgba(250,246,238,.7);font-size:14px;line-height:1.5;white-space:normal}
 .pos-detail{max-width:820px;padding:2px 0 4px}
+/* Portfolio chart, 18 Dec rework: the readout above the lines is the legend and the figures for the day under the pointer */
+.chart .readout{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;min-height:44px;margin:2px 2px 6px;font-size:13px;color:#4a5350}
+.chart .readout .ro-d{flex-basis:100%;font-weight:700;color:var(--ink);font-size:12px;letter-spacing:.02em}
+.chart .readout.past .ro-d{color:#8a5a00}
+.chart .readout .ro-i{white-space:nowrap}
+.chart .readout .ro-i b{color:var(--ink);font-variant-numeric:tabular-nums}
+.chart .readout .ro-gap.up b{color:#00806a}.chart .readout .ro-gap.down b{color:#b3412f}
+.chart .readout .ro-n{flex-basis:100%;font-size:12px;color:#7a7f78}
+.chart .readout .sw{margin-right:6px}
+.sw.dot{height:0;border-top:3px dotted;border-radius:0;background:none!important}
+.chart .gap-up{fill:rgba(0,128,106,.13)}.chart .gap-dn{fill:rgba(179,65,47,.12)}
+.chart .lbv{font:700 15px var(--sans);font-variant-numeric:tabular-nums}
+.chart .lbv-pf{font-size:17px}
+.chart .lbl{font:12px var(--sans);fill:#5a6763}
+.chart .lbs{font:600 11px var(--sans)}.chart .lbs.up{fill:#00806a}.chart .lbs.down{fill:#b3412f}
+.chart .tk{stroke:#cfc8b8;stroke-width:1}
+.chart .ax0{fill:#4a5350;font-weight:700}
+.chart .gl.zero{stroke:#9d978a;stroke-width:1.5}
+.portrait .chart .readout{gap:2px 12px;font-size:12.5px}

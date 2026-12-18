@@ -291,8 +291,9 @@ function perf(pf) {
 }
 
 const C_PF = "#00806a", C_BM = "#b07a2a", C_EW = "#5a64a8";
-// Chart view, kept when switching portfolios: "ret" = gain or loss in dollars (value minus the money put in; new
-// money lifts value and money in alike, so the lines don't jump when a pick is bought), "val" = value in dollars. Range: the last month, 3 months, year, 5 years, or all.
+// Chart view, kept when switching portfolios: "pct" = return per unit (the default), "gain" = gain or loss in dollars
+// (value minus the money put in, so new money doesn't make the lines jump). No value-in-dollars view: it steps up with
+// every new position and can't be compared (owner, 18 Dec). Range: the last month, 3 months, year, 5 years, or all.
 const CH = {mode: "pct", range: "all"};   // compared on returns (owner, 18 Dec): holdings and money put in differ, so % per unit leads
 const RANGES = [["1m", "1M", 31], ["3m", "3M", 92], ["1y", "1Y", 366], ["5y", "5Y", 1827], ["all", "All", Infinity]];
 function niceTicks(lo, hi, n = 5) {
@@ -311,61 +312,99 @@ function drawChart(el, rowsAll, pfName) {
   const days = RANGES.find(([k]) => k === CH.range)[2];
   let rows = rowsAll.filter(r => lastT - dnum(r.d) <= days * DAY);
   if (rows.length < 2) rows = rowsAll.slice(-2);
-  const mode = ["pct", "gain", "val"].includes(CH.mode) ? CH.mode : "pct", pct = mode === "pct", ret = mode !== "val", P = document.documentElement.classList.contains("portrait");
+  const pct = CH.mode !== "gain", P = document.documentElement.classList.contains("portrait");
   // Return per unit: new money buys units at that day's value, so it never moves the line. Rebased to the period's first day.
   const UK = {v: "u", b: "ub", r: "ur"}, unit = (r, k) => r[UK[k]] ?? r[k] / r.dep, base = rows[0];
-  const val = (r, k) => pct ? unit(r, k) / unit(base, k) - 1 : mode === "gain" ? r[k] - r.dep : r[k];
-  const SER = [["v", "Portfolio", C_PF, ""], ["b", "S&P 500", C_BM, "6 4"], ["r", "Equal-weight", C_EW, "2 4"]].filter(([k]) => rows.every(r => r[k] != null));
-  const W = P ? 400 : 900, H = P ? 250 : 300, m = P ? {l:46, r:110, t:14, b:26} : {l:62, r:150, t:16, b:30};
+  const val = (r, k) => pct ? unit(r, k) / unit(base, k) - 1 : r[k] - r.dep;
+  const SER = [["v", "Portfolio", C_PF, "", 2.75], ["b", "S&P 500", C_BM, "", 2], ["r", "Equal-weight S&P", C_EW, "1 4", 2]].filter(([k]) => rows.every(r => r[k] != null));
+  const hasB = SER.some(([k]) => k === "b");
+  // Phones get the whole width for the lines; the figures sit in the readout above, not beside the lines.
+  const W = P ? 360 : 900, H = P ? 250 : 320, m = P ? {l:42, r:12, t:12, b:26} : {l:58, r:168, t:14, b:30};
   const xs = rows.map(r => dnum(r.d)), x0 = xs[0], x1 = xs[xs.length - 1];
-  let vals = rows.flatMap(r => SER.map(([k]) => val(r, k)).concat(ret ? [0] : [r.dep]));
-  const L0dep = rows[rows.length - 1].dep;
-  let lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max((hi - lo) * 0.1, pct ? 0.002 : ret ? Math.max(5, L0dep * 0.002) : Math.max(10, hi * 0.01));
+  const vals = rows.flatMap(r => SER.map(([k]) => val(r, k))).concat([0]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max((hi - lo) * 0.08, pct ? 0.005 : Math.max(5, rows[rows.length - 1].dep * 0.002));
   const ticks = niceTicks(lo - pad, hi + pad, P ? 4 : 5); lo = ticks[0]; hi = ticks[ticks.length - 1];
   const X = t => m.l + (t - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - (v - lo) / (hi - lo || 1) * (H - m.t - m.b);
   const money = v => "$" + (Math.abs(v) >= 1e6 ? +(Math.abs(v) / 1e6).toFixed(2) + "M" : Math.abs(v) >= 1e4 ? +(Math.abs(v) / 1e3).toFixed(1) + "k" : Math.round(Math.abs(v)).toLocaleString());
-  const pctAx = v => v === 0 ? "0%" : (v > 0 ? "+" : "−") + +(Math.abs(v) * 100).toFixed(Math.abs(hi - lo) < 0.05 ? 1 : 0) + "%";
-  const fmtY = v => pct ? pctAx(v) : ret ? (v === 0 ? "$0" : (v > 0 ? "+" : "−") + money(v)) : money(v);
-  const grid = ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="gl${ret && v === 0 ? " zero" : ""}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${fmtY(v)}</text>`).join("");
+  const step = ticks[1] - ticks[0];
+  const pctAx = v => v === 0 ? "0%" : (v > 0 ? "+" : "−") + +(Math.abs(v) * 100).toFixed(step < 0.01 ? 1 : 0) + "%";
+  const fmtY = v => pct ? pctAx(v) : v === 0 ? "$0" : (v > 0 ? "+" : "−") + money(v);
+  const fmtV = v => pct ? pctFmt(v) : (v >= 0 ? "+" : "−") + money(v);
+  const gapFmt = v => pct ? ppFmt(v) : (v >= 0 ? "+" : "−") + money(v);
+  const grid = ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="gl${v === 0 ? " zero" : ""}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax${v === 0 ? " ax0" : ""}">${fmtY(v)}</text>`).join("");
   // Time ticks that suit the span: days, months or years
   const span = (x1 - x0) / DAY, xt = [];
   if (span <= 75) { const stepD = Math.max(1, Math.ceil(span / (P ? 4 : 7))); for (let t = x0; t <= x1; t += stepD * DAY) xt.push([t, new Date(t).toLocaleDateString("en-US", {month: "short", day: "numeric"})]); }
-  else if (span <= 3 * 365) { const d = new Date(x0); d.setDate(1); d.setMonth(d.getMonth() + 1); const ms = []; for (; d.getTime() <= x1; d.setMonth(d.getMonth() + 1)) ms.push(new Date(d)); const ev = Math.ceil(ms.length / (P ? 4 : 7)); ms.filter((_, i) => i % ev === 0).forEach(d => xt.push([d.getTime(), d.toLocaleDateString("en-US", {month: "short", year: "2-digit"})])); }
+  else if (span <= 3 * 365) { const d = new Date(x0); d.setDate(1); d.setMonth(d.getMonth() + 1); const ms = []; for (; d.getTime() <= x1; d.setMonth(d.getMonth() + 1)) ms.push(new Date(d)); const ev = Math.ceil(ms.length / (P ? 4 : 7)); ms.filter((_, i) => i % ev === 0).forEach(d => xt.push([d.getTime(), d.toLocaleDateString("en-US", d.getMonth() === 0 || span > 400 ? {month: "short", year: "numeric"} : {month: "short"})])); }
   else { const ys = []; for (let y = new Date(x0).getFullYear() + 1; new Date(y, 0, 1).getTime() <= x1; y++) ys.push(y); const ev = Math.ceil(ys.length / (P ? 4 : 8)); ys.filter((_, i) => i % ev === 0).forEach(y => xt.push([new Date(y, 0, 1).getTime(), String(y)])); }
-  const xtH = xt.map(([t, l]) => `<text x="${X(t)}" y="${H - 8}" text-anchor="middle" class="ax">${l}</text>`).join("");
-  const path = k => rows.map((r, i) => `${i ? "L" : "M"}${X(dnum(r.d)).toFixed(1)},${Y(val(r, k)).toFixed(1)}`).join("");
-  // End labels with each line's figure, pushed apart so they never overlap
+  const xtH = xt.filter(([t]) => X(t) > m.l + 14 && X(t) < W - m.r - 14).map(([t, l]) => `<line x1="${X(t)}" x2="${X(t)}" y1="${H - m.b}" y2="${H - m.b + 4}" class="tk"/><text x="${X(t)}" y="${H - 8}" text-anchor="middle" class="ax">${l}</text>`).join("");
+  // Smooth lines that never overshoot a real close (monotone curve, as d3's curveMonotoneX)
+  const curve = pts => {
+    if (pts.length < 3) return pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
+    const n = pts.length, t = new Array(n), sgn = v => v < 0 ? -1 : 1;
+    for (let i = 1; i < n - 1; i++) {
+      const h0 = pts[i][0] - pts[i - 1][0], h1 = pts[i + 1][0] - pts[i][0], s0 = (pts[i][1] - pts[i - 1][1]) / (h0 || 1e-9), s1 = (pts[i + 1][1] - pts[i][1]) / (h1 || 1e-9), p = (s0 * h1 + s1 * h0) / (h0 + h1 || 1e-9);
+      t[i] = (sgn(s0) + sgn(s1)) * Math.min(Math.abs(s0), Math.abs(s1), 0.5 * Math.abs(p)) || 0;
+    }
+    const end = (a, b, ti) => { const h = b[0] - a[0]; return h ? (3 * (b[1] - a[1]) / h - ti) / 2 : ti; };
+    t[0] = end(pts[0], pts[1], t[1]); t[n - 1] = end(pts[n - 2], pts[n - 1], t[n - 2]);
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) { const [xa, ya] = pts[i], [xb, yb] = pts[i + 1], h = (xb - xa) / 3; d += `C${(xa + h).toFixed(1)},${(ya + t[i] * h).toFixed(1)} ${(xb - h).toFixed(1)},${(yb - t[i + 1] * h).toFixed(1)} ${xb.toFixed(1)},${yb.toFixed(1)}`; }
+    return d;
+  };
+  const pts = k => rows.map(r => [X(dnum(r.d)), Y(val(r, k))]);
+  const path = k => curve(pts(k));
+  // Shade the gap between the portfolio and the S&P 500: green where the portfolio is ahead, red where it is behind
+  let shade = "";
+  if (hasB && SER[0][0] === "v") {
+    const pv = path("v"), pb = pts("b"), back = curve(pb.slice().reverse()).replace(/^M[^C L]+/, ""), id = "g" + Math.random().toString(36).slice(2, 7);
+    const lastB = pb[pb.length - 1], firstB = pb[0], sb = path("b");
+    shade = `<defs><clipPath id="${id}a"><path d="${sb}L${lastB[0]},${m.t}L${firstB[0]},${m.t}Z"/></clipPath><clipPath id="${id}b"><path d="${sb}L${lastB[0]},${H - m.b}L${firstB[0]},${H - m.b}Z"/></clipPath></defs>
+      <path d="${pv}L${lastB[0].toFixed(1)},${lastB[1].toFixed(1)}${back}Z" class="gap-up" clip-path="url(#${id}a)"/><path d="${pv}L${lastB[0].toFixed(1)},${lastB[1].toFixed(1)}${back}Z" class="gap-dn" clip-path="url(#${id}b)"/>`;
+  }
   const L = rows[rows.length - 1], lx = X(dnum(L.d));
-  const labs = SER.map(([k, n, c]) => ({k, n, c, y: Y(val(L, k)), t: pct ? pctFmt(val(L, k)) : ret ? `${L[k] >= L.dep ? "+" : "−"}${money(L[k] - L.dep)}` : money(L[k])})).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < labs.length; i++) labs[i].ly = Math.max(labs[i].y, (labs[i - 1].ly ?? labs[i - 1].y) + 30);
-  labs[0].ly = labs[0].ly ?? labs[0].y;
-  const over = labs[labs.length - 1].ly - (H - m.b + 4); if (over > 0) labs.forEach(l => l.ly -= over);
-  const lines = SER.slice().reverse().map(([k, , c, dash]) => `<path d="${path(k)}" fill="none" stroke="${c}" stroke-width="${k === "v" ? 2.5 : 2}"${dash ? ` stroke-dasharray="${dash}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`).join("");
-  // each label carries its own colour key and a thin leader from its line's end, so a label pushed aside still names the right line
-  const ends = labs.map(l => `<circle cx="${lx}" cy="${l.y}" r="4" fill="${l.c}" stroke="#fff" stroke-width="2"/>${Math.abs(l.ly - l.y) > 3 ? `<path d="M${lx + 5},${l.y}L${lx + 11},${l.ly - 6}" stroke="${l.c}" stroke-width="1" fill="none"/>` : ""}<rect x="${lx + 12}" y="${l.ly - 9}" width="8" height="3" rx="1.5" fill="${l.c}"/><text x="${lx + 24}" y="${l.ly - 2}" class="lbl">${esc(l.n)}</text><text x="${lx + 24}" y="${l.ly + 12}" class="lbv">${esc(l.t)}</text>`).join("");
+  const lines = SER.slice().reverse().map(([k, , c, dash, w]) => `<path d="${path(k)}" fill="none" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`).join("");
+  // Desktop: each line's figure at its end, pushed apart so labels never overlap. Phones: end dots only.
+  let ends = SER.map(([k, , c]) => `<circle cx="${lx}" cy="${Y(val(L, k))}" r="${k === "v" ? 4.5 : 3.5}" fill="${c}" stroke="#fff" stroke-width="2"/>`).join("");
+  if (!P) {
+    const gapL = hasB ? val(L, "v") - val(L, "b") : null;
+    const labs = SER.map(([k, n, c]) => ({k, n, c, y: Y(val(L, k)), t: fmtV(val(L, k)), sub: k === "v" && gapL != null ? `${gapFmt(Math.abs(gapL)).replace(/^[+−]/, "")} ${gapL >= 0 ? "ahead of" : "behind"} the S&P` : ""})).sort((a, b) => a.y - b.y);
+    labs.forEach((l, i) => { l.h = l.sub ? 44 : 32; l.ly = i ? Math.max(l.y, labs[i - 1].ly + labs[i - 1].h) : Math.max(l.y, m.t + 10); });
+    const over = labs[labs.length - 1].ly + labs[labs.length - 1].h - 20 - (H - m.b); if (over > 0) labs.forEach(l => l.ly -= over);
+    ends += labs.map(l => `${Math.abs(l.ly - l.y) > 3 ? `<path d="M${lx + 6},${l.y}L${lx + 14},${l.ly - 4}" stroke="${l.c}" stroke-width="1" fill="none"/>` : ""}<text x="${lx + 18}" y="${l.ly}" class="lbv${l.k === "v" ? " lbv-pf" : ""}">${esc(l.t)}</text><text x="${lx + 18}" y="${l.ly + 14}" class="lbl">${esc(l.n)}</text>${l.sub ? `<text x="${lx + 18}" y="${l.ly + 28}" class="lbs ${gapL >= 0 ? "up" : "down"}">${esc(l.sub)}</text>` : ""}`).join("");
+  }
   const ctl = (k, label, on, kind) => `<button type="button" class="${on ? "on" : ""}" data-${kind}="${k}" aria-pressed="${on}">${label}</button>`;
-  el.innerHTML = `<div class="chart-ctl"><div class="seg" role="group" aria-label="Show">${ctl("pct", "Return", pct, "mode")}${ctl("gain", "Gain in $", mode === "gain", "mode")}${ctl("val", "Value", !ret, "mode")}</div>
+  // The readout above the chart names each line (it is the legend) and shows the figures for the day under the pointer or finger; the latest day otherwise.
+  const readout = r => {
+    const g = hasB ? val(r, "v") - val(r, "b") : null;
+    return `<span class="ro-d">${esc(r === L ? (LEDGER.meta?.lastClose ? "Latest, at the " + shortDate(LEDGER.meta.lastClose) + " close" : "Latest, " + shortDate(r.d)) : shortDate(r.d))}</span>` + SER.map(([k, n, c, dash]) => `<span class="ro-i"><i class="sw${dash ? " dot" : ""}" style="${dash ? "border-color" : "background"}:${c}"></i>${esc(n)} <b>${fmtV(val(r, k))}</b></span>`).join("")
+      + (g != null ? `<span class="ro-i ro-gap ${g >= 0 ? "up" : "down"}">${g >= 0 ? "Ahead of" : "Behind"} the S&amp;P by <b>${gapFmt(Math.abs(g)).replace(/^[+−]/, "")}</b></span>` : "")
+      + `<span class="ro-n">Value ${fmtUSD(r.v)} · money put in ${fmtUSD(r.dep)} · cash ${fmtUSD(r.cash)}</span>`;
+  };
+  const rangeTxt = CH.range === "all" ? "since the first purchase" : "over the period shown";
+  el.innerHTML = `<div class="chart-ctl"><div class="seg" role="group" aria-label="Show">${ctl("pct", "Return %", pct, "mode")}${ctl("gain", "Gain in $", !pct, "mode")}</div>
     ${avail.length > 1 ? `<div class="seg" role="group" aria-label="Period">${avail.map(([k, l]) => ctl(k, l, k === CH.range, "range")).join("")}</div>` : ""}</div>
-  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pfName)}: ${pct ? "return" : ret ? "gain or loss on the money put in" : "value"} compared with the same dollars in the S&P 500 and the equal-weight S&P 500. Now: ${labs.map(l => esc(l.n) + " " + esc(l.t)).join(", ")}.">
-    ${grid}${xtH}${ret ? "" : `<path d="${path("dep")}" class="dep"/>`}${lines}${ends}
-    <line class="xh" y1="${m.t}" y2="${H - m.b}" x1="-10" x2="-10"/>
+  <div class="readout" aria-live="off">${readout(L)}</div>
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pfName)}: ${pct ? "return per unit" : "gain or loss on the money put in"} ${rangeTxt}, compared with the same dollars in the S&P 500 and the equal-weight S&P 500. Now: ${SER.map(([k, n]) => esc(n) + " " + esc(fmtV(val(L, k)))).join(", ")}.">
+    ${grid}${shade}${xtH}${lines}${ends}
+    <line class="xh" y1="${m.t}" y2="${H - m.b}" x1="-10" x2="-10"/><g class="xdots">${SER.map(([k, , c]) => `<circle r="4" cx="-10" cy="-10" fill="${c}" stroke="#fff" stroke-width="2" data-k="${k}"/>`).join("")}</g>
     <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" class="hit"/>
-  </svg>
-  <div class="legend chart-legend"><span><i class="sw" style="background:${C_PF}"></i>Portfolio</span><span><i class="sw dash" style="border-color:${C_BM}"></i>Same dollars in the S&amp;P 500 (SPY)</span><span><i class="sw dash" style="border-color:${C_EW};border-top-style:dotted"></i>Equal-weight S&amp;P (RSP)</span>${ret ? "" : `<span><i class="sw dep-sw"></i>Money put in</span>`}</div>
-  <div class="tip" hidden></div>`;
+  </svg>`;
   el.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { CH.mode = b.dataset.mode; drawChart(el, rowsAll, pfName); });
   el.querySelectorAll("[data-range]").forEach(b => b.onclick = () => { CH.range = b.dataset.range; drawChart(el, rowsAll, pfName); });
-  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xh");
+  const svg = el.querySelector("svg"), ro = el.querySelector(".readout"), xh = el.querySelector(".xh"), dots = el.querySelectorAll(".xdots circle");
   const move = e => {
     const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
     let best = rows[0]; rows.forEach(row => { if (Math.abs(X(dnum(row.d)) - px) < Math.abs(X(dnum(best.d)) - px)) best = row; });
     const bx = X(dnum(best.d)); xh.setAttribute("x1", bx); xh.setAttribute("x2", bx);
-    tip.hidden = false;
-    tip.innerHTML = `<b>${esc(shortDate(best.d))}</b>` + SER.map(([k, n, c, dash]) => `<span><i class="sw${dash ? " dash" : ""}" style="${dash ? "border-color" : "background"}:${c}"></i>${esc(n)} ${pctFmt(unit(best, k) / unit(base, k) - 1)} · ${fmtUSD(best[k])}</span>`).join("") + `<span class="note">Money put in ${fmtUSD(best.dep)} · cash ${fmtUSD(best.cash)}</span>`;
-    const left = bx / W * r.width; tip.style.left = Math.min(Math.max(left + 12, 0), r.width - 230) + "px";
+    dots.forEach(c => { c.setAttribute("cx", bx); c.setAttribute("cy", Y(val(best, c.dataset.k))); });
+    ro.innerHTML = readout(best); ro.classList.toggle("past", best !== L);
   };
-  svg.querySelector(".hit").addEventListener("pointermove", move);
-  svg.querySelector(".hit").addEventListener("pointerleave", () => { tip.hidden = true; xh.setAttribute("x1", -10); xh.setAttribute("x2", -10); });
+  const leave = () => { xh.setAttribute("x1", -10); xh.setAttribute("x2", -10); dots.forEach(c => { c.setAttribute("cx", -10); c.setAttribute("cy", -10); }); ro.innerHTML = readout(L); ro.classList.remove("past"); };
+  const hit = svg.querySelector(".hit");
+  hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move); hit.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") leave(); });
+  svg.addEventListener("keydown", e => { if (e.key === "Escape") leave(); });
 }
 
 let pfSel = "random";
@@ -386,8 +425,8 @@ function renderPortfolios() {
   const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held, diff = P.ret != null && P.bret != null ? P.ret - P.bret : NaN;
   const T = P.totals;
   $("#pfKpis").innerHTML = `
-    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} put in${P.gain != null ? `, gain on all money put in ${pctFmt(P.gain)}` : ""}</span></div>
     <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Return per $1 invested, like a fund's price${P.ann != null ? ` · ${pctFmt(P.ann)} a year` : ""}</span></div>
+    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} put in${P.gain != null ? `, gain on all money put in ${pctFmt(P.gain)}` : ""}</span></div>
     <div class="kpi"><b>${pctFmt(P.bret)}</b><span>S&amp;P 500 over the same time${P.bann != null ? ` · ${pctFmt(P.bann)} a year` : ""}</span></div>
     <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${isNaN(diff) ? "Compared with" : diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
     <div class="kpi"><b>${pctFmt(P.rret)}</b><span>Equal-weight S&amp;P (RSP)</span></div>
@@ -396,7 +435,7 @@ function renderPortfolios() {
     <div class="kpi"><b>${P.value > 0 ? pctFmt(P.mdd) : "—"}</b><span>Largest fall from a high</span></div>`;
   drawChart($("#pfChart"), P.rows, meta.title);
   if (!$("#liveState")) $("#pfKpis").insertAdjacentHTML("afterend", '<p class="note live-state" id="liveState"></p>');
-  $("#chartCap").textContent = `The portfolios are compared on returns, not size, because they hold different companies and different amounts. Return is worked out per unit, like a fund's price: new money buys units at that day's value, so it never moves the line. Each new position is $1,000, paid from Cash first; only money that Cash can't cover is new, and exactly that new money buys the S&P 500 and the equal-weight S&P on the same day, never sold. Gain on money put in: ${pctFmt(P.gain)} (S&P ${pctFmt(P.bgain)}). Gain in $ is the value minus the money put in; in the Value view, steps up mark new money. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
+  $("#chartCap").textContent = `The portfolios are compared on returns, not size, because they hold different companies and different amounts. Return is worked out per unit, like a fund's price: new money buys units at that day's value, so it never moves the line. Each new position is $1,000, paid from Cash first; only money that Cash can't cover is new, and exactly that new money buys the S&P 500 and the equal-weight S&P on the same day, never sold. Gain on money put in: ${pctFmt(P.gain)} (S&P ${pctFmt(P.bgain)}). The shading shows the gap to the S&P 500: green where the portfolio is ahead, red where it is behind. Gain in $ is the value minus the money put in, for the portfolio and for the same dollars in each index. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
   let firstPos = true;
   const posMore = x => `<tr class="pos-more"${firstPos ? "" : " hidden"}><td colspan="12"><div class="pos-detail">
     <b>${esc(x.ticker)}</b>: ${x.lots.map(l => `${l.kind === "entry" ? "bought" : "topped up"} ${esc(shortDate(l.date))}, ${fmtUSD(l.amount)} at ${fmtUSD(l.price)} a share (${Number(l.shares).toLocaleString("en-US", {maximumFractionDigits: 4})} shares)`).join("; ")}.
