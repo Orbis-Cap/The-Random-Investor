@@ -373,6 +373,13 @@ def write_draw(evs, out, sample):
             name = u["file_sha256"][:16] + ".txt"
             shutil.copy(src, os.path.join(udir, name))
             v["file"] = "data/universe/" + name
+        # The exchange's original files the list was built from, served by the site (the repo is private)
+        for k, x in (u.get("sources") or {}).items():
+            g = os.path.join(ROOT, "data", "universe", "sources", os.path.basename(x.get("kept_as", "")))
+            if x.get("kept_as") and os.path.exists(g):
+                os.makedirs(os.path.join(udir, "sources"), exist_ok=True)
+                shutil.copy(g, os.path.join(udir, "sources", os.path.basename(g)))
+                v.setdefault("originals", []).append(dict(name=k, file="data/universe/sources/" + os.path.basename(g), sha256=x["sha256"]))
         return v
     req = None
     for e in evs:

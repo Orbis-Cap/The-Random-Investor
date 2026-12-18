@@ -6,4 +6,3 @@ __pycache__/
 node_modules/
 research/**/tmp/
 research/cache/
-data/universe/sources/
