@@ -37,7 +37,7 @@ Now and open
 - ○ Tribute video file: the owner sends the .mp4 for `site/media/tribute.mp4`. The page plays it as soon as it exists.
 - ✓ Comments: self-hosted with AI moderation (owner chose, 11 Dec; Giscus dropped). Stored on the `comments` branch, which Vercel never deploys.
 - ✓ Owner desk: secret address + password; every other address is a plain 404 (owner, 11 Dec). Authenticator removed and a 3-try lock (1 hour) added (owner, 12 Dec).
-- ○ Owner: add the Vercel variables (GITHUB_TOKEN, ADMIN_PATH, ADMIN_PASSWORD, GEMINI_API_KEY, OPENROUTER_API_KEY), steps sent 11 Dec.
+- ✓ Vercel variables added by the owner (GITHUB_TOKEN, ADMIN_PATH, ADMIN_PASSWORD, GEMINI_API_KEY, OPENROUTER_API_KEY); comments and the desk work (18 Dec).
 
 ## 2. Backend (jobs, workflows, engine, build)
 
@@ -83,7 +83,7 @@ Open
   - Hash chain plus a Bitcoin timestamp (OpenTimestamps) of the newest entry's hash, nightly, weekly and after each owner entry; pending proofs are completed once a block confirms. The verify page lists each proof and its status. Rehearsed on Actions on the test record (11 Dec).
   - Yearly seals (January archive run).
   - Monthly full-site archives to GitHub Releases, plus a GitLab.com copy (owner, 11 Dec: well-funded hosts only; Internet Archive and Codeberg dropped). Rehearsal mode checked on 11 Dec: chain ok, checksums ok, the offline copy opens without a server.
-  - Owner: choose the second archive host (card sent 11 Dec; GitLab recommended) and add its token. GitLab is wired: archive files as a package, plus main, tags and the comments branch. Runs only after GO LIVE.
+  - Second archive host: dropped (owner, 18 Dec: GitHub only, plus the site's own copies; no GitLab).
 - ✓ Go live rehearsal on a copy: wrong phrase refused, GO LIVE worked, chain ok, a second Go live and a Reset are refused once live, an edited line is caught.
 - ✓ Price files live in the repo (and in every monthly archive); research caches sit in Actions caches and refill from the providers when missing.
 
@@ -104,13 +104,12 @@ Open
 - ◐ Trial on 10 past companies the owner knows well (old 3.18). A suggested list is in research/calibration/trial.json (Chubb, Domino's, Amazon, Kraft Heinz, Chevron, Nikola, Bed Bath & Beyond, Sears, SVB, Carvana); calibrate.yml set=trial runs it once the owner accepts or swaps the list (agreed_by_owner).
 
 ## Owner items (any time)
-- Vercel variables for comments and the desk (steps sent 11 Dec).
 - The tribute .mp4 (owner: last of all).
 - Succession letter and a named successor.
 - Launch post.
 - Optional custom domain.
-- GitLab token for the second archive copy (if chosen).
-- Before Go live: the record points at releases in a PRIVATE repo (draw-sources, web-sources, monthly archive-YYYY-MM), so visitors can't fetch the Nasdaq Trader originals, the website source files or the monthly copies. Fix before Go live: a public mirror repo that holds those releases, or have the build serve them from the site (reviewer, 12 Dec). DONE for draw-sources (d4143e3: kept in data/universe/sources, served by the site, checked on /verify). Web-sources and the monthly site zip become reachable once the repo is public (owner chose, 18 Dec: make the repo public; archives on GitHub only, plus the site's copies). Check once it's public.
+- ✓ Source files reachable (18 Dec): draw sources are served by the site; the repo is public; company website documents stay in the private TRI-private repo (copyrighted), the record keeps their hashes, links and excerpts.
+- Data licences: Tiingo and Finnhub free plans are personal / non-commercial with no redistribution; the owner decides (ask both for permission, or a paid plan) before Go live (18 Dec).
 - Final word to Go live.
 
 ## Portfolio mechanics
@@ -151,4 +150,4 @@ Every rule the portfolio engine (item 1.9) follows. All rules approved by the ow
 
 Every cost is recorded on the trade event and shown on the company record and the Portfolios page, with total costs per portfolio. Benchmarks pay the buy spread on each purchase and no sale costs, since they are never sold.
 - [ ] One-page record copies (reviewer, 12 Dec): once a monthly copy in site/archive passes a few MB, move older copies to releases on a publicly reachable host and keep only the latest one or two on the site, so the repo and the deploy don't grow by about 12 full records a year. Revisit together with the draw source files (data/universe/sources, about 150–250 KB of .gz per draw, so roughly 10 MB a year at one draw a week).
-- [ ] Public repo (reviewer, 18 Dec): research/<id>/web/<sha16>.txt holds the full text of company website documents (none committed yet), and the web-sources release holds the original PDFs. In a public repo that redistributes copyrighted reports. Consider keeping only the excerpts the pack uses, plus each file's hash and URL, and storing full texts elsewhere. Owner to decide before the next website-sourced research run.
+- [x] Public repo (reviewer, 18 Dec): company website documents go to the private TRI-private repo (branch web-sources), never the public repo or its artifacts (899ece0, 32bd8bc).

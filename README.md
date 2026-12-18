@@ -46,7 +46,7 @@ timestamps, archives or emails. Every job, including the draw, runs normally aga
 python3 tools/tri.py verify --sample
 python3 tools/tri.py build          # writes site/data/
 python3 -m http.server -d site 8000 # or just open site/index.html (works offline too)
-python3 -m unittest discover -s tests
+pip install pytest && python3 -m pytest -q tests
 ```
 
 ## Put it online (GitHub + Vercel + your domain)
