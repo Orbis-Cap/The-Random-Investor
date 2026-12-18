@@ -2,21 +2,39 @@
   "rules_version": "2026.12",
   "stake": 1000,
   "commission": 0,
-  "sec_fee_per_million": 20.60,
+  "sec_fee_per_million": 20.6,
   "sec_fee_note": "SEC Section 31 rate effective 2026-04-04; update with a config_change event when the SEC changes it",
   "taf_per_share": 0.000195,
   "taf_max": 9.79,
   "taf_note": "FINRA Trading Activity Fee, 2026-27 schedule",
   "spread_tiers": [
-    {"min_cap": 10000000000, "half_spread": 0.0002, "label": "Over $10B"},
-    {"min_cap": 2000000000,  "half_spread": 0.0005, "label": "$2B to $10B"},
-    {"min_cap": 300000000,   "half_spread": 0.0015, "label": "$300M to $2B"},
-    {"min_cap": 0,           "half_spread": 0.0050, "label": "Under $300M"}
+    {
+      "min_cap": 10000000000,
+      "half_spread": 0.0002,
+      "label": "Over $10B"
+    },
+    {
+      "min_cap": 2000000000,
+      "half_spread": 0.0005,
+      "label": "$2B to $10B"
+    },
+    {
+      "min_cap": 300000000,
+      "half_spread": 0.0015,
+      "label": "$300M to $2B"
+    },
+    {
+      "min_cap": 0,
+      "half_spread": 0.005,
+      "label": "Under $300M"
+    }
   ],
   "benchmark_half_spread": 0.0001,
   "taxes": 0,
   "cash_rate": "3-month U.S. Treasury bill (FRED DTB3)",
   "dividends": "paid into Cash in both portfolios",
   "random_review": "yearly from each holding's entry date; SHA-256(drand randomness|TRI|random-review|CIK|date), last hex digit odd = Sell",
-  "wc_topup": "at a Hold review where all tests still pass and Test 7 passes at today's price: up to the whole Cash balance, largest margin of safety first"
+  "wc_topup": "at a Hold review where all tests still pass and Test 7 passes at today's price: up to the whole Cash balance, largest margin of safety first",
+  "entry_funding": "cash_first",
+  "entry_funding_note": "Owner, 18 Dec 2026: a new position is paid from Cash first; fresh money (matched in the benchmarks) only covers what Cash can't"
 }
