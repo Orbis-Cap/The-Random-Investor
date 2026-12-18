@@ -834,7 +834,7 @@ function sha256(str) {
     const u = U(), l = kind === "real" ? (cur || D?.last) : null, o = kind === "open" ? D?.open : null;
     $("#ldN").textContent = num(u?.count);
     const created = u?.created && Object.values(u.created)[0];
-    $("#ldSrc").textContent = !u ? "No list on the record yet." : `${u.live ? "Fetched live" : "A list taken"}${u.fetched_at ? " " + when(u.fetched_at) : ""} from ${/^Nasdaq Trader/.test(u.source) ? "Nasdaq Trader's symbol directory, the list the U.S. exchanges publish themselves" : u.source.replace(/\s*\(.*$/, "")}${created ? `, a list the exchanges last refreshed ${created}` : ""}. Funds, warrants, preferred shares and test lines are left out.`;
+    $("#ldSrc").textContent = !u ? "No list on the record yet." : `${u.live ? "Fetched live" : "A list taken"}${u.fetched_at ? " " + when(u.fetched_at) : ""} from ${/^Nasdaq Trader/.test(u.source) ? "Nasdaq Trader's symbol directory, the list the U.S. exchanges publish themselves" : u.source.replace(/\s*\(.*$/, "")}${created ? `, a list the exchanges last refreshed ${created}` : ""}. Funds, foreign share receipts (ADRs), warrants, preferred shares, bonds, shell companies (SPACs) and test lines are left out.`;
     $("#ldFind").hidden = $("#ldReplay").hidden = !draws().length || !!D?.open;
     $("#ldEyebrow").textContent = o ? "A real draw is under way" : kind === "pretend" ? "A pretend draw" : l ? `The draw of ${shortDate(l.date)}` : "The draws";
     $("#ldHowTitle").textContent = kind === "pretend" ? "How this pretend draw worked, and why it counts for nothing" : "How anyone can check this draw";
