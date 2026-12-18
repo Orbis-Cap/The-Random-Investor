@@ -386,7 +386,9 @@ def write_draw(evs, out, sample):
     shutil.rmtree(udir, ignore_errors=True)
     os.makedirs(udir, exist_ok=True)
     unis = {e["seq"]: e for e in evs if e["type"] == "universe"}
-    def uview(seq):
+    def uview(seq, gz=False):
+        """gz: older draws' lists are served gzipped (about a quarter of the size; the page unzips them), so
+        every draw stays viewable for decades without the site growing much."""
         u = unis.get(seq)
         if not u:
             return None
@@ -395,8 +397,17 @@ def write_draw(evs, out, sample):
                  created={k: x.get("created") for k, x in (u.get("sources") or {}).items() if x.get("created")}, rule=u.get("rule"))
         if u.get("file") and os.path.exists(src):
             name = u["file_sha256"][:16] + ".txt"
-            shutil.copy(src, os.path.join(udir, name))
-            v["file"] = "data/universe/" + name
+            if gz:
+                import gzip
+                if not os.path.exists(os.path.join(udir, name)):
+                    with open(src, "rb") as fi, gzip.GzipFile(os.path.join(udir, name + ".gz"), "wb", mtime=0) as fo:
+                        fo.write(fi.read())
+                    v["file"], v["gz"] = "data/universe/" + name + ".gz", True
+                else:
+                    v["file"] = "data/universe/" + name
+            else:
+                shutil.copy(src, os.path.join(udir, name))
+                v["file"] = "data/universe/" + name
         # The exchange's original files the list was built from, served by the site (the repo is private)
         for k, x in (u.get("sources") or {}).items():
             g = os.path.join(ROOT, "data", "universe", "sources", os.path.basename(x.get("kept_as", "")))
@@ -418,11 +429,15 @@ def write_draw(evs, out, sample):
         d["open"] = dict(seq=req["seq"], requested_at=req["requested_at"], round=req["round"],
                          round_at=dt.datetime.fromtimestamp(DRAND_GENESIS + (req["round"] - 1) * DRAND_PERIOD, dt.timezone.utc).isoformat().replace("+00:00", "Z"),
                          universe=uview(req.get("universe_seq")) or (uview(max(unis)) if unis else None))
+    def dview(e, gz=False):
+        sd = e.get("seed") or {}
+        return dict(seq=e["seq"], date=e["date"], id=e["id"], ticker=e["ticker"], name=e["name"], request_seq=e.get("request_seq"),
+                    index=sd.get("index"), n=sd.get("n"), round=sd.get("round"), randomness=sd.get("randomness"), digest=sd.get("digest"),
+                    signature_checked=sd.get("signature_checked"), universe=uview(sd.get("universe_seq"), gz))
     if last:
-        sd = last.get("seed") or {}
-        d["last"] = dict(date=last["date"], id=last["id"], ticker=last["ticker"], name=last["name"], request_seq=last.get("request_seq"),
-                         index=sd.get("index"), n=sd.get("n"), round=sd.get("round"), randomness=sd.get("randomness"), digest=sd.get("digest"),
-                         signature_checked=sd.get("signature_checked"), universe=uview(sd.get("universe_seq")))
+        d["last"] = dview(last)
+    # Every draw on the record, newest first, so any one can be looked up and replayed (by entry, date, ticker or round)
+    d["draws"] = [d["last"]] + [dview(e, gz=True) for e in reversed(draws[:-1])] if last else []
     open(os.path.join(out, "draw.js"), "w").write("window.TRI_DRAW=" + json.dumps(d, separators=(",", ":"), ensure_ascii=False) + ";\n")
 
 
