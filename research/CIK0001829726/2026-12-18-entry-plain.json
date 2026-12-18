@@ -1,0 +1,314 @@
+{
+ "source": "research/CIK0001829726/2026-12-18-entry.json",
+ "model": "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+ "written": "2026-12-18T08:35Z",
+ "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
+ "tests": {
+  "understand": "Pass. The streaming-and-royalty model is explained in plain language with all key questions answered. No hidden complexities make it too hard to grasp. Like a toll bridge where the traffic is gold.",
+  "moat": "Fail. The ten-year average gross margin of 57.6% trails the peer median of 71.0%. The claimed low-cost advantage does not show up in superior pricing power. A toll bridge with a leaky booth.",
+  "management": "Fail. CEO pay rose to $2.0 million in 2024 while return on equity dropped more than 25%. The company has headlined adjusted earnings excluding impairments in at least three of five years. A manager who takes a raise when the store loses money.",
+  "predict": "Fail. Only five years of operating income exist, but the test requires at least seven of ten. The profitable-years share is 80% versus a peer top quartile of 100%. A young toll bridge with too short a traffic record.",
+  "valuation": "Fail. The share price sits above the conservative value per share calculated from a 5-year average owner earnings of $69.7 million. The price-multiple check cannot run because only three peers have enough data. Buying a toll bridge at a premium with no comparable sales."
+ },
+ "tags": {
+  "understand": "Plain model, no secrets",
+  "moat": "Margin trails peers",
+  "management": "Pay rose, ROE fell",
+  "predict": "History too short",
+  "valuation": "Price above value"
+ },
+ "summary": {},
+ "long": {
+  "understand": [
+   {
+    "point": "Model explained plainly",
+    "detail": "The filings describe the streaming-and-royalty business in everyday language with direct quotes."
+   },
+   {
+    "point": "Four questions answered",
+    "detail": "What is sold, to whom, why customers pay, and main costs are all covered."
+   },
+   {
+    "point": "No too-hard items",
+    "detail": "Commodity price and operator risks are disclosed but do not hide the business."
+   },
+   {
+    "point": "Single segment",
+    "detail": "One operating segment acquiring and managing precious metals streams and royalties."
+   },
+   {
+    "point": "Like a toll bridge",
+    "detail": "The company collects a share of metal production without operating the mines."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Diversified portfolio",
+    "detail": "Having 239 contracted interests across gold and silver, the firm spreads risk and captures multiple mine successes."
+   },
+   {
+    "point": "High asset margins",
+    "detail": "Each stream or royalty earns about 93‑94% of revenue, showing solid cash flow from the assets themselves."
+   },
+   {
+    "point": "Gross margin shortfall",
+    "detail": "Even with strong asset margins, the company's total gross margin sits at 57.6%, well under the peer median of 71.0%."
+   },
+   {
+    "point": "Pricing power limited",
+    "detail": "Margins rose from about 55% to roughly 68% since 2021, yet remain below the peer median."
+   }
+  ],
+  "management": [
+   {
+    "point": "CEO pay rise",
+    "detail": "Total pay jumped from $1.59M in 2023 to $2.00M in 2024, even as ROE turned negative."
+   },
+   {
+    "point": "Adjusted earnings headlined",
+    "detail": "The company lists Adjusted Net Earnings in its highlights table each year, excluding impairments and other one‑off items."
+   },
+   {
+    "point": "Dividend growth unexplained",
+    "detail": "Dividends more than tripled, climbing from $14.8M to $45.8M, yet the filing gives no reason for the surge."
+   },
+   {
+    "point": "Insider ownership via RSUs",
+    "detail": "Executives own stakes via RSUs, PSUs, DSUs and stock options, but no Form 4 trades are shown."
+   },
+   {
+    "point": "Acquisition write‑downs limited",
+    "detail": "The firm has not written down any asset group larger than 10% of total assets by more than a quarter."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Zero debt",
+    "detail": "Its balance sheet shows cash of $71.3M and no debt, giving a net cash position."
+   },
+   {
+    "point": "Strong interest cover",
+    "detail": "Operating income easily services interest, with a coverage ratio of 63.8x, far above peers."
+   },
+   {
+    "point": "Debt coverage",
+    "detail": "Cash plus roughly one year of earnings ($141M) exceeds the zero debt due in the next two years."
+   },
+   {
+    "point": "Share issuance explained",
+    "detail": "The 30.9% rise stems from a 2025 purchase and ongoing RSU/PSU plans, not from funding operations."
+   },
+   {
+    "point": "No covenant breach",
+    "detail": "The credit line was renewed and upsized in April 2025, and the auditor gave an unqualified opinion, showing no breach."
+   }
+  ]
+ },
+ "gaps": {
+  "management": [
+   "Form 4 insider trading"
+  ],
+  "predict": [
+   "Operating income for years 2016-2020"
+  ],
+  "valuation": [
+   "Sufficient peer multiples for comparison"
+  ]
+ },
+ "sources": {
+  "understand": [],
+  "moat": [
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: sales for 2024 and 2025; gross profit for 2024 and 2025; operating profit for 2024 and 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: sales for 2023; gross profit for 2023; operating profit for 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: sales for 2022; gross profit for 2022; operating profit for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2023-03-30",
+    "where": "Financial statements: sales for 2021; gross profit for 2021; operating profit for 2021",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465923039251/tfpm-20221231x40f.htm"
+   }
+  ],
+  "economics": [
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: profit or loss for 2024 and 2025; owners' equity for 2023 to 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: profit or loss for 2023; owners' equity for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: profit or loss for 2022; owners' equity for 2021",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2023-03-30",
+    "where": "Financial statements: profit or loss for 2021; owners' equity for 2020",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465923039251/tfpm-20221231x40f.htm"
+   }
+  ],
+  "management": [
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Management information circular for 2026, published 2026-04-01, from the company's website (not filed with the SEC)",
+    "where": "",
+    "page": 24,
+    "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2026/04/2026-Management-Proxy-Circular.pdf#page=24",
+    "web": true
+   },
+   {
+    "label": "Management information circular for 2026, published 2026-04-01, from the company's website (not filed with the SEC)",
+    "where": "",
+    "page": 61,
+    "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2026/04/2026-Management-Proxy-Circular.pdf#page=61",
+    "web": true
+   },
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: share count for 2024 and 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: share count for 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: share count for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   }
+  ],
+  "balance": [
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: cash for 2023 to 2025; operating profit for 2024 and 2025; interest paid for 2024 and 2025; profit or loss for 2024 and 2025; share count for 2024 and 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: cash for 2022; operating profit for 2023; interest paid for 2023; profit or loss for 2023; share count for 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: cash for 2021; operating profit for 2022; interest paid for 2022; profit or loss for 2022; share count for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2023-03-30",
+    "where": "Financial statements: cash for 2020; operating profit for 2021; interest paid for 2021; profit or loss for 2021",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465923039251/tfpm-20221231x40f.htm"
+   }
+  ],
+  "predict": [
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: operating profit for 2024 and 2025; sales for 2024 and 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: operating profit for 2023; sales for 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: operating profit for 2022; sales for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2023-03-30",
+    "where": "Financial statements: operating profit for 2021; sales for 2021",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465923039251/tfpm-20221231x40f.htm"
+   }
+  ],
+  "valuation": [
+   {
+    "label": "Annual report (40-F) filed 2026-03-27",
+    "where": "Financial statements: profit or loss for 2024 and 2025; share count for 2024 and 2025",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465926036188/tfpm-20251231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2025-03-28",
+    "where": "Financial statements: profit or loss for 2023; share count for 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000155837025003977/tfpm-20241231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2024-03-28",
+    "where": "Financial statements: profit or loss for 2022; share count for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465924039990/tfpm-20231231x40f.htm"
+   },
+   {
+    "label": "Annual report (40-F) filed 2023-03-30",
+    "where": "Financial statements: profit or loss for 2021",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1829726/000110465923039251/tfpm-20221231x40f.htm"
+   }
+  ]
+ }
+}
