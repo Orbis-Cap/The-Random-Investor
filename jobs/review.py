@@ -181,17 +181,21 @@ def review(protocol, pack, combo, used, kind, chain, ask, parse, check, corpus, 
 
     def ask_reviewer(prompt):
         cur = state["reviewer"]
-        for spec in ([cur] if cur else []) + [c for c in candidates if c != cur]:
-            try:
-                rev = call(spec, prompt)
-                if not isinstance(rev, dict) or not isinstance(rev.get("tests"), list):
-                    raise ValueError("not the review shape")
-                state["reviewer"] = spec
-                if spec not in state["reviewers"]:
-                    state["reviewers"].append(spec)
-                return rev
-            except Exception as e:
-                log(f"  reviewer {spec}: {e}")
+        for sweep in range(2):   # free models are often busy for a minute: one more pass after a wait
+            if sweep:
+                log(f"  every reviewer was busy; waiting {15 * pause:.0f}s and asking once more")
+                time.sleep(15 * pause)
+            for spec in ([cur] if cur else []) + [c for c in candidates if c != cur]:
+                try:
+                    rev = call(spec, prompt)
+                    if not isinstance(rev, dict) or not isinstance(rev.get("tests"), list):
+                        raise ValueError("not the review shape")
+                    state["reviewer"] = spec
+                    if spec not in state["reviewers"]:
+                        state["reviewers"].append(spec)
+                    return rev
+                except Exception as e:
+                    log(f"  reviewer {spec}: {e}")
         raise Incomplete("no second model could answer the review; nothing is posted (run it again later)")
 
     final_obs = None
