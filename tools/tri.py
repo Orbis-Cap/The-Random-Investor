@@ -217,6 +217,11 @@ def make_stats(picks, evs, res):
             by_test[k][r] = by_test[k].get(r, 0) + 1
             if p["decision"] == "fail" and r == "fail":
                 fatal[k] += 1
+    alone = {k: 0 for k in TEST_KEYS}   # rejects where this was the one test that failed
+    for p in decided:
+        failed = [k for k, (r, _) in p["criteria"].items() if r == "fail"]
+        if p["decision"] == "fail" and len(failed) == 1:
+            alone[failed[0]] += 1
     sectors = {}
     for p in decided:
         s = sectors.setdefault(p.get("sector") or "Unknown", {"pass": 0, "fail": 0})
@@ -255,7 +260,7 @@ def make_stats(picks, evs, res):
                                       tests=d.get("tests_overridden", []), reason=d["reason"], commentary=d.get("commentary", ""), flag=agreement(ai_basis(evs, d["id"], d), d),
                                       later=(rpos["ret"] - rpos["bret"]) if rpos and rpos["ret"] is not None and rpos["bret"] is not None else None))
     flags = {k: sum(1 for p in picks if p.get("agreement") == k) for k in ("agreed", "tests_differ", "overridden", "awaiting", "owner_only")}
-    return dict(flags=flags, override_list=override_list, decided=len(decided), passes=sum(p["decision"] == "pass" for p in decided), by_test=by_test, fatal=fatal,
+    return dict(flags=flags, override_list=override_list, decided=len(decided), passes=sum(p["decision"] == "pass" for p in decided), by_test=by_test, fatal=fatal, alone=alone,
                 sectors=dict(sorted(sectors.items(), key=lambda x: -(x[1]["pass"] + x[1]["fail"]))),
                 overrides=sum(not d.get("accepts_ai") for d in decisions), decisions=len(decisions),
                 agreement={k: round(a[0] / a[1], 3) for k, a in agree.items() if a[1]},

@@ -52,6 +52,10 @@ details.tech>summary{font-size:18px}details.tech section{box-shadow:none!importa
 code{word-break:break-all}
 @media (max-width:560px){body{font-size:16px}h1{font-size:30px}section{padding:16px 16px}td,th{font-size:13px}}
 section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgba(255,255,255,.6)!important;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+details.fold{border-top:1px solid #e6dccb;margin:0}details.fold>summary{cursor:pointer;padding:8px 2px;font-family:var(--serif,Georgia,serif);font-size:17px}
+.olderh{font-size:18px;margin:18px 0 6px}tbody.tfold.shut tr:not(.grp){display:none}tbody.tfold .grp th{padding:0;text-align:left}
+.grp-btn{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:baseline;width:100%;padding:8px 6px;cursor:pointer;font-size:16px}.grp-btn::before{content:"▾";font-size:12px}tbody.tfold.shut .grp-btn::before{transform:rotate(-90deg);display:inline-block}
+.grp-btn:focus-visible{outline:2px solid currentColor}
 </style></head><body><div class="art" aria-hidden="true"></div><header class="top">
   <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>The Random Investor</a>
   <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
@@ -66,8 +70,8 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <p class="why">Once a day the record's newest seal is written into Bitcoin: a public timestamp that nobody, me included, can fake or backdate. It proves the record already read exactly like this on that day. The date comes from Bitcoin itself: anyone can confirm it on <a href="https://opentimestamps.org" rel="noopener">opentimestamps.org</a> with the proof file under Technical details.</p></div></div>
 <div class="ans" id="a-draw"><span class="mark wait" aria-hidden="true"></span><div><h2>Was the latest company picked by chance?</h2><p class="a">Checking…</p>
 <p class="why">Each pick comes from a public random number that didn't exist yet when the draw was asked for. Worked out again here from the same list and number, it has to land on the same company.</p></div></div>
-<div class="ans" id="a-copies"><span class="mark wait" aria-hidden="true"></span><div><h2>Is a copy kept where I can't quietly edit it?</h2><p class="a">Checking…</p>
-<p class="why">A dated copy of everything is made each month and never replaced, and the whole record can be downloaded below as one page that checks itself.</p></div></div>
+<div class="ans" id="a-copies"><span class="mark wait" aria-hidden="true"></span><div><h2>Are dated copies kept that can't be quietly swapped?</h2><p class="a">Checking…</p>
+<p class="why">Each month a dated copy of the whole record is made, and its fingerprint is written into the record itself, which is then stamped into Bitcoin. A copy swapped later would no longer match. Anyone can also download the record below and keep a copy nobody else can touch.</p></div></div>
 </section>
 
 <section><h2>Keep a copy</h2>
@@ -87,14 +91,14 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <li>It downloads the whole record, exactly as the site stores it.</li>
 <li>For each entry it works out the fingerprint again (with SHA-256, a public formula built into every browser) and compares it with the one written on the entry.</li>
 <li>It checks that each entry points to the entry before it.</li>
-<li>If both hold for every entry, nothing has been edited, removed or slipped in between.</li>
+<li>If both hold for every entry, the chain is unbroken: no entry was edited, removed or slipped in between. A chain can't show on its own that the newest entries weren't cut off, or that the whole record wasn't rewritten with fresh seals; the Bitcoin stamps below rule those out.</li>
 </ol>
 <p class="note">The same check from a computer's terminal, with nothing to install beyond Python: <code>python3 tools/tri.py verify</code>.</p>
 <p class="note">Every entry can also be read one by one, with search and filters, on <a href="ledger.html">the record, entry by entry</a>.</p>
 </details></section>
 
 <section id="stamps"><h2>The Bitcoin stamps</h2>
-<p>A chain of seals shows nothing was changed, but not when it was written. So once a day the newest fingerprint is written into Bitcoin, the most closely watched public ledger in the world, through a free service called <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>. After that, nobody, me included, can claim the record looked different on that day. Each stamp takes a few hours to be confirmed.</p>
+<p>A chain of seals shows no entry was changed after the next one was added, but not when it was written, or that the newest entries weren't cut off. So once a day the newest fingerprint is written into Bitcoin, the most closely watched public ledger in the world, through a free service called <a href="https://opentimestamps.org" rel="noopener">OpenTimestamps</a>. After that, nobody, me included, can claim the record looked different on that day. Each stamp takes a few hours to be confirmed.</p>
 <div id="proofs"></div>
 <p><button id="stampcheck" hidden>Check the stamps against the record</button></p>
 <p id="stampres" class="result" role="status"></p>
@@ -169,19 +173,29 @@ const stampCard = p => `<li class="${p.bitcoin ? "" : "wait"}"><b>The record up 
   ${(p.calendars || []).length ? `<div class="kv"><span>Sent through</span><span>${p.calendars.map(esc).join(", ")}</span></div>` : ""}
   <div class="kv"><span>Files</span><span><a href="data/proofs/${esc(p.proof)}" download>proof</a> · <a href="data/proofs/${esc(p.text)}" download>text file</a></span></div>
   <div class="kv chk" id="chk-${pr.indexOf(p)}" hidden></div></li>`;
-let shownN = Math.min(pr.length, 5);
 const drawStamps = () => {
   const last = pr.find(p => p.bitcoin), test = pr.some(p => p.dir === "proofs/test-run");
   $("#proofs").innerHTML = `<p class="stamphead">${last ? `<b>Newest confirmed stamp:</b> the record up to entry ${esc(last.seq)}${last.block ? `, written into Bitcoin ${blockLinks(last)}` : ", written into Bitcoin"}.` : `<b>Newest stamp:</b> the record up to entry ${esc(pr[0].seq)}, waiting for its first Bitcoin block.`}</p>
   <p class="note">${pr.filter(p => p.bitcoin).length} of ${pr.length} stamps confirmed so far.${test ? " These are the test record's stamps, a full rehearsal; they are set aside when the permanent record begins." : ""}</p>
-  <ul class="checks stamps">${pr.slice(0, shownN).map(stampCard).join("")}</ul>` + (shownN < pr.length ? `<p><button id="morestamps">Show all ${num(pr.length)} stamps</button></p>` : "");
-  const m = $("#morestamps"); if (m) m.onclick = () => { shownN = pr.length; drawStamps(); };
+  <ul class="checks stamps">${pr.slice(0, 5).map(stampCard).join("")}</ul>` + (pr.length > 5 ? `<h3 class="olderh">Older stamps, by year</h3>` + older().map(([y, xs]) => `<details class="fold" data-y="${esc(y)}"><summary><b>${esc(y)}</b> <span class="note">${num(xs.length)} stamp${xs.length === 1 ? "" : "s"}</span></summary><ul class="checks stamps"></ul></details>`).join("") : "");
+  // a year's stamps are drawn only when its fold is opened, so years of daily stamps stay light
+  document.querySelectorAll("#proofs details.fold").forEach(d => d.addEventListener("toggle", () => {
+    const ul = d.querySelector("ul"); if (d.open && !ul.childElementCount) ul.innerHTML = older().find(([y]) => y === d.dataset.y)[1].map(stampCard).join("");
+  }));
 };
+const older = () => { const m = new Map(); pr.slice(5).forEach(p => { const y = String(p.entry_date || p.block_time || "").slice(0, 4) || "Undated"; m.has(y) || m.set(y, []); m.get(y).push(p); }); return [...m.entries()]; };
 if (pr.length) { drawStamps(); $("#stampcheck").hidden = false; }
 else $("#proofs").innerHTML = `<p class="note">No stamps yet. The first is made within a day of the first entry.</p>`;
 $("#headfp").textContent = V.head || "";
 if (V.record) $("#recfp").innerHTML = ` Fingerprint: <code>${esc(V.record.sha256)}</code>`;
-$("#arch").innerHTML = V.archives.length ? V.archives.slice().reverse().map(a => `<tr><td>${esc(a.month)}</td><td>${a.url ? `<a href="${esc(a.url)}" rel="noopener">${esc(a.file)}</a>` : `<a href="${esc(a.file)}" download>${esc(a.file)}</a>`}${a.note ? `<div class="note">${esc(a.note)}</div>` : ""}</td><td><code>${esc(a.sha256)}</code></td></tr>` + (a.record ? `<tr><td></td><td><a href="${esc(a.record)}" download>The record as one page</a></td><td><code>${esc(a.record_sha256)}</code></td></tr>` : "")).join("") : `<tr><td colspan="3" class="note">The first copy is made on the first of next month.</td></tr>`;
+const archRow = a => `<tr><td>${esc(a.month)}</td><td>${a.url ? `<a href="${esc(a.url)}" rel="noopener">${esc(a.file)}</a>` : `<a href="${esc(a.file)}" download>${esc(a.file)}</a>`}${a.note ? `<div class="note">${esc(a.note)}</div>` : ""}</td><td><code>${esc(a.sha256)}</code></td></tr>` + (a.record ? `<tr><td></td><td><a href="${esc(a.record)}" download>The record as one page</a></td><td><code>${esc(a.record_sha256)}</code></td></tr>` : "");
+{ // monthly copies fold by year: the newest year open
+  const m = new Map(); V.archives.slice().reverse().forEach(a => { const y = String(a.month).slice(0, 4); m.has(y) || m.set(y, []); m.get(y).push(a); });
+  const g = [...m.entries()], tb = $("#arch"), tbl = tb.closest("table");
+  if (!g.length) tb.innerHTML = `<tr><td colspan="3" class="note">The first copy is made on the first of next month.</td></tr>`;
+  else { tb.remove(); tbl.insertAdjacentHTML("beforeend", g.map(([y, xs], i) => `<tbody class="tfold${i ? " shut" : ""}"><tr class="grp"><th colspan="3"><button type="button" class="grp-btn" aria-expanded="${!i}"><b>${esc(y)}</b> <span class="note">${xs.length} cop${xs.length === 1 ? "y" : "ies"}</span></button></th></tr>${xs.map(archRow).join("")}</tbody>`).join(""));
+    tbl.addEventListener("click", e => { const b = e.target.closest(".grp-btn"); if (!b) return; const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", open); b.closest("tbody").classList.toggle("shut", !open); }); }
+}
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 const sha = async t => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
 $("#stampcheck").onclick = async () => {
@@ -190,7 +204,7 @@ $("#stampcheck").onclick = async () => {
     const bySeq = {};
     for (const l of (await (await fetch("data/ledger.jsonl", {cache: "no-store"})).text()).split("\n").filter(Boolean)) { const e = JSON.parse(l); bySeq[e.seq] = e.hash; }
     let good = 0;
-    const list = pr.slice(0, shownN);
+    const list = pr.filter((p, i) => document.getElementById("chk-" + i));   // the stamps shown, including any older year opened
     for (const p of list) {
       const box = document.getElementById("chk-" + pr.indexOf(p));
       const [t, o] = await Promise.all([p.text, p.proof].map(async f => (await fetch("data/proofs/" + f, {cache: "no-store"})).arrayBuffer()));
@@ -201,7 +215,7 @@ $("#stampcheck").onclick = async () => {
       box.innerHTML = `<span>Checked here</span><span>${made ? "the proof was made from exactly this text file" : "the proof was NOT made from this text file"}; ${same ? `its fingerprint is the one on entry ${esc(p.seq)} of the record.` : `its fingerprint is NOT the one on entry ${esc(p.seq)} of the record.`}</span>`;
     }
     r.className = "result " + (good === list.length ? "ok" : "bad");
-    r.textContent = good === list.length ? `All ${list.length} stamps shown match the record.` : `${list.length - good} of ${list.length} stamps don't match the record. I want to hear about it on the Discussion page.`;
+    r.textContent = good === list.length ? (list.length === 1 ? "The one stamp shown matches the record." : `All ${list.length} stamps shown match the record.`) : `${list.length - good} of ${list.length} stamps don't match the record. I want to hear about it on the Discussion page.`;
   } catch (e) { r.className = "result bad"; r.textContent = "The check couldn't finish: " + e; }
 };
 const ans = (id, good, text) => { const el = document.getElementById(id); el.querySelector(".mark").className = "mark " + (good === null ? "wait" : good ? "ok" : "bad"); el.querySelector(".a").innerHTML = text; };
@@ -231,9 +245,9 @@ const chainCheck = async (full = true) => {
     }
     const total = ix ? ix.events : n, part = n < total;
     if (!total) { r.className = "result"; r.textContent = "Nothing has been written in the record yet."; ans("a-chain", null, "Nothing has been written in the record yet, so there is nothing to change."); return; }
-    r.className = "result ok"; r.innerHTML = (part ? `The newest ${n.toLocaleString()} of ${total.toLocaleString()} entries check out.` : `All ${n.toLocaleString()} entries check out. Nothing has been changed.`) + (V.sample ? " (sample record)" : "") + ` <span class="note">Newest fingerprint: ${prev.slice(0, 16)}…</span>`;
+    r.className = "result ok"; r.innerHTML = (part ? `The newest ${n.toLocaleString()} of ${total.toLocaleString()} entries check out.` : (n === 1 ? "The one entry checks out. The chain is unbroken." : `All ${n.toLocaleString()} entries check out. The chain is unbroken.`)) + (V.sample ? " (sample record)" : "") + ` <span class="note">Newest fingerprint: ${prev.slice(0, 16)}…</span>`;
     ans("a-chain", true, part ? `No. The newest ${n.toLocaleString()} entries were checked as this page opened and still match their seals. The button under Technical details checks all ${total.toLocaleString()}.`
-                              : `No. All ${n.toLocaleString()} entries still match their seals.`);
+                              : n === 1 ? "No. The one entry still matches its seal." : `No. All ${n.toLocaleString()} entries still match their seals.`);
   } catch (e) { r.className = "result bad"; r.textContent = "Problem: " + e; ans("a-chain", false, "Something doesn't match: " + esc(e)); }
 };
 $("#run").onclick = () => chainCheck(true);
@@ -270,8 +284,9 @@ if (D && D.last) drawCheck(); else ans("a-draw", null, "No company has been draw
 { const c = pr.find(p => p.bitcoin), w = pr[0], test = pr.some(p => p.dir === "proofs/test-run");
   ans("a-date", c ? true : null, (c ? `No. Everything up to entry ${esc(c.seq)} was stamped into Bitcoin${c.block_time ? ` on ${esc(day(c.block_time))}` : ""}.` + (c.seq < (V.events || 0) - 1 ? " Newer entries get their stamp within a day." : "")
     : w ? "The first stamp is waiting for Bitcoin, which takes a few hours." : "No stamps yet. The first is made within a day of the first entry, and confirmed by Bitcoin a few hours later.") + (test ? ' <span class="note">(These stamps are for the test record, a full rehearsal.)</span>' : ""));
-  const n = (V.archives || []).length;
-  ans("a-copies", true, n ? `Yes. ${n > 1 ? n + " monthly copies so far, each with its fingerprint" : "One monthly copy so far, with its fingerprint"}, plus the one-page record below.` : "Yes. The whole record can be downloaded below, and the first dated monthly copy is made on the first of next month."); }
+  const n = (V.archives || []).filter(a => a.record).length;   // only dated copies of the record count, not older copies of the site
+  ans("a-copies", n ? true : null, n ? `Yes. ${n > 1 ? n + " monthly copies so far" : "One monthly copy so far"}, each with its fingerprint in the record. The whole record can also be downloaded below.`
+    : "Not yet. The first dated copy is made on the first of next month, with its fingerprint in the record. Until then, the whole record can be downloaded below."); }
 // A link straight to a technical part opens the fold
 const openTo = () => { const t = location.hash && document.querySelector(location.hash); if (t && t.closest("details.tech")) { t.closest("details.tech").open = true; t.scrollIntoView(); } };
 openTo(); addEventListener("hashchange", openTo);
