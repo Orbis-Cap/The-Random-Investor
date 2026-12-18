@@ -132,7 +132,9 @@ def pick_reviewer(chain, used, dead=()):
     """A model other than the ones that wrote the verdict, best first; another provider is preferred."""
     wrote = {u.split(":", 1)[1] for u in used}
     provs = {u.split(":", 1)[0] for u in used}
-    others = [c for c in chain if c.split(":", 1)[1] not in wrote and c not in dead and not c.endswith("openrouter/free")]
+    import models
+    others = [c for c in chain if c.split(":", 1)[1] not in wrote and c not in dead and not c.endswith("openrouter/free")
+              and (not c.startswith("openrouter:") or models.capable(c.split(":", 1)[1]))]   # no small model signs off a verdict
     return sorted(others, key=lambda c: c.split(":", 1)[0] in provs)   # other provider first; stable keeps rank
 
 
