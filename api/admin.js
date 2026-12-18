@@ -11,12 +11,15 @@
 //
 // Vercel env vars (server only):
 //   ADMIN_PATH          the secret address, at least 24 letters and digits (the desk is at /<ADMIN_PATH>)
-//   ADMIN_PASSWORD      the owner's password, 16 characters or more (a passphrase is best). Change it in
-//                       Vercel and redeploy; that signs every session out.
+//   ADMIN_PASSWORD_HASH the owner's password, never in plain form: a salted scrypt hash, made on the desk
+//                       ("Make a password hash", ?action=hashform) and pasted into Vercel. Sign-in hashes what
+//                       is typed with the same salt and compares the two in constant time. Change it in Vercel
+//                       and redeploy; that signs every session out.
+//   ADMIN_PASSWORD      the old plain form, used only until ADMIN_PASSWORD_HASH is set; then delete it.
 //   GITHUB_TOKEN        fine-grained, this repo only: Contents read/write, Issues read/write
 //   TRI_REPO            optional, default Orbis-Cap/The-Random-Investor
 import { readFile } from "node:fs/promises";
-import { createHmac, createHash, timingSafeEqual } from "node:crypto";
+import { createHmac, createHash, timingSafeEqual, scryptSync, randomBytes } from "node:crypto";
 import path from "node:path";
 import { BRANCH, DATA_REPO, getFile, writeLines, lines, locked, gh as ghc, ensureBranch, bumpCount } from "./comments.js";
 import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig, verdictHash } from "./_ask.js";
@@ -29,6 +32,26 @@ const LOCK = "desk/lock.json";
 const INBOX_TYPES = new Set(["owner_decision", "review", "corporate", "ticker_change", "chatbot_verdict", "note"]);
 
 // ---------------------------------------------------------------- password
+// The stored form: scrypt$N$r$p$salt$hash (base64url). N=2^15, r=8, p=1, a 16-byte random salt, a 64-byte hash.
+const SCRYPT = { N: 32768, r: 8, p: 1 };
+export function hashPassword(pw, salt = randomBytes(16)) {
+  const h = scryptSync(String(pw).normalize("NFC"), salt, 64, { ...SCRYPT, maxmem: 64 * 1024 * 1024 });
+  return ["scrypt", SCRYPT.N, SCRYPT.r, SCRYPT.p, salt.toString("base64url"), h.toString("base64url")].join("$");
+}
+const parseHash = v => {
+  const m = /^scrypt\$(\d+)\$(\d+)\$(\d+)\$([A-Za-z0-9_-]{16,})\$([A-Za-z0-9_-]{40,})$/.exec(String(v || "").trim());
+  if (!m) return null;
+  const [N, r, p] = [+m[1], +m[2], +m[3]];
+  if (N < 16384 || N > 1048576 || (N & (N - 1)) || r < 8 || r > 32 || p < 1 || p > 4) return null;
+  return { N, r, p, salt: Buffer.from(m[4], "base64url"), hash: Buffer.from(m[5], "base64url") };
+};
+export function checkPassword(pw, stored) {
+  const h = parseHash(stored); if (!h) return false;
+  const got = scryptSync(String(pw).normalize("NFC"), h.salt, h.hash.length, { N: h.N, r: h.r, p: h.p, maxmem: 256 * 1024 * 1024 });
+  return timingSafeEqual(got, h.hash);
+}
+const hashSet = () => Boolean(parseHash(process.env.ADMIN_PASSWORD_HASH));
+const passwordOk = pw => hashSet() ? checkPassword(pw, process.env.ADMIN_PASSWORD_HASH) : same(pw, process.env.ADMIN_PASSWORD);
 const same = (a, b) => { const x = createHash("sha256").update(String(a)).digest(), y = createHash("sha256").update(String(b)).digest(); return timingSafeEqual(x, y); };
 
 // The lockout: three wrong tries in a row lock sign-in for an hour; a right one clears the count.
@@ -57,7 +80,7 @@ async function writeLock(rec, sha) {
 }
 
 // ---------------------------------------------------------------- session cookie
-const key = () => createHash("sha256").update("tri-admin|" + process.env.ADMIN_PASSWORD).digest();
+const key = () => createHash("sha256").update("tri-admin|" + (hashSet() ? String(process.env.ADMIN_PASSWORD_HASH).trim() : process.env.ADMIN_PASSWORD)).digest();
 export function token(exp) { return exp + "." + createHmac("sha256", key()).update(String(exp)).digest("hex"); }
 export function valid(tok, now = Date.now()) {
   const [exp, sig] = String(tok || "").split("."); if (!exp || !sig || +exp < now) return false;
@@ -66,7 +89,7 @@ export function valid(tok, now = Date.now()) {
 const cookie = req => Object.fromEntries(String(req.headers.cookie || "").split(";").map(x => x.trim().split("=")).filter(x => x[0]));
 const signedIn = req => configured() && valid(cookie(req).tri_admin);
 // The password stands alone, so it must be long: 16+ characters.
-const configured = () => String(process.env.ADMIN_PASSWORD || "").length >= 16;
+const configured = () => hashSet() || String(process.env.ADMIN_PASSWORD || "").length >= 16;
 // The value as typed in Vercel, forgiving stray spaces and slashes ("/my-desk/" is "my-desk").
 const rawPath = () => String(process.env.ADMIN_PATH || "").trim().replace(/^\/+|\/+$/g, "");
 const secretPath = () => { const k = rawPath(); return /^[A-Za-z0-9_-]{24,}$/.test(k) ? k : null; };
@@ -231,7 +254,7 @@ export default async function handler(req, res) {
   if (!atSecret(req) && !signedIn(req)) return notFound(res);
   if (req.method === "GET" && !action) {
     if (!atSecret(req)) return notFound(res);
-    if (!configured()) return html(200, LOGIN("Sign-in isn't set up yet: ADMIN_PASSWORD in Vercel needs 16+ characters, then a redeploy."));
+    if (!configured()) return html(200, LOGIN("Sign-in isn't set up yet: ADMIN_PASSWORD_HASH in Vercel is missing or not a valid hash, then a redeploy."));
     if (!signedIn(req)) return html(200, LOGIN(""));
     return html(200, await readFile(path.join(process.cwd(), "private", "admin.html"), "utf8"));
   }
@@ -251,7 +274,7 @@ export default async function handler(req, res) {
     let sha;
     try { sha = await writeLock(reserved, lock.sha); }
     catch { return html(503, LOGIN("Sign-in is busy (another try is being recorded). Try again in a minute.")); }
-    const ok = same(b.password || "", process.env.ADMIN_PASSWORD);
+    const ok = passwordOk(b.password || "");
     if (!ok) {
       const left = MAX_TRIES - reserved.fails;
       return html(401, LOGIN(reserved.until ? `Wrong password. Sign-in is locked for ${LOCK_MINUTES} minutes.`
@@ -270,6 +293,24 @@ export default async function handler(req, res) {
 
   // Everything below is for the signed-in owner only.
   if (!signedIn(req)) return res.status(401).json({ error: "Signed out. Sign in again at the desk's address." });
+  // Make the hash to paste into Vercel as ADMIN_PASSWORD_HASH. Nothing is stored or logged here: the typed
+  // password is hashed in memory and only the hash is shown back, on a page that isn't cached.
+  if (req.method === "GET" && action === "hashform") {
+    res.setHeader("Cache-Control", "no-store");
+    return html(200, SHELL("Password hash", `<form method="post" action="/${secretPath()}?action=makehash"><h1>Make a password hash</h1>
+<p class="note">${hashSet() ? "Sign-in already uses a hash. Make a new one only to change the password." : "Sign-in still uses the plain ADMIN_PASSWORD. Make a hash, then delete ADMIN_PASSWORD."}</p>
+<label>New password (16 characters or more)<br><input type="password" name="password" autocomplete="new-password" minlength="16" required style="width:100%"></label>
+<button>Make the hash</button><p class="note"><a href="/${secretPath()}">Back to the desk</a></p></form>`));
+  }
+  if (req.method === "POST" && action === "makehash") {
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    const pw = String((await body(req)).password || "");
+    res.setHeader("Cache-Control", "no-store");
+    if (pw.length < 16) return html(400, SHELL("Password hash", `<div class="card"><h1>Too short</h1><p>Use 16 characters or more. <a href="/${secretPath()}?action=hashform">Try again</a></p></div>`));
+    return html(200, SHELL("Password hash", `<div class="card"><h1>Your password hash</h1><p><code>${esc(hashPassword(pw))}</code></p>
+<p class="note">In Vercel: Settings, Environment Variables. Add ADMIN_PASSWORD_HASH with this value (tick Sensitive, Production only), delete ADMIN_PASSWORD, then Redeploy. You'll sign in with the new password. The hash can't be turned back into the password.</p>
+<p class="note"><a href="/${secretPath()}">Back to the desk</a></p></div>`));
+  }
   if (req.method === "GET" && action === "held") return res.status(200).json(await heldComments());
   if (req.method === "POST" && action === "moderate") {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
