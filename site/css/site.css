@@ -884,3 +884,14 @@ details.yr>summary{position:static}
 .portrait .day .tks.multi .tk.ph{display:inline-block}
 .day.selected .tks .tk.more{background:rgba(255,255,255,.75)!important;color:var(--sea)!important}
 .day .tks.multi .tk:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* Phones (owner, 18 Dec): the whole tab scrolls as one page, so the panels are no longer small windows squeezed under the
+   tab heading. Each panel grows to its content; tables keep their own sideways scroll. */
+.portrait .panel{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.portrait .panel .tab-inner{height:auto;min-height:100%;display:block;padding-bottom:84px}
+.portrait .panel .tab-inner>*+*{margin-top:12px}
+.portrait .panel .scroller:not(.table-wrap),.portrait .panel .glass,.portrait .panel .pf-panel,.portrait .panel .pane,
+.portrait .panel .disc,.portrait .panel .disc>.glass,.portrait .panel .arch,.portrait .panel .co-list,.portrait .panel .cal-layout,.portrait .panel .entry{
+  overflow:visible;max-height:none;height:auto;min-height:0;flex:none}
+.portrait .panel .glass>.expand{display:none}
+.portrait .panel .disc{display:flex;flex-direction:column;gap:12px}
