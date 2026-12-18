@@ -15,6 +15,7 @@ def test_partial_file_is_kept_filled_and_listed_until_complete(monkeypatch):
                    "long": {"understand": [], "economics": []}, "summary": {"headline": "h"}}, open(pf, "w"))
         assert plain.incomplete(path)
         monkeypatch.setattr(models, "choose", lambda: {"chain": []})   # no model answers today
+        monkeypatch.setattr(plain, "sources", lambda p: {})               # offline: no filing links
         assert plain.write(path, "Co")
         out = json.load(open(pf))
         assert out["tags"] == {"understand": "Toll bridge of gold", "economics": "Returns run thin"}
