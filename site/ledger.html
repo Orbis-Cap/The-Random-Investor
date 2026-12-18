@@ -68,6 +68,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 </header><main>
 <h1>The record, entry by entry</h1>
 <p>Every draw, purchase, verdict, decision and sale, in the order it happened, with every detail kept. Entries are only ever added at the end. Each one carries a fingerprint that includes the one before it, so a change anywhere would show.</p>
+<p class="note" id="stampnote" hidden></p>
 <p class="note" id="testnote" hidden>This is the test record. It will be wiped before the experiment officially starts, and the permanent record begins from zero.</p>
 
 <section>
@@ -104,6 +105,18 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 </section>
 </main>
 <script src="data/ledger/index.js" onerror="window.TRI_LEDGER_INDEX=null"></script>
+<script src="data/verify.js" onerror="window.TRI_VERIFY=null"></script>
+<script>
+(() => {   // the newest Bitcoin stamp, in one line; every stamp with its proof is on the verify page
+  const pr = ((window.TRI_VERIFY || {}).proofs || []).slice().reverse(), c = pr.find(p => p.bitcoin), n = document.getElementById("stampnote");
+  if (!pr.length || !n) return;
+  const d = t => new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
+  n.innerHTML = (c ? `Newest Bitcoin stamp: the record up to entry ${c.seq}` + (c.block ? `, in block ${Number(c.block).toLocaleString()}` + (c.block_time ? ` (${d(c.block_time)})` : "") : "") + "."
+                   : `Newest stamp: the record up to entry ${pr[0].seq}, waiting for its first Bitcoin block.`)
+    + ` Every stamp, with its proof and source, is on <a href="verify.html#stamps">the page about checking the record</a>.`;
+  n.hidden = false;
+})();
+</script>
 <script>
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const IX = window.TRI_LEDGER_INDEX || {files: [], companies: {}, events: 0};
