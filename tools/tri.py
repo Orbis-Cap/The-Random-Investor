@@ -529,6 +529,15 @@ def cmd_reset_staging(args):
     for f in ("data/edgar-seen.json", "data/notified.json"):
         if os.path.exists(os.path.join(ROOT, f)):
             os.remove(os.path.join(ROOT, f))
+    # The old test record's stamps no longer match any entry: set them aside (kept, never shown), so the new
+    # test record's pages only hold their own stamps and the build's stamp check doesn't trip on old heads.
+    tdir = os.path.join(ROOT, "proofs", "test-run")
+    old = glob.glob(os.path.join(tdir, "*.ots")) + glob.glob(os.path.join(tdir, "*.txt"))
+    if old:
+        keep = os.path.join(tdir, "before-reset-" + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S"))
+        os.makedirs(keep, exist_ok=True)
+        for f in old:
+            shutil.move(f, os.path.join(keep, os.path.basename(f)))
     print("Test record cleared. Prices, universe files and research memos are kept.")
 
 
