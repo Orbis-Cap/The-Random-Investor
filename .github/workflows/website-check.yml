@@ -23,4 +23,6 @@ jobs:
         run: mkdir -p out && python3 jobs/irsite.py "${{ inputs.cik }}" "${{ inputs.date }}" --out out/website.json
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: website-check, path: out/, retention-days: 7 }
+        # Only the summary. out/web/ holds the company's own reports (copyrighted), and artifacts of a public
+        # repository can be downloaded by anyone signed in to GitHub.
+        with: { name: website-check, path: out/website.json, retention-days: 7 }
