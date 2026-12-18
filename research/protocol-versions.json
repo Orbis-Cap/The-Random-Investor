@@ -6,7 +6,7 @@
    "sha256": "a2808d19888c4981bd8221afe12935fdb04dcfa367feb742ee7d62400d9f98f4",
    "from": "2026-12-12",
    "commit": "1a92ea5",
-   "note": "Version 2.5 as written on 12 Dec."
+   "note": "Version 2.5 as settled on 12 Dec (1a92ea5). Earlier 12 Dec drafts of 2.5 (from 9e2fe53, e.g. e609f73b at 8485e09) were used only by calibration runs, which are pinned by code version; no verdict on the record used them."
   },
   {
    "version": "2.5",
