@@ -4,6 +4,8 @@ on:
     - cron: "45 21 * * 1-5"   # weekdays after the U.S. close
     - cron: "50 22 * * 1-5"   # second pass for holdings over the hourly price budget
     - cron: "55 23 * * 1-5"   # third pass
+    - cron: "58 0 * * 2-6"    # fourth and fifth passes (after midnight UTC, so Tuesday to Saturday): 5 x 43 holdings
+    - cron: "59 1 * * 2-6"    # a night, so every holding gets the day's close before the next day's entries arrive
   workflow_dispatch:
 permissions: { contents: write, issues: write, actions: write }
 concurrency: { group: ledger, cancel-in-progress: false }
@@ -42,7 +44,7 @@ jobs:
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
       - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
         run: |
-          pip install -q opentimestamps-client
+          pip install -q opentimestamps-client==0.8.0
           python3 tools/stamp.py stamp; python3 tools/stamp.py stamp --test; python3 tools/stamp.py upgrade   # --test: the test record is stamped too, so the path is proven before Go live
           python3 tools/tri.py build
       - name: Commit

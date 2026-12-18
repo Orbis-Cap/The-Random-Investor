@@ -23,7 +23,7 @@ jobs:
         with: { python-version: "3.12" }
       - name: Reader for the company's website (protocol 1e)
         if: inputs.probe == ''
-        run: pip install -q pypdf playwright && python -m playwright install --with-deps chromium
+        run: pip install -q pypdf==7.4.1 playwright==1.66.1 && python -m playwright install --with-deps chromium
       - name: Price history cache (Tiingo free plan allows about 50 requests an hour)
         uses: actions/cache/restore@v4
         with:

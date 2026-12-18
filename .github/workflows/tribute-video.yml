@@ -21,7 +21,7 @@ jobs:
       - name: Download
         timeout-minutes: 8
         run: |
-          pip install -q yt-dlp
+          pip install -q yt-dlp==2026.12.12
           mkdir -p site/media
           yt-dlp --no-playlist -f "b[ext=mp4][height<=1080]/bv*[ext=mp4][height<=1080]+ba[ext=m4a]/b" \
             --merge-output-format mp4 --max-filesize 60M -o site/media/tribute.mp4 \
