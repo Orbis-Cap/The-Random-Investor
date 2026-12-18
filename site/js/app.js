@@ -51,6 +51,13 @@ function byYear(items, dateOf) {
   return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
 }
 function foldBar(n) { return n > 1 ? `<div class="fold-bar"><button type="button" class="linkish" data-fold="open">Expand all</button><span aria-hidden="true"> · </span><button type="button" class="linkish" data-fold="close">Collapse all</button></div>` : ""; }
+// On phones each table row becomes a small card; every figure carries its column name (see .portrait table.cards)
+function labelCells(root) {
+  root.querySelectorAll("table.cards").forEach(t => {
+    const h = [...t.querySelectorAll("thead th")].map(th => th.textContent);
+    t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { if (td.tagName === "TD") td.dataset.label = td.colSpan > 1 ? "" : h[i] || ""; }));
+  });
+}
 function foldYears(items, dateOf, inner, count) {
   const g = byYear(items, dateOf);
   return `<div class="fold-scope">${foldBar(g.length)}${g.map(([y, xs], i) => `<details class="fold"${i === 0 ? " open" : ""}><summary><b>${esc(y)}</b> <span class="note">${count(xs.length)}</span></summary>${inner(xs)}</details>`).join("")}</div>`;
@@ -501,6 +508,7 @@ function renderPortfolios() {
     return `<tbody class="tfold${i ? " shut" : ""}" data-year="${esc(y)}"${later ? ` data-load-year="${esc(y)}"` : ""}><tr class="grp"><th colspan="12"><button type="button" class="grp-btn" aria-expanded="${!i}"><b>${esc(y)}</b> <span class="note">${n} position${n === 1 ? "" : "s"} entered · ${xs.filter(x => !x.exit).length} still held</span></button></th></tr>${xs.map(posRow).join("")}</tbody>`; }).join("")
     + `<tbody id="posTable"><tr class="cash-row"><td><b>CASH</b></td><td>Sale proceeds, dividends and interest, earning the 3-month T-bill rate</td><td></td><td></td><td></td><td></td><td class="num">${fmtUSD(P.cash)}</td><td></td><td></td><td></td><td></td><td><span class="chip">${pctFmt(P.cash / P.value).replace("+","")}</span></td></tr>
     <tr class="total-row"><td><b>TOTAL</b></td><td>Capital in ${fmtUSD(P.dep)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${fmtUSD(P.value)}</b></td><td class="num"><b>${pctFmt(P.ret)}</b></td><td class="num">${pctFmt(P.bret)}</td><td class="num ${diff >= 0 ? "pos" : "neg"}">${ppFmt(diff)}</td><td class="num">${fmtUSD(T.fees)}</td><td></td></tr></tbody>`);
+  labelCells(tbl.parentNode);
   const nStale = P.pos.filter(stale).length;
   $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC Section 31 fee ${fmtUSD(T.sec)}, FINRA TAF ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
 }
@@ -640,7 +648,7 @@ function renderStats() {
       <div class="kpi"><b>${S.got_away.length}</b><span>Rejects that then beat the S&amp;P by 10+ points</span></div>
     </div>
     <h4 class="sub-h">Each test: how often it passes</h4>
-    <table class="stats"><thead><tr><th>Test</th><th class="num">Pass</th><th class="num">Fail</th><th></th><th class="num">The only test failed</th><th class="num">AI runs agreed</th></tr></thead><tbody>
+    <table class="stats cards"><thead><tr><th>Test</th><th class="num">Pass</th><th class="num">Fail</th><th></th><th class="num">The only test failed</th><th class="num">AI runs agreed</th></tr></thead><tbody>
     ${Object.entries(S.by_test).map(([k, v]) => `<tr><td>${esc(T[k] || k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td><td class="num">${(S.alone || {})[k] ?? 0}</td><td class="num">${S.agreement[k] != null ? Math.round(S.agreement[k] * 100) + "%" : "—"}</td></tr>`).join("")}
     </tbody></table>
     <p class="note">“The only test failed” counts the turned-down companies that failed this test and passed the other six, so it shows which tests turn companies away on their own. “AI runs agreed” is the share of verdicts where every independent run gave the same answer: low numbers show where judgement does the most work.</p>
@@ -648,18 +656,14 @@ function renderStats() {
     <div class="flag-row">${["agreed", "tests_differ", "overridden", "awaiting"].map(k => `<div>${flag(k)}<b>${(S.flags || {})[k] || 0}</b></div>`).join("")}</div>
     <p class="note">My decision is final. The AI's verdict is advice, recorded beside mine so anyone can see where we differed and how it turned out.</p>
     <h4 class="sub-h">Where I differed from the AI</h4>
-    ${S.override_list.length ? foldYears(S.override_list.slice().sort((a, b) => b.date.localeCompare(a.date)), o => o.date, xs => `<table class="stats"><thead><tr><th>Date</th><th>Company</th><th>AI said</th><th>I decided</th><th>Tests changed</th><th class="num">Since, vs S&amp;P</th></tr></thead><tbody>${xs.map(o => `<tr><td>${esc(shortDate(o.date))}</td><td><button class="linkish" data-open="${esc(o.id)}">${esc(o.ticker)}</button><br>${flag(o.flag)}</td><td>${esc(o.ai || "—")}</td><td>${esc(o.owner)}</td><td>${o.tests.map(k => esc(T[k] || k)).join(", ") || "Overall only"}</td><td class="num">${ppFmt(o.later)}</td></tr><tr><td></td><td colspan="5" class="note">${esc(o.reason)}${o.commentary ? "<br>" + esc(o.commentary) : ""}</td></tr>`).join("")}</tbody></table>`, plural("decision", "decisions")) : `<p class="note">None so far. Every decision that differs from the AI's, overall or on a single test, will be listed here with its reason and how it turned out.</p>`}
+    ${S.override_list.length ? foldYears(S.override_list.slice().sort((a, b) => b.date.localeCompare(a.date)), o => o.date, xs => `<table class="stats cards"><thead><tr><th>Date</th><th>Company</th><th>AI said</th><th>I decided</th><th>Tests changed</th><th class="num">Since, vs S&amp;P</th></tr></thead><tbody>${xs.map(o => `<tr><td>${esc(shortDate(o.date))}</td><td><button class="linkish" data-open="${esc(o.id)}">${esc(o.ticker)}</button><br>${flag(o.flag)}</td><td>${esc(o.ai || "—")}</td><td>${esc(o.owner)}</td><td>${o.tests.map(k => esc(T[k] || k)).join(", ") || "Overall only"}</td><td class="num">${ppFmt(o.later)}</td></tr><tr><td></td><td colspan="5" class="note">${esc(o.reason)}${o.commentary ? "<br>" + esc(o.commentary) : ""}</td></tr>`).join("")}</tbody></table>`, plural("decision", "decisions")) : `<p class="note">None so far. Every decision that differs from the AI's, overall or on a single test, will be listed here with its reason and how it turned out.</p>`}
     <h4 class="sub-h">By sector</h4>
-    <table class="stats"><thead><tr><th>Sector</th><th class="num">Pass</th><th class="num">Fail</th><th></th></tr></thead><tbody>
+    <table class="stats cards"><thead><tr><th>Sector</th><th class="num">Pass</th><th class="num">Fail</th><th></th></tr></thead><tbody>
     ${Object.entries(S.sectors).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td></tr>`).join("")}
     </tbody></table>
     ${S.got_away.length ? `<h4 class="sub-h">The ones that got away</h4>${foldYears(S.got_away, g => (PICKS.find(p => p.id === g.id) || {}).date, xs => `<ul class="plain">${xs.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}. Their rules don’t promise to catch every winner, only to avoid the big losers.</li>`).join("")}</ul>`, plural("company", "companies"))}` : ""}
     ${IS_SAMPLE ? '<p class="note">Fictional sample data.</p>' : ""}`;
-  // On phones each table row becomes a small card; every figure carries its column name (see .portrait table.stats)
-  $("#statsPane").querySelectorAll("table.stats").forEach(t => {
-    const h = [...t.querySelectorAll("thead th")].map(th => th.textContent);
-    t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.label = td.colSpan > 1 ? "" : h[i] || ""; }));
-  });
+  labelCells($("#statsPane"));
   $("#mistPane").innerHTML = `<p class="note" style="margin-bottom:12px">Every Warren–Charlie sale is listed here until I write its post-mortem. Mistakes are not erased; they are explained.</p>` +
     (S.mistakes.length ? foldYears(S.mistakes.slice().sort((a, b) => b.date.localeCompare(a.date)), m => m.date, xs => xs.map(m => `<div class="review"><div class="row"><b><button class="linkish" data-open="${esc(m.id)}">${esc(m.ticker)}</button> · ${esc(shortDate(m.date))}</b><span class="chip ${m.kind === "exit" ? "exit" : "hold"}">${m.kind === "exit" ? "Post-mortem due" : "Post-mortem"}</span></div>${m.lesson ? `<p><b>Lesson:</b> ${esc(m.lesson)}</p>` : ""}<p>${esc(m.text)}</p></div>`).join(""), plural("sale", "sales")) : `<p class="note">No mistakes recorded yet. Give it time.</p>`);
   const L = LEDGER.letters || [];
