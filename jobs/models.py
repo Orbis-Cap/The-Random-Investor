@@ -56,6 +56,19 @@ def score_openrouter(m):
     return (fam, min(size, 1000), m.get("context_length") or 0)
 
 
+MIN_PARAMS_B = 20   # a free model smaller than this (by its name) never writes or reviews a verdict
+
+
+def capable(mid):
+    """Big enough to judge a business: a named size of at least MIN_PARAMS_B billion parameters, or, with no size
+    in the name, one of the known strong families. A 1.7B model signing off a verdict is no audit."""
+    mid = mid.lower()
+    size = max((float(x) for x in re.findall(r"(\d+(?:\.\d+)?)b\b", mid)), default=0)
+    if size:
+        return size >= MIN_PARAMS_B
+    return any(re.search(pat, mid) for pat, sc in FAMILY if sc >= 70)
+
+
 def openrouter_ranked():
     if not os.environ.get("OPENROUTER_API_KEY"):
         return []
@@ -66,7 +79,7 @@ def openrouter_ranked():
         return ["openrouter:openrouter/free"]
     free = [m for m in data if str(m.get("pricing", {}).get("prompt")) in ("0", "0.0") and str(m.get("pricing", {}).get("completion")) in ("0", "0.0")
             and (m.get("context_length") or 0) >= MIN_CONTEXT and m["id"] != "openrouter/free"
-            and "text" in (m.get("architecture", {}).get("output_modalities") or ["text"])]
+            and "text" in (m.get("architecture", {}).get("output_modalities") or ["text"]) and capable(m["id"])]
     ranked = sorted(free, key=score_openrouter, reverse=True)
     return [f"openrouter:{m['id']}" for m in ranked[:6]] + ["openrouter:openrouter/free"]
 
@@ -85,7 +98,7 @@ def choose():
             if not g and os.environ.get("GEMINI_API_KEY"):
                 g = [c for c in old if c.startswith("gemini:")]
             if o == ["openrouter:openrouter/free"]:
-                o = [c for c in old if c.startswith("openrouter:")] or o
+                o = [c for c in old if c.startswith("openrouter:") and (c.endswith("openrouter/free") or capable(c.split(":", 1)[1]))] or o
         chain = g + o
     if not chain:
         chain = ["gemini:gemini-2.5-flash"]
