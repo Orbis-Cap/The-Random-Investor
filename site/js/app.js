@@ -285,7 +285,9 @@ function perf(pf) {
   });
   const value = P.cash + pos.filter(x => !x.exit).reduce((s, x) => s + x.value, 0);
   const live = pos.some(x => x.live);
-  return {...P, pos, value: live ? value : P.value, ret: P.deposits ? (live ? value : P.value) / P.deposits - 1 : null, dep: P.deposits, live};
+  // Return per unit (built by the engine); live quotes move it by the same factor as the value
+  const ret = P.ret == null ? null : live && P.value ? (1 + P.ret) * value / P.value - 1 : P.ret;
+  return {...P, pos, value: live ? value : P.value, ret, dep: P.deposits, live};
 }
 
 const C_PF = "#00806a", C_BM = "#b07a2a", C_EW = "#5a64a8";
@@ -384,7 +386,7 @@ function renderPortfolios() {
   const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held, diff = P.ret != null && P.bret != null ? P.ret - P.bret : NaN;
   const T = P.totals;
   $("#pfKpis").innerHTML = `
-    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(".00","")} in</span></div>
+    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} in</span></div>
     <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Return${P.ann != null ? ` · ${pctFmt(P.ann)} a year` : ""}</span></div>
     <div class="kpi"><b>${pctFmt(P.bret)}</b><span>S&amp;P 500 over the same time${P.bann != null ? ` · ${pctFmt(P.bann)} a year` : ""}</span></div>
     <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${isNaN(diff) ? "Compared with" : diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
@@ -598,7 +600,7 @@ const coBody = p => {
     ${crit.length ? `<p class="co-th">${awaiting ? "The seven tests, as the AI answered them (my decision is still to come)" : "The seven tests"}</p><ul class="co-tests">${crit.map(([k, t]) => { const [r, line] = p.criteria[k]; return `<li>${chip(r)}<span><b>${esc(t)}.</b> ${esc(line || "")}</span></li>`; }).join("")}</ul>` : `<p class="note">No verdict yet.</p>`}
     <p class="co-acts"><button type="button" class="btn btn-primary btn-small" data-open="${esc(p.id)}">Open the full record</button>${window.TRI_discuss ? `<button type="button" class="linkish" data-discuss="${esc(p.id)}">Discuss ${esc(p.ticker)}</button>` : ""}</p></div>`;
 };
-const coRow = (p, open) => `<details class="co-d"${open ? " open" : ""}><summary class="co" data-month="${p.date.slice(0, 7)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}${p.old_tickers?.length ? " · was " + p.old_tickers.map(esc).join(", ") : ""}</span></span><span class="dt">${esc(shortDate(p.date))}</span><span class="chips">${chip(p.decision)}${flag(p.agreement)}</span></summary>${coBody(p)}</details>`;
+const coRow = (p, open) => `<details class="co-d"${open ? " open" : ""}><summary class="co" data-month="${p.date.slice(0, 7)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}${p.old_tickers?.length ? " · was " + p.old_tickers.map(esc).join(", ") : ""}</span></span><span class="dt">${esc(shortDate(p.date))}</span><span class="chips">${chip(p.decision)}${flag(p.agreement)}${p.test_entry ? '<span class="chip">Test entry</span>' : ""}</span></summary>${coBody(p)}</details>`;
 function fillYear(det, rows) {
   const box = det.querySelector(".yr-rows"); let n = box.childElementCount;
   box.insertAdjacentHTML("beforeend", rows.slice(n, n + 120).map((p, i) => coRow(p, n + i === 0 && det === $("#coList details.yr"))).join(""));

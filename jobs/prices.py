@@ -6,7 +6,7 @@ data/prices/<id>.csv. SPY and RSP become total-return levels built here, one day
 time, from the raw close and the dividend paid that day (bench_levels): Tiingo's adjusted closes
 are re-based at every ex-date, so stored adjusted levels would silently drop each dividend. Dividends and splits become ledger events.
 T-bill: FRED DTB3 (3-month, secondary market), no key needed."""
-import csv, io, os
+import csv, datetime as dt, io, os
 from common import ROOT, get, add, events, today, held, company, first_session_after
 
 KEY = os.environ.get("PRICE_API_KEY", "")
@@ -100,6 +100,8 @@ def main():
     for b in ("SPY", "RSP"):
         path = os.path.join(PDIR, b + ".csv")
         old = bench_rows(path)
+        if old and old[0]["date"] > (dt.date.fromisoformat(start0) + dt.timedelta(days=7)).isoformat():   # the record now starts earlier (test entries dated in the past): rebuild
+            old = []
         data = tiingo(b, old[-1]["date"] if old else start0)
         write_bench(path, bench_levels(old, data))
     # Every company drawn and still held in either portfolio, plus any drawn but not yet bought
