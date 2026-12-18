@@ -495,6 +495,52 @@ def card_lines(ver):
     return out
 
 
+# What a company keeps in the main data file once its year is split off: enough for the calendar, the filters, the
+# search and the owner desk. The rest (the seven test lines, the full reasons, the record history, the draw receipt) is
+# in its year's file, which the page loads when that year's companies or one company's record are opened.
+PICK_HEAVY = ("override", "history", "seed", "timing", "dividends", "security", "criteria", "cik", "market_cap", "prices")
+
+
+def split_years(site, as_of, before=None):
+    """Keeps the main data file small as the record grows (owner, 18 Dec: split the site's data by year).
+    Drops what the page never shows (each company's daily closes, the benchmark's levels, the trade list: the
+    price files and the trades CSVs hold those). Then, for years before last year: companies no longer held
+    become short entries, and positions closed in those years (by entry date) move out. Both go to
+    site/data/years/YYYY.json, which the page loads when that year or one of its companies is opened.
+    Returns {year: {"picks": [...], "positions": {"random": [...], "wc": [...]}}}."""
+    cut = int(before or os.environ.get("TRI_SPLIT_BEFORE") or int(as_of[:4]) - 1)
+    for p in site["picks"]:
+        p.pop("prices", None)
+    site.get("benchmark", {}).pop("levels", None)
+    for pf in site["portfolios"].values():
+        pf.pop("trades", None)
+    years = {}
+    slot = lambda y: years.setdefault(y, {"picks": [], "positions": {"random": [], "wc": []}})
+    for i, p in enumerate(site["picks"]):
+        y = p["date"][:4]
+        if int(y) >= cut or (p.get("held") or {}).get("random") or (p.get("held") or {}).get("wc"):
+            continue
+        slot(y)["picks"].append(p)
+        short = {k: v for k, v in p.items() if k not in PICK_HEAVY}
+        if p.get("owner"):
+            short["owner"] = {k: p["owner"][k] for k in ("decision", "date") if k in p["owner"]}
+        short["randomReviews"] = [{k: r[k] for k in ("date", "result", "price") if k in r} for r in p.get("randomReviews") or []]
+        short["stub"] = True
+        site["picks"][i] = short
+    for k, pf in site["portfolios"].items():
+        keep, older = [], {}
+        for x in pf["positions"]:
+            y = str(x.get("date", ""))[:4]
+            if x.get("exit") and y.isdigit() and int(y) < cut:
+                slot(y)["positions"][k].append(x)
+                older[y] = older.get(y, 0) + 1
+            else:
+                keep.append(x)
+        pf["positions"], pf["older"] = keep, older
+    site["meta"]["years_split"] = sorted(years)
+    return years
+
+
 def cmd_build(args):
     sample = use_sample(args)
     evs = ledger.load(ROOT, sample)
@@ -510,6 +556,15 @@ def cmd_build(args):
     site = to_site(res, evs, sample, as_of, head, data)
     out = os.path.join(ROOT, "site", "data")
     os.makedirs(out, exist_ok=True)
+    years = split_years(site, as_of)
+    ydir = os.path.join(out, "years")
+    shutil.rmtree(ydir, ignore_errors=True)
+    if years:
+        os.makedirs(ydir)
+    for y, d in years.items():   # older years: .json for tools and downloads, .js for the page (works on file:// too)
+        yj = json.dumps(d, separators=(",", ":"), ensure_ascii=False)
+        open(os.path.join(ydir, f"{y}.json"), "w", encoding="utf-8").write(yj)
+        open(os.path.join(ydir, f"{y}.js"), "w", encoding="utf-8").write("(window.TRI_YEARS=window.TRI_YEARS||{})[" + json.dumps(y) + "]=" + yj + ";\n")
     js = json.dumps(site, separators=(",", ":"), ensure_ascii=False)
     open(os.path.join(out, "site.json"), "w", encoding="utf-8").write(js)
     open(os.path.join(out, "site.js"), "w", encoding="utf-8").write("window.TRI_DATA=" + js + ";\n")
@@ -561,7 +616,7 @@ def cmd_build(args):
     write_draw(evs, out, sample)
     # RSS feed of record entries (newest 50)
     from xml.sax.saxutils import escape
-    items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"]) for pk in site["picks"] for h in pk["history"]), reverse=True)[:50]
+    items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"]) for pk in site["picks"] for h in pk.get("history", [])), reverse=True)[:50]
     base = os.environ.get("SITE_URL", "https://the-random-investor.vercel.app").rstrip("/")
     when = lambda d: dt.datetime.fromisoformat(d).strftime('%a, %d %b %Y 21:00:00 +0000')
     rss = ['<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>The Random Investor</title>',

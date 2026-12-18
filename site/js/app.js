@@ -55,16 +55,26 @@ function foldYears(items, dateOf, inner, count) {
   const g = byYear(items, dateOf);
   return `<div class="fold-scope">${foldBar(g.length)}${g.map(([y, xs], i) => `<details class="fold"${i === 0 ? " open" : ""}><summary><b>${esc(y)}</b> <span class="note">${count(xs.length)}</span></summary>${inner(xs)}</details>`).join("")}</div>`;
 }
+let foldLoading = false;   // Expand all waits once for older years' files, then opens everything
 const plural = (w, ws) => n => `${n} ${n === 1 ? w : ws}`;
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-fold]"); if (b) {
     const box = b.closest(".fold-scope") || b.closest(".pane, .dlg-body, section") || document, open = b.dataset.fold === "open";
+    const later = open ? [...box.querySelectorAll("[data-load-year]")].map(t => t.dataset.loadYear) : [];
+    if (later.length && !foldLoading) { foldLoading = true; Promise.allSettled(later.map(loadYear)).then(() => { renderPortfolios(); $("#posFold [data-fold=open]")?.click(); foldLoading = false; }); return; }
     box.querySelectorAll("details.fold, details.yr, details.letter, details.co-d").forEach(d => { d.open = open; });
     box.querySelectorAll("tr.pos-row").forEach(r => setPos(r, open));
     box.querySelectorAll("tbody.tfold").forEach(t => setTfold(t, open));
     return;
   }
-  const g = e.target.closest("tbody.tfold .grp-btn"); if (g) setTfold(g.closest("tbody"), g.getAttribute("aria-expanded") !== "true");
+  const g = e.target.closest("tbody.tfold .grp-btn"); if (g) {
+    const t = g.closest("tbody"), y = t.dataset.loadYear;
+    if (y && g.getAttribute("aria-expanded") !== "true") {   // that year's closed positions come from its own file
+      g.querySelector(".note")?.insertAdjacentHTML("beforeend", " · loading…");
+      loadYear(y).then(() => { renderPortfolios(); const n = $(`#posTbl tbody[data-year="${y}"]`); if (n) setTfold(n, true); },
+                       () => { const n = g.querySelector(".note"); if (n) n.textContent = "Couldn't load this year. Try again."; });
+    } else setTfold(t, g.getAttribute("aria-expanded") !== "true");
+  }
   const t = e.target.closest(".pos-tg"); if (t) { e.stopImmediatePropagation(); setPos(t.closest("tr"), t.getAttribute("aria-expanded") !== "true"); }
 });
 function setPos(r, open) { r.querySelector(".pos-tg").setAttribute("aria-expanded", open); r.nextElementSibling.hidden = !open; }
@@ -80,6 +90,30 @@ const EVENTS = p => [...(p.reviews || []), ...(p.corporate || []).map(c => ({...
   ...(RANDOM_REVIEWS[p.id] || []).map(r => ({date: r.date, type: "Random yearly review", result: r.result, rule: "RW1", note: r.result === "exit" ? `Random draw: Sell. The Random Portfolio position closed at ${fmtUSD(r.price)}.` : "Random draw: Hold. The Random Portfolio keeps the position for another year."}))];
 const REVIEWS_BY_DATE = PICKS.flatMap(p => EVENTS(p).map(r => ({p, r}))).reduce((m, x) => ((m[x.r.date] ||= []).push(x), m), {});
 const byDate = PICKS.reduce((m, p) => ((m[p.date] ||= []).push(p), m), {});
+/* Older years (tools/tri.py split_years): companies no longer held keep a short entry here, and positions closed in
+   those years sit in data/years/YYYY.js. A year's file loads the first time one of its companies, or its closed
+   positions, are opened. A script tag, not fetch, so a saved copy of the site still works without a server. */
+const YEARS_SPLIT = new Set(LEDGER.meta?.years_split || []), YEARS_LOADING = {};
+function loadYear(y) {
+  y = String(y);
+  if (!YEARS_SPLIT.has(y)) return Promise.resolve(false);
+  return YEARS_LOADING[y] ||= new Promise((ok, bad) => {
+    const s = document.createElement("script");
+    s.src = `data/years/${y}.js`;
+    s.onload = () => { const d = (window.TRI_YEARS || {})[y]; if (!d) { delete YEARS_LOADING[y]; return bad(new Error("no data for " + y)); } mergeYear(y, d); ok(true); };
+    s.onerror = () => { delete YEARS_LOADING[y]; s.remove(); bad(new Error("couldn't load " + y)); };
+    document.head.appendChild(s);
+  });
+}
+function mergeYear(y, d) {
+  for (const full of d.picks || []) {
+    const p = PICKS.find(x => x.id === full.id); if (!p) continue;
+    Object.assign(p, full); delete p.stub; RANDOM_REVIEWS[p.id] = p.randomReviews || [];
+  }
+  for (const k of ["random", "wc"]) { const P = LEDGER.portfolios[k]; P.positions.push(...((d.positions || {})[k] || [])); if (P.older) delete P.older[y]; }
+  YEARS_SPLIT.delete(y);
+}
+const olderCount = P => Object.entries(P.older || {}).filter(([y]) => YEARS_SPLIT.has(y)).reduce((s, [, n]) => s + n, 0);
 
 /* ---------------- Tabs + routing ---------------- */
 const TABS = ["experiment","calendar","portfolios","discussion","companies"];
@@ -277,8 +311,6 @@ function seriesAt(points, t) {
   const f = (dnum(t) - dnum(prev[0])) / (dnum(next[0]) - dnum(prev[0]));
   return prev[1] + (next[1] - prev[1]) * f;
 }
-const benchPts = Object.entries(BENCH.levels).sort();
-const priceInfo = p => [[p.date, p.entry.price], ...Object.entries(p.prices || {})].sort();
 const pctFmt = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + "%";
 const ppFmt = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + " pts";
 const RULE_NAMES = {RW1:"yearly random draw", X1:"thesis wrong", X2:"moat or economics eroded", X3:"management", X4:"balance sheet", RW2:"cash takeover", RW3:"stock merger", RW4:"delisting or bankruptcy"};
@@ -432,7 +464,7 @@ function renderPortfolios() {
   $("#pfPanel").setAttribute("aria-labelledby", "pf-" + pfSel);
   const P = pfSel === "random" ? R : WC, meta = PF_META[pfSel];
   $("#pfTitle").textContent = meta.title; $("#pfDesc").textContent = meta.desc;
-  const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held, diff = P.ret != null && P.bret != null ? P.ret - P.bret : NaN;
+  const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held + olderCount(P), diff = P.ret != null && P.bret != null ? P.ret - P.bret : NaN;
   const T = P.totals;
   $("#pfKpis").innerHTML = `
     <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Return per $1 invested, like a fund's price${P.ann != null ? ` · ${pctFmt(P.ann)} a year` : ""}</span></div>
@@ -461,9 +493,12 @@ function renderPortfolios() {
       <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>${more}`;
   };
   const groups = byYear(P.pos.slice().reverse(), x => x.date), tbl = $("#posTbl");
+  for (const y of Object.keys(P.older || {})) if (YEARS_SPLIT.has(y) && !groups.some(([g]) => g === y)) groups.push([y, []]);
+  groups.sort((a, b) => b[0].localeCompare(a[0]));
   tbl.querySelectorAll("tbody").forEach(t => t.remove());
-  $("#posFold").innerHTML = foldBar(P.pos.length);
-  tbl.insertAdjacentHTML("beforeend", groups.map(([y, xs], i) => `<tbody class="tfold${i ? " shut" : ""}"><tr class="grp"><th colspan="12"><button type="button" class="grp-btn" aria-expanded="${!i}"><b>${esc(y)}</b> <span class="note">${xs.length} position${xs.length === 1 ? "" : "s"} entered · ${xs.filter(x => !x.exit).length} still held</span></button></th></tr>${xs.map(posRow).join("")}</tbody>`).join("")
+  $("#posFold").innerHTML = foldBar(P.pos.length + olderCount(P));
+  tbl.insertAdjacentHTML("beforeend", groups.map(([y, xs], i) => { const later = YEARS_SPLIT.has(y) ? (P.older || {})[y] || 0 : 0, n = xs.length + later;
+    return `<tbody class="tfold${i ? " shut" : ""}" data-year="${esc(y)}"${later ? ` data-load-year="${esc(y)}"` : ""}><tr class="grp"><th colspan="12"><button type="button" class="grp-btn" aria-expanded="${!i}"><b>${esc(y)}</b> <span class="note">${n} position${n === 1 ? "" : "s"} entered · ${xs.filter(x => !x.exit).length} still held</span></button></th></tr>${xs.map(posRow).join("")}</tbody>`; }).join("")
     + `<tbody id="posTable"><tr class="cash-row"><td><b>CASH</b></td><td>Sale proceeds, dividends and interest, earning the 3-month T-bill rate</td><td></td><td></td><td></td><td></td><td class="num">${fmtUSD(P.cash)}</td><td></td><td></td><td></td><td></td><td><span class="chip">${pctFmt(P.cash / P.value).replace("+","")}</span></td></tr>
     <tr class="total-row"><td><b>TOTAL</b></td><td>Capital in ${fmtUSD(P.dep)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${fmtUSD(P.value)}</b></td><td class="num"><b>${pctFmt(P.ret)}</b></td><td class="num">${pctFmt(P.bret)}</td><td class="num ${diff >= 0 ? "pos" : "neg"}">${ppFmt(diff)}</td><td class="num">${fmtUSD(T.fees)}</td><td></td></tr></tbody>`);
   const nStale = P.pos.filter(stale).length;
@@ -654,6 +689,11 @@ const coBody = p => {
 const coRow = (p, open) => `<details class="co-d"${open ? " open" : ""}><summary class="co" data-month="${p.date.slice(0, 7)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}${p.old_tickers?.length ? " · was " + p.old_tickers.map(esc).join(", ") : ""}</span></span><span class="dt">${esc(shortDate(p.date))}</span><span class="chips">${chip(p.decision)}${flag(p.agreement)}${p.test_entry ? '<span class="chip">Test entry</span>' : ""}</span></summary>${coBody(p)}</details>`;
 function fillYear(det, rows) {
   const box = det.querySelector(".yr-rows"); let n = box.childElementCount;
+  if (YEARS_SPLIT.has(det.dataset.year)) {   // an older year: its companies' test lines come from its own file first
+    if (!n) box.innerHTML = '<p class="note yr-wait">Loading this year…</p>';
+    loadYear(det.dataset.year).then(() => { box.innerHTML = ""; fillYear(det, rows); }, () => { box.innerHTML = '<p class="note">Couldn’t load this year. Close and open it to try again.</p>'; });
+    return;
+  }
   box.insertAdjacentHTML("beforeend", rows.slice(n, n + 120).map((p, i) => coRow(p, n + i === 0 && det === $("#coList details.yr"))).join(""));
   n = box.childElementCount;
   det.querySelector(".yr-more").hidden = n >= rows.length;
@@ -699,8 +739,9 @@ function drawHtml(p) {
     <p class="note">The request was on the record before the number existed, so nobody could know the company when it was asked for.</p>` : ""}
     <pre class="receipt">${esc(JSON.stringify({round: sd.round, randomness: sd.randomness, digest: sd.digest, index: sd.index, of: sd.n}, null, 2))}</pre></details>`;
 }
-function openCompany(id) {
+function openCompany(id, as_is = false) {
   const p = PICKS.find(x => x.id === id); if (!p) return;
+  if (p.stub && !as_is) { loadYear(p.date.slice(0, 4)).then(() => openCompany(id), () => openCompany(id, true)); return; }
   $("#coDialog").classList.remove("wide");
   history.replaceState(null, "", "#co/" + encodeURIComponent(id));
   $("#coEyebrow").textContent = `${p.ticker} · ${p.exchange}${IS_SAMPLE ? " · sample record" : ""}`;
