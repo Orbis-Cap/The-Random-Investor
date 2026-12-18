@@ -225,10 +225,11 @@ def check(run, kind, corpus=None):
 
 
 def combine(runs, pack, kind):
-    by = collections.defaultdict(list)
+    by, lens = collections.defaultdict(list), collections.defaultdict(list)
     for r in runs:
         for t in r["tests"]:
             by[int(t["id"])].append(t)
+            lens[int(t["id"])].append(r.get("role"))   # which lens cast each vote (section 0e)
     tests, disagreements = [], []
     for i in range(1, 8 if kind == "entry" else 7):
         votes = [t["result"] for t in by[i]]
@@ -239,7 +240,8 @@ def combine(runs, pack, kind):
         if len(set(votes)) > 1:
             disagreements.append(i)
         best = next((t for t in by[i] if t["result"] == res), by[i][0] if by[i] else {})
-        tests.append({**best, "id": i, "name": TEST_NAMES[i - 1], "result": res, "votes": votes})
+        tests.append({**best, "id": i, "name": TEST_NAMES[i - 1], "result": res, "votes": votes,
+                      **({"vote_roles": lens[i]} if any(lens[i]) else {})})
     overall = "pass" if all(t["result"] == "pass" for t in tests) else "fail"
     return dict(tests=tests, overall=overall, disagreements=disagreements)
 
@@ -414,14 +416,14 @@ def pack_order(path):
     return (m.group(1), int(m.group(2) or 1)) if m else (os.path.basename(path), 0)
 
 
-def reviewed(pack, combo, used, kind, prompt):
+def reviewed(pack, combo, used, kind, prompt, runs=None):
     """Section 4d: a second model questions the verdict, up to review.MAX_ROUNDS rounds, before it is posted.
     Returns (final combo, review record); raises review.Incomplete (a RuntimeError) when either AI can't be reached."""
     import models, review, style
     corpus = style._norm(prompt.replace("\\n", " "))
     chain = [c for c in models.choose()["chain"] if c not in DEAD]
     return review.review(PROTOCOL, blind(pack), combo, used, kind, chain, ask, parse_json, check, corpus,
-                         pause=float(os.environ.get("TRI_PAUSE", "4")))
+                         pause=float(os.environ.get("TRI_PAUSE", "4")), runs=runs)
 
 
 def _rounds(rec):
@@ -443,12 +445,26 @@ def build_prompt(pack, kind):
             f"\n```\n\nRun the protocol for kind = {kind}. Reply with the JSON object only.")
 
 
+# Section 0e: run 1 reads as Warren Buffett, run 2 as Charlie Munger, run 3 as the mechanical judge.
+# The lens text lives in the protocol (so it is fingerprinted with it); the prompt only names the lens.
+ROLES = ("buffett", "munger", "mechanical")
+ROLE_NAMES = {"buffett": "Lens 1, Warren Buffett", "munger": "Lens 2, Charlie Munger", "mechanical": "Lens 3, the mechanical judge"}
+
+
+def with_role(prompt, role):
+    """The run's prompt: the shared prompt plus one line naming its lens (section 0e). The rules stay the same."""
+    return (prompt + f"\n\nYour lens for this run: {ROLE_NAMES[role]} (section 0e). Apply its principles while you work through "
+            "every decision step exactly as written. The lens never adds, removes or changes a rule, step or threshold; where it "
+            "seems to, the rule wins. Write in the third person and never mention the lens in a one-liner.")
+
+
 DEAD = set()   # models that refused this job (quota, not found); skipped for the rest of the job
 
 
 def run_models(prompt, kind, with_specs=False):
-    """Three independent runs. Each walks the chain of free models, best first (Gemini, then
-    OpenRouter); run 3 starts with the best OpenRouter model so a second model gives its view."""
+    """Three independent runs, one per lens (section 0e: Buffett, Munger, mechanical). Each walks the chain of
+    free models, best first (Gemini, then OpenRouter); run 3 starts with the best OpenRouter model so a second
+    model gives its view."""
     import models
     chain = models.choose()["chain"]
     second = next((i for i, c in enumerate(chain) if c.startswith("openrouter:")), 0)
@@ -459,6 +475,8 @@ def run_models(prompt, kind, with_specs=False):
     # out, the runs that answered are used and the rest count as missing (fewer than 2 = no verdict).
     stop = time.time() + 60 * float(os.environ.get("TRI_RESEARCH_MINUTES", "75"))
     for n in range(3):
+        role = ROLES[n]
+        role_prompt = with_role(prompt, role)
         order = chain if n < 2 else chain[second:] + chain[:second]
         for spec in order:
             if spec in DEAD:
@@ -470,13 +488,14 @@ def run_models(prompt, kind, with_specs=False):
             for attempt in range(2):
                 try:
                     time.sleep(float(os.environ.get("TRI_PAUSE", "4")))   # stay under free-tier requests-per-minute
-                    run = parse_json(ask(prov, model, prompt))
+                    run = parse_json(ask(prov, model, role_prompt))
                     errs = check(run, kind, corpus)
                     if errs:
                         raise ValueError("; ".join(errs))
+                    run["role"] = role   # set by the script, never by the model
                     actual = LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
                     runs.append(run); used.append(f"{prov}:{actual}"); ok = True
-                    print(f"  run {n + 1} answered by {prov}:{actual}", flush=True)
+                    print(f"  run {n + 1} ({role}) answered by {prov}:{actual}", flush=True)
                     break
                 except urllib.error.HTTPError as e:
                     print(f"  {spec}: HTTP {e.code}", flush=True)
@@ -526,7 +545,7 @@ def main():
         print("Note: all runs used one model. The protocol prefers two; add an OpenRouter free model to TRI_MODELS when possible.")
     first = combine(runs, pack, a.kind)
     try:
-        combo, rev = reviewed(pack, first, used, a.kind, prompt)
+        combo, rev = reviewed(pack, first, used, a.kind, prompt, runs)
     except RuntimeError as e:
         sys.exit(f"Review (section 4d) incomplete: {e}. Nothing recorded; run the research again later.")
     import models
