@@ -3,8 +3,8 @@
  "chain": [
   "gemini:gemini-4-neon",
   "gemini:gemini-4-hydrogen",
+  "gemini:gemini-4-helium",
   "gemini:gemini-4-carbon",
-  "gemini:gemini-4-argon",
   "openrouter:z-ai/glm-5.3:free",
   "openrouter:google/gemma-4-31b-it:free",
   "openrouter:google/gemma-4-26b-a4b-it:free",
