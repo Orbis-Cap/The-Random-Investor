@@ -1031,7 +1031,8 @@ function sha256(str) {
     clearInterval(tick); tick = setInterval(() => {
       const s = Math.round((at - Date.now()) / 1000);
       $("#ldStatus").textContent = s > 0 ? `The random number arrives in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}. Nobody can know it before then.`
-        : "The random number is out. The result is being written into the record; this view updates by itself.";
+        : s > -1200 ? "The random number is out. The result is being written into the record; this view updates by itself."
+        : "This one is taking longer than usual to reach the record. It is finished automatically within about 15 minutes, and the pick can't change: it is fixed by the random number already published.";
     }, 500);
     clearInterval(poll); poll = setInterval(async () => {
       try {

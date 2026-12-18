@@ -1,0 +1,40 @@
+name: Draw safety net
+# A requested draw must never stay open (owner, 18 Dec: "must be fool proof"). Every 15 minutes: if the
+# record holds a draw request whose random number came out more than 10 minutes ago and no draw or void
+# followed it, start the draw job again. It completes the same request: same list, same drand round, so
+# the same company. Nothing else is touched.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions: { contents: read, actions: write }
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is a draw request left open?
+        id: open
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import datetime as dt, json, os, sys
+          sys.path.insert(0, "tools"); sys.path.insert(0, "jobs")
+          import draw
+          req = draw.open_request(draw.events())
+          stale = False
+          if req:
+              asked = dt.datetime.fromisoformat(req["requested_at"].replace("Z", "+00:00"))
+              # the round comes about 5 minutes after the request; give the draw job 10 more minutes
+              stale = dt.datetime.now(dt.timezone.utc) - asked > dt.timedelta(minutes=15)
+              print(f"open request seq {req['seq']}, asked {req['requested_at']}, stale={stale}", file=sys.stderr)
+          print(f"stale={'1' if stale else ''}")
+          PY
+      - name: Start the draw job again to complete it (unless one is already running)
+        if: steps.open.outputs.stale == '1'
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          busy=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/weekly.yml/runs?per_page=5" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$busy" != "0" ]; then echo "a draw job is already running"; exit 0; fi
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/weekly.yml/dispatches" -f ref=main -f "inputs[step]=draw"
+          echo "::warning::A draw request was left open; the draw job was started again to complete it (same pick)."
