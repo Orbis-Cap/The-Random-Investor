@@ -28,7 +28,10 @@ import { readFile } from "node:fs/promises";
 import { createHash, createHmac, randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
 import path from "node:path";
 
-const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
+const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";            // the public record (issues)
+// Comments, votes, held comments and the owner desk's files live in a PRIVATE repository (owner, 18 Dec:
+// "keep sensitive stuff private"); the record's own repository is public.
+export const DATA_REPO = process.env.TRI_DATA_REPO || "Orbis-Cap/TRI-private";
 const GH = "https://api.github.com";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
 export const BRANCH = process.env.TRI_COMMENTS_BRANCH || "comments";
@@ -38,12 +41,12 @@ const gh = (p, opt = {}) => fetch(GH + p, { ...opt, headers: { Authorization: `B
   "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "tri-comments", ...(opt.headers || {}) } });
 
 async function getFile(p) {
-  const r = await gh(`/repos/${REPO}/contents/${p}?ref=${BRANCH}`);
+  const r = await gh(`/repos/${DATA_REPO}/contents/${p}?ref=${BRANCH}`);
   if (r.status === 404) return { text: "", sha: null };
   if (!r.ok) throw new Error("storage read " + r.status);
   const j = await r.json();
   if (!j.content && j.size > 0) {                    // over 1 MB the contents API leaves content empty: read it raw
-    const raw = await gh(`/repos/${REPO}/contents/${p}?ref=${BRANCH}`, { headers: { Accept: "application/vnd.github.raw" } });
+    const raw = await gh(`/repos/${DATA_REPO}/contents/${p}?ref=${BRANCH}`, { headers: { Accept: "application/vnd.github.raw" } });
     if (!raw.ok) throw new Error("storage read " + raw.status);
     return { text: await raw.text(), sha: j.sha };
   }
@@ -75,9 +78,9 @@ export const _setSalt = v => { salt = v; };   // tests
 let branchReady = false;
 async function ensureBranch() {                       // made from main the first time a comment arrives
   if (branchReady) return;
-  if ((await gh(`/repos/${REPO}/git/ref/heads/${BRANCH}`)).ok) { branchReady = true; return; }
-  const main = await (await gh(`/repos/${REPO}/git/ref/heads/main`)).json();
-  const r = await gh(`/repos/${REPO}/git/refs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: `refs/heads/${BRANCH}`, sha: main.object.sha }) });
+  if ((await gh(`/repos/${DATA_REPO}/git/ref/heads/${BRANCH}`)).ok) { branchReady = true; return; }
+  const main = await (await gh(`/repos/${DATA_REPO}/git/ref/heads/main`)).json();
+  const r = await gh(`/repos/${DATA_REPO}/git/refs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref: `refs/heads/${BRANCH}`, sha: main.object.sha }) });
   if (!r.ok && r.status !== 422) throw new Error("branch " + r.status);
   branchReady = true;
 }
@@ -118,7 +121,7 @@ const store = (p, x) => JSON.stringify(x && x._locked ? { sealed: x.sealed } : P
 export async function writeLines(p, rows, sha, message) {
   const body = { message, content: Buffer.from(rows.map(x => store(p, x) + "\n").join("")).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
   if (sha) body.sha = sha;
-  const r = await gh(`/repos/${REPO}/contents/${p}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+  const r = await gh(`/repos/${DATA_REPO}/contents/${p}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
   return r;
 }
 export { getFile, gh, lines, ensureBranch };
@@ -129,7 +132,7 @@ async function appendLine(p, obj, message) {
     const { text, sha } = await getFile(p);
     const body = { message, content: Buffer.from(text + store(p, obj) + "\n").toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
     if (sha) body.sha = sha;
-    const r = await gh(`/repos/${REPO}/contents/${p}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+    const r = await gh(`/repos/${DATA_REPO}/contents/${p}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
     if (r.ok) return;
     if (r.status !== 409 && r.status !== 422) throw new Error("storage write " + r.status);
     await new Promise(s => setTimeout(s, 400 * (i + 1)));
@@ -152,14 +155,14 @@ export async function bumpCount(thread, by = 1) {
     counts[thread] = Math.max(0, (counts[thread] || 0) + by);
     const body = { message: `Comment count ${thread} [skip ci]`, content: Buffer.from(JSON.stringify(counts)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
     if (f.sha) body.sha = f.sha;
-    const r = await gh(`/repos/${REPO}/contents/comments/counts.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+    const r = await gh(`/repos/${DATA_REPO}/contents/comments/counts.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
     if (r.ok) return counts;
     if (r.status !== 409 && r.status !== 422) return counts;
     await new Promise(s => setTimeout(s, 300 * (i + 1)));
   }
 }
 async function rebuildCounts() {
-  const r = await gh(`/repos/${REPO}/contents/comments?ref=${BRANCH}`);
+  const r = await gh(`/repos/${DATA_REPO}/contents/comments?ref=${BRANCH}`);
   const out = {};
   if (!r.ok) return out;
   for (const f of (await r.json()).filter(f => f.type === "file" && f.name.endsWith(".jsonl")))
@@ -292,7 +295,7 @@ async function vote(req, res, b, voter) {
       m.per[voter] = (m.per[voter] || 0) + 1; m.nd++; m.nh++; all.m = m;
       const body = { message: `Vote on ${thread} [skip ci]`, content: Buffer.from(JSON.stringify(all)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
       if (sha) body.sha = sha;
-      const r = await gh(`/repos/${REPO}/contents/comments/votes.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+      const r = await gh(`/repos/${DATA_REPO}/contents/comments/votes.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
       if (r.ok) return res.status(200).json({ status: "voted", id, ...t, v });
       if (r.status === 403 || r.status === 429) { restUntil = Date.now() + VOTE_LIMITS.restMs; throw new Error("rate " + r.status); }
       if (r.status !== 409 && r.status !== 422) throw new Error("storage " + r.status);
@@ -347,7 +350,7 @@ export default async function handler(req, res) {
     await ensureBranch();
     const body = { message: `Comment count ${day} [skip ci]`, content: Buffer.from(JSON.stringify(counts)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
     if (daily.sha) body.sha = daily.sha;
-    await gh(`/repos/${REPO}/contents/${dayPath}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }).catch(() => {});
+    await gh(`/repos/${DATA_REPO}/contents/${dayPath}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }).catch(() => {});
   };
   await count();
 
