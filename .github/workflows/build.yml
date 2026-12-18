@@ -34,13 +34,13 @@ jobs:
         run: python3 tools/style.py
       - name: Tests (pytest runs both the unittest classes and the plain test functions)
         run: |
-          pip install -q pytest
+          pip install -q pytest==9.2.0
           python3 -m pytest -q tests
       - name: Build
         run: python3 tools/tri.py build
       - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
         run: |
-          pip install -q opentimestamps-client
+          pip install -q opentimestamps-client==0.8.0
           python3 tools/stamp.py stamp; python3 tools/stamp.py stamp --test; python3 tools/stamp.py upgrade   # --test: the test record is stamped too, so the path is proven before Go live
           python3 tools/tri.py build
       - name: Commit

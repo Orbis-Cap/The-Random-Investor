@@ -1,0 +1,21 @@
+name: Price cross-check
+# Saturdays: every holding's move since its first buy, from the record's closes and recorded splits, is compared with
+# a second source (Yahoo's split-adjusted closes). A gap over 2% opens an issue (a missed split or a wrong close).
+# Read-only: nothing is written to the record or shown on the site.
+on:
+  schedule:
+    - cron: "30 15 * * 6"
+  workflow_dispatch:
+permissions: { contents: read, issues: write }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 jobs/crosscheck.py
