@@ -335,12 +335,17 @@ def run(events, data, params, as_of):
                         companies.setdefault(nid, {"id": nid, "ticker": ev.get("new_ticker"), "name": ev.get("new_name")})
                         cash = old["shares"] * ev.get("cash_per_share", 0.0)
                         cost = old["cost"]
+                        npx = ev.get("new_price") or prices(nid, d)       # the acquirer's close that day
+                        stock = old["shares"] * ev["ratio"] * npx if npx else None
                         if cash:
                             p.cash += cash
-                            stock = old["shares"] * ev["ratio"] * ev["new_price"]
                             cost = old["cost"] * stock / (stock + cash)
                             p.trades.append(dict(date=str(d), side="sell", id=cid, kind="RW3 cash part", price=ev["cash_per_share"], shares=old["shares"], amount=cash, cost=0.0))
-                        old.update(exit=dict(date=str(d), price=None, rule="RW3", proceeds=round(cash, 2) if cash else None))
+                        # What the holding turned into on the day (cash part + acquirer shares at that close), so its line
+                        # shows its real result instead of a -100% loss. The shares carry on as the acquirer holding.
+                        rolled = (cash or 0.0) + (stock or 0.0)
+                        old.update(exit=dict(date=str(d), price=None, rule="RW3", proceeds=round(rolled, 2) if (cash or stock) else None,
+                                             rolled_into=nid))
                         p.closed.append(old)
                         add_shares(p, nid, old["shares"] * ev["ratio"], cost, old["lots"], old["opened"])
                     elif a == "spinoff":
