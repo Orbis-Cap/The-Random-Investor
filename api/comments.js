@@ -36,6 +36,18 @@ const GH = "https://api.github.com";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
 export const BRANCH = process.env.TRI_COMMENTS_BRANCH || "comments";
 const recent = new Map();   // per warm instance: hashed address -> last post time
+// Reads for visitors are kept for 20 seconds in each warm instance, so a flood of page loads (or URLs with junk added
+// to skip the CDN cache) can't spend the GitHub token's hourly allowance that comments, votes and the owner desk share.
+const memo = new Map();
+async function cached(key, fn, ms = 20000) {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < ms) return hit.v;
+  const v = await fn();
+  if (memo.size > 2000) memo.clear();
+  memo.set(key, { at: Date.now(), v });
+  return v;
+}
+export const _clearMemo = () => memo.clear();   // tests
 
 const gh = (p, opt = {}) => fetch(GH + p, { ...opt, headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json",
   "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "tri-comments", ...(opt.headers || {}) } });
@@ -133,7 +145,7 @@ async function appendLine(p, obj, message) {
     const body = { message, content: Buffer.from(text + store(p, obj) + "\n").toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
     if (sha) body.sha = sha;
     const r = await gh(`/repos/${DATA_REPO}/contents/${p}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
-    if (r.ok) return;
+    if (r.ok) { memo.clear(); return; }
     if (r.status !== 409 && r.status !== 422) throw new Error("storage write " + r.status);
     await new Promise(s => setTimeout(s, 400 * (i + 1)));
   }
@@ -156,7 +168,7 @@ export async function bumpCount(thread, by = 1) {
     const body = { message: `Comment count ${thread} [skip ci]`, content: Buffer.from(JSON.stringify(counts)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
     if (f.sha) body.sha = f.sha;
     const r = await gh(`/repos/${DATA_REPO}/contents/comments/counts.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
-    if (r.ok) return counts;
+    if (r.ok) { memo.clear(); return counts; }
     if (r.status !== 409 && r.status !== 422) return counts;
     await new Promise(s => setTimeout(s, 300 * (i + 1)));
   }
@@ -308,7 +320,7 @@ async function vote(req, res, b, voter) {
       const body = { message: `Vote on ${thread} [skip ci]`, content: Buffer.from(JSON.stringify(all)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
       if (sha) body.sha = sha;
       const r = await gh(`/repos/${DATA_REPO}/contents/comments/votes.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
-      if (r.ok) return res.status(200).json({ status: "voted", id, ...t, v });
+      if (r.ok) { memo.clear(); return res.status(200).json({ status: "voted", id, ...t, v }); }
       if (r.status === 403 || r.status === 429) { restUntil = Date.now() + VOTE_LIMITS.restMs; throw new Error("rate " + r.status); }
       if (r.status !== 409 && r.status !== 422) throw new Error("storage " + r.status);
       await new Promise(s => setTimeout(s, 300 * (i + 1)));
@@ -317,6 +329,7 @@ async function vote(req, res, b, voter) {
   } catch { return res.status(503).json({ error: "The vote didn't go through. It usually clears in a minute." }); }
 }
 
+
 export default async function handler(req, res) {
   const on = Boolean(process.env.GITHUB_TOKEN);
   if (req.method === "GET") {
@@ -324,13 +337,13 @@ export default async function handler(req, res) {
     if (req.query?.counts) {
       if (!on) return res.status(200).json({ counts: {} });
       res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
-      try { return res.status(200).json({ counts: await readCounts() }); } catch { return res.status(200).json({ counts: {}, note: "storage unavailable" }); }
+      try { return res.status(200).json({ counts: await cached("counts", readCounts) }); } catch { return res.status(200).json({ counts: {}, note: "storage unavailable" }); }
     }
     const thread = String(req.query?.thread || "general");
     if (!on || !(await threads()).has(thread)) return res.status(200).json({ comments: [] });
     res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30");
     try {
-      const [cs, vf] = await Promise.all([getFile(`comments/${thread}.jsonl`), readVotes()]);
+      const [cs, vf] = await cached("t|" + thread, () => Promise.all([getFile(`comments/${thread}.jsonl`), readVotes()]));
       return res.status(200).json({ comments: lines(cs.text).map(publicView), votes: tally(vf.all.t[thread] || {}) });
     } catch { return res.status(200).json({ comments: [], note: "storage unavailable" }); }
   }
