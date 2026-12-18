@@ -208,7 +208,7 @@ export function asksSummary(rows, askId) {
   const i = rows.findIndex(r => r.ask === askId);
   return { count: rows.length, results: rows.map(r => r.result), chosen: i >= 0 ? i + 1 : null };
 }
-// Private notes: kept on the comments branch (desk/notes/<id>.jsonl), which is never published.
+// Private notes: kept on the comments branch (desk/notes/<id>.jsonl), sealed with the desk key (the repo is public).
 async function notesFor(id) { return lines((await getFile(`desk/notes/${id}.jsonl`)).text).reverse(); }
 const addNote = n => appendTo(`desk/notes/${n.id}.jsonl`, n, `Desk note (${n.id}) [skip ci]`);
 
