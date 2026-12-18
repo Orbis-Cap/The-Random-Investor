@@ -5,7 +5,7 @@ non-borderline cases and the expected test results on 95%+ of listed failing tes
   python3 jobs/calibrate.py            (needs the same secrets as research.py)
 """
 import datetime as dt, json, os, re, sys, time
-import research
+import research, evidence
 from common import ROOT, get, PROTOCOL_VERSION
 
 CASES = os.path.join(ROOT, "research", "calibration", "cases.json")
@@ -52,7 +52,9 @@ def main():
     out = dict(set=kind, owner_agreed=bool(cfg.get("agreed_by_owner")), date=dt.date.today().isoformat(), models=info["chain"], top_gemini=info["top_gemini"], top_openrouter=info["top_openrouter"],
                protocol=PROTOCOL_VERSION, code=models.code_version(), commit=os.environ.get("GITHUB_SHA", ""), results=results)
     path = os.path.join(ROOT, "research", "calibration", ("trial-" if trial else "holdout-" if holdout else "results-") + out["date"] + (f"-cases-{only.replace(',', '_')}" if only else "") + ".json")
+    started = time.time()
     for c in cfg["cases"]:
+        out["minutes"] = round((time.time() - started) / 60, 1)   # what the run costs in Actions minutes, roughly
         if not wanted(only, c["n"]):
             continue
         t0 = time.time()
@@ -79,6 +81,10 @@ def main():
                     combo = None
                     print(f"  review could not run: {e}", flush=True)
             got = ("no consensus" if rev and rev["outcome"] != "agreed" else combo["overall"]) if combo else "incomplete"
+        except evidence.TiingoLimit as e:
+            print(f"  {e}: stopping here. Cases done so far are saved; run the rest later (the price cache carries over).", flush=True)
+            out["stopped"] = f"Tiingo hourly limit before case {c['n']}"
+            break
         except Exception as e:
             combo, got = None, "incomplete"
             print(f"  case {c['n']} could not finish: {e}", flush=True)
@@ -102,6 +108,7 @@ def main():
                     print(f"    {research.TEST_KEYS[t['id'] - 1]}: {t.get('one_liner', '')[:200]}", flush=True)
         json.dump(out, open(path, "w"), indent=1)    # saved after every case, so nothing is lost
         print(f"{c['n']:>2} {c['name']:<26} expected {c['expected']:<10} got {got:<10} {'ok' if ok else 'not scored' if ok is None else 'MISMATCH'} ({time.time() - t0:.0f}s)", flush=True)
+    out["minutes"] = round((time.time() - started) / 60, 1)
     test_rate = test_hits / test_total if test_total else 1
     if holdout:                                  # hold-outs report a score; they never decide the drift rule
         out.update(matched=sum(1 for r in results if r["ok"]), scored=sum(1 for r in results if r["ok"] is not None))

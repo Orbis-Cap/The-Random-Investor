@@ -29,15 +29,15 @@ jobs:
       - name: Email alert (optional)
         env: { BUTTONDOWN_API_KEY: "${{ secrets.BUTTONDOWN_API_KEY }}", SITE_URL: "${{ vars.SITE_URL }}" }
         run: python3 jobs/notify.py
-      - name: Best free AI model changed? Then re-run calibration (protocol 4b)
+      - name: Best free AI model changed? Say so (calibration is started deliberately, in parts, not automatically)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           TRI_MODELS: ${{ vars.TRI_MODELS }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "$(python3 jobs/models.py --needs-calibration | tail -1)" = yes ] && ! gh run list --workflow calibrate.yml --json status --jq '.[] | select(.status != "completed") | .status' | grep -q .; then
-            gh workflow run calibrate.yml && echo "calibration started"
+          if [ "$(python3 jobs/models.py --needs-calibration | tail -1)" = yes ]; then
+            echo "::notice::The AI models or code changed since the last calibration: new verdicts are marked uncalibrated until calibrate.yml is run (in parts, cases=1-2, 3-4, ...)."
           fi
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
       - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
