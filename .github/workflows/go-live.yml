@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm: { description: "Type GO LIVE to confirm", required: true }
-permissions: { contents: write }
+permissions: { contents: write, issues: write }
 concurrency: { group: ledger, cancel-in-progress: false }
 jobs:
   live:
@@ -25,7 +25,7 @@ jobs:
           python3 tools/tri.py build
       - run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          tools/push.sh "Go live: the permanent record starts [skip ci]" events config data proofs site/data site/feed.xml
+          tools/push.sh "Go live: the permanent record starts [skip ci]" events config data proofs research site/data site/archive site/feed.xml
       - name: Set the test run's comments, votes and desk notes aside in the private repo (kept, not deleted)
         if: env.TRI_PRIVATE_TOKEN != ''
         run: |
@@ -38,3 +38,10 @@ jobs:
           if [ -f "test-run/$D/comments/README.md" ]; then mkdir -p comments; cp "test-run/$D/comments/README.md" comments/; git add comments/README.md; fi
           git -c user.name=Orbis-Cap -c user.email=367696448+Orbis-Cap@users.noreply.github.com commit -qm "Go live: the test run's comments, votes and desk notes moved to test-run/$D [skip ci]" || echo "nothing to set aside"
           for i in 1 2 3; do git push -q origin comments && break; sleep 5; done
+      - name: Close the test run's open issues (alerts from the test run; kept, with a note)
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          for n in $(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" --jq '.[] | select(.pull_request == null) | .number'); do
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/$n/comments" -f body="Closed at go-live: this was about the test run." >/dev/null
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/$n" -f state=closed -f state_reason=not_planned >/dev/null && echo "closed #$n"
+          done
