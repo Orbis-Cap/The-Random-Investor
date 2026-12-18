@@ -106,6 +106,21 @@ def close_hour(d):
     return 16
 
 
+def buy_session(e):
+    """The one buy rule for both portfolios (owner, 18 Dec): the first U.S. market close after the moment the pick
+    or decision became known, so nobody could have seen that price. Known before the close on a trading day: that
+    day's close. Otherwise: the next trading day's close (a holiday has no close, so the first close on or after
+    that date is used). A draw is known when its drand round is published; an owner decision when it is recorded.
+    An entry with a date but no time (older and backdated test entries) counts as known after that day's close."""
+    when = (e.get("timing") or {}).get("round_published_at") or e.get("decided_at")
+    if when:
+        return first_session_after(when)
+    d = dt.date.fromisoformat(e["date"]) + dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d += dt.timedelta(days=1)
+    return d.isoformat()
+
+
 def first_session_after(decided_at):
     """The trading day whose close the owner could not yet have seen when deciding (P5).
     decided_at is an ISO time with a zone (the owner desk records UTC). Before 16:00 New York
