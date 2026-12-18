@@ -58,7 +58,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 .fields table td:first-child{width:30%;color:#5d655f;font-weight:700;vertical-align:top;word-break:normal}
 .fields pre{background:#f4efe4;color:#1d2b28;white-space:pre-wrap;word-break:break-all;margin:0;font-size:13px;padding:8px}
 .fields .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:14px}
-.more{margin-top:12px}.btn2{background:#fff;color:#0f4a40;border:1px solid #0f4a40}
+.more{margin-top:12px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:#0f4a40;border:1px solid #0f4a40}
 .files td{font-size:14px}
 .empty{color:#5d655f;padding:14px 4px}
 @media (max-width:560px){.entry>summary{grid-template-columns:44px 1fr;}.entry>summary .when{grid-column:2}.entry>summary .what{grid-column:1/-1}.fields table td:first-child{width:38%}}
@@ -81,6 +81,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
   <select id="ord" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
 </div>
 <p class="note" id="count" role="status"></p>
+<p class="foldbar" style="text-align:right;margin:4px 0"><button type="button" class="lnk" data-x="1">Expand all shown</button> · <button type="button" class="lnk" data-x="0">Collapse all</button></p>
 <ul class="entries" id="list"></ul>
 <p class="more"><button id="more" class="btn2" hidden>Show more</button></p>
 </section>
@@ -191,6 +192,7 @@ $("#list").addEventListener("click", e => {
 });
 ["q", "type", "co", "yr", "ord"].forEach(id => $("#" + id).addEventListener(id === "q" ? "input" : "change", () => { shown = 100; render(); }));
 $("#more").onclick = () => { shown += 100; render(); };
+document.querySelectorAll(".foldbar [data-x]").forEach(b => b.onclick = () => document.querySelectorAll("#list details.entry").forEach(d => { d.open = b.dataset.x === "1"; }));
 (async function start() {
   if (IX.mode === "staging") $("#testnote").hidden = false;
   const types = {}; IX.files.forEach(f => Object.entries(f.types || {}).forEach(([k, n]) => types[k] = (types[k] || 0) + n));
@@ -227,7 +229,7 @@ $("#check").onclick = async () => {
         prev = m[1]; n++;
       }
     }
-    r.className = "result ok"; r.textContent = `All ${num(n)} entries in ${IX.files.length} file${IX.files.length === 1 ? "" : "s"} check out. Nothing has been changed.`;
+    r.className = "result ok"; r.textContent = `${n === 1 ? "The one entry" : `All ${num(n)} entries`} in ${IX.files.length} file${IX.files.length === 1 ? "" : "s"} check${n === 1 ? "s" : ""} out. The chain is unbroken; the Bitcoin stamps on the checking page show it wasn't cut short or rewritten.`;
   } catch (e) { r.className = "result bad"; r.textContent = location.protocol === "file:" ? "The check needs the site online (a browser won't read files from a downloaded copy)." : "Problem: " + e; }
 };
 </script></body></html>

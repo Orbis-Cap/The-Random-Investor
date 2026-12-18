@@ -42,6 +42,34 @@ const parseISO = s => { const [y,m,d] = s.split("-").map(Number); return new Dat
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const longDate = d => d.toLocaleDateString("en-US", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
 const shortDate = s => parseISO(s).toLocaleDateString("en-US", {day:"numeric", month:"short", year:"numeric"});
+
+/* Lists that grow every year fold by year: the newest year opens, older years stay folded, and
+   "Expand all · Collapse all" opens or folds them all at once. */
+function byYear(items, dateOf) {
+  const m = new Map();
+  items.forEach(x => { const y = String(dateOf(x) || "").slice(0, 4) || "Undated"; m.has(y) || m.set(y, []); m.get(y).push(x); });
+  return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+}
+function foldBar(n) { return n > 1 ? `<div class="fold-bar"><button type="button" class="linkish" data-fold="open">Expand all</button><span aria-hidden="true"> · </span><button type="button" class="linkish" data-fold="close">Collapse all</button></div>` : ""; }
+function foldYears(items, dateOf, inner, count) {
+  const g = byYear(items, dateOf);
+  return `<div class="fold-scope">${foldBar(g.length)}${g.map(([y, xs], i) => `<details class="fold"${i === 0 ? " open" : ""}><summary><b>${esc(y)}</b> <span class="note">${count(xs.length)}</span></summary>${inner(xs)}</details>`).join("")}</div>`;
+}
+const plural = (w, ws) => n => `${n} ${n === 1 ? w : ws}`;
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-fold]"); if (b) {
+    const box = b.closest(".fold-scope") || b.closest(".pane, .dlg-body, section") || document, open = b.dataset.fold === "open";
+    box.querySelectorAll("details.fold, details.yr, details.letter").forEach(d => { d.open = open; });
+    box.querySelectorAll("tbody.tfold").forEach(t => setTfold(t, open));
+    return;
+  }
+  const g = e.target.closest("tbody.tfold .grp-btn"); if (g) setTfold(g.closest("tbody"), g.getAttribute("aria-expanded") !== "true");
+});
+function setTfold(t, open) { t.classList.toggle("shut", !open); t.querySelector(".grp-btn")?.setAttribute("aria-expanded", open); }
+function yearOptions(items, dateOf, opt) {
+  const g = byYear(items, dateOf);
+  return g.length > 1 ? g.map(([y, xs]) => `<optgroup label="${esc(y)}">${xs.map(opt).join("")}</optgroup>`).join("") : items.map(opt).join("");
+}
 /* Random yearly reviews come from the event log (built by tools/tri.py). */
 const RANDOM_REVIEWS = {}, RANDOM_EXITS = {};
 for (const p of LEDGER.picks) { RANDOM_REVIEWS[p.id] = p.randomReviews || []; const x = RANDOM_REVIEWS[p.id].find(r => r.result === "exit"); if (x) RANDOM_EXITS[p.id] = {...x, rule: "RW1"}; }
@@ -361,14 +389,19 @@ function renderPortfolios() {
   drawChart($("#pfChart"), P.rows, meta.title);
   if (!$("#liveState")) $("#pfKpis").insertAdjacentHTML("afterend", '<p class="note live-state" id="liveState"></p>');
   $("#chartCap").textContent = `Every new position brings $1,000 of fresh money, and the same dollars buy the S&P 500 and the equal-weight S&P on the same day; the benchmarks are never sold. Gain or loss is the value minus the money put in, so every line starts at zero; in the Value view, steps up mark new money. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
-  $("#posTable").innerHTML = P.pos.slice().reverse().map(x => {
+  const posRow = x => {
     const d = x.ret - x.bret, rule = x.exit?.rule;
     const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(rule)} · ${esc(RULE_NAMES[rule] || "")}</div>` : `<span class="chip pass">Held</span>${x.lots.length > 1 ? `<div class="note">${x.lots.length - 1} top-up${x.lots.length > 2 ? "s" : ""}</div>` : ""}`;
     return `<tr data-open="${esc(x.p.id)}" tabindex="0"><td><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${esc(shortDate(x.date))}</td>
       <td class="num">${fmtUSD(x.entry)}</td><td class="num">${fmtUSD(x.last)}${x.live ? ' <span class="live-dot" title="Live price">live</span>' : ""}</td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
       <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>`;
-  }).join("") + `<tr class="cash-row"><td><b>CASH</b></td><td>Sale proceeds, dividends and interest, earning the 3-month T-bill rate</td><td></td><td></td><td></td><td></td><td class="num">${fmtUSD(P.cash)}</td><td></td><td></td><td></td><td></td><td><span class="chip">${pctFmt(P.cash / P.value).replace("+","")}</span></td></tr>
-    <tr class="total-row"><td><b>TOTAL</b></td><td>Capital in ${fmtUSD(P.dep)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${fmtUSD(P.value)}</b></td><td class="num"><b>${pctFmt(P.ret)}</b></td><td class="num">${pctFmt(P.bret)}</td><td class="num ${diff >= 0 ? "pos" : "neg"}">${ppFmt(diff)}</td><td class="num">${fmtUSD(T.fees)}</td><td></td></tr>`;
+  };
+  const groups = byYear(P.pos.slice().reverse(), x => x.date), tbl = $("#posTbl");
+  tbl.querySelectorAll("tbody").forEach(t => t.remove());
+  $("#posFold").innerHTML = foldBar(groups.length);
+  tbl.insertAdjacentHTML("beforeend", groups.map(([y, xs], i) => `<tbody class="tfold${i ? " shut" : ""}"><tr class="grp"><th colspan="12"><button type="button" class="grp-btn" aria-expanded="${!i}"><b>${esc(y)}</b> <span class="note">${xs.length} position${xs.length === 1 ? "" : "s"} entered · ${xs.filter(x => !x.exit).length} still held</span></button></th></tr>${xs.map(posRow).join("")}</tbody>`).join("")
+    + `<tbody id="posTable"><tr class="cash-row"><td><b>CASH</b></td><td>Sale proceeds, dividends and interest, earning the 3-month T-bill rate</td><td></td><td></td><td></td><td></td><td class="num">${fmtUSD(P.cash)}</td><td></td><td></td><td></td><td></td><td><span class="chip">${pctFmt(P.cash / P.value).replace("+","")}</span></td></tr>
+    <tr class="total-row"><td><b>TOTAL</b></td><td>Capital in ${fmtUSD(P.dep)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${fmtUSD(P.value)}</b></td><td class="num"><b>${pctFmt(P.ret)}</b></td><td class="num">${pctFmt(P.bret)}</td><td class="num ${diff >= 0 ? "pos" : "neg"}">${ppFmt(diff)}</td><td class="num">${fmtUSD(T.fees)}</td><td></td></tr></tbody>`);
   $("#costNote").innerHTML = `Costs paid: spread ${fmtUSD(T.spread)}, SEC Section 31 fee ${fmtUSD(T.sec)}, FINRA TAF ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
 }
 $(".pf-switch").addEventListener("click", e => { const b = e.target.closest("[data-pf]"); if (b) { pfSel = b.dataset.pf; renderPortfolios(); } });
@@ -380,9 +413,11 @@ const CCOUNT = {};   // live counts from /api/comments?counts=1; the built-in co
 const ccWord = k => `${k} comment${k === 1 ? "" : "s"}`;
 function drawThreads() {
   const n = id => CCOUNT[id] ?? ((window.TRI_COMMENTS || {})[id] || []).length;
-  $("#threads").innerHTML = `<h4 class="sub-h" style="margin-bottom:6px">Threads</h4>` +
-    [["general", "General", "Anything about the experiment"], ...PICKS.slice().reverse().map(p => [p.id, p.ticker, p.name])].map(([id, a, b]) =>
-      `<button type="button" class="thread linkish" data-thread="${esc(id)}"><span><b>${esc(a)}</b> · ${esc(b)}</span><span class="note">${ccWord(n(id))}</span></button>`).join("");
+  const open = new Set([...$$("#threads details.fold")].filter(d => d.open).map(d => d.dataset.y));
+  const btn = ([id, a, b]) => `<button type="button" class="thread linkish" data-thread="${esc(id)}"><span><b>${esc(a)}</b> · ${esc(b)}</span><span class="note">${ccWord(n(id))}</span></button>`;
+  const g = byYear(PICKS.slice().reverse(), p => p.date);
+  $("#threads").innerHTML = `<h4 class="sub-h" style="margin-bottom:6px">Threads</h4>` + btn(["general", "General", "Anything about the experiment"]) +
+    `<div class="fold-scope">${foldBar(g.length)}${g.map(([y, ps], i) => `<details class="fold" data-y="${esc(y)}"${(open.size ? open.has(y) : i === 0) ? " open" : ""}><summary><b>${esc(y)}</b> <span class="note">${ps.length} compan${ps.length === 1 ? "y" : "ies"}</span></summary>${ps.map(p => btn([p.id, p.ticker, p.name])).join("")}</details>`).join("")}</div>`;
 }
 drawThreads();
 $("#threads").addEventListener("click", e => { const t = e.target.closest("[data-thread]"); if (t && window.TRI_discuss) TRI_discuss(t.dataset.thread); });
@@ -390,7 +425,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
 /* ---------------- Comments (self-hosted, AI-moderated: api/comments.js) ---------------- */
 (function comments() {
   const STATIC = window.TRI_COMMENTS || {};
-  $("#thread").innerHTML = `<option value="general">General</option>` + PICKS.slice().reverse().map(p => `<option value="${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`).join("");
+  $("#thread").innerHTML = `<option value="general">General</option>` + yearOptions(PICKS.slice().reverse(), p => p.date, p => `<option value="${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`);
   let opened = Date.now(), live = false, cur = "general", votes = {};
   const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "") ?? d; } catch { return d; } };
   const mine = store("tri-votes", {});
@@ -505,25 +540,25 @@ function renderStats() {
       <div class="kpi"><b>${S.got_away.length}</b><span>Rejects that then beat the S&amp;P by 10+ points</span></div>
     </div>
     <h4 class="sub-h">Each test: how often it passes</h4>
-    <table class="stats"><thead><tr><th>Test</th><th class="num">Pass</th><th class="num">Fail</th><th></th><th class="num">Fatal in rejects</th><th class="num">AI runs agreed</th></tr></thead><tbody>
-    ${Object.entries(S.by_test).map(([k, v]) => `<tr><td>${esc(T[k] || k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td><td class="num">${S.fatal[k]}</td><td class="num">${S.agreement[k] != null ? Math.round(S.agreement[k] * 100) + "%" : "—"}</td></tr>`).join("")}
+    <table class="stats"><thead><tr><th>Test</th><th class="num">Pass</th><th class="num">Fail</th><th></th><th class="num">The only test failed</th><th class="num">AI runs agreed</th></tr></thead><tbody>
+    ${Object.entries(S.by_test).map(([k, v]) => `<tr><td>${esc(T[k] || k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td><td class="num">${(S.alone || {})[k] ?? 0}</td><td class="num">${S.agreement[k] != null ? Math.round(S.agreement[k] * 100) + "%" : "—"}</td></tr>`).join("")}
     </tbody></table>
-    <p class="note">“Fatal in rejects” counts how often a test failed in a company that was turned down. “AI runs agreed” is the share of verdicts where every independent run gave the same answer: low numbers show where judgement does the most work.</p>
+    <p class="note">“The only test failed” counts the turned-down companies that failed this test and passed the other six, so it shows which tests turn companies away on their own. “AI runs agreed” is the share of verdicts where every independent run gave the same answer: low numbers show where judgement does the most work.</p>
     <h4 class="sub-h">The AI and me</h4>
     <div class="flag-row">${["agreed", "tests_differ", "overridden", "awaiting"].map(k => `<div>${flag(k)}<b>${(S.flags || {})[k] || 0}</b></div>`).join("")}</div>
     <p class="note">My decision is final. The AI's verdict is advice, recorded beside mine so anyone can see where we differed and how it turned out.</p>
     <h4 class="sub-h">Where I differed from the AI</h4>
-    ${S.override_list.length ? `<table class="stats"><thead><tr><th>Date</th><th>Company</th><th>AI said</th><th>I decided</th><th>Tests changed</th><th class="num">Since, vs S&amp;P</th></tr></thead><tbody>${S.override_list.map(o => `<tr><td>${esc(shortDate(o.date))}</td><td><button class="linkish" data-open="${esc(o.id)}">${esc(o.ticker)}</button><br>${flag(o.flag)}</td><td>${esc(o.ai || "—")}</td><td>${esc(o.owner)}</td><td>${o.tests.map(k => esc(T[k] || k)).join(", ") || "Overall only"}</td><td class="num">${ppFmt(o.later)}</td></tr><tr><td></td><td colspan="5" class="note">${esc(o.reason)}${o.commentary ? "<br>" + esc(o.commentary) : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="note">None so far. Every decision that differs from the AI's, overall or on a single test, will be listed here with its reason and how it turned out.</p>`}
+    ${S.override_list.length ? foldYears(S.override_list.slice().sort((a, b) => b.date.localeCompare(a.date)), o => o.date, xs => `<table class="stats"><thead><tr><th>Date</th><th>Company</th><th>AI said</th><th>I decided</th><th>Tests changed</th><th class="num">Since, vs S&amp;P</th></tr></thead><tbody>${xs.map(o => `<tr><td>${esc(shortDate(o.date))}</td><td><button class="linkish" data-open="${esc(o.id)}">${esc(o.ticker)}</button><br>${flag(o.flag)}</td><td>${esc(o.ai || "—")}</td><td>${esc(o.owner)}</td><td>${o.tests.map(k => esc(T[k] || k)).join(", ") || "Overall only"}</td><td class="num">${ppFmt(o.later)}</td></tr><tr><td></td><td colspan="5" class="note">${esc(o.reason)}${o.commentary ? "<br>" + esc(o.commentary) : ""}</td></tr>`).join("")}</tbody></table>`, plural("decision", "decisions")) : `<p class="note">None so far. Every decision that differs from the AI's, overall or on a single test, will be listed here with its reason and how it turned out.</p>`}
     <h4 class="sub-h">By sector</h4>
     <table class="stats"><thead><tr><th>Sector</th><th class="num">Pass</th><th class="num">Fail</th><th></th></tr></thead><tbody>
     ${Object.entries(S.sectors).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td></tr>`).join("")}
     </tbody></table>
-    ${S.got_away.length ? `<h4 class="sub-h">The ones that got away</h4><ul class="plain">${S.got_away.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}. Their rules don’t promise to catch every winner, only to avoid the big losers.</li>`).join("")}</ul>` : ""}
+    ${S.got_away.length ? `<h4 class="sub-h">The ones that got away</h4>${foldYears(S.got_away, g => (PICKS.find(p => p.id === g.id) || {}).date, xs => `<ul class="plain">${xs.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}. Their rules don’t promise to catch every winner, only to avoid the big losers.</li>`).join("")}</ul>`, plural("company", "companies"))}` : ""}
     ${IS_SAMPLE ? '<p class="note">Fictional sample data.</p>' : ""}`;
   $("#mistPane").innerHTML = `<p class="note" style="margin-bottom:12px">Every Warren–Charlie sale is listed here until I write its post-mortem. Mistakes are not erased; they are explained.</p>` +
-    (S.mistakes.length ? S.mistakes.map(m => `<div class="review"><div class="row"><b><button class="linkish" data-open="${esc(m.id)}">${esc(m.ticker)}</button> · ${esc(shortDate(m.date))}</b><span class="chip ${m.kind === "exit" ? "exit" : "hold"}">${m.kind === "exit" ? "Post-mortem due" : "Post-mortem"}</span></div>${m.lesson ? `<p><b>Lesson:</b> ${esc(m.lesson)}</p>` : ""}<p>${esc(m.text)}</p></div>`).join("") : `<p class="note">No mistakes recorded yet. Give it time.</p>`);
+    (S.mistakes.length ? foldYears(S.mistakes.slice().sort((a, b) => b.date.localeCompare(a.date)), m => m.date, xs => xs.map(m => `<div class="review"><div class="row"><b><button class="linkish" data-open="${esc(m.id)}">${esc(m.ticker)}</button> · ${esc(shortDate(m.date))}</b><span class="chip ${m.kind === "exit" ? "exit" : "hold"}">${m.kind === "exit" ? "Post-mortem due" : "Post-mortem"}</span></div>${m.lesson ? `<p><b>Lesson:</b> ${esc(m.lesson)}</p>` : ""}<p>${esc(m.text)}</p></div>`).join(""), plural("sale", "sales")) : `<p class="note">No mistakes recorded yet. Give it time.</p>`);
   const L = LEDGER.letters || [];
-  $("#lettersPane").innerHTML = L.length ? L.map(l => `<details class="letter"${l === L[0] ? " open" : ""}><summary><b>${esc(l.title)}</b>${l.draft ? ' <span class="chip">Draft</span>' : ""}</summary><div class="letter-body">${mdLite(l.text)}</div></details>`).join("") : `<p class="note">The first annual letter arrives after the first full year.</p>`;
+  $("#lettersPane").innerHTML = L.length ? foldBar(L.length) + L.map(l => `<details class="letter"${l === L[0] ? " open" : ""}><summary><b>${esc(l.title)}</b>${l.draft ? ' <span class="chip">Draft</span>' : ""}</summary><div class="letter-body">${mdLite(l.text)}</div></details>`).join("") : `<p class="note">The first annual letter arrives after the first full year.</p>`;
 }
 function mdLite(t) {
   return esc(t).split(/\n{2,}/).map(b => /^#+ /.test(b) ? `<h4 class="sub-h">${b.replace(/^#+ /, "")}</h4>` : /^- /m.test(b) ? `<ul class="plain">${b.split(/\n/).map(l => `<li>${l.replace(/^- /, "")}</li>`).join("")}</ul>` : `<p>${b.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, " ")}</p>`).join("");
@@ -556,7 +591,7 @@ function renderArchive() {
   const byYear = list.reduce((m, p) => ((m[p.date.slice(0, 4)] ||= []).push(p), m), {});
   const years = Object.keys(byYear).sort().reverse();
   if (!YEARS_OPEN.size || q) { YEARS_OPEN.clear(); YEARS_OPEN.add(years[0]); if (q) years.forEach(y => YEARS_OPEN.add(y)); }
-  $("#coList").innerHTML = years.map(y => `<details class="yr" data-year="${y}"${YEARS_OPEN.has(y) ? " open" : ""}><summary><b>${y}</b> <span class="note">${byYear[y].length} compan${byYear[y].length === 1 ? "y" : "ies"} · ${byYear[y].filter(p => p.decision === "pass").length} passed</span></summary><div class="yr-rows co-list"></div><div class="yr-more" hidden></div></details>`).join("");
+  $("#coList").innerHTML = foldBar(years.length) + years.map(y => `<details class="yr" data-year="${y}"${YEARS_OPEN.has(y) ? " open" : ""}><summary><b>${y}</b> <span class="note">${byYear[y].length} compan${byYear[y].length === 1 ? "y" : "ies"} · ${byYear[y].filter(p => p.decision === "pass").length} passed</span></summary><div class="yr-rows co-list"></div><div class="yr-more" hidden></div></details>`).join("");
   ioArchive?.disconnect();
   ioArchive = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const d = e.target.closest("details"); fillYear(d, byYear[d.dataset.year]); } }), {root: $("#coList"), rootMargin: "400px"});
   $$("#coList details.yr").forEach(d => {
@@ -607,11 +642,11 @@ function openCompany(id) {
     </div>
     ${crit}
     ${drawHtml(p)}
-    ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${RANDOM_REVIEWS[p.id].map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell · RW1" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}<pre class="receipt" style="margin-top:10px">${esc(JSON.stringify({seed: x.seed, seedSha256: x.digest, rule: "last hex digit even = Hold, odd = Sell"}, null, 2))}</pre></div>`).join("")}</div>` : ""}
+    ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${foldYears(RANDOM_REVIEWS[p.id].slice().reverse(), x => x.date, xs => xs.map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell · RW1" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}<pre class="receipt" style="margin-top:10px">${esc(JSON.stringify({seed: x.seed, seedSha256: x.digest, rule: "last hex digit even = Hold, odd = Sell"}, null, 2))}</pre></div>`).join(""), plural("review", "reviews"))}</div>` : ""}
     ${(p.corporate || []).length ? `<h4 class="sub-h">Deals, splits and spin-offs</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed · " + esc(r.rule) : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
-    ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Exit" + (r.rule ? " · " + esc(r.rule) : "") : "Hold"}</span></div>${esc(r.note)}</div>`).join("") || `<p class="note">No review yet. The next annual report (10-K) brings the first one.</p>`}</div>` : ""}
+    ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).length ? foldYears(p.reviews.slice().reverse(), r => r.date, xs => xs.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Exit" + (r.rule ? " · " + esc(r.rule) : "") : "Hold"}</span></div>${esc(r.note)}</div>`).join(""), plural("review", "reviews")) : `<p class="note">No review yet. The next annual report (10-K) brings the first one.</p>`}</div>` : ""}
     <h4 class="sub-h">Record history (append-only)</h4>
-    <ol class="log">${(p.history || []).map(h => `<li><time>${esc(shortDate(h.date))}</time>${esc(h.event)}</li>`).join("")}</ol>
+    ${foldYears((p.history || []).slice().reverse(), h => h.date, xs => `<ol class="log">${xs.map(h => `<li><time>${esc(shortDate(h.date))}</time>${esc(h.event)}</li>`).join("")}</ol>`, plural("entry", "entries"))}
     <p class="note" style="margin-top:14px">Nothing here is ever rubbed out. When I change my mind, the change gets its own dated entry. <a href="#co/${encodeURIComponent(p.id)}">Link to this record</a>${window.TRI_discuss ? ` · <button class="linkish" onclick="TRI_discuss('${esc(p.id)}')">Discuss this company</button>` : ""}</p>`;
   openDialog($("#coDialog"));
   if (p.ai?.research) loadResearch(p.ai.research, r => fillResearch(p, r));
@@ -834,7 +869,9 @@ function sha256(str) {
     const u = U(), l = kind === "real" ? (cur || D?.last) : null, o = kind === "open" ? D?.open : null;
     $("#ldN").textContent = num(u?.count);
     const created = u?.created && Object.values(u.created)[0];
-    $("#ldSrc").textContent = !u ? "No list on the record yet." : `${u.live ? "Fetched live" : "A list taken"}${u.fetched_at ? " " + when(u.fetched_at) : ""} from ${/^Nasdaq Trader/.test(u.source) ? "Nasdaq Trader's symbol directory, the list the U.S. exchanges publish themselves" : u.source.replace(/\s*\(.*$/, "")}${created ? `, a list the exchanges last refreshed ${created}` : ""}. Funds, foreign share receipts (ADRs), warrants, preferred shares, bonds, shell companies (SPACs) and test lines are left out.`;
+    const none = !u;                                       // day one: nothing drawn, no list yet
+    [".ld-count", ".ld-stage", ".ld-legend", ".ld-reel", "#ldTry", "#ldCheck"].forEach(q => { $("#drawDialog " + q).hidden = none; });
+    $("#ldSrc").textContent = none ? "Nothing has been drawn yet. The first draw fetches that day's full list of U.S.-listed common stocks, puts it on the record, and only then picks one company from it. Every draw can be watched again here." : `${u.live ? "Fetched live" : "A list taken"}${u.fetched_at ? " " + when(u.fetched_at) : ""} from ${/^Nasdaq Trader/.test(u.source) ? "Nasdaq Trader's symbol directory, the list the U.S. exchanges publish themselves" : u.source.replace(/\s*\(.*$/, "")}${created ? `, a list the exchanges last refreshed ${created}` : ""}. Funds, foreign share receipts (ADRs), warrants, preferred shares, bonds, shell companies (SPACs) and test lines are left out.`;
     $("#ldFind").hidden = $("#ldReplay").hidden = !draws().length || !!D?.open;
     $("#ldEyebrow").textContent = o ? "A real draw is under way" : kind === "pretend" ? "A pretend draw" : l ? `The draw of ${shortDate(l.date)}` : "The draws";
     $("#ldHowTitle").textContent = kind === "pretend" ? "How this pretend draw worked, and why it counts for nothing" : "How anyone can check this draw";
@@ -897,7 +934,8 @@ function sha256(str) {
   // Any draw on the record can be chosen, or found by its entry number, date, ticker or drand round
   const label = d => `${shortDate(d.date)} · ${d.ticker} · entry ${d.seq}`;
   function fillPicker() {
-    $("#ldPick").innerHTML = draws().map((d, i) => `<option value="${i}"${d === cur ? " selected" : ""}>${esc(label(d))}${i === 0 ? " (latest)" : ""}</option>`).join("");
+    const all = draws();
+    $("#ldPick").innerHTML = yearOptions(all, d => d.date, d => { const i = all.indexOf(d); return `<option value="${i}"${d === cur ? " selected" : ""}>${esc(label(d))}${i === 0 ? " (latest)" : ""}</option>`; });
   }
   $("#ldPick").addEventListener("change", e => { cur = draws()[+e.target.value]; $("#ldFound").textContent = ""; describe("real"); replay(); });
   $("#ldQuery").addEventListener("change", e => {
@@ -909,6 +947,7 @@ function sha256(str) {
   $("#drawBtn").addEventListener("click", async () => {
     cur = cur || draws()[0] || null; fillPicker();
     openDialog($("#drawDialog")); describe(D?.open ? "open" : "real"); setReel("", "—", ""); $("#ldStatus").textContent = "";
+    if (!U()) return;
     await loadList(U()); layout();
     if (D?.open) watch(); else if (D?.last) replay(); else pretend();
   });
