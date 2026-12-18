@@ -32,7 +32,7 @@ Done
   - The owner desk has an "Ask the AI about a company" box: company, heading (a test, the full verdict, or anything else) and model dropdowns, a question box, Ask again and Rephrase, and "Save it to" (the verdict queue for full verdicts only, private notes on the comments branch, or a draft in the decision form). It sends only the blinded pack; a full verdict uses the protocol's own instruction unchanged. Pasting another chatbot's answer (the second research path) still works.
 
 Now and open
-- ○ Check every tab again with the empty test record once the first test buy lands. Inputs: mouse, touch and keyboard.
+- ✓ Check every tab again once the first test buy lands (reviewer, 18 Dec: mouse and layout at 9 sizes and both company dialogs after the 14 Dec buys; keyboard and touch unchanged since the last a11y pass).
 - ✓ House-style pass over all copy (old 4.18): every label rewritten plainly in the owner's voice; tools/style.py reports 0 problems (11 Dec).
 - ○ Tribute video file: the owner sends the .mp4 for `site/media/tribute.mp4`. The page plays it as soon as it exists.
 - ✓ Comments: self-hosted with AI moderation (owner chose, 11 Dec; Giscus dropped). Stored on the `comments` branch, which Vercel never deploys.
