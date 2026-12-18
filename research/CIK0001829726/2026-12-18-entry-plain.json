@@ -1,21 +1,25 @@
 {
  "source": "research/CIK0001829726/2026-12-18-entry.json",
- "model": "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-18T08:35Z",
+ "model": "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:nvidia/nemotron-3.5-super-vl:free",
+ "written": "2026-12-18T10:01Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
   "understand": "Pass. The streaming-and-royalty model is explained in plain language with all key questions answered. No hidden complexities make it too hard to grasp. Like a toll bridge where the traffic is gold.",
   "moat": "Fail. The ten-year average gross margin of 57.6% trails the peer median of 71.0%. The claimed low-cost advantage does not show up in superior pricing power. A toll bridge with a leaky booth.",
   "management": "Fail. CEO pay rose to $2.0 million in 2024 while return on equity dropped more than 25%. The company has headlined adjusted earnings excluding impairments in at least three of five years. A manager who takes a raise when the store loses money.",
   "predict": "Fail. Only five years of operating income exist, but the test requires at least seven of ten. The profitable-years share is 80% versus a peer top quartile of 100%. A young toll bridge with too short a traffic record.",
-  "valuation": "Fail. The share price sits above the conservative value per share calculated from a 5-year average owner earnings of $69.7 million. The price-multiple check cannot run because only three peers have enough data. Buying a toll bridge at a premium with no comparable sales."
+  "valuation": "Fail. The share price sits above the conservative value per share calculated from a 5-year average owner earnings of $69.7 million. The price-multiple check cannot run because only three peers have enough data. Buying a toll bridge at a premium with no comparable sales.",
+  "economics": "Fail. The ten-year average return on equity of 4.0% falls below the peer seventy-fifth percentile of 5.66%. Owner earnings were positive in only four of five known years. High equity from share issuance and depletion charges weigh on returns.",
+  "balance": "Pass. The company holds net cash of $71.3 million with zero debt and infinite interest cover. Cash plus one year of owner earnings covers all obligations many times over. Share count rose thirty percent in three years, mostly for acquisitions and compensation, not distress."
  },
  "tags": {
   "understand": "Plain model, no secrets",
   "moat": "Margin trails peers",
   "management": "Pay rose, ROE fell",
   "predict": "History too short",
-  "valuation": "Price above value"
+  "valuation": "Price above value",
+  "economics": "Returns trail the leaders",
+  "balance": "Cash rich, debt free"
  },
  "summary": {},
  "long": {
@@ -101,6 +105,68 @@
    {
     "point": "No covenant breach",
     "detail": "The credit line was renewed and upsized in April 2025, and the auditor gave an unqualified opinion, showing no breach."
+   }
+  ],
+  "predict": [
+   {
+    "point": "**Data gap**",
+    "detail": "Five years of public operating income falls short of the seven-year minimum needed for the predictability test."
+   },
+   {
+    "point": "**Profitable but brief**",
+    "detail": "Four of five years showed positive operating income, an 80% rate, but peers show 100% over ten years."
+   },
+   {
+    "point": "**Revenue never fell**",
+    "detail": "Revenue grew every year from $150 million to $389 million, showing no downside volatility yet."
+   },
+   {
+    "point": "**Model is steady**",
+    "detail": "Long-life contracts with fixed per-ounce payments make the underlying business predictable by nature."
+   },
+   {
+    "point": "**Marathon mile**",
+    "detail": "A five-year track record proves the car starts, not that it finishes the race."
+   }
+  ],
+  "valuation": [
+   {
+    "point": "Price exceeds value",
+    "detail": "The conservative discounted cash flow value per share sits below the current market price."
+   },
+   {
+    "point": "Thin peer group",
+    "detail": "Only three peers provide calculable multiples, well short of the five required for a meaningful check."
+   },
+   {
+    "point": "Earnings base",
+    "detail": "The five-year average owner earnings of $69.7 million includes a $148 million impairment and a small reversal."
+   },
+   {
+    "point": "No safety margin",
+    "detail": "Without a price below value or a cheap multiple, the investor walks a tightrope without a net."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Return on owners' money",
+    "detail": "The profit earned on each dollar of owners' money averaged 4.0%, below the peer mark of 5.66%."
+   },
+   {
+    "point": "Cash left for owners",
+    "detail": "Owner cash was positive in only four of five years, while peers managed nine profitable years."
+   },
+   {
+    "point": "Spending on new streams",
+    "detail": "A bad year in 2023 came after $190.9 million was spent buying mineral interests."
+   },
+   {
+    "point": "One big write-down",
+    "detail": "A $148.0 million impairment in 2024 turned a profit into a loss."
+   },
+   {
+    "point": "A bucket with holes",
+    "detail": "Issuing shares to buy streams grows the pile, but the profit per slice stays thin."
    }
   ]
  },
