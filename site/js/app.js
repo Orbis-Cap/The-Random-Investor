@@ -755,13 +755,14 @@ function sha256(str) {
 }
 /* ---------------- The live draw: the whole list as dots, narrowed to the pick ---------------- */
 (function liveDraw() {
-  let D = window.TRI_DRAW || null, list = null, listSha = null, busy = false, poll = null, tick = null;
+  let D = window.TRI_DRAW || null, list = null, listSha = null, busy = false, poll = null, tick = null, cur = null;
+  const draws = () => (D?.draws?.length ? D.draws : D?.last ? [D.last] : []);
   const cv = $("#ldGrid"), ctx = cv.getContext("2d"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const C = {dot: "rgba(15,74,64,.42)", dim: "rgba(15,74,64,.08)", live: "#b58a3d", win: "#a2412b", sweep: "rgba(181,138,61,.95)"};
   let G = {cols: 1, cell: 4, n: 0}, S = {shown: 0, lo: 0, hi: 0, sweep: -1, win: -1, pulse: 0};
   const when = t => t ? new Date(t).toLocaleString(undefined, {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short"}) : "";
   const num = n => Number(n || 0).toLocaleString();
-  const U = () => (D?.open?.universe) || (D?.last?.universe) || null;
+  const U = () => (D?.open?.universe) || (cur || D?.last)?.universe || null;
   function layout() {
     const n = list ? list.length : (U()?.count || 0); if (!n) return;
     const W = cv.parentElement.clientWidth - 20 || 600, maxH = Math.max(220, Math.min(innerHeight * .36, 420)), aspect = W / maxH;
@@ -822,40 +823,47 @@ function sha256(str) {
     if (!u?.file) return false;
     if (listSha === u.sha256 && list) return true;
     try {
-      const t = await (await fetch(u.file)).text();
+      const res = await fetch(u.file);   // older draws' lists come gzipped and are unzipped here
+      const t = u.gz ? await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).text() : await res.text();
       if (sha256(t) !== u.sha256) { $("#ldStatus").textContent = "The list file doesn't match its fingerprint in the record, so it isn't shown."; return false; }
       list = t.split("\n").filter(Boolean).map(l => { const i = l.indexOf("|"); return [l.slice(0, i), l.slice(i + 1)]; }); listSha = u.sha256; return true;
     } catch { return false; }
   }
-  function describe() {
-    const u = U(), l = D?.last, o = D?.open;
+  // kind: "real" (a draw on the record), "pretend" (this browser's own number, never recorded) or "open" (under way)
+  function describe(kind = "real", fake = null) {
+    const u = U(), l = kind === "real" ? (cur || D?.last) : null, o = kind === "open" ? D?.open : null;
     $("#ldN").textContent = num(u?.count);
     const created = u?.created && Object.values(u.created)[0];
     $("#ldSrc").textContent = !u ? "No list on the record yet." : `${u.live ? "Fetched live" : "A list taken"}${u.fetched_at ? " " + when(u.fetched_at) : ""} from ${/^Nasdaq Trader/.test(u.source) ? "Nasdaq Trader's symbol directory, the list the U.S. exchanges publish themselves" : u.source.replace(/\s*\(.*$/, "")}${created ? `, a list the exchanges last refreshed ${created}` : ""}. Funds, warrants, preferred shares and test lines are left out.`;
-    $("#ldReplay").hidden = !l || !!o; $("#ldEyebrow").textContent = o ? "A real draw is under way" : "The live draw";
+    $("#ldFind").hidden = $("#ldReplay").hidden = !draws().length || !!D?.open;
+    $("#ldEyebrow").textContent = o ? "A real draw is under way" : kind === "pretend" ? "A pretend draw" : l ? `The draw of ${shortDate(l.date)}` : "The draws";
+    $("#ldHowTitle").textContent = kind === "pretend" ? "How this pretend draw worked, and why it counts for nothing" : "How anyone can check this draw";
     const rows = [];
-    if (u) rows.push(`<p><b>The list.</b> ${num(u.count)} stocks, sorted A to Z. Its fingerprint (SHA-256, a public formula that changes completely if one letter changes) is <code>${esc(u.sha256)}</code>.${u.file ? ` <a href="${esc(u.file)}" download>Download the list</a>.` : ""} It went on the record before the random number existed, so it couldn't be picked to suit the number.</p>`);
-    if (l) rows.push(`<p><b>The random number.</b> drand round ${esc(l.round)}, published by the League of Entropy, a group of independent organisations that no single one controls. Anyone can look it up at <a href="https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/${esc(l.round)}" rel="noopener">api.drand.sh</a>.${l.signature_checked ? " Its signature was checked against the group's public key before use." : ""}</p>
+    if (u) rows.push(`<p><b>The list.</b> ${num(u.count)} stocks, sorted A to Z. Its fingerprint (SHA-256, a public formula that changes completely if one letter changes) is <code>${esc(u.sha256)}</code>.${u.file ? ` <a href="${esc(u.file)}" download>Download the list</a>${u.gz ? " (zipped)" : ""}.` : ""}${kind === "pretend" ? " A pretend draw uses the same list as the latest real one." : " It went on the record before the random number existed, so it couldn't be picked to suit the number."}</p>`);
+    if (kind === "pretend" && fake) rows.push(`<p><b>The random number.</b> This browser's own, which nobody else can see or check. That's exactly why a pretend draw counts for nothing and never goes on the record.</p>
+      <p><b>The pick.</b> Place ${num(fake.index + 1)} of ${num(u?.count)} in the A-to-Z list: ${esc(fake.ticker)}. A real draw uses a public random number instead, published by drand after the draw is asked for, so anyone can repeat the sum and land on the same company.</p>`);
+    if (l) rows.push(`<p><b>The record.</b> Entry ${esc(l.seq)}, drawn ${esc(shortDate(l.date))}: ${esc(l.ticker)}, ${esc(l.name)}.</p><p><b>The random number.</b> drand round ${esc(l.round)}, published by the League of Entropy, a group of independent organisations that no single one controls. Anyone can look it up at <a href="https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public/${esc(l.round)}" rel="noopener">api.drand.sh</a>.${l.signature_checked ? " Its signature was checked against the group's public key before use." : ""}</p>
       <p><b>The sum.</b> Scramble <code>${esc(l.randomness?.slice(0, 12))}…|TRI|draw|${esc(l.date)}|${esc(u?.sha256?.slice(0, 12))}…</code> with SHA-256, read the result as one big number, divide by ${num(l.n)} and keep the remainder: ${num(l.index)}. Counting from zero down the A-to-Z list lands on ${esc(l.ticker)}.</p>`);
     if (o) rows.push(`<p><b>Under way.</b> Asked for ${esc(when(o.requested_at))}. The random number is drand round ${esc(o.round)}, published ${esc(when(o.round_at))}; nobody could know it when the draw was asked for.</p>`);
     $("#ldHow").innerHTML = rows.join("") || `<p>Nothing drawn yet.</p>`;
   }
   async function replay() {
-    const l = D?.last; if (busy || !l) return; lock(true);
+    const l = cur || D?.last; if (busy || !l) return; lock(true); describe("real");
     $("#ldStatus").textContent = `Replaying the draw of ${shortDate(l.date)}.`;
     if (await loadList(l.universe)) { layout(); await countUp(); await sweep(reduce ? 0 : 1500); await narrow(l.index, list[l.index]); $("#ldStatus").textContent = `${l.ticker}, drawn ${shortDate(l.date)}. Same list, same number, same company, every time.`; }
     else { setReel("", l.ticker, l.name); $("#ldStatus").textContent = `${l.ticker}, drawn ${shortDate(l.date)}.`; }
     lock(false);
   }
   async function pretend() {
-    if (busy) return; const u = U(); if (!(await loadList(u))) { $("#ldStatus").textContent = "The list couldn't be loaded here."; return; }
+    if (busy) return; cur = draws()[0] || cur; fillPicker(); const u = U(); if (!(await loadList(u))) { $("#ldStatus").textContent = "The list couldn't be loaded here."; return; }
     lock(true); layout(); await countUp(); await sweep(reduce ? 0 : 1200);
     const r = new Uint32Array(2); crypto.getRandomValues(r); const idx = Number((BigInt(r[0]) << 32n | BigInt(r[1])) % BigInt(list.length));
-    await narrow(idx, list[idx]); $("#ldStatus").textContent = "A pretend draw with this browser's own randomness. It counts for nothing and never goes on the record.";
+    await narrow(idx, list[idx]); describe("pretend", {index: idx, ticker: list[idx][0]});
+    $("#ldStatus").textContent = "A pretend draw with this browser's own randomness. It counts for nothing and never goes on the record.";
     lock(false);
   }
   async function watch() {                                 // a real draw in progress: wait for its random number, then for the result
-    const o = D.open; lock(true); let done = false;
+    const o = D.open; lock(true); let done = false; describe("open");
     const ok = await loadList(o.universe); layout(); if (ok) await countUp();
     const at = Date.parse(o.round_at);
     clearInterval(tick); tick = setInterval(() => {
@@ -872,7 +880,7 @@ function sha256(str) {
     }, 15000);
     if (ok) await sweep(0, () => done || !$("#drawDialog").open); else while (!done && $("#drawDialog").open) await sleep(1000);
     clearInterval(tick); clearInterval(poll); lock(false);
-    if (done) { describe(); const l = D.last; if (await loadList(l.universe)) await narrow(l.index, list[l.index]); else setReel("", l.ticker, l.name);
+    if (done) { cur = D.last; fillPicker(); describe("real"); const l = D.last; if (await loadList(l.universe)) await narrow(l.index, list[l.index]); else setReel("", l.ticker, l.name);
       $("#ldStatus").textContent = `${l.ticker} is the new pick. It's on the record now.`; }
   }
   // Hover or tap a dot to see which stock it is
@@ -886,8 +894,21 @@ function sha256(str) {
   addEventListener("resize", () => { if ($("#drawDialog").open) layout(); });
   $("#ldReplay").addEventListener("click", replay);
   $("#ldTry").addEventListener("click", pretend);
+  // Any draw on the record can be chosen, or found by its entry number, date, ticker or drand round
+  const label = d => `${shortDate(d.date)} · ${d.ticker} · entry ${d.seq}`;
+  function fillPicker() {
+    $("#ldPick").innerHTML = draws().map((d, i) => `<option value="${i}"${d === cur ? " selected" : ""}>${esc(label(d))}${i === 0 ? " (latest)" : ""}</option>`).join("");
+  }
+  $("#ldPick").addEventListener("change", e => { cur = draws()[+e.target.value]; $("#ldFound").textContent = ""; describe("real"); replay(); });
+  $("#ldQuery").addEventListener("change", e => {
+    const q = e.target.value.trim().toUpperCase(); if (!q) return;
+    const hit = draws().find(d => String(d.seq) === q || d.date === q || d.ticker.toUpperCase() === q || String(d.round) === q || shortDate(d.date).toUpperCase() === q);
+    if (!hit) { $("#ldFound").textContent = `No draw on the record matches “${e.target.value.trim()}”.`; return; }
+    cur = hit; fillPicker(); $("#ldFound").textContent = `Found: ${label(hit)}.`; describe("real"); replay();
+  });
   $("#drawBtn").addEventListener("click", async () => {
-    openDialog($("#drawDialog")); describe(); setReel("", "—", ""); $("#ldStatus").textContent = "";
+    cur = cur || draws()[0] || null; fillPicker();
+    openDialog($("#drawDialog")); describe(D?.open ? "open" : "real"); setReel("", "—", ""); $("#ldStatus").textContent = "";
     await loadList(U()); layout();
     if (D?.open) watch(); else if (D?.last) replay(); else pretend();
   });
