@@ -458,7 +458,8 @@ def with_role(prompt, role):
             "seems to, the rule wins. Write in the third person and never mention the lens in a one-liner.")
 
 
-DEAD = set()   # models that refused this job (quota, not found); skipped for the rest of the job
+DEAD = set()   # models that refused this job for good (no access, not found); skipped for the rest of the job
+BUSY = set()   # models that were busy (429) during the runs: skipped for the later runs, but the reviewer may still try them
 
 
 def run_models(prompt, kind, with_specs=False):
@@ -479,7 +480,7 @@ def run_models(prompt, kind, with_specs=False):
         role_prompt = with_role(prompt, role)
         order = chain if n < 2 else chain[second:] + chain[:second]
         for spec in order:
-            if spec in DEAD:
+            if spec in DEAD or spec in BUSY:
                 continue
             if time.time() > stop:
                 print(f"  time budget used up; run {n + 1} skipped", flush=True); break
@@ -499,8 +500,10 @@ def run_models(prompt, kind, with_specs=False):
                     break
                 except urllib.error.HTTPError as e:
                     print(f"  {spec}: HTTP {e.code}", flush=True)
-                    if e.code in (400, 401, 403, 404, 429):   # not available to this key / out of free quota
+                    if e.code in (400, 401, 403, 404):   # not available to this key
                         DEAD.add(spec); break
+                    if e.code == 429:   # busy or out of free quota for now; minutes later, at review time, it may answer
+                        BUSY.add(spec); break
                 except Exception as e:
                     print(f"  {spec} attempt {attempt + 1} failed: {e}", flush=True)
             if ok:
