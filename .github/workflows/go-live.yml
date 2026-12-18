@@ -10,6 +10,7 @@ concurrency: { group: ledger, cancel-in-progress: false }
 jobs:
   live:
     runs-on: ubuntu-latest
+    env: { TRI_PRIVATE_TOKEN: "${{ secrets.TRI_PRIVATE_TOKEN }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,3 +26,15 @@ jobs:
       - run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           tools/push.sh "Go live: the permanent record starts [skip ci]" events config data proofs site/data site/feed.xml
+      - name: Set the test run's comments, votes and desk notes aside in the private repo (kept, not deleted)
+        if: env.TRI_PRIVATE_TOKEN != ''
+        run: |
+          D=$(date -u +%Y-%m-%d)
+          git clone -q --branch comments --depth 1 "https://x-access-token:${TRI_PRIVATE_TOKEN}@github.com/Orbis-Cap/TRI-private.git" /tmp/priv
+          cd /tmp/priv
+          for p in comments desk/notes desk/asks; do
+            if [ -e "$p" ]; then mkdir -p "test-run/$D/$(dirname "$p")"; git mv "$p" "test-run/$D/$p"; fi
+          done
+          if [ -f "test-run/$D/comments/README.md" ]; then mkdir -p comments; cp "test-run/$D/comments/README.md" comments/; git add comments/README.md; fi
+          git -c user.name=Orbis-Cap -c user.email=367696448+Orbis-Cap@users.noreply.github.com commit -qm "Go live: the test run's comments, votes and desk notes moved to test-run/$D [skip ci]" || echo "nothing to set aside"
+          for i in 1 2 3; do git push -q origin comments && break; sleep 5; done

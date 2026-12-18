@@ -606,6 +606,10 @@ def cmd_go_live(args):
         os.makedirs(os.path.join(pdir, "test-run"), exist_ok=True)
         for f in old:
             shutil.move(f, os.path.join(pdir, "test-run", os.path.basename(f)))
+    # Comments from the test run stay in the private repo under test-run/ (go-live.yml); the site's copy starts empty.
+    cjs = os.path.join(ROOT, "site", "data", "comments.js")
+    if os.path.exists(cjs):
+        open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS={};\n")
     for f in ("notified.json", "alerts.json", "edgar-seen.json", "live-failures.txt"):
         try:
             os.remove(os.path.join(ROOT, "data", f))

@@ -15,6 +15,9 @@ read and check it decades from now without any of this project's code.
 - Until the owner types GO LIVE, the record is a test run kept in `events/staging/`, which can be wiped.
   After that, files are only ever added to at the end. A line is never edited or removed. Mistakes are fixed
   by a new `correction` entry.
+- At GO LIVE the test run's entries are removed and its Bitcoin stamps move to `proofs/test-run/`. Research files
+  written for test-run companies (`research/CIK…/`) and test-run draw lists (`data/universe/`) stay in the repository
+  but nothing in the permanent record points to them.
 
 ## An entry
 
