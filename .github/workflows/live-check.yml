@@ -1,9 +1,9 @@
 name: Live price check
-# Hourly in market hours: asks the site's live feed for SPY. After 3 failures in a row it opens
+# Three times in market hours: asks the site's live feed for SPY. After 3 failures in a row it opens
 # one GitHub issue (the site meanwhile shows the last official close).
 on:
   schedule:
-    - cron: "15 14-20 * * 1-5"
+    - cron: "15 14,17,20 * * 1-5"   # three times a day (was hourly), to stay inside the free Actions minutes
   workflow_dispatch:
 permissions: { contents: write, issues: write }
 jobs:
