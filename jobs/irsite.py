@@ -15,7 +15,7 @@ Rules (protocol 1e):
     If any date found is later than the judging date (a file changed later), the document is not used.
     Undated documents are listed, not read.
   - Kept as read. Every document read is hashed (sha256); its page-marked text is saved in the
-    research folder, and the original file goes to the GitHub release "web-sources" (named by hash),
+    research folder, and the original file is kept in the private repo (TRI-private, branch web-sources, named by hash),
     so the verdict's source can't change under it.
   - Labelled. Each document carries source "company website (not filed with the SEC)", and the
     cards say so.
@@ -525,8 +525,9 @@ KEEP = {}   # sha256 -> (text file, page-marked text, archive name, original byt
 
 
 def save(outdir):
-    """Write what was read: page-marked text to <outdir>/web/ (kept in the repository) and the original
-    files to <outdir>/web/files/ (the job uploads these to the GitHub release "web-sources", then drops them)."""
+    """Write what was read: page-marked text to <outdir>/web/ and the original files to <outdir>/web/files/.
+    The job copies both to the private repo (Orbis-Cap/TRI-private, branch web-sources) and drops them, so the
+    public record keeps only each document's hash, link, dates and the excerpts the pack uses."""
     for sha, (tf, text, arch, raw) in KEEP.items():
         os.makedirs(os.path.join(outdir, "web", "files"), exist_ok=True)
         open(os.path.join(outdir, tf), "w").write(text)
@@ -594,7 +595,7 @@ def gather(cik, sub, as_of, filing_text, gaps, outdir=None, log=print):
         secs = sections(c["type"], text)
         doc = dict(id=wid, type=c["type"], title=c["text"][:160], year=c["year"], url=final, found_on=c["found_on"], published=max(proof.values()),
                    date_basis=dates, period_end=end, pages=npages, sha256=sha, bytes=len(raw), text_file=f"web/{sha[:16]}.txt", sections=sorted(secs),
-                   archive=f"release web-sources: {sha}{os.path.splitext(urllib.parse.urlsplit(final).path)[1][:5] or '.bin'}", source=SOURCE)
+                   archive=f"kept privately (TRI-private, web-sources): {sha}{os.path.splitext(urllib.parse.urlsplit(final).path)[1][:5] or '.bin'}", source=SOURCE)
         res["documents"].append(doc)
         for k, v in secs.items():
             res["sections"].setdefault(k, []).append(dict(doc=wid, type=c["type"], year=c["year"], text=v))
