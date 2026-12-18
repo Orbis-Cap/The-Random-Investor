@@ -1,0 +1,21 @@
+{
+  "type": "owner_decision",
+  "date": "2026-12-18",
+  "decided_at": "2026-12-18T21:57:12.647Z",
+  "id": "CIK0001829726",
+  "decision": "fail",
+  "accepts_ai": false,
+  "reason": "Mostly its correct, though business model is not clear",
+  "tests_overridden": [
+    "understand"
+  ],
+  "tests": {
+    "understand": "fail",
+    "moat": "fail",
+    "economics": "fail",
+    "management": "fail",
+    "balance": "pass",
+    "predict": "fail",
+    "valuation": "fail"
+  }
+}
