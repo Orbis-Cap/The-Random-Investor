@@ -285,7 +285,8 @@ def verify(events):
             probs.append(f"{where}: prev does not match the hash of the event before (chain broken)")
         if ev_hash(clean) != clean.get("hash"):
             probs.append(f"{where}: hash mismatch (the line was edited after it was written)")
-        if clean.get("date", "") < last_date and clean.get("type") != "correction":
+        # Test entries (test record only: append() refuses them once live) may be dated in the past
+        if clean.get("date", "") < last_date and clean.get("type") != "correction" and not clean.get("test_fixture"):
             probs.append(f"{where}: date goes backwards ({clean.get('date')} after {last_date})")
         last_date = max(last_date, clean.get("date", ""))
         probs += [f"{where}: {e}" for e in validate(clean)]
@@ -312,6 +313,8 @@ def append(root, ev, sample=False):
     ok, probs, _ = verify(events)
     if not ok:
         raise SystemExit("Refusing to append: the existing log fails verification:\n" + "\n".join(probs[:20]))
+    if ev.get("test_fixture") and mode(root) != "staging":
+        raise SystemExit("Refusing to append: test entries belong only in the test record, never in the permanent one.")
     sealed = {int(e["year"]) for e in events if e.get("type") == "seal"}
     if ev.get("type") != "seal" and sealed and int(str(ev.get("date", "0"))[:4]) <= max(sealed):
         raise SystemExit(f"Refusing to append: {max(sealed)} is sealed. Date the entry in the current year (use a correction event).")

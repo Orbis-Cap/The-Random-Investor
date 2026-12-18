@@ -1,0 +1,32 @@
+name: Add test companies (test record only)
+# Owner's request (18 Dec 2026): backdated test companies, some passing into Warren–Charlie, to try the charts,
+# the record and the portfolio math on months of real prices. Refuses once the site is live; Go live sets them aside.
+on:
+  workflow_dispatch:
+    inputs:
+      count: { description: "How many companies", default: "5", required: true }
+      passes: { description: "How many pass into Warren–Charlie", default: "3", required: true }
+permissions: { contents: write }
+concurrency: { group: ledger, cancel-in-progress: false }
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      TEST_COUNT: ${{ inputs.count }}
+      TEST_PASSES: ${{ inputs.passes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 jobs/testfill.py
+      - name: Benchmarks and closes from the earliest test date (the daily price step)
+        run: python3 jobs/prices.py
+      - run: python3 tools/tri.py verify && python3 tools/tri.py build
+      - name: Commit
+        run: |
+          git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
+          tools/push.sh "Test record: backdated test companies [skip ci]" events data site/data site/feed.xml

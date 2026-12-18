@@ -218,6 +218,16 @@ def run(events, data, params, as_of):
     def hist(cid, d, text):
         history.setdefault(cid, []).append(dict(date=str(d), event=text))
 
+    def issue_units(p, d, fresh):
+        """New money buys units at the value per unit just before it arrives (today's closes, before today's purchase),
+        like a fund's price, so new money never moves the return, and each purchase's costs fall on every unit."""
+        ut = units[p.key]
+        before = {"u": p.value(prices, d), "ub": p.bench_units["SPY"] * (spy.at(d) or 0), "ur": p.bench_units["RSP"] * (rsp.at(d) or 0)}
+        for key, val in before.items():
+            if ut["n" + key] > 0 and val > 0:
+                ut[key] = val / ut["n" + key]
+            ut["n" + key] += fresh / ut[key]
+
     def bench_buy(p, d, amount):
         for k, s in (("SPY", spy), ("RSP", rsp)):
             lvl = s.at(d)
@@ -257,6 +267,7 @@ def run(events, data, params, as_of):
                     stake = params["stake"]
                     fresh = round(max(0.0, stake - p.cash), 2) if params.get("entry_funding") == "cash_first" else stake
                     if fresh > 0:
+                        issue_units(p, d, fresh)
                         p.deposits += fresh
                         p.cash += fresh
                         bench_buy(p, d, fresh)
@@ -373,13 +384,6 @@ def run(events, data, params, as_of):
                     continue
                 v, b, r = p.value(prices, d), p.bench_units["SPY"] * (spy.at(d) or 0), p.bench_units["RSP"] * (rsp.at(d) or 0)
                 ut = units[k]
-                new = p.deposits - ut["dep"]
-                if new > 0.005:      # new money buys units at today's value per unit before it came in, so it never moves the return
-                    for key, val in (("u", v), ("ub", b), ("ur", r)):
-                        if ut["n" + key] > 0 and val - new > 0:
-                            ut[key] = (val - new) / ut["n" + key]
-                        ut["n" + key] += new / ut[key]
-                    ut["dep"] = p.deposits
                 for key, val in (("u", v), ("ub", b), ("ur", r)):
                     if ut["n" + key] > 0 and val > 0:
                         ut[key] = val / ut["n" + key]
