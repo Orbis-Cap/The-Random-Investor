@@ -2,8 +2,9 @@
 and the Random Portfolio's buy at the next close after each draw.
 
 Provider: Tiingo end-of-day (free key, PRICE_API_KEY). Raw closes go to
-data/prices/<id>.csv; SPY and RSP use adjusted closes (dividends included)
-as total-return levels. Dividends and splits become ledger events.
+data/prices/<id>.csv. SPY and RSP become total-return levels built here, one day at a
+time, from the raw close and the dividend paid that day (bench_levels): Tiingo's adjusted closes
+are re-based at every ex-date, so stored adjusted levels would silently drop each dividend. Dividends and splits become ledger events.
 T-bill: FRED DTB3 (3-month, secondary market), no key needed."""
 import csv, io, os
 from common import ROOT, get, add, events, today, held, company, first_session_after
@@ -26,6 +27,38 @@ def merge_csv(path, rows, header):
     old.update(rows)
     with open(path, "w") as fh:
         fh.write(header + "\n" + "".join(f"{d},{v}\n" for d, v in sorted(old.items())))
+
+
+BENCH_HEAD = "date,tr_level,close,div,split"
+
+
+def bench_rows(path):
+    """Stored benchmark rows; a file from before 18 Dec (adjusted levels, no close column) counts as empty and is rebuilt."""
+    if not os.path.exists(path):
+        return []
+    rows = [r for r in csv.reader(open(path)) if r and r[0][:1].isdigit()]
+    if not rows or len(rows[0]) < 3:
+        return []
+    return [dict(date=r[0], tr=float(r[1]), close=float(r[2]), div=float(r[3] or 0), split=float(r[4] or 1)) for r in rows]
+
+
+def bench_levels(old, data):
+    """Append new days to the total-return series: level_t = level_(t-1) x (close_t x split_t + dividend_t) / close_(t-1).
+    The first day's level is its close. Days already stored never change, so the series is reproducible."""
+    rows = list(old)
+    for r in sorted(data, key=lambda r: r["date"]):
+        d = r["date"][:10]
+        if rows and d <= rows[-1]["date"]:
+            continue
+        close, div, split = float(r["close"]), float(r.get("divCash") or 0), float(r.get("splitFactor") or 1)
+        tr = close if not rows else rows[-1]["tr"] * (close * split + div) / rows[-1]["close"]
+        rows.append(dict(date=d, tr=tr, close=close, div=div, split=split))
+    return rows
+
+
+def write_bench(path, rows):
+    with open(path, "w") as fh:
+        fh.write(BENCH_HEAD + "\n" + "".join(f"{r['date']},{r['tr']:.6f},{r['close']:.4f},{r['div']:g},{r['split']:g}\n" for r in rows))
 
 
 def last_date(path, default):
@@ -63,11 +96,12 @@ def main():
     os.makedirs(PDIR, exist_ok=True)
     evs = events()
     start0 = min((e["date"] for e in evs if e["type"] == "draw"), default=today())
-    # Benchmarks (total-return levels from adjusted closes)
+    # Benchmarks: total-return levels, built here from raw closes and dividends (append-only)
     for b in ("SPY", "RSP"):
         path = os.path.join(PDIR, b + ".csv")
-        data = tiingo(b, last_date(path, start0))
-        merge_csv(path, {r["date"][:10]: round(r["adjClose"], 4) for r in data}, "date,tr_level")
+        old = bench_rows(path)
+        data = tiingo(b, old[-1]["date"] if old else start0)
+        write_bench(path, bench_levels(old, data))
     # Every company drawn and still held in either portfolio, plus any drawn but not yet bought
     ids = held(evs, "random") | held(evs, "wc")
     bought = {e["id"] for e in evs if e["type"] == "buy" and e["portfolio"] == "random"}
