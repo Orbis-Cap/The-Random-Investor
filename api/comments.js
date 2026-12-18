@@ -264,8 +264,8 @@ export function check(b, known) {
   if (name.length < 2 || name.length > 40) return { err: "Names run 2 to 40 characters." };
   if (body.length < 10 || body.length > 2000) return { err: "A comment runs 10 to 2,000 characters. Charlie managed in fewer." };
   const both = name + "\n" + body;
-  if (/<\/?[a-z!?]/i.test(both) || /!\[[^\]]*\]\(|\bdata:[a-z]+\/|\bjavascript:/i.test(both)) return { err: "Plain text only: no HTML, images or embeds." };
-  if (/[\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/.test(both)) return { err: "Plain text only: hidden characters aren't allowed." };
+  if (/<\/?[a-z][a-z0-9-]*[\s>\/]|<[!?]/i.test(both) || /!\[[^\]]*\]\(|\bdata:[a-z]+\/|\bjavascript:/i.test(both)) return { err: "Plain text only: no HTML, images or embeds." };
+  if (/[\u200B\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/.test(both)) return { err: "Plain text only: hidden characters aren't allowed." };
   if (LINK.test(name)) return { err: "Names can't contain links." };
   const links = (body.match(LINK_G) || []).length;
   return { name, body, thread, links };
