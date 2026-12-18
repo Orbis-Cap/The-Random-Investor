@@ -88,7 +88,8 @@ def to_site(res, evs, sample, as_of, head, data):
         ai_t = {k: base["tests"][k]["result"] for k in TEST_KEYS if base and k in base["tests"]}
         own_t = (dec.get("tests") or {}) if dec else {}
         # The owner's decision is final: each test shows the owner's call where one was recorded, else the AI's.
-        crit = {k: [own_t.get(k, ai_t.get(k)), base["tests"][k].get("one_liner", "")] for k in TEST_KEYS if base and k in base["tests"]}
+        one = card_lines(base) if base else {}
+        crit = {k: [own_t.get(k, ai_t.get(k)), one.get(k, "")] for k in TEST_KEYS if base and k in base["tests"]}
         wc_exit = next((p["exit"] for p in res["portfolios"]["wc"]["positions"] if p["id"] == cid and p["exit"]), None)
         revs = [dict(date=r["date"], type=("Annual review (10-K)" if r["kind"] == "annual" else "Event review (8-K)" if r["kind"] == "event" else r["kind"].capitalize() + " review"),
                      result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(cid, [])]
@@ -106,9 +107,7 @@ def to_site(res, evs, sample, as_of, head, data):
                                   calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
                                   rerun_reason=base.get("rerun_reason"), review=base.get("review"),
                                   revised={k: v["revised_from"] for k, v in base["tests"].items() if isinstance(v, dict) and v.get("revised_from")},
-                                  replaced=[dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"))
-                                            for v in evs if v["type"] == "ai_verdict" and v["id"] == cid and v.get("kind", "entry") == "entry" and v is not base
-                                            and (v["date"], v.get("_file", ""), v.get("_line", 0)) < (base["date"], base.get("_file", ""), base.get("_line", 0))],
+                                  replaced=replaced_verdicts(evs, cid, base),
                                   research=research_detail(cid, base)) if base else None,
                           owner=dict(decision=dec["decision"], date=dec["date"], decided_at=dec.get("decided_at"), reason=dec.get("reason", ""),
                                      commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
@@ -425,6 +424,33 @@ def write_draw(evs, out, sample):
                          index=sd.get("index"), n=sd.get("n"), round=sd.get("round"), randomness=sd.get("randomness"), digest=sd.get("digest"),
                          signature_checked=sd.get("signature_checked"), universe=uview(sd.get("universe_seq")))
     open(os.path.join(out, "draw.js"), "w").write("window.TRI_DRAW=" + json.dumps(d, separators=(",", ":"), ensure_ascii=False) + ";\n")
+
+
+def replaced_verdicts(evs, cid, base):
+    """Every earlier entry verdict this one replaced, oldest first, each with the reason it was replaced (the
+    reason given for the run that came after it), so no re-run is shown without its why."""
+    vs = sorted((v for v in evs if v["type"] == "ai_verdict" and v["id"] == cid and v.get("kind", "entry") == "entry"
+                 and v["seq"] <= base.get("seq", -1)), key=lambda v: v["seq"])
+    return [dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), why=vs[i + 1].get("rerun_reason"))
+            for i, v in enumerate(vs[:-1])]
+
+
+def card_lines(ver):
+    """The line under each test on a company card: the plain-words retelling's first sentence after Pass/Fail.
+    The research one-liner is the fallback only when no plain version exists and it has no inside words."""
+    sys.path.insert(0, os.path.join(ROOT, "jobs"))
+    import plain as _plain
+    pf = os.path.join(ROOT, re.sub(r"\.json$", "-plain.json", ver.get("file") or "")) if ver.get("file") else ""
+    tests = (json.load(open(pf, encoding="utf-8")).get("tests") or {}) if pf and os.path.exists(pf) else {}
+    out = {}
+    for k, t in (ver.get("tests") or {}).items():
+        sents = re.split(r"(?<=[.?!])\s+", (tests.get(k) or "").strip())
+        line = next((x for x in sents[1:] if x), "") if sents and re.match(r"^\W*(pass|fail)\b", sents[0], re.I) else (sents[0] if sents else "")
+        if not line:
+            raw = t.get("one_liner", "")
+            line = "" if any(re.search(p, raw, re.I) for p in _plain.JARGON + _plain.INTERNALS) else raw
+        out[k] = line
+    return out
 
 
 def cmd_build(args):
