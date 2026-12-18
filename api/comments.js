@@ -282,7 +282,7 @@ export async function moderate(c, askFn = ask, specs = null, budgetMs = 22000) {
 
 // Anything that looks like a link: a scheme, www., or a bare domain such as example.com or bit.ly/x.
 // Links are never clickable on the site, and a comment with any link waits for the owner (see the handler).
-const LINK_SRC = String.raw`(?:\b[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|ly|gg|me|xyz|info|biz|ru|cn|tk|top|app|dev|site|online|link|click|shop|live|tv|us|uk|in)\b)`;
+const LINK_SRC = String.raw`(?:\b[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|ly|gg|me|xyz|info|biz|ru|cn|tk|top|app|dev|site|online|link|click|shop|live|tv|us|uk|in|gov|edu|ai|eu|de|fr|ca|au|ws|to|cc|pw|su|ml|ga|cf|gq|zip|mov)\b|\b[a-z0-9-]+\.[a-z]{2,6}\/[^\s]*)`;
 const LINK = new RegExp(LINK_SRC, "i"), LINK_G = new RegExp(LINK_SRC, "gi");
 export function check(b, known) {
   const name = String(b.name || "").replace(/\s+/g, " ").trim(), body = String(b.body || "").replace(/\r/g, "").trim();

@@ -1,7 +1,7 @@
 name: Moderator check (live models, nothing posted)
+# Run by hand (Actions, "Moderator check", Run workflow). Each run uses about 25 model requests of the
+# free daily allowance, so run it only when checking the moderator.
 on:
-  push:
-    branches: ["claude/mod-check-*"]
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
