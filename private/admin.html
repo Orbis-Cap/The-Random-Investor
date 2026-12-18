@@ -394,9 +394,17 @@ $("#whyOpen").onclick = () => $$("#fTests details:not([hidden])").forEach(d => {
 $("#whyShut").onclick = () => $$("#fTests details").forEach(d => d.open = false);
 
 // ---------- At a glance
-const pend = D.picks.filter(p => p.ai && p.decision === "pending");
+// A decision I saved goes to the inbox, is checked, added to the record and then the site rebuilds: a few
+// minutes. Until the site's data shows it, this browser remembers it, so the company doesn't look undecided.
+const SENT_KEY = "tri-desk-sent-decisions";
+const sentAll = (() => { try { return JSON.parse(localStorage.getItem(SENT_KEY) || "{}"); } catch { return {}; } })();
+const sent = Object.fromEntries(Object.entries(sentAll).filter(([id, t]) => Date.now() - t < 6 * 3600000 && (D.picks.find(p => p.id === id) || {}).decision === "pending"));
+try { localStorage.setItem(SENT_KEY, JSON.stringify(sent)); } catch {}
+const markSent = id => { sent[id] = Date.now(); try { localStorage.setItem(SENT_KEY, JSON.stringify(sent)); } catch {} };
+const onTheWay = D.picks.filter(p => sent[p.id]);
+const pend = D.picks.filter(p => p.ai && p.decision === "pending" && !sent[p.id]);
 // The two AIs couldn't agree, so no verdict was posted (owner's consensus rule)
-const stuck = D.picks.filter(p => !p.ai && p.decision === "pending" && (p.stalemates || []).length);
+const stuck = D.picks.filter(p => !p.ai && p.decision === "pending" && (p.stalemates || []).length && !sent[p.id]);
 const wcHeld = D.portfolios.wc.positions.filter(p => !p.exit);
 const lastPick = D.picks.slice().sort((a, b) => a.date < b.date ? 1 : -1)[0];
 $("#tDecide b").textContent = pend.length; $("#tDecide").classList.toggle("alert", pend.length > 0);
@@ -408,6 +416,8 @@ $("#lastDraw").innerHTML = lastPick ? `Last draw: <b>${label(lastPick)}</b> on $
 $("#pending").innerHTML = pend.length ? pend.map(p => `<div class="qitem"><div class="who"><b>${label(p)}</b><small>Drawn ${fmt(p.date)}${p.sector ? " · " + esc(p.sector) : ""}</small></div>
   <div class="right">${pill(p.ai.result, "AI says ")}<button class="btn small" type="button" data-id="${esc(p.id)}">Decide</button></div></div>`).join("")
   : '<p class="empty">Nothing is waiting. A new verdict appears here a little while after each draw.</p>';
+if (onTheWay.length) $("#pending").insertAdjacentHTML("beforeend", onTheWay.map(p => `<div class="qitem"><div class="who"><b>${label(p)}</b><small>My decision is saved and is being added to the record. It shows on the site within a few minutes; reload then.</small></div>
+  <div class="right"><span class="pill">Saved</span></div></div>`).join(""));
 if (stuck.length) $("#pending").insertAdjacentHTML("beforeend", stuck.map(p => { const s = p.stalemates.at(-1);
   return `<div class="qitem"><div class="who"><b>${label(p)}</b><small>The two AIs couldn't agree on ${s.disputed.map(k => (TESTS.find(t => t[0] === k) || [, k])[1]).join(", ")} after ${s.rounds} round${s.rounds === 1 ? "" : "s"} of questions, so no AI verdict was posted.</small></div>
   <div class="right"><span class="pill flag">No consensus</span><button class="btn small ghost" type="button" data-rerun="${esc(p.id)}">Run the research again</button><button class="btn small" type="button" data-id="${esc(p.id)}">Decide on my own</button></div></div>`; }).join("") + '<div class="status" id="rerunStatus" role="status"></div>');
@@ -509,7 +519,7 @@ async function save(obj, el, name, done) {
     const r = await fetch("/api/admin?action=save", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({entry: obj, name})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || ("the server answered " + r.status));
-    status(el, "ok", "<b>Saved.</b> It shows on the site once it has been checked, usually within two minutes.");
+    status(el, "ok", "<b>Saved.</b> It shows on the site once it has been checked and added to the record, usually within five minutes.");
     if (done) done();
   } catch (e) {
     status(el, "err", `<b>Not saved.</b> ${esc(e.message)}. Nothing was lost on this page; try again in a minute.
@@ -531,7 +541,7 @@ $("#make").onclick = () => {
     ...(commentary ? {commentary} : {}), ...(Object.keys(test_notes).length ? {test_notes} : {})};
   const dw = Object.fromEntries(Object.entries(drafted).filter(([f]) => f === "commentary" ? commentary : f === "reason" ? reason && !accepts : test_notes[f]));
   if (Object.keys(dw).length) ev.drafted_with_ai = dw;
-  save(ev, st, `owner-${cur.id}-${today}.json`, () => { $("#make").disabled = true; });
+  save(ev, st, `owner-${cur.id}-${today}.json`, () => { $("#make").disabled = true; markSent(ev.id); });
 };
 
 // ---------- Draw
