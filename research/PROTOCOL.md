@@ -1,6 +1,6 @@
 # TRI Warren–Charlie Research Protocol
 
-Protocol version: 2.5 (draft, 12 December 2026; changes in section 5b). Output schema version: 1.4.
+Protocol version: 2.6 (draft, 18 December 2026; changes in section 5b). Output schema version: 1.4.
 
 This protocol is the single source of truth for how a company is judged for the Warren–Charlie Portfolio. Any researcher can run it: a human, or any AI model. The tests are Buffett and Munger's, taken from their letters and remarks. Wherever a number is needed and they never gave one, the company is compared with a **peer set** of similar companies (section 1b) instead of a fixed number. Where peer data is not enough, the researcher uses documented best judgement (section 1c).
 
@@ -398,7 +398,7 @@ These remain matters of judgement, even with every rule above. Each is shown on 
 
 ## 5. Changing this protocol
 
-The protocol and schema are never edited in place. A change creates a new version (x.1 for wording, a new major number for a changed test or rule), is hashed and timestamped before use, and is recorded with a `config_change` event and a one-line reason. Every verdict records the version it used, so old verdicts keep their meaning forever.
+The protocol and schema are never edited in place. A change creates a new version (x.1 for wording, a new major number for a changed test or rule) with a changelog line giving its reason (5b). The SHA-256 of each version's exact text is listed in `research/protocol-versions.json`, and a test refuses a text that differs from the one listed for the current version. Every verdict records the version and that SHA-256. The first verdict made under a new text is preceded on the record by a `config_change` entry naming the version and its SHA-256, so the text is fingerprinted, chained and Bitcoin-stamped with the record before it is used. Old verdicts keep their meaning forever: the text each one used can be found by its SHA-256 in the repository's history.
 
 ## 5b. Changelog
 
@@ -415,6 +415,7 @@ The protocol and schema are never edited in place. A change creates a new versio
 
 | 2.5 | 12 Dec 2026 | Section 1e: when EDGAR lacks a document or part of one, the script reads the company's own website (found from the SEC record, its filings and a web search), going through its investor pages. Only documents dated on or before the judging date are read; each is hashed, kept, cited by id and page, and labelled as not filed with the SEC. | New input source (owner's request); no test or rule changed | Owner, 12 Dec 2026: "if its not avaialble on SEC or edgar, AI must navigate to website via search, go through entire ir site and then make a judegement using reports there". |
 | 2.5 | 12 Dec 2026 | Owner earnings. (a) Royalty, streaming and mining companies: when no property-and-equipment spending is reported, purchases of mineral, stream and royalty interests count as the capital spending, new ones included (conservative: much of it is growth). (b) Any company: when any year lacks a depreciation or depletion figure (more depletion names are tried first), owner earnings are operating cash flow minus capital spending for every year of the window, so the trend compares like with like; if cash flow is missing for a year too, the years without depreciation are data gaps. Each is labelled in the pack. | TRI working rule (owner's choice) | Owner, 12 Dec 2026, choosing the recommended option ("use best approach for this"): the SEC data for a streaming company had neither figure, so Tests 3 and 7 showed only a data gap. |
-| 2.5 | 18 Dec 2026 | Section 4d item 1: no small model writes or reviews a verdict (at least 20 billion parameters by name, or a known strong family). | TRI working rule (owner: the AI must make proper decisions) | The TFPM re-run of 18 Dec fell back to a 1.7-billion-parameter reviewer when the larger models were busy; it signed off with no questions. |
+| 2.6 | 18 Dec 2026 | Section 4d item 1: no small model writes or reviews a verdict (at least 20 billion parameters by name, or a known strong family). | New rule; TRI working rule (owner: the AI must make proper decisions) | The TFPM re-run of 18 Dec fell back to a 1.7-billion-parameter reviewer when the larger models were busy; it signed off with no questions. |
+| 2.6 | 18 Dec 2026 | Section 0d item 10 and the output schema say what a one-liner may not contain (protocol, pack, script, step, method or field names, talk of the AI); section 5 says how versions are fingerprinted (`protocol-versions.json`, `protocol_sha256` on every verdict, a `config_change` entry before the first verdict under a new text). | Wording | A raw one-liner reached a company card with the word protocol in it. The 4d rule was first written into 2.5 in place on 18 Dec (08:39 UTC) and used once that way, by the TFPM re-run of 18 Dec; protocol-versions.json lists that text separately. |
 
 The output schema stayed at 1.3 for protocol 2.0 to 2.2 and is 1.4 from 2.3 (`failed_steps` added).

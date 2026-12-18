@@ -667,6 +667,9 @@ def cmd_inbox(args):
             elif ev.get("type") in ("ai_verdict", "ai_no_consensus"):
                 if not (ev.get("file") and os.path.exists(os.path.join(ROOT, ev["file"]))):
                     sys.exit(f"{f}: an ai_verdict needs its research file ({ev.get('file')}) in the repo")
+                pe = ledger.protocol_entry(ROOT, ev)   # the protocol text is named on the record before its first verdict
+                if pe:
+                    print("added config_change for protocol", pe["protocol"])
             elif ev.get("type") not in ("owner_decision", "review", "buy", "corporate", "ticker_change", "note", "correction", "exit"):
                 sys.exit(f"{f}: type {ev.get('type')!r} cannot be entered from the inbox")
             print("added", ledger.append(ROOT, ev)["type"])

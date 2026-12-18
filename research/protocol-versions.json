@@ -1,0 +1,26 @@
+{
+ "note": "SHA-256 of each research protocol text (research/PROTOCOL.md) that verdicts were or will be made under (protocol section 5). The last entry is the current text; a test refuses a PROTOCOL.md that doesn't match it, so the rules are never edited in place. Earlier texts are in the repository history at the commit named.",
+ "versions": [
+  {
+   "version": "2.5",
+   "sha256": "a2808d19888c4981bd8221afe12935fdb04dcfa367feb742ee7d62400d9f98f4",
+   "from": "2026-12-12",
+   "commit": "1a92ea5",
+   "note": "Version 2.5 as written on 12 Dec."
+  },
+  {
+   "version": "2.5",
+   "sha256": "bed3fc1479ac53b4d2e4a90131e9f753d499680d1c1c65f7132e03f646cc5525",
+   "from": "2026-12-18",
+   "commit": "1cc3763",
+   "note": "2.5 with the model floor (section 4d item 1) written in place by mistake; used only by the TFPM re-run of 18 Dec (run 50259626354). The change is listed under 2.6."
+  },
+  {
+   "version": "2.6",
+   "sha256": "ca29555fa67de201b6450b18e1184465364f0ca0f58262b7e9b43b91afc7f5d9",
+   "from": "2026-12-18",
+   "commit": "",
+   "note": "Model floor (4d item 1), one-liner wording (0d item 10), section 5 fingerprinting."
+  }
+ ]
+}
