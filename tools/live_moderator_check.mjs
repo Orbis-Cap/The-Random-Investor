@@ -55,6 +55,16 @@ async function run(label, fallback) {
     rows.push([label, what, want, `${d}: ${m.why}`, m.model || "none", ok(want, d.split(" ")[0])]);
   }
 }
+// Which models answer right now? One good comment through each model in the chain on its own.
+if (process.env.PROBE) {
+  const chainAll = JSON.parse(fs.readFileSync("research/models-in-use.json")).chain;
+  const c = check({ name: "Priya", body: cases[0][3], thread: "general", opened: Date.now() - 20000 }, known);
+  for (const spec of chainAll) {
+    const m = await moderate(c, undefined, [spec]);
+    console.log(`[probe] ${spec}: ${m.decision} ${m.why}\n  ` + trace.splice(0).join("\n  "));
+  }
+  process.exit(0);
+}
 await run("normal chain", false);
 await run("Gemini busy", true);
 const out = ["| run | case | expected | got | model | ok |", "|---|---|---|---|---|---|",
