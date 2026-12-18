@@ -148,6 +148,34 @@ def plain_gap(m):
     return g[:1].upper() + g[1:]
 
 
+# A heading never goes without its tag line: when no model writes a clean one, a plain stock line for the test
+# and its result stands in (listed in tags_fallback), and the daily plain job keeps asking for a better one.
+FALLBACK_TAGS = {
+    "understand": {"pass": "Easy to explain", "fail": "Too hard to explain"},
+    "moat": {"pass": "A moat that holds", "fail": "No moat in sight"},
+    "economics": {"pass": "Earns its keep", "fail": "Returns run thin"},
+    "management": {"pass": "Careful, candid stewards", "fail": "Stewardship in question"},
+    "balance": {"pass": "Sleeps well at night", "fail": "Debt weighs it down"},
+    "predict": {"pass": "Steady as she goes", "fail": "Hard to forecast"},
+    "valuation": {"pass": "Priced with a cushion", "fail": "No margin of safety"},
+}
+
+
+def incomplete(path):
+    """A plain file that lacks a test's text, tag line or long version, or the summary, or still uses a stock tag."""
+    pf = re.sub(r"\.json$", "-plain.json", path)
+    if not os.path.exists(pf):
+        return True
+    try:
+        tests, _ = load(path)
+        d = json.load(open(pf, encoding="utf-8"))
+    except (OSError, ValueError, KeyError):
+        return True
+    keys = {t["key"] for t in tests}
+    return bool(keys - set(d.get("tests") or {}) or keys - set(d.get("tags") or {}) or keys - set(d.get("long") or {})
+                or not d.get("summary") or d.get("tags_fallback"))
+
+
 def tag_problems(tag):
     t = (tag or "").strip()
     n = len(re.findall(r"[A-Za-z’']+", t))
@@ -225,7 +253,7 @@ def load(path):
     return tests, summaries
 
 
-def write(path, name=None):
+def write(path, name=None, keep=True):
     import research, models
     tests, summaries = load(path)
     if not tests:
@@ -234,6 +262,14 @@ def write(path, name=None):
     prompt = prompt_for(name, tests, summaries)
     working_all = " ".join(t["reasoning"] for t in tests) + " " + " ".join(summaries)
     best, used_by = None, set()
+    pf = re.sub(r"\.json$", "-plain.json", path)
+    if keep and os.path.exists(pf):   # fill in what an earlier run left out; the clean parts it wrote stay as they are
+        old = json.load(open(pf, encoding="utf-8"))
+        stock = set(old.get("tags_fallback") or [])
+        best = dict(tests=dict(old.get("tests") or {}), tags={k: v for k, v in (old.get("tags") or {}).items() if k not in stock},
+                    summary=old.get("summary") or {}, long=dict(old.get("long") or {}), gaps=dict(old.get("gaps") or {}))
+        used_by |= {m.strip() for m in str(old.get("model", "")).split(",") if m.strip()}
+    done = lambda: best and len(best["tests"]) == len(tests) and len(best["tags"]) == len(tests) and best["summary"] and len(best["long"]) == len(tests)
     def score(out):
         got, errs, tags, longs = {}, {}, {}, {}
         gaps = {}
@@ -266,7 +302,7 @@ def write(path, name=None):
         summ = dict(headline=head, points=pts, closer=closer)
         return got, errs, tags, summ, se, longs, gaps
 
-    for spec in models.choose()["chain"]:
+    for spec in ([] if done() else models.choose()["chain"]):
         prov, model = spec.split(":", 1)
         ask_text = prompt
         for attempt in (1, 2):            # a second try on the same model is told exactly what to fix
@@ -308,6 +344,11 @@ def write(path, name=None):
     used = ", ".join(sorted(used_by))
     if not best or not best["tests"]:
         print(f"{path}: no clean plain words from any model; the site shows the full working"); return False
+    best["tags_fallback"] = sorted(t["key"] for t in tests if t["key"] not in best["tags"])
+    for t in tests:                                  # a heading never goes without its tag line
+        best["tags"].setdefault(t["key"], FALLBACK_TAGS[t["key"]][t["result"]])
+    if not best["tags_fallback"]:
+        del best["tags_fallback"]
     for t in tests:                                  # gaps no model wrote cleanly: the tidied originals
         if t.get("missing") and t["key"] not in best["gaps"]:
             best["gaps"][t["key"]] = [plain_gap(m) for m in t["missing"]][:5]
@@ -583,12 +624,12 @@ def sources(path):
 
 
 def missing(redo=False):
-    """Research files of recorded verdicts that have no plain-words file yet."""
+    """Research files of recorded verdicts whose plain-words file is missing or incomplete."""
     out = []
     for f in sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-*.json"))):
         if re.search(r"-(pack|pack-blinded|plain)\.json$", f):
             continue
-        if redo or not os.path.exists(re.sub(r"\.json$", "-plain.json", f)):
+        if redo or incomplete(f):   # a partial file (a busy day for the models) is filled in, never left half done
             out.append(f)
     return out
 
@@ -621,7 +662,7 @@ def main():
                 d = json.load(open(out)); d["sources"] = sources(p)
                 json.dump(d, open(out, "w"), indent=1, ensure_ascii=False); print("sources refreshed:", os.path.relpath(out, ROOT))
             continue
-        write(p, a.name or company_name(p))
+        write(p, a.name or company_name(p), keep=not a.redo)
 
 
 if __name__ == "__main__":
