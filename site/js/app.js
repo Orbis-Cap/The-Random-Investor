@@ -655,6 +655,11 @@ function renderStats() {
     </tbody></table>
     ${S.got_away.length ? `<h4 class="sub-h">The ones that got away</h4>${foldYears(S.got_away, g => (PICKS.find(p => p.id === g.id) || {}).date, xs => `<ul class="plain">${xs.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}. Their rules don’t promise to catch every winner, only to avoid the big losers.</li>`).join("")}</ul>`, plural("company", "companies"))}` : ""}
     ${IS_SAMPLE ? '<p class="note">Fictional sample data.</p>' : ""}`;
+  // On phones each table row becomes a small card; every figure carries its column name (see .portrait table.stats)
+  $("#statsPane").querySelectorAll("table.stats").forEach(t => {
+    const h = [...t.querySelectorAll("thead th")].map(th => th.textContent);
+    t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.label = td.colSpan > 1 ? "" : h[i] || ""; }));
+  });
   $("#mistPane").innerHTML = `<p class="note" style="margin-bottom:12px">Every Warren–Charlie sale is listed here until I write its post-mortem. Mistakes are not erased; they are explained.</p>` +
     (S.mistakes.length ? foldYears(S.mistakes.slice().sort((a, b) => b.date.localeCompare(a.date)), m => m.date, xs => xs.map(m => `<div class="review"><div class="row"><b><button class="linkish" data-open="${esc(m.id)}">${esc(m.ticker)}</button> · ${esc(shortDate(m.date))}</b><span class="chip ${m.kind === "exit" ? "exit" : "hold"}">${m.kind === "exit" ? "Post-mortem due" : "Post-mortem"}</span></div>${m.lesson ? `<p><b>Lesson:</b> ${esc(m.lesson)}</p>` : ""}<p>${esc(m.text)}</p></div>`).join(""), plural("sale", "sales")) : `<p class="note">No mistakes recorded yet. Give it time.</p>`);
   const L = LEDGER.letters || [];
