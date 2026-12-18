@@ -167,6 +167,7 @@ const panel = () => {
   if (!current) return null;
   if (current === "experiment") return sheet.hidden ? null : sheet.querySelector(".scroller");
   const pnl = $("#" + current);
+  if (root.classList.contains("portrait")) return pnl;   // phones: the whole tab scrolls as one page
   return pnl.querySelector(".pane:not([hidden])") || pnl.querySelector("[data-main]") || pnl.querySelector(".scroller");
 };
 function openSheet() {
@@ -716,7 +717,7 @@ function renderArchive() {
   if (!YEARS_OPEN.size || q) { YEARS_OPEN.clear(); YEARS_OPEN.add(years[0]); if (q) years.forEach(y => YEARS_OPEN.add(y)); }
   $("#coList").innerHTML = foldBar(list.length) + years.map(y => `<details class="yr" data-year="${y}"${YEARS_OPEN.has(y) ? " open" : ""}><summary><b>${y}</b> <span class="note">${byYear[y].length} compan${byYear[y].length === 1 ? "y" : "ies"} · ${byYear[y].filter(p => p.decision === "pass").length} passed</span></summary><div class="yr-rows co-list"></div><div class="yr-more" hidden></div></details>`).join("");
   ioArchive?.disconnect();
-  ioArchive = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const d = e.target.closest("details"); fillYear(d, byYear[d.dataset.year]); } }), {root: $("#coList"), rootMargin: "400px"});
+  ioArchive = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const d = e.target.closest("details"); fillYear(d, byYear[d.dataset.year]); } }), {root: root.classList.contains("portrait") ? null : $("#coList"), rootMargin: "400px"});
   $$("#coList details.yr").forEach(d => {
     const go = () => { if (d.open && !d.querySelector(".yr-rows").childElementCount) fillYear(d, byYear[d.dataset.year]); };
     d.addEventListener("toggle", () => { d.open ? YEARS_OPEN.add(d.dataset.year) : YEARS_OPEN.delete(d.dataset.year); go(); });
