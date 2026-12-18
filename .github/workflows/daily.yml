@@ -48,4 +48,4 @@ jobs:
       - name: Commit
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          tools/push.sh "Daily record $(date -u +%F) [skip ci]" events data site/data site/feed.xml proofs
+          tools/push.sh "Daily record $(date -u +%F) [skip ci]" events data site/data site/feed.xml proofs research/models-in-use.json
