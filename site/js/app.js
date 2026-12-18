@@ -386,8 +386,8 @@ function renderPortfolios() {
   const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held, diff = P.ret != null && P.bret != null ? P.ret - P.bret : NaN;
   const T = P.totals;
   $("#pfKpis").innerHTML = `
-    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} in</span></div>
-    <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Return${P.ann != null ? ` · ${pctFmt(P.ann)} a year` : ""}</span></div>
+    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} put in${P.gain != null ? `, gain on all money put in ${pctFmt(P.gain)}` : ""}</span></div>
+    <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Return per $1 invested, like a fund's price${P.ann != null ? ` · ${pctFmt(P.ann)} a year` : ""}</span></div>
     <div class="kpi"><b>${pctFmt(P.bret)}</b><span>S&amp;P 500 over the same time${P.bann != null ? ` · ${pctFmt(P.bann)} a year` : ""}</span></div>
     <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${isNaN(diff) ? "Compared with" : diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
     <div class="kpi"><b>${pctFmt(P.rret)}</b><span>Equal-weight S&amp;P (RSP)</span></div>

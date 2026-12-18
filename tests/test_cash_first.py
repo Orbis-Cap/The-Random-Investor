@@ -41,3 +41,12 @@ def test_new_money_does_not_move_the_return():
     assert abs(r["ret"]) < 0.01
     assert r["mdd"] < -0.45                           # the fall shows in full; deposits don't dilute it
     assert r["gain"] > 0.4                            # gain on money put in tells a different story
+
+
+def test_wiped_out_portfolio_stays_wiped_out():
+    evs = [draw("2026-01-05", "A"), dict(type="buy", date="2026-01-06", portfolio="random", id="A", price=10.0),
+           draw("2026-03-02", "B"), dict(type="buy", date="2026-03-03", portfolio="random", id="B", price=10.0)]
+    px = {"A": {"2026-01-06": 10, "2026-03-02": 0}, "B": {"2026-03-03": 10, "2026-06-30": 20}}
+    r = run(evs, px, "2026-06-30")
+    assert r["ret"] < -0.99          # everything was lost before B; B's doubling can't bring the per-unit return back
+    assert r["gain"] > -0.01         # money put in: $2,000; value about $2,000
