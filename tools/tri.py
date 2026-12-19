@@ -209,12 +209,15 @@ def research_detail(cid, ver):
                 continue
             if k in tests:
                 tests[k].setdefault("bots", []).append(dict(bot=BOTS[role], role=role, result=t.get("result"), one_liner=t.get("one_liner", ""),
+                                                            working=t.get("reasoning", ""),
                                                             model=(models[n] if n < len(models) else "") or ""))
     # Each bot's full write-up (owner, 19 Dec: "that is how it should be for all bots, along with sources"): the plain
     # short version, the long version, what the filings didn't show and numbered sources, from research/..-plain-<bot>.json
     for k, t in tests.items():
         for b in t.get("bots", []):
             b.update(bot_plain(f, b["role"], k))
+            if b.get("long"):            # the plain long version is written: the raw working stays in the downloadable record
+                b.pop("working", None)
     rv = r.get("review") or {}
     asses = review_assessments(rv)
     for k in tests:   # the review bot: did it question this test, and how did that end
@@ -305,6 +308,15 @@ NUMBER_NAMES = {
     "worst_revenue_fall_from_peak": "Worst fall in sales from a peak", "turnaround": "A turnaround (recent losses)",
     "survives_severe_recession": "Survives a severe recession", "acquisition_over_10pct_assets_written_down_25pct": "A big acquisition written down",
     "losses_in_latest_5_years": "Loss years in the latest 5",
+    "roa_10y_avg": "Return on assets, 10-year average", "roic_10y_median": "Return on invested capital, median year",
+    "rote_10y_median": "Return on tangible equity, median year", "years_below_peer_median": "Years below competitors' median return",
+    "cash_conversion_5y": "Owner earnings as a share of profit, 5 years", "stock_pay_share_of_owner_earnings_5y": "Stock-based pay against owner earnings",
+    "payouts_share_funded_by_debt": "Buybacks and dividends paid with new debt", "ceo_pay_rose_while_returns_fell_by_a_quarter": "CEO pay rose while returns fell",
+    "bad_result_years": "Bad years to explain", "insider_selling_while_company_buys_back": "Officers selling while the company buys back",
+    "operating_margin_10y_avg": "Operating margin, 10-year average", "operating_income_trend": "Operating profit, latest 3 years against first 3",
+    "revenue_growth_10y": "Sales growth a year", "peer_median_operating_income_negative_in_any_year": "Competitors' median ever made a loss",
+    "roic_years_at_or_above_peer_median": "Years return on capital beat competitors' median",
+    "operating_margin_fall_from_10y_avg": "Operating margin, latest year against its average",
 }
 PCT_WORDS = ("margin", "roe", "rote", "roic", "roa", "share", "trend", "growth", "fall", "conversion", "change", "return")
 

@@ -835,7 +835,7 @@ def write_bots(path, name=None, keep=True):
                         if e:
                             errs[k + " long"] = e
                         else:
-                            best["long"][k] = [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv]
+                            best["long"][k] = [{"point": str(x["point"]).replace("**", "").strip(), "detail": str(x["detail"]).replace("**", "").strip()} for x in lv]
                             used_by.add(f"{prov}:{actual}")
                     if t.get("missing") and k not in best["gaps"]:
                         gv = (out.get("gaps") or {}).get(k)
