@@ -110,14 +110,14 @@ def to_site(res, evs, sample, as_of, head, data):
                                   rerun_reason=base.get("rerun_reason"), review=base.get("review"),
                                   revised={k: v["revised_from"] for k, v in base["tests"].items() if isinstance(v, dict) and v.get("revised_from")},
                                   replaced=replaced_verdicts(evs, cid, base),
-                                  research=research_detail(cid, base)) if base else None,
+                                  research=research_detail(cid, base, display_name(c.get("name")))) if base else None,
                           owner=dict(decision=dec["decision"], date=dec["date"], decided_at=dec.get("decided_at"), reason=dec.get("reason", ""),
                                      commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
                           agreement=agreement(base, dec),
-                          ai_review=latest_review(evs, cid),
+                          ai_review=latest_review(evs, cid, display_name(c.get("name"))),
                           stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []),
                                            rerun_reason=s.get("rerun_reason"), set_aside=s.get("supersedes"),
-                                           research=research_detail(cid, s)) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
+                                           research=research_detail(cid, s, display_name(c.get("name")))) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
                           randomReviews=res["random_reviews"].get(cid, []), dividends=res["dividends"].get(cid, []),
                           history=sorted(res["history"].get(cid, []), key=lambda h: h["date"]), test_entry=bool(e.get("test_fixture"))))
@@ -141,13 +141,13 @@ def ai_basis(evs, cid, dec):
     return current_ai(evs, cid, dec["date"])
 
 
-def latest_review(evs, cid):
+def latest_review(evs, cid, name=None):
     """The newest AI review of a company already decided (protocol section 3), with each bot's calls (owner, 19 Dec)."""
     v = next((e for e in reversed(evs) if e["type"] == "ai_verdict" and e["id"] == cid and e.get("kind") == "review"), None)
     if not v:
         return None
     return dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), calibrated=v.get("calibrated"),
-                review=v.get("review"), research=research_detail(cid, v))
+                review=v.get("review"), research=research_detail(cid, v, name))
 
 
 def current_ai(evs, cid, upto=None):
@@ -179,7 +179,7 @@ RESEARCH_OUT = {}   # id -> detail, written to site/data/research/ so the main d
 BOTS = {"buffett": "Warren Bot", "munger": "Munger Bot", "mechanical": "Abacus Bot"}   # protocol section 0e; the reviewer is "Review Bot"
 
 
-def research_detail(cid, ver):
+def research_detail(cid, ver, name=None):
     """The AI's full reasoning and commentary for one verdict, from its research file. Returns the
     file name the page loads on demand, or None when the verdict has no research file (samples)."""
     f = ver.get("file")
@@ -209,12 +209,15 @@ def research_detail(cid, ver):
                 continue
             if k in tests:
                 tests[k].setdefault("bots", []).append(dict(bot=BOTS[role], role=role, result=t.get("result"), one_liner=t.get("one_liner", ""),
+                                                            working=t.get("reasoning", ""),
                                                             model=(models[n] if n < len(models) else "") or ""))
     # Each bot's full write-up (owner, 19 Dec: "that is how it should be for all bots, along with sources"): the plain
     # short version, the long version, what the filings didn't show and numbered sources, from research/..-plain-<bot>.json
     for k, t in tests.items():
         for b in t.get("bots", []):
             b.update(bot_plain(f, b["role"], k))
+            if b.get("long"):            # the plain long version is written: the raw working stays in the downloadable record
+                b.pop("working", None)
     rv = r.get("review") or {}
     asses = review_assessments(rv)
     for k in tests:   # the review bot: did it question this test, and how did that end
@@ -252,10 +255,37 @@ def research_detail(cid, ver):
             t["missing"] = [m for m in t["missing"] if "withheld" not in m.lower()]
     # one file per verdict, so a same-day re-run never shares a name with the verdict it replaced
     name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + re.sub(r"[^A-Za-z0-9_-]", "_", os.path.basename(f)[:-5]) + ".js"
+    # The researcher worked blind; a reader sees the real names, and no markdown (owner, 19 Dec: "Name J, Name H", "**")
+    readable = for_readers(dict(summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
+                                plain_summary=plain.get("summary", ""), review=r.get("review")), f, r, pack, name)
     RESEARCH_OUT[name] = dict(id=cid, date=ver["date"], file=f, models=[m for m in models if m], calibrated=ver.get("calibrated"),
-                              summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
-                              plain_summary=plain.get("summary", ""), plain_model=plain.get("model", ""), review=r.get("review"))
+                              plain_model=plain.get("model", ""), **readable)
     return name
+
+
+LEFT_LABEL = [(r"\b(?:Peer|Competitor) \d+\b", "a competitor"), (r"\bInsider \d+\b", "an insider"),
+              (r"\bLarge holder \d+\b", "a large holder")]
+
+
+def for_readers(o, f, r, pack, name=None):
+    """Real names back in every text (jobs/research.unblind) and no markdown. A label that cannot be mapped back
+    becomes plain words ("a competitor", "a named term"), so no placeholder ever reaches the page."""
+    sys.path.insert(0, os.path.join(ROOT, "jobs"))
+    import research as _rs
+    blinded = None
+    bf = os.path.join(ROOT, os.path.dirname(f), re.sub(r"-pack\.json$", "-pack-blinded.json", r.get("pack_file") or ""))
+    if r.get("pack_file") and os.path.exists(bf):
+        try:
+            blinded = json.load(open(bf))
+        except (OSError, ValueError):
+            blinded = None
+    maps = _rs.unblind_map(pack, blinded, name or company_label(pack)) if pack else []
+    maps += [(re.compile(p), w) for p, w in LEFT_LABEL] + [(_rs.PLACEHOLDER, "a named term")]
+    return _rs.unblind(o, maps)
+
+
+def company_label(pack):
+    return ((pack or {}).get("company") or {}).get("name")
 
 
 def bot_plain(f, who, k):
@@ -305,6 +335,15 @@ NUMBER_NAMES = {
     "worst_revenue_fall_from_peak": "Worst fall in sales from a peak", "turnaround": "A turnaround (recent losses)",
     "survives_severe_recession": "Survives a severe recession", "acquisition_over_10pct_assets_written_down_25pct": "A big acquisition written down",
     "losses_in_latest_5_years": "Loss years in the latest 5",
+    "roa_10y_avg": "Return on assets, 10-year average", "roic_10y_median": "Return on invested capital, median year",
+    "rote_10y_median": "Return on tangible equity, median year", "years_below_peer_median": "Years below competitors' median return",
+    "cash_conversion_5y": "Owner earnings as a share of profit, 5 years", "stock_pay_share_of_owner_earnings_5y": "Stock-based pay against owner earnings",
+    "payouts_share_funded_by_debt": "Buybacks and dividends paid with new debt", "ceo_pay_rose_while_returns_fell_by_a_quarter": "CEO pay rose while returns fell",
+    "bad_result_years": "Bad years to explain", "insider_selling_while_company_buys_back": "Officers selling while the company buys back",
+    "operating_margin_10y_avg": "Operating margin, 10-year average", "operating_income_trend": "Operating profit, latest 3 years against first 3",
+    "revenue_growth_10y": "Sales growth a year", "peer_median_operating_income_negative_in_any_year": "Competitors' median ever made a loss",
+    "roic_years_at_or_above_peer_median": "Years return on capital beat competitors' median",
+    "operating_margin_fall_from_10y_avg": "Operating margin, latest year against its average",
 }
 PCT_WORDS = ("margin", "roe", "rote", "roic", "roa", "share", "trend", "growth", "fall", "conversion", "change", "return")
 
