@@ -12,13 +12,13 @@ permissions: { contents: write }
 jobs:
   calibrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 75   # run in parts of 2 cases; a long run is billed minute by minute
+    timeout-minutes: 95   # run one case at a time; a long run is billed minute by minute
     env:
       PYTHONUNBUFFERED: "1"
       TRI_CASES: ${{ inputs.cases }}
       TRI_SET: ${{ inputs.set }}
       TRI_PAUSE: "8"
-      TRI_RESEARCH_MINUTES: "25"   # per case, so a part run of 2 cases fits the job time
+      TRI_RESEARCH_MINUTES: "40"   # per case: room to wait for the best models (owner, 19 Dec); run cases one at a time
       TRI_TIINGO_STOP: "1"         # on Tiingo's hourly limit, save and stop rather than sleep on a billed runner
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
@@ -41,7 +41,7 @@ jobs:
         run: pip install -q pypdf==7.4.1 playwright==1.66.1 && python -m playwright install --with-deps chromium
       - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic==2.22.0; fi
       - run: python3 jobs/calibrate.py
-        timeout-minutes: 60
+        timeout-minutes: 80
       - name: Save this run's results (a cancelled run saves nothing)
         if: "!cancelled()"
         run: tools/push.sh "Calibration results [skip ci]" research/calibration research/models-in-use.json

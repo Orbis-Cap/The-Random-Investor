@@ -86,6 +86,10 @@ C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
                    ("us-gaap", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "USD"),
                    ("ifrs-full", "EquityAttributableToOwnersOfParent", "USD")]),
     "assets": (I, [("us-gaap", "Assets", "USD"), ("ifrs-full", "Assets", "USD")]),
+    # Test 3 step 1: return on tangible equity (equity less goodwill and other intangibles; Buffett, 1983 goodwill appendix)
+    "goodwill": (I, [("us-gaap", "Goodwill", "USD"), ("ifrs-full", "Goodwill", "USD")]),
+    "intangibles": (I, [("us-gaap", c, "USD") for c in ("IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet",
+                        "IndefiniteLivedIntangibleAssetsExcludingGoodwill")] + [("ifrs-full", "IntangibleAssetsOtherThanGoodwill", "USD")]),
     "cash": (I, [("us-gaap", c, "USD") for c in ("CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
                  "CashAndDueFromBanks", "Cash")] + [("ifrs-full", "CashAndCashEquivalents", "USD")]),
     "st_investments": (I, [("us-gaap", c, "USD") for c in ("ShortTermInvestments", "MarketableSecuritiesCurrent", "AvailableForSaleSecuritiesCurrent",
@@ -403,13 +407,20 @@ def _cagr(series):
     return (b / a) ** (1 / n) - 1
 
 
-MIN_KNOWN = 7   # Test 6 step 2: years (of 10) with an operating income figure needed to judge (TRI working threshold)
+MIN_KNOWN = 3   # Tests 3 and 6: years (of up to 10) with a figure needed to judge (owner, 19 Dec 2026: 3 years is enough)
+MIN_HISTORY = 3   # section 1: fewer years of history than this fails Tests 3, 6 and 7 (owner, 19 Dec 2026; was 5)
 
 
 def metrics(h):
     yrs = h["years"]
     roe = {y: _div(h["net_income"].get(y), h["equity"].get(y)) for y in yrs}
     roe = {y: v for y, v in roe.items() if v is not None and h["equity"].get(y, 0) > 0}
+    # Return on tangible equity: a business whose books carry goodwill or intangibles from a merger or reorganisation
+    # shows a low ROE that says nothing about the business itself. Years with no tangible equity left are excluded.
+    tang = {y: h["equity"][y] - (h.get("goodwill", {}).get(y) or 0) - (h.get("intangibles", {}).get(y) or 0) for y in yrs if y in h["equity"]}
+    rote = {y: _div(h["net_income"].get(y), t) for y, t in tang.items() if t > 0 and h["net_income"].get(y) is not None}
+    rote = {y: v for y, v in rote.items() if v is not None}
+    has_intang = any((h.get("goodwill", {}).get(y) or 0) + (h.get("intangibles", {}).get(y) or 0) > 0 for y in yrs)
     gm = {y: _div(h["gross_profit_calc"].get(y), h["revenue"].get(y)) for y in yrs}
     gm = {y: v for y, v in gm.items() if v is not None}
     om = {y: _div(h["operating_income"].get(y), h["revenue"].get(y)) for y in yrs}
@@ -459,12 +470,16 @@ def metrics(h):
     return dict(
         years=yrs, years_of_history=len([y for y in yrs if y in h["revenue"] and y in h["net_income"]]),
         roe_by_year=roe, roe_10y_avg=statistics.mean(roe.values()) if len(roe) >= 3 else None,
+        # the median year, not the mean: a year with almost no tangible equity left gives a ratio in the thousands of percent
+        rote_by_year=rote, rote_10y_avg=statistics.median(rote.values()) if len(rote) >= 3 and has_intang else None,
         gross_margin_by_year=gm, gross_margin_10y_avg=statistics.mean(gm.values()) if len(gm) >= 3 else None,
         gross_margin_fall=(statistics.mean(gm.values()) - gm[max(gm)]) if len(gm) >= 3 else None,
         operating_margin_10y_avg=statistics.mean(om.values()) if len(om) >= 3 else None,
         operating_margin_fall=(statistics.mean(om.values()) - om[max(om)]) if len(om) >= 3 else None,
         owner_earnings_by_year=oe, owner_earnings_positive_years=None if oe_gap else sum(1 for y in yrs if (oe.get(y) or 0) > 0),
         owner_earnings_years_known=oe_known, owner_earnings_last5_known=len(oe5), owner_earnings_gap=oe_gap,
+        # Test 3 step 3 compares the positive share of the years that have a figure, so a short history is not a shortfall
+        owner_earnings_positive_share=None if oe_gap or not oe_known else round(sum(1 for y in yrs if (oe.get(y) or 0) > 0) / oe_known, 4),
         owner_earnings_5y_avg=avg_oe5, owner_earnings_growth_10y=_cagr(oe),
         # only the years in the 10-year window count; a year with no figure is missing, not a loss
         operating_income_positive_years=sum(1 for y in yrs if (h["operating_income"].get(y) or 0) > 0),
@@ -560,6 +575,47 @@ def sic_members(prefix):
             if len(ciks) < 100:
                 break
     return out
+
+
+def market_share(cik, sic, year, revenue):
+    """Test 2 step 2: the company's share of revenue among SEC filers with the same 4-digit SIC code, its rank, the
+    largest competitors, and the same share 5 years earlier. Objective but partial: only companies that file with the
+    SEC and tag revenue in XBRL are counted (foreign and private rivals are not), so it is a floor on concentration."""
+    if not (sic and revenue and revenue > 0):
+        return None
+    pool = sic_members(str(sic)[:4]) | {cik}
+
+    def share_in(y, own=None):
+        frame = {}
+        for yy in (y, y - 1):
+            for k, v in revenue_frame(yy).items():
+                frame.setdefault(k, v)
+        if own is not None:
+            frame[cik] = own
+        rows = sorted(((c, frame[c]) for c in pool if c in frame and frame[c] and frame[c] > 0), key=lambda r: -r[1])
+        tot = sum(v for _, v in rows)
+        if not tot or cik not in dict(rows):
+            return None, rows, tot
+        return dict(rows)[cik] / tot, rows, tot
+
+    sh, rows, tot = share_in(year, revenue)
+    if sh is None:
+        return None
+    sh5, _, _ = share_in(year - 5)
+    top = []
+    for c, v in rows[:6]:
+        if c == cik:
+            continue
+        try:
+            nm = submissions(c).get("name")
+        except Exception:
+            nm = None
+        top.append(dict(name=nm, revenue=v, share=round(v / tot, 4)))
+    return dict(sic_code=str(sic)[:4], year=year, companies_counted=len(rows), share=round(sh, 4),
+                rank=[c for c, _ in rows].index(cik) + 1, share_5y_earlier=round(sh5, 4) if sh5 is not None else None,
+                largest_competitors=top[:5],
+                note="Share of revenue among SEC filers with the same 4-digit SIC code (XBRL revenue frames). Foreign and private "
+                     "competitors are not counted, so read it as a floor, together with the filings' own market-share statements.")
 
 
 def peer_set(cik, sic, revenue, year, asof, own_metrics):
@@ -784,8 +840,8 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None):
     if base is None:
         out["data_gap"] = (f"DATA GAP, not losses: only {m.get('owner_earnings_last5_known', 0)} of the latest 5 years have both net income and "
                            "capital expenditure, so owner earnings and the value per share cannot be worked out; missing evidence counts as a Fail (P6)")
-    if m["years_of_history"] < 5:
-        out.update(result="fail", reason="fewer than 5 years of financial history (section 1)")
+    if m["years_of_history"] < MIN_HISTORY:
+        out.update(result="fail", reason=f"fewer than {MIN_HISTORY} years of financial history (section 1)")
     return out
 
 
@@ -1099,6 +1155,10 @@ def build(cik, date, price=None, ticker=None):
     last = yrs[-1] if yrs else int(date[:4]) - 1
     rev = h["revenue"].get(last)
     members, level, peer_mets = peer_set(cik, sub.get("sic"), rev, last, date, m)
+    try:
+        share = market_share(cik, sub.get("sic"), last, rev)
+    except Exception as e:
+        share = dict(error=f"market share could not be worked out: {str(e)[:120]}")
     ticker = ticker or (sub.get("tickers") or [None])[0]
     if price is None:
         price = close_price(ticker, date)
@@ -1133,7 +1193,11 @@ def build(cik, date, price=None, ticker=None):
         return None if x is None or not p.get("enough_peers") else x <= p[k]
 
     s_gm, s_gmf = ps("gross_margin_10y_avg", m["gross_margin_10y_avg"]), ps("gross_margin_fall", m["gross_margin_fall"])
-    s_roe, s_oep = ps("roe_10y_avg", m["roe_10y_avg"]), ps("owner_earnings_positive_years", m["owner_earnings_positive_years"])
+    s_roe, s_oep = ps("roe_10y_avg", m["roe_10y_avg"]), ps("owner_earnings_positive_share", m["owner_earnings_positive_share"])
+    # peers' return on tangible equity, using their ROE where they carry no goodwill or intangibles (the two are then the same)
+    s_rote = stats([pm["rote_10y_avg"] if pm.get("rote_10y_avg") is not None else pm["roe_10y_avg"] for _, pm in peer_mets.values()],
+                   m.get("rote_10y_avg"))
+    below_max = max(0, round(0.2 * len(roe_med))) if roe_med else 2   # 2 of 10, scaled to the years compared
     s_nd = ps("net_debt_in_years_of_owner_earnings", m["net_debt_in_years_of_owner_earnings"])
     s_ic = ps("interest_cover", m["interest_cover"])
     s_opy, s_wf = ps("operating_income_profitable_share", m["operating_income_profitable_share"]), ps("worst_revenue_fall", m["worst_revenue_fall"])
@@ -1160,11 +1224,17 @@ def build(cik, date, price=None, ticker=None):
             "context only", None, s_om),
         row(3, "roe_10y_avg", m["roe_10y_avg"], "value >= peer_p75", ge(m["roe_10y_avg"], s_roe, "peer_p75"), s_roe,
             calc="net income / year-end equity; years with negative equity excluded"),
-        row(3, "roe_years_below_peer_median", below, "value <= 2", below <= 2 if roe_med else None, dict(years_compared=len(roe_med)), basis="peer"),
-        row(3, "owner_earnings_positive_years", m["owner_earnings_positive_years"], "value >= peer_median",
-            ge(m["owner_earnings_positive_years"], s_oep, "peer_median"), s_oep,
+        row(3, "rote_10y_median (return on tangible equity)", m.get("rote_10y_avg"), "value >= peer_p75 (step 1 passes on this or on roe_10y_avg)",
+            ge(m.get("rote_10y_avg"), s_rote, "peer_p75"), s_rote,
+            calc="median year of net income / (year-end equity - goodwill - other intangibles); years with no tangible equity excluded; "
+                 "shown only when the company carries goodwill or intangibles; peers without them are compared on ROE"),
+        row(3, "roe_years_below_peer_median", below, f"value <= {below_max} (2 in 10 of the {len(roe_med)} years compared, rounded)",
+            below <= below_max if roe_med else None, dict(years_compared=len(roe_med)), basis="peer"),
+        row(3, "owner_earnings_positive_share", m["owner_earnings_positive_share"], "value >= peer_median",
+            ge(m["owner_earnings_positive_share"], s_oep, "peer_median"), s_oep,
             basis="data gap" if m["owner_earnings_gap"] else "peer",
-            calc=h["owner_earnings_note"] + ("" if not m["owner_earnings_gap"] else
+            calc=h["owner_earnings_note"] + f"; positive in {m['owner_earnings_positive_years']} of {m['owner_earnings_years_known']} years with a figure"
+                 + ("" if not m["owner_earnings_gap"] else
                  f". DATA GAP, not losses: only {m['owner_earnings_years_known']} of {len(yrs)} years have both net income and capital "
                  "expenditure, so this step cannot be judged; missing evidence counts as a Fail (P6)")),
         row(4, "acquisition_over_10pct_assets_written_down_25pct", m["acquisition_written_down"], "value == false",
@@ -1182,7 +1252,7 @@ def build(cik, date, price=None, ticker=None):
         row(5, "diluted_shares_change_3y", m["diluted_share_change_3y"], "value <= 0.10 unless an acquisition explains it",
             None if m["diluted_share_change_3y"] is None else m["diluted_share_change_3y"] <= 0.10, basis="fact"),
         row(6, "operating_income_profitable_share", m["operating_income_profitable_share"],
-            f"value >= peer_p75; needs an operating income figure for at least {MIN_KNOWN} of the 10 years (TRI working threshold)",
+            f"value >= peer_p75; needs an operating income figure for at least {MIN_KNOWN} years (owner's rule)",
             ge(m["operating_income_profitable_share"], s_opy, "peer_p75"), s_opy,
             basis="peer" if m["operating_income_profitable_share"] is not None else "data gap",
             calc=(f"years with positive operating income / years with a figure, in the 10-year window; {m['operating_income_positive_years']} of "
@@ -1224,7 +1294,7 @@ def build(cik, date, price=None, ticker=None):
         price=price, years_of_history=m["years_of_history"],
         history={k: h[k] for k in ("revenue", "gross_profit_calc", "operating_income", "net_income", "da", "capex", "owner_earnings", "op_cash",
                                    "equity", "assets", "cash_total", "debt", "interest", "diluted_shares", "buybacks", "dividends", "acquisitions",
-                                   "goodwill_impairment")},
+                                   "goodwill_impairment", "goodwill", "intangibles")},
         history_notes=dict(owner_earnings=h["owner_earnings_note"], debt_basis=h["debt_basis"], backfill=h.get("backfill_notes"),
                            sources_other_than_xbrl=h.get("_source", {}),
                            restated="each figure is the latest value (restated where restated) in an annual report filed on or before as_of; nothing filed later is used"),
@@ -1234,7 +1304,7 @@ def build(cik, date, price=None, ticker=None):
         metrics={k: v for k, v in m.items() if not k.endswith("_by_year") and k != "years"},
         peer_set=dict(rule="1b", sic_level=level, sic_code=sic, revenue_band=[0.25 * (rev or 0), 4 * (rev or 0)], members=members,
                       enough_peers=len(members) >= 5, sic_note="SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"),
-        figures=figures, test7=t7, documents=docs,
+        figures=figures, test7=t7, documents=docs, market_share=share,
         note="All figures computed by the script from SEC filings filed on or before as_of. The model judges; it does not recalculate.",
     ))
 
