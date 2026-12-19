@@ -234,11 +234,28 @@ def main():
                          f"{e.get('amount', e.get('ratio'))}" for e in late))
     jump_check(evs, held(evs, "random") | held(evs, "wc"))
     stale_check(evs, held(evs, "random") | held(evs, "wc"))
-    # 3-month T-bill
-    txt = get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", raw=True).decode()
-    rows = {r[0]: r[1] for r in csv.reader(io.StringIO(txt)) if r and r[0][:1].isdigit() and r[1] not in (".", "")}
-    os.makedirs(os.path.join(ROOT, "data", "rates"), exist_ok=True)
-    merge_csv(os.path.join(ROOT, "data", "rates", "tbill.csv"), {d: v for d, v in rows.items() if d >= "2025-01-01"}, "date,yield_pct")
+    tbill()
+
+
+def tbill():
+    """3-month T-bill (FRED DTB3). A refused or failed fetch never stops the nightly record: the engine keeps using
+    the last known rate, and an issue opens only if the rate goes 10 days without an update (FRED answered 403
+    to GitHub's runners on 18-19 Dec and that one line stopped four nightly runs)."""
+    path = os.path.join(ROOT, "data", "rates", "tbill.csv")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        txt = get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", raw=True).decode()
+        rows = {r[0]: r[1] for r in csv.reader(io.StringIO(txt)) if r and r[0][:1].isdigit() and r[1] not in (".", "")}
+        merge_csv(path, {d: v for d, v in rows.items() if d >= "2025-01-01"}, "date,yield_pct")
+        return
+    except Exception as ex:   # noqa: BLE001 (any network or format failure is handled the same way)
+        print("T-bill rate not updated tonight:", ex)
+    last = last_date(path, None)
+    if last and (dt.date.today() - dt.date.fromisoformat(last)).days in (10, 20, 30, 60, 90):   # one reminder, not one a night
+        from edgar import issue
+        issue("T-bill rate not updated for 10 days",
+              f"The 3-month T-bill rate (FRED DTB3) last updated on {last}. Cash keeps earning that last rate until "
+              "FRED answers again. Nothing else in the nightly record is held up.")
 
 
 if __name__ == "__main__":
