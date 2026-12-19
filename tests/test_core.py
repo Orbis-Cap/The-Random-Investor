@@ -274,9 +274,9 @@ class Evidence(unittest.TestCase):
         self.assertEqual(m["operating_income_years_known"], 3)
         self.assertEqual(set(m["operating_income_by_year"]), {2013, 2015, 2016})
         self.assertIsNotNone(m["operating_margin_fall"])
-        self.assertIsNone(m["operating_income_profitable_share"])         # 3 of 4 years known: a data gap, not losses
+        self.assertEqual(m["operating_income_profitable_share"], 0.6667)  # 2 of the 3 known years; the missing year is not a loss
 
-    def test_profitable_share_needs_seven_known_years(self):
+    def test_profitable_share_needs_three_known_years(self):
         import evidence
         yrs = list(range(2002, 2012))
         h = dict(years=yrs, revenue={y: 100.0 for y in yrs}, net_income={y: 10.0 for y in yrs}, equity={y: 50.0 for y in yrs},
@@ -285,7 +285,9 @@ class Evidence(unittest.TestCase):
                  operating_income={2009: 5.0, 2010: 6.0, 2011: 7.0})
         m = evidence.metrics(h)
         self.assertEqual((m["operating_income_positive_years"], m["operating_income_years_known"]), (3, 3))
-        self.assertIsNone(m["operating_income_profitable_share"])        # 3 profitable of 3 known, but only 3 of 10: data gap
+        self.assertEqual(m["operating_income_profitable_share"], 1.0)    # 3 of 3 known: enough to judge (owner, 19 Dec)
+        h["operating_income"] = {2010: 6.0, 2011: 7.0}
+        self.assertIsNone(evidence.metrics(h)["operating_income_profitable_share"])   # 2 known: a data gap, not losses
         h["operating_income"] = {y: (5.0 if y != 2004 else -1.0) for y in yrs[2:]}   # 8 known, 7 profitable
         self.assertEqual(evidence.metrics(h)["operating_income_profitable_share"], 0.875)
 
@@ -342,17 +344,22 @@ class Evidence(unittest.TestCase):
         import evidence
         yrs = list(range(2002, 2012))
         h = dict(years=yrs, revenue={y: 100.0 for y in yrs}, net_income={y: 10.0 for y in yrs}, equity={y: 50.0 for y in yrs},
-                 gross_profit_calc={}, owner_earnings={2002: 8.0, 2003: 9.0, 2004: 9.5}, debt={}, cash_total={}, due_1y={}, due_2y={},
+                 gross_profit_calc={}, owner_earnings={2002: 8.0, 2003: 9.0}, debt={}, cash_total={}, due_1y={}, due_2y={},
                  debt_current={}, ltd_current={}, st_borrowings={}, interest={}, diluted_shares={}, acquisitions={},
                  goodwill_impairment={}, assets={}, operating_income={y: 5.0 for y in yrs})
         m = evidence.metrics(h)
         self.assertTrue(m["owner_earnings_gap"])
-        self.assertIsNone(m["owner_earnings_positive_years"])           # 3 of 10 known: a data gap, not 3 good years and 7 bad
+        self.assertIsNone(m["owner_earnings_positive_years"])           # 2 of 10 known: a data gap, not 2 good years and 8 bad
+        self.assertIsNone(m["owner_earnings_positive_share"])
         self.assertIsNone(m["owner_earnings_5y_avg"])                   # old years never stand in for the latest five
         h["owner_earnings"] = {y: 8.0 for y in yrs[:9]}                  # only the latest year missing
         m = evidence.metrics(h)
         self.assertFalse(m["owner_earnings_gap"]); self.assertEqual(m["owner_earnings_positive_years"], 9)
+        self.assertEqual(m["owner_earnings_positive_share"], 1.0)
         self.assertEqual(m["owner_earnings_last5_known"], 4)
+        h["owner_earnings"] = {2009: 8.0, 2010: -1.0, 2011: 9.0}       # owner, 19 Dec: 3 years is enough to judge
+        m = evidence.metrics(h)
+        self.assertFalse(m["owner_earnings_gap"]); self.assertEqual(m["owner_earnings_positive_share"], 0.6667)
 
     def test_test7_names_a_data_gap(self):
         import evidence

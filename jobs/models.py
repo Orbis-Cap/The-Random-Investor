@@ -57,13 +57,19 @@ def score_openrouter(m):
 
 
 MIN_PARAMS_B = 20   # a free model smaller than this (by its name) never writes or reviews a verdict
+MIN_ACTIVE_B = 10   # mixture-of-experts models: parameters active per word (the "a3b" in a name), owner 19 Dec
 
 
 def capable(mid):
     """Big enough to judge a business: a named size of at least MIN_PARAMS_B billion parameters, or, with no size
     in the name, one of the known strong families. A 1.7B model signing off a verdict is no audit."""
     mid = mid.lower()
-    size = max((float(x) for x in re.findall(r"(\d+(?:\.\d+)?)b\b", mid)), default=0)
+    # A mixture-of-experts name gives the parameters used per word as "a3b" (owner, 19 Dec: use the best free AI):
+    # a 30B model that thinks with 3B at a time is a small model, so the active size must also clear MIN_ACTIVE_B.
+    active = [float(x) for x in re.findall(r"\ba(\d+(?:\.\d+)?)b\b", mid)]
+    if active and max(active) < MIN_ACTIVE_B:
+        return False
+    size = max((float(x) for x in re.findall(r"(?<![a-z])(\d+(?:\.\d+)?)b\b", mid)), default=0)
     if size:
         return size >= MIN_PARAMS_B
     return any(re.search(pat, mid) for pat, sc in FAMILY if sc >= 70)
