@@ -46,3 +46,12 @@ def test_each_bot_and_the_review_bot_reach_the_company_page():
         assert t["understand"]["review_bot"]["questions"] == 0
     finally:
         import shutil; shutil.rmtree(d); tri.RESEARCH_OUT.clear()
+
+
+def test_latest_review_is_its_own_block():
+    import tri
+    evs = [dict(type="ai_verdict", id="C1", date="2026-01-01", kind="entry", result="pass"),
+           dict(type="ai_verdict", id="C1", date="2026-12-19", kind="review", result="fail", model="m")]
+    r = tri.latest_review(evs, "C1")
+    assert r["date"] == "2026-12-19" and r["result"] == "fail" and r["research"] is None
+    assert tri.latest_review(evs[:1], "C1") is None
