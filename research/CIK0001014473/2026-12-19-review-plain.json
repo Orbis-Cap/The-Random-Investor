@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001014473/2026-12-19-review.json",
  "model": "gemini:gemini-4-helium",
- "written": "2026-12-19T11:04Z",
+ "written": "2026-12-19T15:46Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
   "understand": "Pass. VeriSign runs the simple master directory for .com and .net web addresses, and every part is clearly explained. Registrars pay steady fees for 173.5 million registered names, bringing in $1,656.6 million from a single business line. It works like publishing the phone book for the internet, only with no paper to haul.",
