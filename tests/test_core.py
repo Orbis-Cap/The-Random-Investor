@@ -318,7 +318,8 @@ class Evidence(unittest.TestCase):
         self.assertTrue(any("failed_steps" in e for e in research.check(run(None), "entry")))
         self.assertTrue(any("not steps of this test" in e for e in research.check(run([11]), "entry")))
         self.assertTrue(any("not steps of this test" in e for e in research.check(run(["3.2"]), "entry")))
-        self.assertFalse(any("step" in e for e in research.check(run(["4.2", 9]), "entry")))
+        # (protocol 3.2 also asks every step to be answered in the reasoning; that is its own error, not this one)
+        self.assertFalse(any("failed_steps" in e or "not steps of this test" in e for e in research.check(run(["4.2", 9]), "entry")))
 
     def test_desk_lock_node(self):
         import shutil, subprocess
