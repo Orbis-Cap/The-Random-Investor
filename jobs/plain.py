@@ -76,12 +76,12 @@ def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers
     return errs + e2
 
 
-def long_problems(items, working):
+def long_problems(items, working, lo=3, hi=5, dmax=30):
     """The long version: 3 to 5 bullets, each a short bold point and one plain sentence that a curious
     visitor can follow. Short quotes (12 words or fewer) from the filing are allowed; codes, step numbers,
     the machinery (scripts, packs, field names, JSON), restated verdicts and stubby filler are not."""
-    if not isinstance(items, list) or not 3 <= len(items) <= 5:
-        return [f"long: {len(items) if isinstance(items, list) else 0} bullets (want 3 to 5)"]
+    if not isinstance(items, list) or not lo <= len(items) <= hi:
+        return [f"long: {len(items) if isinstance(items, list) else 0} bullets (want {lo} to {hi})"]
     errs, seen_pts, openers = [], set(), {}
     import style
     for i, it in enumerate(items, 1):
@@ -91,8 +91,8 @@ def long_problems(items, working):
         if not 2 <= len(pt.split()) <= 6:
             errs.append(f"long {i}: point has {len(pt.split())} words (want 2 to 6)")
         nd = len(de.split())
-        if not 8 <= nd <= 30:
-            errs.append(f"long {i}: detail has {nd} words (want one full sentence of 8 to 30)")
+        if not 8 <= nd <= dmax:
+            errs.append(f"long {i}: detail has {nd} words (want one full sentence of 8 to {dmax})")
         if len(re.findall(r"[.!?](\s|$)", de)) > 1:
             errs.append(f"long {i}: detail has more than one sentence")
         for q in re.findall(r"[\"“]([^\"”]+)[\"”]", de):
@@ -540,7 +540,7 @@ def web_ref(d, loc, q, docs, folder):
                 where="", page=page, url=doc["url"] + (f"#page={page}" if page and doc["url"].lower().split("?")[0].endswith(".pdf") else ""), web=True)
 
 
-def sources(path):
+def sources(path, tests=None):
     """Per test: the filings the full working relied on, with a link and, where the quoted text
     can be found, the printed page. Figures computed by the script point to the annual report's
     financial statements (the SEC's XBRL data is filed with it)."""
@@ -566,7 +566,7 @@ def sources(path):
     year = (ar.get("period") or ar.get("filed") or "")[:4]
     out = {}
     comb = r.get("combined") or {}
-    for t in comb.get("tests", []):
+    for t in (tests if tests is not None else comb.get("tests", [])):
         k = TESTS[int(t["id"]) - 1]
         refs, seen = [], set()
         for e in t.get("evidence", []) or []:
@@ -623,13 +623,188 @@ def sources(path):
     return out
 
 
+# ---------------------------------------------------------------- each bot's own write-up (owner, 19 Dec 2026)
+# Every bot gets the full layout under every heading: its verdict in plain words, a thorough long version that walks
+# through every step, figure and factor it weighed, what the filings didn't show, and numbered sources with pages.
+BOT_NAMES = {"buffett": "Warren Bot", "munger": "Munger Bot", "mechanical": "Abacus Bot", "review": "Review Bot"}
+BOT_VIEW = {"buffett": "thinks and writes like Warren Buffett: a buyer of the whole business for decades, owner earnings over reported profit, "
+                       "the moat and pricing power, honest able managers, plain homespun words and gentle wit (a toll bridge, a corner shop)",
+            "munger": "thinks and writes like Charlie Munger: invert first and ask what could kill it, incentives and human misjudgment, "
+                      "accounting scepticism, several mental models at once, yes / no / too hard, blunt and dry",
+            "mechanical": "is purely mechanical, a God's-eye ledger: the numbers, the rules and the peer comparisons, step by step, "
+                          "base rates and expected value, no story and no adjectives",
+            "review": "checks the other three bots against the evidence and the rules, and writes its own review of each heading"}
+
+
+def bot_tests(path, who):
+    """The tests one bot wrote: a research run (by its lens), or the Review Bot's own assessments."""
+    r = json.load(open(path))
+    comb = {int(t["id"]): t for t in (r.get("combined") or {}).get("tests", []) if str(t.get("id", "")).isdigit() or isinstance(t.get("id"), int)}
+    out = []
+    if who == "review":
+        import review
+        for tid, a in sorted(review.latest_assessments(r.get("review")).items(), key=lambda x: int(x[0])):
+            tid = int(tid)
+            if tid in comb and 1 <= tid <= 7:
+                out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=comb[tid]["result"], reasoning=a["assessment"], missing=[],
+                                evidence=[dict(doc=c.get("doc", ""), location=c.get("location", ""), quote=c.get("quote", "")) for c in a.get("checked") or []]))
+        return out
+    run = next((x for x in r.get("runs") or [] if x.get("role") == who), None)
+    for t in (run or {}).get("tests") or []:
+        try:
+            tid = int(t["id"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if 1 <= tid <= 7:
+            out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=t.get("result", "fail"), reasoning=t.get("reasoning", "") or "",
+                            missing=[m for m in t.get("missing") or [] if not re.search(r"withheld", m, re.I)], evidence=t.get("evidence") or []))
+    return out
+
+
+def bots_needed(path):
+    r = json.load(open(path))
+    who = [x.get("role") for x in r.get("runs") or [] if x.get("role") in BOT_NAMES]
+    try:
+        import review
+        if review.latest_assessments(r.get("review")):
+            who.append("review")
+    except Exception:
+        pass
+    return who
+
+
+def bot_file(path, who):
+    return re.sub(r"\.json$", f"-plain-{who}.json", path)
+
+
+def bots_incomplete(path):
+    try:
+        need = bots_needed(path)
+    except (OSError, ValueError):
+        return False
+    for who in need:
+        f = bot_file(path, who)
+        if not os.path.exists(f):
+            return True
+        d = json.load(open(f))
+        keys = {t["key"] for t in bot_tests(path, who)}
+        if keys - set(d.get("tests") or {}) or keys - set(d.get("long") or {}):
+            return True
+    return False
+
+
+def bot_prompt(name, who, tests):
+    parts = "\n\n".join(f"[{t['key']}] {t['name']}: {BOT_NAMES[who]}'s call was {t['result'].upper()}.\nIts full working:\n{t['reasoning']}"
+                         + (f"\nNot found in the filings: {'; '.join(t['missing'])}" if t.get("missing") else "") for t in tests)
+    return f"""You write for The Random Investor, a public experiment that judges companies by Warren Buffett's and Charlie Munger's tests.
+Below is {BOT_NAMES[who]}'s full working on {name}. {BOT_NAMES[who]} {BOT_VIEW[who]}. Its calls are final; do not change them.
+
+Keep {BOT_NAMES[who]}'s own way of thinking: its order of importance, what it presses on hardest and its voice. Thoroughness is
+the floor for every bot; the thinking style is what makes each one different.
+For each heading write, in {BOT_NAMES[who]}'s voice but in the third person about the company:
+"tests": the short version. Open with the verdict word ("Pass." or "Fail.") and the main reason, then one to three more short sentences.
+  Under 90 words, no sentence over 25 words, at most four numbers.
+"long": the long version, THOROUGH and COMPLETE, as 6 to 14 bullets. Cover every point the working weighs, in order of importance:
+  each test step it answered, every figure it compared with competitors (the company's value against the peer median or top quarter,
+  and what that means for an owner), every qualitative factor it read (the business model, customers, competitors and market share,
+  contracts, risks, management's record, pay, insiders, debt maturities, and whatever matters for this kind of business), and any
+  fallback it used when a measure could not be worked out. Each bullet is {{"point": "2 to 6 words, shown in bold", "detail": "one full
+  plain sentence of 10 to 40 words"}}. Use the working's own numbers; add none. A short quote from the filing (12 words or fewer, in
+  quotation marks) is fine. The last bullet is the one a reader remembers: a dry, homespun line tied to this company's facts.
+"gaps": for each heading that lists "Not found in the filings", the same gaps as short plain phrases (2 to 6 words, at most 5).
+
+Plain words for a reader who has never read an annual report: explain any finance term once, briefly. The reader must never see how
+the working was made: never mention a script, a pack, a protocol, sections, steps by number, item or form numbers, method codes,
+field names written_like_this, JSON, brackets, true/false, the AI, the model, the researcher or the bot's own name. Never write the
+verdict words (pass, fail) in the bullets. No exclamation marks or hype words.
+
+Return JSON only: {{"tests": {{"<key>": "..."}}, "long": {{"<key>": [{{"point": "...", "detail": "..."}}]}}, "gaps": {{"<key>": ["..."]}}}}
+using the keys in square brackets below.
+
+{parts}
+"""
+
+
+def write_bots(path, name=None, keep=True):
+    """One plain file per bot: research/<id>/<date>-<kind>-plain-<lens|review>.json."""
+    import research, models
+    try:
+        need = bots_needed(path)
+    except (OSError, ValueError):
+        return
+    for who in need:
+        tests = bot_tests(path, who)
+        if not tests:
+            continue
+        out_path = bot_file(path, who)
+        best = dict(tests={}, long={}, gaps={})
+        used_by = set()
+        if keep and os.path.exists(out_path):
+            old = json.load(open(out_path, encoding="utf-8"))
+            best = dict(tests=dict(old.get("tests") or {}), long=dict(old.get("long") or {}), gaps=dict(old.get("gaps") or {}))
+            used_by |= {m.strip() for m in str(old.get("model", "")).split(",") if m.strip()}
+        done = lambda: all(t["key"] in best["tests"] and t["key"] in best["long"] for t in tests)
+        prompt = bot_prompt(name or "the company", who, tests)
+        for spec in ([] if done() else models.choose()["chain"]):
+            prov, model = spec.split(":", 1)
+            ask_text = prompt
+            for attempt in (1, 2):
+                try:
+                    time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
+                    out = research.parse_json(research.ask(prov, model, ask_text))
+                except Exception as e:
+                    print(f"  {BOT_NAMES[who]} {spec}: {e}", flush=True); break
+                actual = research.LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
+                errs = {}
+                for t in tests:
+                    k = t["key"]
+                    if k not in best["tests"]:
+                        txt = str((out.get("tests") or {}).get(k, "")).strip()
+                        e = problems(txt, t["result"], t["reasoning"], max_words=90, sentences=(2, 5), max_numbers=4)
+                        if e:
+                            errs[k] = e
+                        else:
+                            best["tests"][k] = txt; used_by.add(f"{prov}:{actual}")
+                    if k not in best["long"]:
+                        lv = (out.get("long") or {}).get(k)
+                        e = long_problems(lv, t["reasoning"], lo=6, hi=14, dmax=40)
+                        if e:
+                            errs[k + " long"] = e
+                        else:
+                            best["long"][k] = [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv]
+                            used_by.add(f"{prov}:{actual}")
+                    if t.get("missing") and k not in best["gaps"]:
+                        gv = (out.get("gaps") or {}).get(k)
+                        if not gap_problems(gv, len(t["missing"])):
+                            best["gaps"][k] = [str(g).strip() for g in gv]
+                print(f"  {BOT_NAMES[who]} {prov}:{actual} try {attempt}: {len(best['tests'])}/{len(tests)} short, {len(best['long'])}/{len(tests)} long", flush=True)
+                if done():
+                    break
+                ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + \
+                    "\n".join(f"{k}: {'; '.join(e)}" for k, e in errs.items())
+            if done():
+                break
+        for t in tests:
+            if t.get("missing") and t["key"] not in best["gaps"]:
+                best["gaps"][t["key"]] = [plain_gap(m) for m in t["missing"]][:5]
+        try:
+            best["sources"] = sources(path, tests=[dict(id=t["id"], evidence=t["evidence"]) for t in tests])
+        except Exception as e:
+            print(f"  {BOT_NAMES[who]} sources: {e}"); best["sources"] = {}
+        json.dump(dict(source=os.path.relpath(path, ROOT), bot=BOT_NAMES[who], role=who, model=", ".join(sorted(used_by)),
+                       written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
+                       note=f"Plain-words retelling of {BOT_NAMES[who]}'s own working (house style). The calls are the research file's.", **best),
+                  open(out_path, "w"), indent=1, ensure_ascii=False)
+        print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} short, {len(best['long'])} long of {len(tests)})", flush=True)
+
+
 def missing(redo=False):
     """Research files of recorded verdicts whose plain-words file is missing or incomplete."""
     out = []
     for f in sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-*.json"))):
-        if re.search(r"-(pack|pack-blinded|plain)\.json$", f):
+        if re.search(r"-(pack|pack-blinded|plain|plain-\w+)\.json$", f):
             continue
-        if redo or incomplete(f):   # a partial file (a busy day for the models) is filled in, never left half done
+        if redo or incomplete(f) or bots_incomplete(f):   # a partial file (a busy day for the models) is filled in, never left half done
             out.append(f)
     return out
 
@@ -663,6 +838,7 @@ def main():
                 json.dump(d, open(out, "w"), indent=1, ensure_ascii=False); print("sources refreshed:", os.path.relpath(out, ROOT))
             continue
         write(p, a.name or company_name(p), keep=not a.redo)
+        write_bots(p, a.name or company_name(p), keep=not a.redo)
 
 
 if __name__ == "__main__":

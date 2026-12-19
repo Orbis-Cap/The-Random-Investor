@@ -186,7 +186,9 @@ def parse_json(text):
 
 
 # Decision steps per test (PROTOCOL.md section 2). Test 7 is decided by the script.
-STEPS = {1: 5, 2: 7, 3: 5, 4: 10, 5: 5, 6: 4}
+STEPS = {1: 5, 2: 7, 3: 5, 4: 10, 5: 5, 6: 5}   # protocol 3.2 added Test 6 step 5
+METHOD_QS = {1: ["A1", "A2", "A3", "A4"], 2: ["B1", "B2", "B3", "B4", "B5"], 4: ["C1", "C2", "C3", "C4", "C5"]}
+MIN_REASONING_WORDS = 250   # section 0a item 9: every step, method question, figure row and lens factor, by name
 
 
 def failed_steps(t):
@@ -239,6 +241,23 @@ def check(run, kind, corpus=None):
                 break
         if t.get("id") in (1, 2, 4) and not t.get("method_answers"):
             errs.append(f"test {t.get('id')}: method_answers required")
+        # Section 0a item 9 (owner, 19 Dec 2026): exhaustive. Every decision step answered by number, every method question
+        # answered, and enough words to cover the figure rows and the lens factors.
+        rs = str(t.get("reasoning", ""))
+        if tid in STEPS:
+            if len(rs.split()) < MIN_REASONING_WORDS:
+                errs.append(f"test {tid}: reasoning has {len(rs.split())} words; cover every step, every figure row for this test (value against "
+                            f"the peers) and every factor of the company's lens (section 2b), at least {MIN_REASONING_WORDS} words")
+            skipped = [n for n in range(1, STEPS[tid] + 1) if not re.search(rf"\bstep\s*{n}\b", rs, re.I)]
+            if skipped:
+                errs.append(f"test {tid}: reasoning skips step(s) {skipped}; answer every decision step by number, passed ones too")
+            ma = t.get("method_answers")
+            if tid in METHOD_QS and isinstance(ma, dict):
+                gone = [q for q in METHOD_QS[tid] if not any(str(k).upper().startswith(q) for k in ma)]
+                if gone:
+                    errs.append(f"test {tid}: method_answers lacks {gone}")
+            if tid == 1 and not re.search(r"\blens\b|kind of business", rs, re.I):
+                errs.append("test 1: name the kind of business and its lens (section 2b) at the start")
         if corpus is not None:
             import style
             for q in style.unsourced_quotes(t, corpus):
@@ -375,6 +394,13 @@ def blind(pack):
     if isinstance(ms, dict) and ms.get("largest_competitors"):   # rivals by label, like peers
         ms["largest_competitors"] = [dict(label=f"Competitor {i + 1}", revenue=c.get("revenue"), share=c.get("share"))
                                      for i, c in enumerate(ms["largest_competitors"])]
+    ins = (b.get("documents") or {}).get("insider_trades_24m")
+    if isinstance(ins, dict):   # names become roles; trade values carry the share price, so only share counts stay
+        for k in [k for k in ins if k.endswith("_value")]:
+            ins.pop(k)
+        ins["by_person"] = [dict(label=f"Insider {i + 1}", title=v.get("title"),
+                                 **{a: c for a, c in v.items() if a != "title" and not a.endswith("_value")})
+                            for i, v in enumerate((ins.get("by_person") or {}).values())]
     web = (b.get("documents") or {}).get("company_website")
     if isinstance(web, dict):   # protocol 1e: ids, kinds and dates only (titles and addresses name the company)
         b["documents"]["company_website"] = {k: v for k, v in dict(

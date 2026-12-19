@@ -42,6 +42,13 @@
    "from": "2026-12-19",
    "commit": "d10560b",
    "note": "Runs share the best answering model; the other provider's strong models stay free to review (owner, 19 Dec)."
+  },
+  {
+   "version": "3.2",
+   "sha256": "b312a923a9936a88f61c41ff65db3270ee26ccc7231ff292714e973ff8cf5d81",
+   "from": "2026-12-19",
+   "commit": "this PR",
+   "note": "Every heading checked exhaustively with fallbacks (four return measures, cash conversion, recession test, CEO pay, bad years, Form 4, earning-power trend, contract renewal), sector lenses, each bot in character (owner, 19 Dec)."
   }
  ]
 }
