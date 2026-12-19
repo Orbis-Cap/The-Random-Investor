@@ -303,6 +303,9 @@ def write(path, name=None, keep=True):
         return got, errs, tags, summ, se, longs, gaps
 
     for spec in ([] if done() else models.choose()["chain"]):
+        if _out_of_time():
+            print("  time budget spent; saving what is clean", flush=True)
+            break
         prov, model = spec.split(":", 1)
         ask_text = prompt
         for attempt in (1, 2):            # a second try on the same model is told exactly what to fix
@@ -725,6 +728,16 @@ using the keys in square brackets below.
 """
 
 
+def _out_of_time():
+    """TRI_PLAIN_MINUTES: stop asking models once the budget is spent, so the write-ups can never cost the verdict itself
+    (the research job's clock is shared). Whatever is clean is saved; the daily plain job fills in the rest."""
+    lim = float(os.environ.get("TRI_PLAIN_MINUTES") or 0)
+    return bool(lim) and time.time() - _T0 > lim * 60
+
+
+_T0 = time.time()
+
+
 def write_bots(path, name=None, keep=True):
     """One plain file per bot: research/<id>/<date>-<kind>-plain-<lens|review>.json."""
     import research, models
@@ -746,9 +759,14 @@ def write_bots(path, name=None, keep=True):
         done = lambda: all(t["key"] in best["tests"] and t["key"] in best["long"] for t in tests)
         prompt = bot_prompt(name or "the company", who, tests)
         for spec in ([] if done() else models.choose()["chain"]):
+            if _out_of_time():
+                print(f"  {BOT_NAMES[who]}: time budget spent; saving what is clean (the daily plain job fills in the rest)", flush=True)
+                break
             prov, model = spec.split(":", 1)
             ask_text = prompt
             for attempt in (1, 2):
+                if attempt == 2 and _out_of_time():
+                    break
                 try:
                     time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
                     out = research.parse_json(research.ask(prov, model, ask_text))
@@ -778,6 +796,8 @@ def write_bots(path, name=None, keep=True):
                         if not gap_problems(gv, len(t["missing"])):
                             best["gaps"][k] = [str(g).strip() for g in gv]
                 print(f"  {BOT_NAMES[who]} {prov}:{actual} try {attempt}: {len(best['tests'])}/{len(tests)} short, {len(best['long'])}/{len(tests)} long", flush=True)
+                for k, e in errs.items():
+                    print(f"    {k}: {'; '.join(e)[:400]}", flush=True)
                 if done():
                     break
                 ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + \

@@ -15,7 +15,7 @@ concurrency: { group: plain, cancel-in-progress: false }
 jobs:
   plain:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 350   # free minutes on a public repo; busy free models get the time they need
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
