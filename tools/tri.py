@@ -110,14 +110,14 @@ def to_site(res, evs, sample, as_of, head, data):
                                   rerun_reason=base.get("rerun_reason"), review=base.get("review"),
                                   revised={k: v["revised_from"] for k, v in base["tests"].items() if isinstance(v, dict) and v.get("revised_from")},
                                   replaced=replaced_verdicts(evs, cid, base),
-                                  research=research_detail(cid, base)) if base else None,
+                                  research=research_detail(cid, base, display_name(c.get("name")))) if base else None,
                           owner=dict(decision=dec["decision"], date=dec["date"], decided_at=dec.get("decided_at"), reason=dec.get("reason", ""),
                                      commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
                           agreement=agreement(base, dec),
-                          ai_review=latest_review(evs, cid),
+                          ai_review=latest_review(evs, cid, display_name(c.get("name"))),
                           stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []),
                                            rerun_reason=s.get("rerun_reason"), set_aside=s.get("supersedes"),
-                                           research=research_detail(cid, s)) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
+                                           research=research_detail(cid, s, display_name(c.get("name")))) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
                           randomReviews=res["random_reviews"].get(cid, []), dividends=res["dividends"].get(cid, []),
                           history=sorted(res["history"].get(cid, []), key=lambda h: h["date"]), test_entry=bool(e.get("test_fixture"))))
@@ -141,13 +141,13 @@ def ai_basis(evs, cid, dec):
     return current_ai(evs, cid, dec["date"])
 
 
-def latest_review(evs, cid):
+def latest_review(evs, cid, name=None):
     """The newest AI review of a company already decided (protocol section 3), with each bot's calls (owner, 19 Dec)."""
     v = next((e for e in reversed(evs) if e["type"] == "ai_verdict" and e["id"] == cid and e.get("kind") == "review"), None)
     if not v:
         return None
     return dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), calibrated=v.get("calibrated"),
-                review=v.get("review"), research=research_detail(cid, v))
+                review=v.get("review"), research=research_detail(cid, v, name))
 
 
 def current_ai(evs, cid, upto=None):
@@ -179,7 +179,7 @@ RESEARCH_OUT = {}   # id -> detail, written to site/data/research/ so the main d
 BOTS = {"buffett": "Warren Bot", "munger": "Munger Bot", "mechanical": "Abacus Bot"}   # protocol section 0e; the reviewer is "Review Bot"
 
 
-def research_detail(cid, ver):
+def research_detail(cid, ver, name=None):
     """The AI's full reasoning and commentary for one verdict, from its research file. Returns the
     file name the page loads on demand, or None when the verdict has no research file (samples)."""
     f = ver.get("file")
@@ -255,10 +255,37 @@ def research_detail(cid, ver):
             t["missing"] = [m for m in t["missing"] if "withheld" not in m.lower()]
     # one file per verdict, so a same-day re-run never shares a name with the verdict it replaced
     name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + re.sub(r"[^A-Za-z0-9_-]", "_", os.path.basename(f)[:-5]) + ".js"
+    # The researcher worked blind; a reader sees the real names, and no markdown (owner, 19 Dec: "Name J, Name H", "**")
+    readable = for_readers(dict(summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
+                                plain_summary=plain.get("summary", ""), review=r.get("review")), f, r, pack, name)
     RESEARCH_OUT[name] = dict(id=cid, date=ver["date"], file=f, models=[m for m in models if m], calibrated=ver.get("calibrated"),
-                              summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
-                              plain_summary=plain.get("summary", ""), plain_model=plain.get("model", ""), review=r.get("review"))
+                              plain_model=plain.get("model", ""), **readable)
     return name
+
+
+LEFT_LABEL = [(r"\b(?:Peer|Competitor) \d+\b", "a competitor"), (r"\bInsider \d+\b", "an insider"),
+              (r"\bLarge holder \d+\b", "a large holder")]
+
+
+def for_readers(o, f, r, pack, name=None):
+    """Real names back in every text (jobs/research.unblind) and no markdown. A label that cannot be mapped back
+    becomes plain words ("a competitor", "a named term"), so no placeholder ever reaches the page."""
+    sys.path.insert(0, os.path.join(ROOT, "jobs"))
+    import research as _rs
+    blinded = None
+    bf = os.path.join(ROOT, os.path.dirname(f), re.sub(r"-pack\.json$", "-pack-blinded.json", r.get("pack_file") or ""))
+    if r.get("pack_file") and os.path.exists(bf):
+        try:
+            blinded = json.load(open(bf))
+        except (OSError, ValueError):
+            blinded = None
+    maps = _rs.unblind_map(pack, blinded, name or company_label(pack)) if pack else []
+    maps += [(re.compile(p), w) for p, w in LEFT_LABEL] + [(_rs.PLACEHOLDER, "a named term")]
+    return _rs.unblind(o, maps)
+
+
+def company_label(pack):
+    return ((pack or {}).get("company") or {}).get("name")
 
 
 def bot_plain(f, who, k):

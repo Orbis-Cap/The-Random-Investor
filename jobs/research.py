@@ -305,10 +305,13 @@ policy policies program incentive equity award awards long-term term revolving s
 sale sales services service supply offtake royalty stream lease contract contracts project projects mine mines deposit property
 properties facility plant refinery field mill site operations operation department bank government federal state county city
 fiscal year quarter period effective time record holders holder shareholders stockholders say-on-pay pay vote votes resolution
-amendment restatement ltip lti psu rsu shareholder vested sponsor extension assumed equity standby say nobos obos""".split())
+amendment restatement ltip lti psu rsu shareholder vested sponsor extension assumed equity standby say nobos obos
+related person persons party parties approval review""".split())
 GENERIC_ACR = set("""SEC GAAP IFRS IRS CEO CFO COO CTO CODM EPS EBITDA MD&A NYSE NASDAQ FASB PCAOB US USA U.S. LLC LP INC ESG EPC
 FEED PEA PFS DFS NI SK S-K S-X ESOP RSU PSU LTIP ROU NOL OTC TSX ASX AMEX OSHA MSHA EPA FDA DOE DOD DOJ FTC FCC NRC
-COSO ERISA FICA ATM IPO SPAC PIPE NAV""".split())
+COSO ERISA FICA ATM IPO SPAC PIPE NAV AI ML LLM IT IP API APIS SAAS PAAS IAAS CPU GPU IOT B2B B2C DNS BGP TLD TLDS GTLD GTLDS CCTLD CCTLDS
+RIR RIRS RPKI DDOS VPN WAN LAN SSL TLS HTTP HTTPS URL URLS EMEA APAC LATAM AMER EU UK UAE OECD GDP CPI HR R&D SG&A M&A ARR MRR KPI KPIS
+ROI ROE ROA ROIC FX LIBOR SOFR ESPP PP&E OEM OEMS SKU SKUS QA QC ISO EBIT ERP CRM CAGR YOY B2G NFT ESG IRA DOC ADR ADS""".split())
 TAILS = ("Project", "Mine", "Deposit", "Property", "Facility", "Plant", "Refinery", "Field", "Mill", "Site", "Brand", "Platform")
 
 
@@ -333,7 +336,7 @@ def defined_terms(pack):
         return w[:1].isupper() and w.lower().strip(".,") not in GENERIC_WORDS and w.lower().strip(".,") not in COMMON
 
     out, letter_of = {}, {}
-    for term in sorted(found, key=len, reverse=True):
+    for term in sorted(found, key=lambda x: (-len(x), x)):   # a fixed order, so the labels are the same in every process
         words = re.split(r"[\s/]+", term.strip())
         if not any(distinctive(w) for w in words):
             continue
@@ -439,6 +442,137 @@ def blind(pack):
             return [scrub(v) for v in o]
         return o
     return scrub(b)
+
+
+# ---- Unblinding for readers (owner, 19 Dec: "Name J, Name H" on the page) ---------------------------------------------------
+# The researcher works blind (rule 6). A visitor reads the write-ups with the real names back: "the Company", "Peer n",
+# "Competitor n", "Insider n", "Large holder n" and the defined-term labels ("Name J", "Project A") are mapped back from the
+# full pack. Anything that still looks like a label after that is refused by the write-up checks and never shown.
+PLACEHOLDER = re.compile(r"\b(?:Name|" + "|".join(TAILS) + r") (?:[A-Z]|\d{2})\b|\b(?:Peer|Competitor|Insider|Large holder) \d+\b")
+
+
+def nice_name(n, person=False):
+    """'COGNIZANT TECHNOLOGY SOLUTIONS CORP' -> 'Cognizant Technology Solutions'; Form 4 'CALYS JOHN' -> 'John Calys'."""
+    import html as _h
+    n = re.sub(r"\s+", " ", _h.unescape(str(n or ""))).strip()
+    if person and re.search(r"(?i)\b(inc|corp|corporation|llc|l\.?p|ltd|plc|trust|fund|funds|capital|holdings?|partners|management|group|bank|co)\b\.?", n):
+        person = False
+    if person:
+        parts = n.replace(",", " ").split()
+        if len(parts) >= 2:
+            n = " ".join(parts[1:] + parts[:1])
+    else:
+        n = re.sub(r"\s*/\w+/?\s*$", "", n)
+        for _ in range(2):
+            n = re.sub(r"[,.]?\s+(inc|corp|corporation|co|company|ltd|limited|plc|n\.?v|s\.?a|l\.?p|llc|holdings?)\.?$", "", n, flags=re.I).strip()
+    if n.isupper() or n.islower():
+        small = {"and", "of", "the", "for", "&"}
+        n = " ".join(w.lower() if w.lower() in small and i else (w if len(w) <= 3 and not person and w.lower() not in {"the", "new", "one", "red", "big", "sun", "box", "fox"} else w.capitalize()) for i, w in enumerate(n.split()))
+    return n
+
+
+def _term_labels(pack, blinded=None):
+    """{label: real words} for the defined-term labels. The blinded pack on file is the truth: each label is read back
+    from the words that stand just before it in both texts. Without it, the labels are worked out again (a fixed order)."""
+    terms = defined_terms(pack)
+    if blinded is not None:
+        try:
+            if blind(pack) == blinded:   # made with today's fixed order: the worked-out labels are exact and complete
+                blinded = None
+        except Exception:
+            pass
+    if blinded is None:
+        by = {}
+        text = json.dumps(pack, ensure_ascii=False)
+        for t, l in terms:
+            by.setdefault(l, []).append(t)
+        return {l: max(ts, key=lambda t: (len(re.findall(r"(?<![\w])" + re.escape(t) + r"(?![\w])", text)), len(t))) for l, ts in by.items()}
+    votes = {}
+    by_len = sorted({t for t, _ in terms}, key=len, reverse=True)
+    lab = re.compile(r"\b(?:Name|" + "|".join(TAILS) + r") (?:[A-Z]|\d{2})\b")
+    dirty = re.compile(r"\b(?:Name|" + "|".join(TAILS) + r") (?:[A-Z]|\d{2})\b|the Company")
+
+    def walk(f, b):
+        if isinstance(f, dict) and isinstance(b, dict):
+            for k in f:
+                if k in b:
+                    walk(f[k], b[k])
+        elif isinstance(f, list) and isinstance(b, list) and len(f) == len(b):
+            for x, y in zip(f, b):
+                walk(x, y)
+        elif isinstance(f, str) and isinstance(b, str) and f != b:
+            for m in lab.finditer(b):
+                ctx = b[max(0, m.start() - 40):m.start()]
+                cut = list(dirty.finditer(ctx))
+                if cut:
+                    ctx = ctx[cut[-1].end():]
+                if len(ctx) < 12:
+                    continue
+                after = b[m.end():m.end() + 40]
+                cut = list(dirty.finditer(after))
+                if cut:
+                    after = after[:cut[0].start()]
+                for at in [i.start() for i in re.finditer(re.escape(ctx), f)][:3]:
+                    rest = f[at + len(ctx):at + len(ctx) + 200]
+                    end = rest.find(after) if len(after) >= 3 else -1
+                    hit = rest[:end].strip() if end > 0 else next((t for t in by_len if rest.startswith(t)), None)
+                    if hit and len(hit) <= 80 and not dirty.search(hit):
+                        votes.setdefault(m.group(0), {}).setdefault(hit, 0)
+                        votes[m.group(0)][hit] += 1
+                        break
+    walk(pack, blinded)
+    out = {l: max(v.items(), key=lambda kv: (kv[1], len(kv[0])))[0] for l, v in votes.items()}
+    return out
+
+
+def unblind_map(pack, blinded=None, name=None):
+    """[(pattern, real words)], longest label first, for unblind()."""
+    pack = pack or {}
+    co = pack.get("company") or {}
+    pairs = []
+    if name or co.get("name"):
+        pairs.append((r"\b[Tt]he Company\b", nice_name(name or co.get("name"))))
+    for i, m in enumerate((pack.get("peer_set") or {}).get("members") or []):
+        pairs.append((rf"\bPeer {i + 1}\b(?!\d)", nice_name(m.get("name") or m.get("label") or "")))
+    for i, c in enumerate((pack.get("market_share") or {}).get("largest_competitors") or [] if isinstance(pack.get("market_share"), dict) else []):
+        pairs.append((rf"\bCompetitor {i + 1}\b(?!\d)", nice_name(c.get("name") or "")))
+    ins = (pack.get("documents") or {}).get("insider_trades_24m") or {}
+    if isinstance(ins, dict):
+        import html as _h
+        for i, (who, v) in enumerate((ins.get("by_person") or {}).items() if isinstance(ins.get("by_person"), dict) else []):
+            title = _h.unescape(str((v or {}).get("title") or "")).strip()
+            pairs.append((rf"\bInsider {i + 1}\b(?!\d)", nice_name(who, person=True) + (f" ({title})" if title else "")))
+        for i, who in enumerate((ins.get("large_holders_not_officers") or {}).keys() if isinstance(ins.get("large_holders_not_officers"), dict) else []):
+            pairs.append((rf"\bLarge holder {i + 1}\b(?!\d)", nice_name(who)))
+    for l, t in _term_labels(pack, blinded).items():
+        pairs.append((r"\b" + re.escape(l) + r"\b", t))
+    pairs = [(p, r) for p, r in pairs if r]
+    pairs.sort(key=lambda pr: -len(pr[0]))
+    return [(re.compile(p), r) for p, r in pairs]
+
+
+def clean_text(s):
+    """Markdown never reaches a reader: bold/italic marks, code ticks and heading hashes go."""
+    if not isinstance(s, str) or re.match(r"https?://", s):
+        return s
+    s = s.replace("**", "").replace("__", "").replace("`", "")
+    s = re.sub(r"(?m)^[ \t]{0,3}#{1,6}[ \t]+", "", s)
+    return s
+
+
+def unblind(o, maps):
+    """Every string in o with the real names back and markdown removed (keys and web addresses stay as they are)."""
+    if isinstance(o, str):
+        if re.match(r"https?://", o):
+            return o
+        for p, r in maps:
+            o = p.sub(lambda _m, r=r: r, o)
+        return clean_text(o)
+    if isinstance(o, dict):
+        return {k: unblind(v, maps) for k, v in o.items()}
+    if isinstance(o, list):
+        return [unblind(v, maps) for v in o]
+    return o
 
 
 def pack_names(outdir, date):

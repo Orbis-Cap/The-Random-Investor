@@ -890,8 +890,10 @@ function botsHtml(bots, rb, numbers) {
   const call = r => `<span class="run ${r === "fail" ? "fail" : "pass"}">${r === "fail" ? "Fail" : "Pass"}</span>`;
   const plain = t => { if (!t) return ""; const [first, ...rest] = t.split(/(?<=[.?])\s+/); return `<p class="bot-plain"><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`; };
   // Until the plain long version is written (busy free models), the bot's full working is shown instead, never a bare line
-  const working = b => b.working ? `<details class="vs-why"><summary>The full working</summary><div class="vs-text"><p class="note">The plain-words version is still being written; this is the bot's own working.</p>${esc(b.working).split(/\n+/).map(x => `<p>${x}</p>`).join("")}</div></details>` : "";
-  const body = b => `${plain(b.plain)}${(b.long || []).length || (b.missing || []).length ? `<details class="vs-why"><summary>The long version</summary><div class="vs-text">${longList(b.long)}${gapLine(b.missing)}</div></details>` : working(b)}${srcFold(b.sources)}`;
+  const working = b => b.working ? `<p class="note">The plain-words version is still being written; this is the bot's own working.</p>${esc(noMd(b.working)).split(/\n+/).map(x => `<p>${x}</p>`).join("")}` : "";
+  // The long version box is never empty: the plain bullets, else the bot's own working, then what the filings didn't show
+  const long = b => (b.long || []).length ? longList(b.long) : working(b);
+  const body = b => `${plain(b.plain)}${long(b) || (b.missing || []).length ? `<details class="vs-why"><summary>The long version</summary><div class="vs-text">${long(b)}${gapLine(b.missing)}</div></details>` : ""}${srcFold(b.sources)}`;
   const one = b => `<div class="bot"><div class="bot-head"><span class="bot-n" title="${esc(BOT_ABOUT[b.bot] || "")}">${esc(b.bot)}</span> <small class="note">${esc(BOT_ABOUT[b.bot] || "")}</small> ${call(b.result)}</div>${b.plain ? "" : b.one_liner ? `<p class="bot-t">${esc(b.one_liner)}</p>` : ""}${body(b)}</div>`;
   let rv = "";
   if (rb) {
@@ -899,7 +901,7 @@ function botsHtml(bots, rb, numbers) {
       rb.changed ? `Questioned it${rb.questions > 1 ? ` (${rb.questions} questions)` : ""}, and the call was corrected before it agreed.` :
       rb.questions ? `Asked ${rb.questions > 1 ? rb.questions + " questions" : "a question"}, was satisfied by the answer${rb.questions > 1 ? "s" : ""}, and agreed.` : "Checked the other three and agreed.";
     const ex = (rb.exchange || []).length ? `<details class="vs-why"><summary>Every question it asked, and the answers</summary><ol class="rb-ex">${rb.exchange.map(e => `<li><b>${e.final ? "Final look" : "Round " + esc(e.round)}.</b> ${e.questions.map(q => `<p><b>Question:</b> ${esc(q)}</p>`).join("")}${e.answers.map(a => `<p><b>Answer${a.accepted ? " (accepted, call corrected)" : ""}:</b> ${esc(a.reply)}</p>`).join("")}</li>`).join("")}</ol></details>` : "";
-    const own = rb.plain && (rb.long || []).length ? body(rb) : rb.assessment ? `<details class="vs-why" open><summary>Its review</summary><div class="vs-text"><p>${esc(rb.assessment)}</p></div></details>${srcFold(rb.sources)}` : "";
+    const own = rb.plain && (rb.long || []).length ? body(rb) : rb.assessment ? `<details class="vs-why" open><summary>Its review</summary><div class="vs-text"><p>${esc(noMd(rb.assessment))}</p></div></details>${srcFold(rb.sources)}` : "";
     rv = `<div class="bot review"><div class="bot-head"><span class="bot-n" title="${esc(BOT_ABOUT["Review Bot"])}">Review Bot</span> <small class="note">${esc(BOT_ABOUT["Review Bot"])}</small></div><p class="bot-t">${status}</p>${own}${ex}</div>`;
   }
   return `${numbersHtml(numbers)}<div class="bots">${bots.map(one).join("")}${rv}</div>`;
