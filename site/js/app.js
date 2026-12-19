@@ -765,7 +765,7 @@ function openCompany(id, as_is = false) {
       <div><span>Decision</span><b>${chip(p.decision)}</b></div>
       <div><span>Portfolios</span><b>Random${RANDOM_EXITS[p.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[p.id].date)) + ")" : ""}${p.decision === "pass" ? (p.exit ? " · W–C exited " + esc(shortDate(p.exit.date)) : " + W–C") : ""}</b></div>
     </div>
-    ${crit}
+    ${crit}${botReviewBlock(p)}
     ${drawHtml(p)}
     ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${foldYears(RANDOM_REVIEWS[p.id].slice().reverse(), x => x.date, xs => xs.map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell · RW1" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}<pre class="receipt" style="margin-top:10px">${esc(JSON.stringify({seed: x.seed, seedSha256: x.digest, rule: "last hex digit even = Hold, odd = Sell"}, null, 2))}</pre></div>`).join(""), plural("review", "reviews"))}</div>` : ""}
     ${(p.corporate || []).length ? `<h4 class="sub-h">Deals, splits and spin-offs</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed · " + esc(r.rule) : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
@@ -775,6 +775,24 @@ function openCompany(id, as_is = false) {
     <p class="note" style="margin-top:14px">Nothing here is ever rubbed out. When I change my mind, the change gets its own dated entry. <a href="#co/${encodeURIComponent(p.id)}">Link to this record</a>${window.TRI_discuss ? ` · <button class="linkish" onclick="TRI_discuss('${esc(p.id)}')">Discuss this company</button>` : ""}</p>`;
   openDialog($("#coDialog"));
   if (p.ai?.research) loadResearch(p.ai.research, r => fillResearch(p, r));
+  if (p.ai_review?.research) loadResearch(p.ai_review.research, r => fillBotReview(r));
+}
+/* The bots' newest review of a company already held or decided (protocol section 3): each test with
+   Warren Bot, Munger Bot, Abacus Bot and Review Bot side by side (owner, 19 Dec). Advice only. */
+function botReviewBlock(p) {
+  const V = p.ai_review; if (!V) return "";
+  const rows = CRITERIA.filter(([k]) => k !== "valuation").map(([k, t]) =>
+    `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs bots"><p class="note">Loading…</p></div></article>`).join("");
+  return `<section class="verdict bot-review"><h4 class="sub-h">The bots' latest review</h4>
+    <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${chip(V.result)}. It is advice; my decisions are the ones that count.${V.calibrated === false ? " The bots are still being tested on past companies." : ""}</p>
+    <div class="vs">${rows}</div></section>`;
+}
+function fillBotReview(r) {
+  const box = $("#coBody .bot-review"); if (!box) return;
+  for (const [k, t] of Object.entries(r.tests || {})) {
+    const runs = box.querySelector(`.vs-row[data-k="${k}"] .vs-runs`); if (!runs) continue;
+    runs.innerHTML = (t.bots || []).length ? botsHtml(t.bots, t.review_bot) : votesHtml(t.votes || []);
+  }
 }
 /* The AI's verdict and the owner's decision side by side. The owner's decision is final; the AI's
    full reasoning and commentary load from data/research/ when the record opens. */

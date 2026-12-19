@@ -114,6 +114,7 @@ def to_site(res, evs, sample, as_of, head, data):
                           owner=dict(decision=dec["decision"], date=dec["date"], decided_at=dec.get("decided_at"), reason=dec.get("reason", ""),
                                      commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
                           agreement=agreement(base, dec),
+                          ai_review=latest_review(evs, cid),
                           stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []),
                                            rerun_reason=s.get("rerun_reason"), set_aside=s.get("supersedes"),
                                            research=research_detail(cid, s)) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
@@ -138,6 +139,15 @@ def ai_basis(evs, cid, dec):
     """The AI verdict an owner decision answered: the latest one for the company dated on or before it.
     None when the latest AI word on the entry was a stalemate (section 4d): no AI verdict stands then."""
     return current_ai(evs, cid, dec["date"])
+
+
+def latest_review(evs, cid):
+    """The newest AI review of a company already decided (protocol section 3), with each bot's calls (owner, 19 Dec)."""
+    v = next((e for e in reversed(evs) if e["type"] == "ai_verdict" and e["id"] == cid and e.get("kind") == "review"), None)
+    if not v:
+        return None
+    return dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), calibrated=v.get("calibrated"),
+                review=v.get("review"), research=research_detail(cid, v))
 
 
 def current_ai(evs, cid, upto=None):
