@@ -262,6 +262,34 @@ def tag_problems(tag):
     style.check_text("tag", t, errs, visitor=True)
     return errs
 
+# House rules shared by every write-up prompt (owner, 19 Dec: "ensure each AI's prompt is exhaustive and comprehensive, i dont want
+# it breaking down sometime in future"). They cover the cases that come up across sectors and kinds of company, so no prompt
+# depends on the company in hand.
+HOUSE_RULES = """House rules (they apply to every company, sector and filing type):
+- Facts: use only what the text below says. No outside knowledge, nothing after the judging date, no forecasts of the share
+  price, and no advice to buy, sell or hold. If the text does not support a point, leave the point out; never pad or guess.
+- Numbers: copy them from the text, rounded the usual way. Ratios become percentages with one decimal (0.3873 is 38.7%,
+  -0.0261 is -2.6%); money in words with one decimal ($1,207,700,000 is $1.2 billion; $850,400,000 is $850.4 million); cover and
+  multiples as "14.6 times"; periods as "1.5 years". Say what a negative number means ("fell 2.6%"). Dates as "November 30, 2030".
+  Never more decimals than the original, and no number the text does not contain.
+- Measures that could not be worked out (negative equity after buybacks, negative invested capital, too few years, no
+  competitors in the same size band) are explained in a few plain words, with the measure used instead. They are never a fault
+  unless the text says so.
+- Missing evidence: say plainly what was not found in the filings, and that its absence decided the point if it did.
+- Disputed figures: say the figure is disputed, by whom, and who decides.
+- Documents by their plain names: "the annual report" (10-K, 20-F, 40-F, annual information form), "the quarterly report"
+  (10-Q), "the proxy statement" (DEF 14A, management circular), "an insider trading report" (Form 4), "the company's website".
+  Sections by what they are: "the risk section", "management's discussion", "the business section", "the financial statements".
+- Kinds of company: a bank, insurer, miner, royalty company, property trust, utility, start-up or foreign filer is described in
+  its own terms (deposits and loans, reserves and claims, ounces and mine life, royalties, rents, regulated returns, cash runway,
+  IFRS accounts); a short history (3 years or more is enough) is stated as the number of years available.
+- Explain any finance term or abbreviation once, in a few words, the first time it appears (EMEA is Europe, the Middle East
+  and Africa; owner earnings are the cash the owners could take out each year).
+- Quotes from a filing: 12 words or fewer, in quotation marks, only when the exact words matter.
+- Write about the company in the third person. Never "you" or "your". No exclamation marks, hype, or words like guaranteed.
+- Return exactly the JSON asked for, with every key present, and nothing before or after it.
+"""
+
 
 def prompt_for(name, tests, summaries):
     parts = "\n\n".join(f"[{t['key']}] {t['name']}: the verdict was {t['result'].upper()}.\nFull working:\n{t['reasoning']}"
@@ -279,6 +307,8 @@ Retell each test for a curious reader who has never read an annual report, the w
 - Labels such as "the Company", "Peer 3", "Competitor 2", "Insider 4" or "Name J" stand for real names: copy them exactly as
   written (they are swapped for the real names before anyone reads it); never invent a label of your own.
 - Plain text only: no markdown, no asterisks, underscores, backticks or # marks.
+
+{HOUSE_RULES}
 - No step numbers, form or item numbers, method codes, field names, quotation marks, exclamation marks or hype words. Write about the company in the third person, by name or as "the company". Never address the reader. Keep it friendly and fun: gentle wit about the business, never mocking, insulting or threatening anyone.
 
 A good example (fictional): "Fail. The company keeps printing new shares to pay its bills, and the count rose 160% in one year. Each owner's slice of the pie keeps getting thinner. Buffett liked managers who treat shares like family silver, not loose change."
@@ -824,6 +854,7 @@ the working was made: never mention a script, a pack, a protocol, sections, step
 field names written_like_this, JSON, brackets, true/false, the AI, the model, the researcher or the bot's own name. Never write the
 verdict words (pass, fail) in the bullets. No exclamation marks or hype words.
 
+{HOUSE_RULES}
 Return JSON only: {{"tests": {{"<key>": "..."}}, "long": {{"<key>": [{{"point": "...", "detail": "..."}}]}}, "gaps": {{"<key>": ["..."]}}}}
 using the keys in square brackets below.
 
@@ -935,13 +966,298 @@ def write_bots(path, name=None, keep=True):
         print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} short, {len(best['long'])} long of {len(tests)})", flush=True)
 
 
+# ---- The format pass (owner, 19 Dec: "the output must be for a lay person end user ... one separate AI format pass of every
+# output before its posted"; "keep in mind the style for each including thinking, analysis and output") ----------------------
+# Every text the page would otherwise show as written (the Review Bot's own review, each question it asked and the answer it
+# got, a bot's working while its long version is missing) gets a second AI pass that turns it into a short lead line and
+# bullet points for a lay reader, in that bot's own voice. It never changes a call or adds a fact or a number. If no model
+# writes a clean one, lay_format() does a plainer job by rule, so a raw block never reaches the page.
+FMT_VIEW = dict(BOT_VIEW, answer="is the three research bots answering the Review Bot's question: direct, factual, to the point",
+                question="is the Review Bot asking the research bots a pointed question about their evidence")
+ITEM_WORDS = {"1a": "the risk section of the annual report", "1": "the business section of the annual report",
+              "7": "management's discussion in the annual report", "8": "the financial statements", "9a": "the controls section of the annual report",
+              "3": "the legal section of the annual report", "5": "the shareholder section of the annual report"}
+
+
+def fmt_key(text):
+    import hashlib
+    return hashlib.sha256(str(text or "").strip().encode("utf-8")).hexdigest()[:16]
+
+
+def lay_format(text):
+    """The rule-based fallback: the machinery words out, decimals as percentages, a lead sentence and one bullet per sentence."""
+    t = lay_words(text)
+    if not t:
+        return dict(lead="", points=[])
+    parts = [x.strip() for x in re.split(r"(?<=[.?!])\s+(?=[A-Z0-9\"“($])", t) if x.strip()]
+    return _lay_points(parts)
+
+
+def lay_words(text):
+    """The machinery words of a text swapped for plain ones (see lay_format); used for short lines too, such as the gaps."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t:
+        return t
+    t = t.replace("**", "").replace("__", "").replace("`", "")
+    t = re.sub(r"\b(?:8-K )?Item 4\.02(?: restatement)?\b", "restatement notice", t)
+    t = re.sub(r"\bstep-\d+ ", "", t)
+    t = re.sub(r"\bItem (\d+[A-Ca-c]?)(?:\.\d+)?\b", lambda m: ITEM_WORDS.get(m.group(1).lower(), "the annual report"), t)
+    t = re.sub(r"\b([A-C])([1-9])\b", lambda m: "the " + ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"][int(m.group(2)) - 1] + " answer", t)
+    t = re.sub(r"\bTest (\d)\b", lambda m: f"the {NAMES[int(m.group(1)) - 1].lower()} heading" if 1 <= int(m.group(1)) <= 7 else "this heading", t)
+    t = re.sub(r"\b[Ss]tep \d+'s\b", "The", t)
+    t = re.sub(r"\s*\b(?:for|in|at|under) steps? \d+(?:\s*(?:and|to|-|,)\s*\d+)*", "", t)
+    t = re.sub(r"\b[Ss]teps? \d+(?:\s*(?:and|to|-|,)\s*\d+)*\s*:\s*", "", t)
+    t = re.sub(r"\b[Ss]teps \d+(?:\s*(?:and|to|-|,)\s*\d+)*\b", "these checks", t)
+    t = re.sub(r"\b[Ss]tep \d+\b", "this check", t)
+    t = re.sub(r"\bthe steps\b", "the checks", t)
+    t = re.sub(r"\bthe step\b", "the check", t)
+    t = re.sub(r"\b[Mm]ethod [ABC]\b", "the extra cross-check", t)
+    t = re.sub(r"\b(?:Form )?10-K\b", "annual report", t)
+    t = re.sub(r"\b(?:Form )?10-Q\b", "quarterly report", t)
+    t = re.sub(r"\bDEF 14A\b", "proxy statement", t)
+    t = re.sub(r"\b[Ss]cript rows?\b", "the worked-out figure", t)
+    t = re.sub(r"\b[Tt]he script's\b", "the worked-out", t)
+    t = re.sub(r"\b[Tt]he script\b", "the calculation", t)
+    t = re.sub(r"\bscript result\b", "worked-out result", t)
+    t = re.sub(r"\b[Aa] researcher\b", "a research bot", t)
+    t = re.sub(r"\b[Tt]he reviewer\b", "the Review Bot", t)
+    t = re.sub(r"\b(?:the )?market-share block\b", "the market-share figures", t)
+    t = re.sub(r"\bthe block's\b", "their", t)
+    t = re.sub(r"\bfall row\b", "change in margin", t)
+    t = re.sub(r"\bthe combined text\b", "the combined write-up", t)
+    t = re.sub(r"\b(?:the )?(?:evidence )?pack\b", "the figures", t)
+    t = re.sub(r"\brubric's\b", "rules'", t)
+    t = re.sub(r"\brubric\b", "rules", t)
+    t = re.sub(r"\b(all three|the three|three|the) runs\b", lambda m: m.group(1) + " bots", t)
+    t = re.sub(r"\bresearchers\b", "research bots", t)
+    t = re.sub(r"\bthe reviewer\b", "the Review Bot", t)
+    t = re.sub(r"\b(?:XBRL|SIC|CIK)\b ?", "", t)
+    t = re.sub(r"\b([a-z]+)_([a-z_]+)\b", lambda m: (m.group(1) + " " + m.group(2)).replace("_", " "), t)
+    def pct(m):
+        x = float(m.group(0))
+        return f"{x * 100:.1f}%".replace(".0%", "%")
+    t = re.sub(r"(?<![\d.$,])-?0\.\d{3,}(?![\d%])", pct, t)
+    t = re.sub(r"(\d+\.\d)\d+%", r"\1%", t)
+    t = re.sub(r"(?<![\d.$,])(\d+\.\d{3,})(?![\d%])", lambda m: f"{float(m.group(1)):.2f}", t)
+    t = re.sub(r"\b[Tt]he (?:visible |provided |full )?(the (?:risk|business|legal|controls|shareholder) section|the financial statements|management's discussion|the figures|the annual report)",
+               lambda m: m.group(1) if m.group(0)[0] == "t" else m.group(1)[0].upper() + m.group(1)[1:], t)
+    t = re.sub(r"\b(the|The) the\b", r"\1", t)
+    t = re.sub(r"\bfigures's\b", "figures'", t)
+    t = re.sub(r"\b(Every|every) the\b", r"\1", t)
+    t = re.sub(r"\s+([,.;:])(?=\s|$)", r"\1", t)
+    t = re.sub(r"([.;:])\s*,", r"\1", t)
+    t = re.sub(r"\s{2,}", " ", t).strip()
+    t = re.sub(r"(^|[.?!]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
+    t = re.sub(r"\bthe Pass\b", "the pass", t)
+    t = re.sub(r"\bthe Fail\b", "the fail", t)
+    return t
+
+
+def _lay_points(parts):
+    split = []
+    for x in parts:                                     # a long list of findings becomes one bullet each
+        if len(x.split()) > 40 and ";" in x:
+            head, _, rest = x.partition(":") if ":" in x.split(";")[0] else ("", "", x)
+            bits = [b.strip().rstrip(".") for b in re.split(r";\s+(?:and\s+)?", rest) if b.strip()]
+            if head:
+                split.append(head.strip() + ":")
+            split += [b + "." for b in bits]
+        else:
+            split.append(x)
+    parts = [x[:1].upper() + x[1:] for x in split]
+    if not parts:
+        return dict(lead="", points=[])
+    return dict(lead=parts[0], points=[dict(point="", detail=x) for x in parts[1:]])
+
+
+def fmt_problems(block, source):
+    errs = []
+    if not isinstance(block, dict):
+        return ["not an object with lead and points"]
+    lead, pts = str(block.get("lead", "")).strip(), block.get("points")
+    if not 6 <= len(lead.split()) <= 40:
+        errs.append(f"lead has {len(lead.split())} words (want 6 to 40)")
+    if not isinstance(pts, list) or len(pts) > 12:
+        return errs + ["points: want a list of up to 12"]
+    for i, x in enumerate(pts, 1):
+        if not isinstance(x, dict):
+            errs.append(f"point {i}: not an object"); continue
+        pt, de = str(x.get("point", "")).strip(), str(x.get("detail", "")).strip()
+        if not 1 <= len(pt.split()) <= 6:
+            errs.append(f"point {i}: point has {len(pt.split())} words (want 1 to 6)")
+        if not 5 <= len(de.split()) <= 45:
+            errs.append(f"point {i}: detail has {len(de.split())} words (want 5 to 45)")
+    allt = lead + " " + " ".join(f"{x.get('point', '')} {x.get('detail', '')}" for x in pts if isinstance(x, dict))
+    unq = re.sub(r"[\"“][^\"”]*[\"”]", " ", allt)
+    for pat in JARGON + INTERNALS:
+        m = re.search(pat, unq, re.I)
+        if m:
+            errs.append(f"jargon: {m.group(0)}")
+    errs += label_problems(allt)
+    new = sorted(n for n in numbers(allt) - allowed(source) if n not in {"1", "2", "3", "10", "20", "50", "100"})
+    if new:
+        errs.append(f"numbers not in the original: {new}")
+    if re.search(r"\b(you|your)\b", unq, re.I):
+        errs.append("talks to the reader as 'you'")
+    return errs
+
+
+def fmt_prompt(name, items):
+    parts = "\n\n".join(f"[{i}] by {BOT_NAMES.get(x['who'], 'the research bots' if x['who'] == 'answer' else 'Review Bot')}, "
+                         f"who {FMT_VIEW[x['who']]}. On the {x['heading']} heading:\n{x['text']}" for i, x in enumerate(items))
+    return f"""You are the format editor of The Random Investor, a public experiment that judges companies by Warren Buffett's and Charlie Munger's tests.
+Each text below was written by one of its bots about {name}. Readers are lay people who have never read an annual report.
+Rewrite each text so such a reader can follow it at a glance, WITHOUT changing what it says:
+- "lead": one or two short sentences (6 to 40 words) that say the bottom line.
+- "points": the rest as 2 to 10 bullets, in the original's order of importance. Each is {{"point": "1 to 6 words, shown in bold",
+  "detail": "one plain sentence of 5 to 45 words"}}. Keep every fact, figure and reason that matters; drop nothing important.
+- Keep the author's own voice and way of thinking: a Buffett-like bot stays homespun and owner-minded, a Munger-like bot stays
+  blunt and inverts, the mechanical bot stays numbers-first with no adjectives, the Review Bot stays a careful checker.
+- Replace the machinery with plain words: no step numbers, test numbers, item or form numbers, method codes, "rubric", "pack",
+  "script", field names written_like_this, brackets or JSON. Say "the risk section of the annual report", not "Item 1A".
+- Write ratios as percentages, rounded the usual way (-0.0261 is -2.6%; 85.54% is 85.5%). Add no number that is not in the text.
+- Labels such as "the Company", "Peer 3", "Insider 4" or "Name J" stand for real names: copy them exactly as written.
+- Plain text only: no markdown, asterisks, underscores, backticks or # marks. Never "you" or "your".
+
+{HOUSE_RULES}
+Return JSON only: {{"items": {{"<n>": {{"lead": "...", "points": [{{"point": "...", "detail": "..."}}]}}}}}} using the numbers in square brackets.
+
+{parts}
+"""
+
+
+def raw_texts(path):
+    """Every text the page would show as written, with who wrote it and under which heading."""
+    import review
+    r = json.load(open(path))
+    rv = r.get("review") or {}
+    out = []
+    for tid, a in (review.latest_assessments(rv) or {}).items():
+        try:
+            h = NAMES[int(tid) - 1]
+        except (ValueError, IndexError):
+            continue
+        out.append(dict(who="review", heading=h, text=a.get("assessment", "")))
+    for rd in rv.get("rounds") or []:
+        for o in rd.get("objections") or []:
+            try:
+                h = NAMES[int(o.get("id")) - 1]
+            except (TypeError, ValueError, IndexError):
+                continue
+            for x in o.get("objections") or []:
+                out.append(dict(who="question", heading=h, text=str(x.get("detail", ""))))
+        for a in rd.get("answers") or []:
+            try:
+                h = NAMES[int(a.get("id")) - 1]
+            except (TypeError, ValueError, IndexError):
+                continue
+            out.append(dict(who="answer", heading=h, text=str(a.get("reply", ""))))
+    for run in r.get("runs") or []:
+        who = run.get("role")
+        if who not in BOT_NAMES:
+            continue
+        have = {}
+        try:
+            have = json.load(open(bot_file(path, who))).get("long") or {}
+        except (OSError, ValueError):
+            pass
+        for t in run.get("tests") or []:
+            try:
+                k = TESTS[int(t["id"]) - 1]
+            except (KeyError, TypeError, ValueError, IndexError):
+                continue
+            if not have.get(k) and t.get("reasoning"):
+                out.append(dict(who=who, heading=NAMES[TESTS.index(k)], text=t["reasoning"]))
+    seen, uniq = set(), []
+    for x in out:
+        x["key"] = fmt_key(x["text"])
+        if x["text"].strip() and x["key"] not in seen:
+            seen.add(x["key"]); uniq.append(x)
+    return uniq
+
+
+def format_file(path):
+    return re.sub(r"\.json$", "-plain-format.json", path)
+
+
+def format_incomplete(path):
+    try:
+        need = {x["key"] for x in raw_texts(path)}
+    except (OSError, ValueError, KeyError):
+        return False
+    try:
+        have = set((json.load(open(format_file(path))).get("blocks") or {}))
+    except (OSError, ValueError):
+        have = set()
+    return bool(need - have)
+
+
+def format_pass(path, name=None, keep=True):
+    """The separate AI format pass over every raw text (see above). Batches of 4 texts, every model in the chain, 3 rounds."""
+    import research, models
+    items = raw_texts(path)
+    out_path = format_file(path)
+    store = {}
+    if keep and os.path.exists(out_path):
+        try:
+            store = json.load(open(out_path)).get("blocks") or {}
+        except (OSError, ValueError):
+            store = {}
+    todo = [x for x in items if x["key"] not in store]
+    if not todo:
+        return
+    maps = readers_map(path, name)
+    chain = models.choose()["chain"]
+    rounds = int(os.environ.get("TRI_BOT_ROUNDS", "3"))
+    for b0 in range(0, len(todo), 4):
+        batch = todo[b0:b0 + 4]
+        prompt = fmt_prompt(name or "the company", batch)
+        for rnd in range(rounds):
+            for spec in chain:
+                left = [x for x in batch if x["key"] not in store]
+                if not left or _out_of_time():
+                    break
+                prov, model = spec.split(":", 1)
+                ask_text = prompt
+                for attempt in (1, 2):
+                    try:
+                        time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
+                        got = for_readers(research.parse_json(research.ask(prov, model, ask_text)), maps)
+                    except Exception as e:
+                        print(f"  format {spec}: {e}", flush=True); break
+                    errs = {}
+                    for i, x in enumerate(batch):
+                        if x["key"] in store:
+                            continue
+                        blk = (got.get("items") or {}).get(str(i))
+                        e = fmt_problems(blk, for_readers(x["text"], maps))
+                        if e:
+                            errs[str(i)] = e
+                        else:
+                            store[x["key"]] = dict(lead=str(blk["lead"]).strip(), points=[dict(point=str(p.get("point", "")).strip(),
+                                                   detail=str(p.get("detail", "")).strip()) for p in blk.get("points") or []], by=f"{prov}:{model}")
+                    print(f"  format batch {b0 // 4 + 1} {spec} round {rnd + 1} try {attempt}: {len(batch) - len(errs)} of {len(batch)} clean", flush=True)
+                    for i, e in errs.items():
+                        print(f"    [{i}] {'; '.join(e)[:300]}", flush=True)
+                    if not errs:
+                        break
+                    ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + \
+                        "\n".join(f"[{i}]: {'; '.join(e)}" for i, e in errs.items())
+            if all(x["key"] in store for x in batch):
+                break
+    json.dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
+                   note="Format pass: each raw text rewritten for a lay reader in its bot's voice (lead + bullets). Keys are sha256[:16] of the raw text.",
+                   blocks=store), open(out_path, "w"), indent=1, ensure_ascii=False)
+    print(f"wrote {os.path.relpath(out_path, ROOT)} ({len([x for x in items if x['key'] in store])} of {len(items)} texts formatted by AI; the rest by rule)", flush=True)
+
+
 def missing(redo=False):
     """Research files of recorded verdicts whose plain-words file is missing or incomplete."""
     out = []
     for f in sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-*.json"))):
-        if re.search(r"-(pack|pack-blinded|plain|plain-\w+)\.json$", f):
+        if re.search(r"-(pack|pack-blinded|plain|plain-[\w-]+)\.json$", f):
             continue
-        if redo or incomplete(f) or bots_incomplete(f):   # a partial file (a busy day for the models) is filled in, never left half done
+        if redo or incomplete(f) or bots_incomplete(f) or format_incomplete(f):   # a partial file (a busy day for the models) is filled in, never left half done
             out.append(f)
     return out
 
@@ -976,6 +1292,7 @@ def main():
             continue
         write(p, a.name or company_name(p), keep=not a.redo)
         write_bots(p, a.name or company_name(p), keep=not a.redo)
+        format_pass(p, a.name or company_name(p), keep=not a.redo)   # last: it formats whatever is still raw after the write-ups
 
 
 if __name__ == "__main__":
