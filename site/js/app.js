@@ -774,13 +774,17 @@ function openCompany(id, as_is = false) {
     ${foldYears((p.history || []).slice().reverse(), h => h.date, xs => `<ol class="log">${xs.map(h => `<li><time>${esc(shortDate(h.date))}</time>${esc(h.event)}</li>`).join("")}</ol>`, plural("entry", "entries"))}
     <p class="note" style="margin-top:14px">Nothing here is ever rubbed out. When I change my mind, the change gets its own dated entry. <a href="#co/${encodeURIComponent(p.id)}">Link to this record</a>${window.TRI_discuss ? ` · <button class="linkish" onclick="TRI_discuss('${esc(p.id)}')">Discuss this company</button>` : ""}</p>`;
   openDialog($("#coDialog"));
-  if (p.ai?.research) loadResearch(p.ai.research, r => fillResearch(p, r));
-  if (p.ai_review?.research) loadResearch(p.ai_review.research, r => fillBotReview(r));
+  const MA = mergedAi(p);
+  if (MA?.research) loadResearch(MA.research, r => fillResearch(p, r));
+  if (p.ai && p.ai_review?.research) loadResearch(p.ai_review.research, r => fillBotReview(r));
 }
 /* The bots' newest review of a company already held or decided (protocol section 3): each test with
    Warren Bot, Munger Bot, Abacus Bot and Review Bot side by side (owner, 19 Dec). Advice only. */
+/* A company I decided before any AI verdict existed: the bots' later review IS its AI side, shown once in the verdict
+   section (owner, 19 Dec: "the entire section is empty ... while the entire section is again duplicated below"). */
+const mergedAi = p => p.ai || (p.owner && p.ai_review ? {...p.ai_review, kind: "review"} : null);
 function botReviewBlock(p) {
-  const V = p.ai_review; if (!V) return "";
+  const V = p.ai_review; if (!V || mergedAi(p) === V || !p.ai) return "";
   const rows = CRITERIA.filter(([k]) => k !== "valuation").map(([k, t]) =>
     `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs"><p class="note">Loading…</p></div></article>`).join("");
   return `<section class="verdict bot-review"><h4 class="sub-h">The bots' latest review</h4>
@@ -797,15 +801,16 @@ function fillBotReview(r) {
 /* The AI's verdict and the owner's decision side by side. The owner's decision is final; the AI's
    full reasoning and commentary load from data/research/ when the record opens. */
 function verdictBlock(p) {
-  const A = p.ai, O = p.owner;
+  const O = p.owner, A = mergedAi(p);
   const TN0 = Object.fromEntries(CRITERIA), ST = p.stalemates || [];
   const stalemateHtml = ST.length ? `<p class="note">${ST.map(s => `On ${esc(shortDate(s.date))} the two AIs couldn't agree on ${(s.disputed || []).map(k => esc(TN0[k] || k)).join(", ")}, even after ${s.rounds === 1 ? "one round" : s.rounds === 2 ? "two rounds" : s.rounds + " rounds"} of questions, so no AI verdict was posted.${s.set_aside ? ` An earlier AI verdict of ${esc(shortDate(s.set_aside.date))} (${s.set_aside.result === "pass" ? "Pass" : "Fail"}) was set aside${s.rerun_reason ? ` when the research was run again, because ${esc(s.rerun_reason.replace(/^[A-Z]/, c => c.toLowerCase()).replace(/\.$/, ""))}` : ""}.` : ""}`).join(" ")}</p>` : "";
   if (!A && !O) return `<h4 class="sub-h">The verdict</h4>${stalemateHtml || `<p class="note" style="margin-bottom:22px">No research yet. When it comes, the AI's verdict and mine will sit here side by side.</p>`}`;
   const notes = O?.test_notes || {}, aiHelp = O?.drafted_with_ai || {};
   const helped = f => aiHelp[f] ? ' <span class="note">(drafted with AI help)</span>' : "";
-  const mini = (who, r) => `<span class="vs-v"><small>${who}</small>${r ? chip(r) : '<span class="chip wait">Waiting</span>'}</span>`;
+  const RV = A?.kind === "review" ? A : null;
+  const mini = (who, r) => `<span class="vs-v"><small>${who}</small>${r ? chip(r) : `<span class="chip wait">${!O ? "Waiting" : who.startsWith("AI") ? "Not run" : "No call"}</span>`}</span>`;
   const rows = CRITERIA.map(([k, t]) => {
-    const ai = A?.tests?.[k], mine = O ? (O.tests?.[k] || ai) : null, diff = O && ai && mine && ai !== mine;
+    const ai = A?.tests?.[k], mine = O ? (O.tests?.[k] || (RV ? null : ai)) : null, diff = O && ai && mine && ai !== mine;
     const one = (p.criteria?.[k] || [])[1] || "";
     return `<article class="vs-row${diff ? " diff" : ""}" data-k="${k}">
       <header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5><span class="vs-tag" hidden></span></div>
@@ -825,9 +830,9 @@ function verdictBlock(p) {
     .map(w => /^\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(" ");
   const models = A ? [...new Set(String(A.model || "").split(",").map(niceModel).filter(Boolean))] : [];
   const head = `<div class="verdict-head">
-    <div class="vh-calls">${mini("AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${flag(p.agreement)}</div>
+    <div class="vh-calls">${mini(RV ? "AI's latest review" : "AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${RV ? "" : flag(p.agreement)}</div>
     <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
-    <p class="note">${A ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}. ` : "Nothing is bought until I decide. "}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
+    <p class="note">${A && !RV ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}${!A || RV ? ", before any AI verdict was made" : ""}. ` : "Nothing is bought until I decide. "}${RV ? `The four bots reviewed it on ${esc(shortDate(RV.date))} with its newest filings; their calls and full review are below. It is advice; my decision is the one that counts. ` : ""}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
   const runs = String(A?.model || "").split(",").filter(Boolean).length, still = A?.calibrated === false ? ", still being tested on past companies" : "";
   const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">${models.length > 1
     ? `Judged by ${esc(models.slice(0, -1).join(", ") + " and " + models.at(-1))}, free AI models${still}.`
@@ -844,9 +849,9 @@ function verdictBlock(p) {
   const lc = t => esc(String(t).replace(/^[A-Z]/, c => c.toLowerCase()).replace(/\.$/, ""));
   const replacedHtml = A?.replaced?.length ? `<p class="note vs-foot">${A.replaced.map(v => `An earlier AI verdict of ${esc(shortDate(v.date))} said <span class="run ${v.result === "pass" ? "pass" : "fail"}">${v.result === "pass" ? "Pass" : "Fail"}</span>${v.why ? ` and was replaced before I decided, because ${lc(v.why)}` : " and was replaced before I decided"}.`).join(" ")}</p>` : "";
   const changed = p.agreement === "overridden" || p.agreement === "tests_differ";
-  const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}${helped("commentary")}</p>` : ""}${changed ? `<p><b>Why I changed it:</b> ${esc(O.reason)}${helped("reason")}</p>` : ""}${!O.commentary && !changed ? `<p class="note">Nothing to add. The AI got it right.</p>` : ""}` : `<p class="note">Still thinking. Their rules say there is no hurry.</p>`;
+  const mineText = O ? `${O.commentary ? `<p>${esc(O.commentary)}${helped("commentary")}</p>` : ""}${changed ? `<p><b>Why I changed it:</b> ${esc(O.reason)}${helped("reason")}</p>` : ""}${!O.commentary && !changed ? `<p class="note">${A && !RV ? "Nothing to add. The AI got it right." : "I decided this one myself, before any AI verdict was made."}</p>` : ""}` : `<p class="note">Still thinking. Their rules say there is no hurry.</p>`;
   return `<section class="verdict"><h4 class="sub-h">The verdict: the AI and me</h4>${head}
-    <div class="comment ai-comment"><h5>What the AI thinks</h5>${stalemateHtml}<div class="ai-sum">${A?.research ? '<p class="note">Loading…</p>' : A ? '<p class="note">Only the one-line notes below were kept for this verdict.</p>' : ""}</div></div>
+    <div class="comment ai-comment"><h5>What the AI thinks</h5>${stalemateHtml}<div class="ai-sum">${A?.research ? '<p class="note">Loading…</p>' : A ? '<p class="note">Only the one-line notes below were kept for this verdict.</p>' : '<p class="note">No AI verdict was made for this company.</p>'}</div></div>
     <div class="comment my-comment"><h5>What I think</h5>${mineText}</div>
     <div class="vs">${rows}</div>${foot}${reviewHtml}${askedHtml}${replacedHtml}</section>`;
 }
@@ -876,6 +881,8 @@ function srcItems(list) {
 const srcFold = list => (list || []).length ? `<details class="src-d"><summary><span class="src-h">${list.length > 1 ? "Sources" : "Source"}</span> <span class="src-n">(${list.length})</span></summary><ol>${srcItems(list).map(x => `<li>${x}</li>`).join("")}</ol></details>` : "";
 const noMd = t => String(t || "").replace(/\*\*|__/g, "");   // a model's markdown bold never shows as asterisks
 const longList = L => (L || []).length ? `<ul class="long">${L.map(x => `<li><b>${esc(noMd(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(noMd(x.detail))}</li>`).join("")}</ul>` : "";
+// A formatted block (the format pass): a short lead line, then bullets. Raw blocks of text never reach the page.
+const fmtBlock = f => !f ? "" : `${f.lead ? `<p class="fmt-lead">${esc(noMd(f.lead))}</p>` : ""}${(f.points || []).length ? `<ul class="long">${f.points.map(x => `<li>${x.point ? `<b>${esc(noMd(x.point).replace(/[\s.:;,]*$/, "."))}</b> ` : ""}${esc(noMd(x.detail))}</li>`).join("")}</ul>` : ""}`;
 const gapLine = M => (M || []).length ? `<p class="missing"><b>What the filings didn't show:</b> ${M.map(esc).join(" · ")}</p>` : "";
 /* The numbers behind a heading: the company against its competitors, the same table every bot read. */
 function numbersHtml(rows) {
@@ -890,7 +897,7 @@ function botsHtml(bots, rb, numbers) {
   const call = r => `<span class="run ${r === "fail" ? "fail" : "pass"}">${r === "fail" ? "Fail" : "Pass"}</span>`;
   const plain = t => { if (!t) return ""; const [first, ...rest] = t.split(/(?<=[.?])\s+/); return `<p class="bot-plain"><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`; };
   // Until the plain long version is written (busy free models), the bot's full working is shown instead, never a bare line
-  const working = b => b.working ? `<p class="note">The plain-words version is still being written; this is the bot's own working.</p>${esc(noMd(b.working)).split(/\n+/).map(x => `<p>${x}</p>`).join("")}` : "";
+  const working = b => b.working_f ? `<p class="note">The plain-words version is still being written; this is the bot's own working, tidied for reading.</p>${fmtBlock(b.working_f)}` : "";
   // The long version box is never empty: the plain bullets, else the bot's own working, then what the filings didn't show
   const long = b => (b.long || []).length ? longList(b.long) : working(b);
   const body = b => `${plain(b.plain)}${long(b) || (b.missing || []).length ? `<details class="vs-why"><summary>The long version</summary><div class="vs-text">${long(b)}${gapLine(b.missing)}</div></details>` : ""}${srcFold(b.sources)}`;
@@ -900,8 +907,8 @@ function botsHtml(bots, rb, numbers) {
     const status = rb.disputed ? "Still disagrees with this call after the questions ran out." :
       rb.changed ? `Questioned it${rb.questions > 1 ? ` (${rb.questions} questions)` : ""}, and the call was corrected before it agreed.` :
       rb.questions ? `Asked ${rb.questions > 1 ? rb.questions + " questions" : "a question"}, was satisfied by the answer${rb.questions > 1 ? "s" : ""}, and agreed.` : "Checked the other three and agreed.";
-    const ex = (rb.exchange || []).length ? `<details class="vs-why"><summary>Every question it asked, and the answers</summary><ol class="rb-ex">${rb.exchange.map(e => `<li><b>${e.final ? "Final look" : "Round " + esc(e.round)}.</b> ${e.questions.map(q => `<p><b>Question:</b> ${esc(q)}</p>`).join("")}${e.answers.map(a => `<p><b>Answer${a.accepted ? " (accepted, call corrected)" : ""}:</b> ${esc(a.reply)}</p>`).join("")}</li>`).join("")}</ol></details>` : "";
-    const own = rb.plain && (rb.long || []).length ? body(rb) : rb.assessment ? `<details class="vs-why" open><summary>Its review</summary><div class="vs-text"><p>${esc(noMd(rb.assessment))}</p></div></details>${srcFold(rb.sources)}` : "";
+    const ex = (rb.exchange || []).length ? `<details class="vs-why"><summary>Every question it asked, and the answers</summary><ol class="rb-ex">${rb.exchange.map(e => `<li><p class="rb-round">${e.final ? "Final look" : "Round " + esc(e.round)}</p>${(e.questions_f || []).map(q => `<div class="rb-q"><p class="rb-l">Question</p>${fmtBlock(q)}</div>`).join("")}${(e.answers || []).map(a => `<div class="rb-a"><p class="rb-l">Answer${a.accepted ? " (accepted, call corrected)" : ""}</p>${fmtBlock(a.reply_f)}</div>`).join("")}</li>`).join("")}</ol></details>` : "";
+    const own = rb.plain && (rb.long || []).length ? body(rb) : rb.assessment_f ? `<details class="vs-why" open><summary>Its review</summary><div class="vs-text">${fmtBlock(rb.assessment_f)}</div></details>${srcFold(rb.sources)}` : "";
     rv = `<div class="bot review"><div class="bot-head"><span class="bot-n" title="${esc(BOT_ABOUT["Review Bot"])}">Review Bot</span> <small class="note">${esc(BOT_ABOUT["Review Bot"])}</small></div><p class="bot-t">${status}</p>${own}${ex}</div>`;
   }
   return `${numbersHtml(numbers)}<div class="bots">${bots.map(one).join("")}${rv}</div>`;

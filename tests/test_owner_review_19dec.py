@@ -44,7 +44,7 @@ def test_each_bot_and_the_review_bot_reach_the_company_page():
         assert t["moat"]["bots"][1]["result"] == "fail" and t["moat"]["bots"][0]["one_liner"] == "buffett on 2"
         rb = t["moat"]["review_bot"]
         assert {k: rb[k] for k in ("questions", "disputed", "changed", "model")} == dict(questions=1, disputed=False, changed=True, model="openrouter:o-70b")
-        assert rb["exchange"][0]["questions"] == ["x"]
+        assert rb["exchange"][0]["questions_f"] == [dict(lead="X", points=[])]   # shown formatted (format pass), never raw
         assert t["understand"]["review_bot"]["questions"] == 0
     finally:
         import shutil; shutil.rmtree(d); tri.RESEARCH_OUT.clear()
