@@ -41,6 +41,77 @@ def numbers(s):
     return {n.replace(",", "").rstrip(".") for n in re.findall(r"\d[\d,]*\.?\d*", s)}
 
 
+_ALLOWED = {}
+
+
+def allowed(working):
+    """The numbers a retelling may use: those in the working, and the same numbers rounded the way people write them
+    (1.5414 -> 1.54 or 1.5; 0.3873 -> 38.7%; 1,207,700,000 -> 1.21 billion or 1,208 million). Never a new figure."""
+    if working in _ALLOWED:
+        return _ALLOWED[working]
+    out = set(numbers(working))
+    def add(v):
+        for k in (0, 1, 2):
+            r = round(v, k)
+            out.add(f"{r:.{k}f}"); out.add(f"{r:.{k}f}".rstrip("0").rstrip(".") if "." in f"{r:.{k}f}" else f"{r:.{k}f}")
+    for n in list(out):
+        try:
+            x = float(n)
+        except ValueError:
+            continue
+        add(x)
+        if abs(x) < 10:
+            add(x * 100)
+        if abs(x) >= 1e5:
+            add(x / 1e6); add(x / 1e9)
+    _ALLOWED[working] = out
+    return out
+
+
+def label_problems(t):
+    """A placeholder label that could not be mapped back to a real name (the model made one up), or markdown."""
+    import research
+    errs = []
+    m = research.PLACEHOLDER.search(t or "")
+    if m:
+        errs.append(f"made-up label '{m.group(0)}' (keep labels exactly as the working writes them, or name the thing in plain words)")
+    if re.search(r"\*\*|__|`|^#", t or "", re.M):
+        errs.append("markdown (no asterisks, underscores, backticks or # marks; the page does the bold)")
+    return errs
+
+
+def readers_map(path, name=None):
+    """The map from the working's blind labels back to real names (research.unblind_map), for this research file."""
+    import research
+    try:
+        r = json.load(open(path))
+        d = os.path.dirname(path)
+        pack = json.load(open(os.path.join(d, r["pack_file"])))
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    try:
+        blinded = json.load(open(os.path.join(d, re.sub(r"-pack\.json$", "-pack-blinded.json", r["pack_file"]))))
+    except (OSError, ValueError):
+        blinded = None
+    return research.unblind_map(pack, blinded, name)
+
+
+def for_readers(o, maps):
+    """Model output with the real names back and markdown stripped, before it is checked and saved."""
+    import research
+    return research.unblind(o, maps)
+
+
+SOFT = re.compile(r"words \(want|bullets \(want|more than one sentence|three details open|quote of|same point twice")
+
+
+def near_miss(items, errs):
+    """A long version whose only faults are length and rhythm (never a made-up number, a label, jargon or a verdict word)."""
+    return isinstance(items, list) and len(items) >= 4 and all(isinstance(x, dict) and str(x.get("point", "")).strip()
+                                                               and len(str(x.get("detail", "")).split()) >= 6 for x in items) \
+        and all(SOFT.search(e) for e in errs)
+
+
 def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers=3):
     errs = []
     t = (text or "").strip()
@@ -52,7 +123,8 @@ def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers
         m = re.search(pat, t, re.I)
         if m:
             errs.append(f"jargon: {m.group(0)}")
-    new = sorted(n for n in numbers(t) - numbers(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
+    errs += label_problems(t)
+    new = sorted(n for n in numbers(t) - allowed(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
     if new:
         errs.append(f"numbers not in the full working: {new}")
     if re.search(r"[\"“”]", t):
@@ -107,6 +179,7 @@ def long_problems(items, working, lo=3, hi=5, dmax=30):
         m = re.search(VERDICT_WORD, unquoted, re.I)
         if m:
             errs.append(f"long {i}: restates the verdict ({m.group(0)})")
+        errs += [f"long {i}: {e}" for e in label_problems(both)]
         key = re.sub(r"\W+", " ", pt.lower()).strip()
         if key in seen_pts:
             errs.append(f"long {i}: same point twice")
@@ -115,7 +188,7 @@ def long_problems(items, working, lo=3, hi=5, dmax=30):
         openers[op] = openers.get(op, 0) + 1
         if openers[op] == 3:
             errs.append(f"long: three details open with '{op}' (vary it)")
-        new = sorted(n for n in numbers(both) - numbers(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
+        new = sorted(n for n in numbers(both) - allowed(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
         if new:
             errs.append(f"long {i}: numbers not in the full working: {new}")
         if "!" in both:
@@ -203,6 +276,9 @@ Retell each test for a curious reader who has never read an annual report, the w
 - Use everyday words instead of finance words. If one term is unavoidable, explain it once, briefly. Never stack explanations.
 - End with dry wit or a homespun comparison where it fits (a toll bridge, a leaky boat, a corner shop), aimed at the situation, never at people. Wit never replaces the reason.
 - Use only facts and numbers from the full working. Add no new numbers.
+- Labels such as "the Company", "Peer 3", "Competitor 2", "Insider 4" or "Name J" stand for real names: copy them exactly as
+  written (they are swapped for the real names before anyone reads it); never invent a label of your own.
+- Plain text only: no markdown, no asterisks, underscores, backticks or # marks.
 - No step numbers, form or item numbers, method codes, field names, quotation marks, exclamation marks or hype words. Write about the company in the third person, by name or as "the company". Never address the reader. Keep it friendly and fun: gentle wit about the business, never mocking, insulting or threatening anyone.
 
 A good example (fictional): "Fail. The company keeps printing new shares to pay its bills, and the count rose 160% in one year. Each owner's slice of the pie keeps getting thinner. Buffett liked managers who treat shares like family silver, not loose change."
@@ -258,8 +334,12 @@ def write(path, name=None, keep=True):
     tests, summaries = load(path)
     if not tests:
         print(f"{path}: no tests; skipped"); return False
+    maps = readers_map(path, name)
     name = name or "the company"
     prompt = prompt_for(name, tests, summaries)
+    for t in tests:                       # checks run on the readable working: real names, as the saved words have them
+        t["reasoning"] = for_readers(t["reasoning"], maps)
+    summaries = [for_readers(x, maps) for x in summaries]
     working_all = " ".join(t["reasoning"] for t in tests) + " " + " ".join(summaries)
     best, used_by = None, set()
     pf = re.sub(r"\.json$", "-plain.json", path)
@@ -311,7 +391,7 @@ def write(path, name=None, keep=True):
         for attempt in (1, 2):            # a second try on the same model is told exactly what to fix
             try:
                 time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
-                out = research.parse_json(research.ask(prov, model, ask_text))
+                out = for_readers(research.parse_json(research.ask(prov, model, ask_text)), maps)
             except Exception as e:
                 print(f"  {spec}: {e}", flush=True); break
             got, errs, tags, summ, se, longs, gaps = score(out)
@@ -355,6 +435,7 @@ def write(path, name=None, keep=True):
     for t in tests:                                  # gaps no model wrote cleanly: the tidied originals
         if t.get("missing") and t["key"] not in best["gaps"]:
             best["gaps"][t["key"]] = [plain_gap(m) for m in t["missing"]][:5]
+    best = for_readers(best, maps)
     try:
         best["sources"] = sources(path)
     except Exception as e:
@@ -644,12 +725,13 @@ def bot_tests(path, who):
     r = json.load(open(path))
     comb = {int(t["id"]): t for t in (r.get("combined") or {}).get("tests", []) if str(t.get("id", "")).isdigit() or isinstance(t.get("id"), int)}
     out = []
+    figs = _figures_text(path, r)
     if who == "review":
         import review
         for tid, a in sorted(review.latest_assessments(r.get("review")).items(), key=lambda x: int(x[0])):
             tid = int(tid)
             if tid in comb and 1 <= tid <= 7:
-                out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=comb[tid]["result"], reasoning=a["assessment"], missing=[],
+                out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=comb[tid]["result"], reasoning=a["assessment"] + figs.get(tid, ""), missing=[],
                                 evidence=[dict(doc=c.get("doc", ""), location=c.get("location", ""), quote=c.get("quote", "")) for c in a.get("checked") or []]))
         return out
     run = next((x for x in r.get("runs") or [] if x.get("role") == who), None)
@@ -659,8 +741,24 @@ def bot_tests(path, who):
         except (KeyError, TypeError, ValueError):
             continue
         if 1 <= tid <= 7:
-            out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=t.get("result", "fail"), reasoning=t.get("reasoning", "") or "",
+            out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=t.get("result", "fail"),
+                            reasoning=(t.get("reasoning", "") or "") + figs.get(tid, ""),
                             missing=[m for m in t.get("missing") or [] if not re.search(r"withheld", m, re.I)], evidence=t.get("evidence") or []))
+    return out
+
+
+def _figures_text(path, r):
+    """The figure rows of each test, as the working's appendix: the company's value and the peers' median and top quarter."""
+    out = {}
+    try:
+        pack = json.load(open(os.path.join(os.path.dirname(path), r.get("pack_file") or "")))
+    except (OSError, ValueError):
+        return out
+    for f in pack.get("figures") or []:
+        if not isinstance(f.get("test"), int):
+            continue
+        bits = [f"{f.get('metric')}: {f.get('value')}"] + [f"{k} {f[k]}" for k in ("peer_median", "peer_p25", "peer_p75") if f.get(k) is not None]
+        out[f["test"]] = out.get(f["test"], "\nFigures:") + "\n- " + ", ".join(str(b) for b in bits)
     return out
 
 
@@ -716,7 +814,12 @@ For each heading write, in {BOT_NAMES[who]}'s voice but in the third person abou
   quotation marks) is fine. The last bullet is the one a reader remembers: a dry, homespun line tied to this company's facts.
 "gaps": for each heading that lists "Not found in the filings", the same gaps as short plain phrases (2 to 6 words, at most 5).
 
-Plain words for a reader who has never read an annual report: explain any finance term once, briefly. The reader must never see how
+Labels such as "the Company", "Peer 3", "Competitor 2", "Insider 4" or "Name J" stand for real names: copy them exactly as
+written (they are swapped for the real names before anyone reads it); never invent a label of your own. Plain text only: no
+markdown, no asterisks, underscores, backticks or # marks (the page sets the point in bold itself).
+Plain words for a reader who has never read an annual report: explain any finance term once, briefly. Write about the company in
+the third person; never "you" or "your". Round figures the usual way (38.7% for 0.3873, 1.5 years for 1.5414). Every point is
+2 to 6 words. No words like guaranteed, certain or sure thing. The reader must never see how
 the working was made: never mention a script, a pack, a protocol, sections, steps by number, item or form numbers, method codes,
 field names written_like_this, JSON, brackets, true/false, the AI, the model, the researcher or the bot's own name. Never write the
 verdict words (pass, fail) in the bullets. No exclamation marks or hype words.
@@ -739,12 +842,19 @@ _T0 = time.time()
 
 
 def write_bots(path, name=None, keep=True):
-    """One plain file per bot: research/<id>/<date>-<kind>-plain-<lens|review>.json."""
+    """One plain file per bot: research/<id>/<date>-<kind>-plain-<lens|review>.json.
+    Each heading is asked on its own (a short prompt the free models answer far more reliably than all seven at once),
+    on every model in the chain, for TRI_BOT_ROUNDS rounds, until its short and long versions both pass the checks
+    (owner, 19 Dec: "some boxes are missing the long version"). A long version whose only faults are length or rhythm is
+    kept if nothing cleaner comes; the page shows the bot's full working only if no model wrote one at all."""
     import research, models
     try:
         need = bots_needed(path)
     except (OSError, ValueError):
         return
+    maps = readers_map(path, name)
+    chain = models.choose()["chain"]
+    rounds = int(os.environ.get("TRI_BOT_ROUNDS", "3"))
     for who in need:
         tests = bot_tests(path, who)
         if not tests:
@@ -756,57 +866,64 @@ def write_bots(path, name=None, keep=True):
             old = json.load(open(out_path, encoding="utf-8"))
             best = dict(tests=dict(old.get("tests") or {}), long=dict(old.get("long") or {}), gaps=dict(old.get("gaps") or {}))
             used_by |= {m.strip() for m in str(old.get("model", "")).split(",") if m.strip()}
-        done = lambda: all(t["key"] in best["tests"] and t["key"] in best["long"] for t in tests)
-        prompt = bot_prompt(name or "the company", who, tests)
-        for spec in ([] if done() else models.choose()["chain"]):
-            if _out_of_time():
-                print(f"  {BOT_NAMES[who]}: time budget spent; saving what is clean (the daily plain job fills in the rest)", flush=True)
-                break
-            prov, model = spec.split(":", 1)
-            ask_text = prompt
-            for attempt in (1, 2):
-                if attempt == 2 and _out_of_time():
+        near = {}
+        for t in tests:
+            k = t["key"]
+            prompt = bot_prompt(name or "the company", who, [t])
+            t["reasoning"] = for_readers(t["reasoning"], maps)
+            have = lambda: k in best["tests"] and k in best["long"]
+            for rnd in range(rounds):
+                for spec in chain:
+                    if have() or _out_of_time():
+                        break
+                    prov, model = spec.split(":", 1)
+                    ask_text = prompt
+                    for attempt in (1, 2, 3):
+                        try:
+                            time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
+                            out = for_readers(research.parse_json(research.ask(prov, model, ask_text)), maps)
+                        except Exception as e:
+                            print(f"  {BOT_NAMES[who]} {k} {spec}: {e}", flush=True); break
+                        actual = research.LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
+                        errs = {}
+                        if k not in best["tests"]:
+                            txt = str((out.get("tests") or {}).get(k, "")).strip()
+                            e = problems(txt, t["result"], t["reasoning"], max_words=90, sentences=(2, 5), max_numbers=4)
+                            if e:
+                                errs["short"] = e
+                            else:
+                                best["tests"][k] = txt; used_by.add(f"{prov}:{actual}")
+                        if k not in best["long"]:
+                            lv = (out.get("long") or {}).get(k)
+                            e = long_problems(lv, t["reasoning"], lo=6, hi=14, dmax=40)
+                            if e:
+                                errs["long"] = e
+                                if near_miss(lv, e) and len(e) < near.get(k, (99,))[0]:
+                                    near[k] = (len(e), [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv], f"{prov}:{actual}")
+                            else:
+                                best["long"][k] = [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv]
+                                used_by.add(f"{prov}:{actual}")
+                        if t.get("missing") and k not in best["gaps"]:
+                            gv = (out.get("gaps") or {}).get(k)
+                            if not gap_problems(gv, len(t["missing"])):
+                                best["gaps"][k] = [str(g).strip() for g in gv]
+                        print(f"  {BOT_NAMES[who]} {k} {prov}:{actual} round {rnd + 1} try {attempt}: short {'ok' if k in best['tests'] else 'no'}, "
+                              f"long {'ok' if k in best['long'] else 'no'}", flush=True)
+                        for part, e in errs.items():
+                            print(f"    {part}: {'; '.join(e)[:400]}", flush=True)
+                        if have():
+                            break
+                        ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + \
+                            "\n".join(f"{part}: {'; '.join(e)}" for part, e in errs.items())
+                if have():
                     break
-                try:
-                    time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
-                    out = research.parse_json(research.ask(prov, model, ask_text))
-                except Exception as e:
-                    print(f"  {BOT_NAMES[who]} {spec}: {e}", flush=True); break
-                actual = research.LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
-                errs = {}
-                for t in tests:
-                    k = t["key"]
-                    if k not in best["tests"]:
-                        txt = str((out.get("tests") or {}).get(k, "")).strip()
-                        e = problems(txt, t["result"], t["reasoning"], max_words=90, sentences=(2, 5), max_numbers=4)
-                        if e:
-                            errs[k] = e
-                        else:
-                            best["tests"][k] = txt; used_by.add(f"{prov}:{actual}")
-                    if k not in best["long"]:
-                        lv = (out.get("long") or {}).get(k)
-                        e = long_problems(lv, t["reasoning"], lo=6, hi=14, dmax=40)
-                        if e:
-                            errs[k + " long"] = e
-                        else:
-                            best["long"][k] = [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv]
-                            used_by.add(f"{prov}:{actual}")
-                    if t.get("missing") and k not in best["gaps"]:
-                        gv = (out.get("gaps") or {}).get(k)
-                        if not gap_problems(gv, len(t["missing"])):
-                            best["gaps"][k] = [str(g).strip() for g in gv]
-                print(f"  {BOT_NAMES[who]} {prov}:{actual} try {attempt}: {len(best['tests'])}/{len(tests)} short, {len(best['long'])}/{len(tests)} long", flush=True)
-                for k, e in errs.items():
-                    print(f"    {k}: {'; '.join(e)[:400]}", flush=True)
-                if done():
-                    break
-                ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + \
-                    "\n".join(f"{k}: {'; '.join(e)}" for k, e in errs.items())
-            if done():
-                break
+            if k not in best["long"] and k in near:
+                best["long"][k] = near[k][1]; used_by.add(near[k][2])
+                print(f"  {BOT_NAMES[who]} {k}: kept the closest long version (only length or rhythm off)", flush=True)
         for t in tests:
             if t.get("missing") and t["key"] not in best["gaps"]:
                 best["gaps"][t["key"]] = [plain_gap(m) for m in t["missing"]][:5]
+        best = for_readers(best, maps)
         try:
             best["sources"] = sources(path, tests=[dict(id=t["id"], evidence=t["evidence"]) for t in tests])
         except Exception as e:

@@ -668,12 +668,12 @@ def _xml(tag, block):
     return m.group(1).strip() if m else None
 
 
-def insiders(cik, filings, date, months=24, cap=150):
+def insiders(cik, filings, date, months=24, cap=400):
     """Section 1d C5: open-market buying and selling by officers and directors in the 24 months before the judging date,
     from their Form 4 filings (codes P = bought, S = sold; grants, option exercises and tax withholding are not trades)."""
     start = (dt.date.fromisoformat(date) - dt.timedelta(days=int(months * 30.44))).isoformat()
     f4 = [f for f in filings if f["form"] == "4" and start < f["filingDate"] <= date][:cap]
-    people, read, failed = {}, 0, 0
+    people, outsiders, read, failed = {}, {}, 0, 0
     for f in f4:
         doc = re.sub(r"^xsl[^/]*/", "", f.get("primaryDocument") or "")
         if not doc.endswith(".xml"):
@@ -686,6 +686,21 @@ def insiders(cik, filings, date, months=24, cap=150):
             continue
         read += 1
         name = _xml("rptOwnerName", x) or "unknown"
+        # C5 asks about the people running the company: officers and directors. A holder of 10% or more who is neither
+        # (an investment firm, say) trades for its own reasons and is listed apart, never counted as insider selling.
+        officer_or_director = _xml("isOfficer", x) in ("1", "true") or _xml("isDirector", x) in ("1", "true")
+        if not officer_or_director:
+            big = outsiders.setdefault(name, dict(sold_shares=0, bought_shares=0, filings=0))
+            big["filings"] += 1
+            for t in re.findall(r"<nonDerivativeTransaction>(.*?)</nonDerivativeTransaction>", x, re.S):
+                try:
+                    n = float(_xml("transactionShares", t) or 0)
+                except ValueError:
+                    continue
+                code = _xml("transactionCode", t)
+                if code in ("S", "P"):
+                    big["sold_shares" if code == "S" else "bought_shares"] += n
+            continue
         title = _xml("officerTitle", x) or ("Director" if _xml("isDirector", x) in ("1", "true") else "")
         plan = _xml("aff10b5One", x) in ("1", "true")
         p = people.setdefault(name, dict(title=title, bought_shares=0, bought_value=0, sold_shares=0, sold_value=0,
@@ -713,7 +728,8 @@ def insiders(cik, filings, date, months=24, cap=150):
                 capped=len(f4) == cap, open_market_bought_shares=tot("bought_shares"), open_market_bought_value=tot("bought_value"),
                 open_market_sold_shares=tot("sold_shares"), open_market_sold_value=tot("sold_value"),
                 by_person={k: {a: (round(b) if isinstance(b, float) else b) for a, b in v.items()} for k, v in people.items()},
-                note="Form 4 open-market trades only (code P bought, S sold). Grants, option exercises and shares withheld for tax are not "
+                large_holders_not_officers={k: {a: (round(b) if isinstance(b, float) else b) for a, b in v.items()} for k, v in outsiders.items()},
+                note="Officers and directors only (holders of 10% or more who are neither are listed apart and not counted). Form 4 open-market trades only (code P bought, S sold). Grants, option exercises and shares withheld for tax are not "
                      "trades. Sales under a 10b5-1 plan were set in advance. Values are the prices on the forms.")
 
 
@@ -1227,7 +1243,7 @@ def ten_k_sections(cik, f):
     item8 = secs.pop("8")
     seg = ""
     for m in re.finditer(r"(?i)\n[^\n]{0,40}segment (information|reporting|data)[^\n]{0,60}\n", item8 or t):
-        seg = (item8 or t)[m.start():m.start() + 7000]
+        seg = (item8 or t)[m.start():m.start() + 13000]
     flags = dict(
         going_concern=find_snippets(t, r"substantial doubt[^.]{0,120}going concern|going concern[^.]{0,120}substantial doubt"),
         covenant_breach_or_waiver=find_snippets(t, r"(not in compliance|breach(ed)?|waiver)[^.]{0,80}covenant|covenant[^.]{0,80}(waiver|breach|not in compliance)"),
@@ -1237,11 +1253,13 @@ def ten_k_sections(cik, f):
                                         r"|material weakness(es)? (was|were|has been|have been|existed|exists) (identified|reported|in our)", limit=3),
         non_gaap_adjusted=find_snippets(secs["7"] or "", r"(adjusted|non-gaap|non gaap)\s+(net income|earnings|ebitda|operating income|eps)", width=200, limit=4),
     )
-    budget = {"1": 18000, "1a": 16000, "3": 4000, "7": 26000, "9a": 4000}
+    # Generous, so a clause near the end of a long Item 1 (a contract's renewal terms, say) is never cut off (owner, 19 Dec:
+    # exhaustive). About 60k tokens in all, inside every model the chain allows (100k+ context).
+    budget = {"1": 45000, "1a": 35000, "3": 10000, "7": 60000, "9a": 6000}
     return dict(doc=f.get("form") if foreign else "10-K", filed=f["filingDate"], period=f.get("reportDate"), length=len(t),
                 labels=FOREIGN_LABEL.get(f.get("form", "")[:4]) if foreign else None,
                 sections={("item_" + k): clip(v, budget[k]) for k, v in secs.items()},
-                segment_note=clip(seg, 6000), fact_flags=flags,
+                segment_note=clip(seg, 12000), fact_flags=flags,
                 found={k: bool(v) for k, v in secs.items()})
 
 
