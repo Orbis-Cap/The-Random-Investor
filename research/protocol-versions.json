@@ -35,6 +35,13 @@
    "from": "2026-12-19",
    "commit": "6de5629",
    "note": "Minimum history 3 years; owner's review of the Visa answers (market share, tangible returns, Test 4 materiality, best models only)."
+  },
+  {
+   "version": "3.1",
+   "sha256": "11185487df7ffa66dc7bd2e9fd0978076d32ea5ce1410c6baac0e86d116c3662",
+   "from": "2026-12-19",
+   "commit": "d10560b",
+   "note": "Runs share the best answering model; the other provider's strong models stay free to review (owner, 19 Dec)."
   }
  ]
 }
