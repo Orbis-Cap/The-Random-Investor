@@ -109,9 +109,31 @@ def evidence_pack(cid, date, price, comp=None):
 
 
 # ---------------------------------------------------------------- providers
+PATIENT = [None]   # set while asking one of the best models: wait longer for it before falling back (owner, 19 Dec)
+
+
+def best_models(chain):
+    """The two best models of each provider. At one company a day, they are worth waiting a few minutes for."""
+    out = []
+    for prov in ("gemini:", "openrouter:", "claude:"):
+        out += [c for c in chain if c.startswith(prov)][:2]
+    return set(out)
+
+
+def patient(ask_fn, best):
+    """ask_fn, but a busy best model is retried for several minutes (TRI_BEST_TRIES) before the next model is tried."""
+    def wrapped(prov, model, prompt):
+        PATIENT[0] = int(os.environ.get("TRI_BEST_TRIES", "5")) if f"{prov}:{model}" in best else None
+        try:
+            return ask_fn(prov, model, prompt)
+        finally:
+            PATIENT[0] = None
+    return wrapped
+
+
 def _post(url, body, headers, tries=None):
     """POST with polite back-off on busy or rate-limited services (429/500/502/503/504)."""
-    tries = tries or int(os.environ.get("TRI_BUSY_TRIES", "2"))
+    tries = tries or PATIENT[0] or int(os.environ.get("TRI_BUSY_TRIES", "2"))
     import urllib.error
     for n in range(tries):
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
@@ -349,6 +371,10 @@ def blind(pack):
     b["test7"]["note"] = "Decided by the script from the price; the price and every price-based number are withheld."
     ps = b.get("peer_set") or {}
     ps["members"] = [dict(label=f"Peer {i + 1}", revenue=m.get("revenue")) for i, m in enumerate(ps.get("members") or [])]
+    ms = b.get("market_share")
+    if isinstance(ms, dict) and ms.get("largest_competitors"):   # rivals by label, like peers
+        ms["largest_competitors"] = [dict(label=f"Competitor {i + 1}", revenue=c.get("revenue"), share=c.get("share"))
+                                     for i, c in enumerate(ms["largest_competitors"])]
     web = (b.get("documents") or {}).get("company_website")
     if isinstance(web, dict):   # protocol 1e: ids, kinds and dates only (titles and addresses name the company)
         b["documents"]["company_website"] = {k: v for k, v in dict(
@@ -422,7 +448,7 @@ def reviewed(pack, combo, used, kind, prompt, runs=None):
     import models, review, style
     corpus = style._norm(prompt.replace("\\n", " "))
     chain = [c for c in models.choose()["chain"] if c not in DEAD]
-    return review.review(PROTOCOL, blind(pack), combo, used, kind, chain, ask, parse_json, check, corpus,
+    return review.review(PROTOCOL, blind(pack), combo, used, kind, chain, patient(ask, best_models(chain)), parse_json, check, corpus,
                          pause=float(os.environ.get("TRI_PAUSE", "4")), runs=runs)
 
 
@@ -467,8 +493,11 @@ def run_models(prompt, kind, with_specs=False):
     free models, best first (Gemini, then OpenRouter); run 3 starts with the best OpenRouter model so a second
     model gives its view."""
     import models
-    chain = models.choose()["chain"]
+    # the best free models only: no small model, and not the "any free model" router (owner, 19 Dec)
+    chain = [c for c in models.choose()["chain"] if not c.endswith("openrouter/free")
+             and (not c.startswith("openrouter:") or models.capable(c.split(":", 1)[1]))]
     second = next((i for i, c in enumerate(chain) if c.startswith("openrouter:")), 0)
+    asker = patient(ask, best_models(chain))
     import style
     corpus = style._norm(prompt.replace("\\n", " "))
     runs, used = [], []
@@ -489,7 +518,7 @@ def run_models(prompt, kind, with_specs=False):
             for attempt in range(2):
                 try:
                     time.sleep(float(os.environ.get("TRI_PAUSE", "4")))   # stay under free-tier requests-per-minute
-                    run = parse_json(ask(prov, model, role_prompt))
+                    run = parse_json(asker(prov, model, role_prompt))
                     errs = check(run, kind, corpus)
                     if errs:
                         raise ValueError("; ".join(errs))
