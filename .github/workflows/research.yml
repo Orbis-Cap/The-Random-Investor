@@ -14,9 +14,10 @@ permissions: { contents: write, actions: write }
 jobs:
   research:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 350   # GitHub's limit is 360; minutes are free on a public repo, so slow free models get all the time they need
     env:
       PYTHONUNBUFFERED: "1"
+      TRI_RESEARCH_MINUTES: "180"
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
       TRI_TIINGO_WAITS: "1"   # at most one 16-minute wait on Tiingo's hourly limit (the price cache makes a second unlikely); waiting is billed
@@ -83,6 +84,8 @@ jobs:
       - name: Plain words for the site (house style; never changes the verdict)
         if: inputs.pack_only != 'yes'
         continue-on-error: true
+        timeout-minutes: 150   # a safety stop only: research (180) + write-ups (150) stays inside the job's 350, so the upload and record steps always run
+        env: { TRI_PLAIN_MINUTES: "140" }
         run: python3 jobs/plain.py --missing --id "${{ inputs.id }}"
       - if: inputs.pack_only != 'yes'
         uses: actions/upload-artifact@v4
