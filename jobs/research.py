@@ -490,13 +490,12 @@ BUSY = set()   # models that were busy (429) during the runs: skipped for the la
 
 def run_models(prompt, kind, with_specs=False):
     """Three independent runs, one per lens (section 0e: Buffett, Munger, mechanical). Each walks the chain of
-    free models, best first (Gemini, then OpenRouter); run 3 starts with the best OpenRouter model so a second
-    model gives its view."""
+    free models in the same order, best first (Gemini, then OpenRouter), so the other provider's strong models
+    stay free to review (owner, 19 Dec: keep one strong model free for review; section 4d item 1)."""
     import models
     # the best free models only: no small model, and not the "any free model" router (owner, 19 Dec)
     chain = [c for c in models.choose()["chain"] if not c.endswith("openrouter/free")
              and (not c.startswith("openrouter:") or models.capable(c.split(":", 1)[1]))]
-    second = next((i for i, c in enumerate(chain) if c.startswith("openrouter:")), 0)
     asker = patient(ask, best_models(chain))
     import style
     corpus = style._norm(prompt.replace("\\n", " "))
@@ -507,8 +506,7 @@ def run_models(prompt, kind, with_specs=False):
     for n in range(3):
         role = ROLES[n]
         role_prompt = with_role(prompt, role)
-        order = chain if n < 2 else chain[second:] + chain[:second]
-        for spec in order:
+        for spec in chain:
             if spec in DEAD or spec in BUSY:
                 continue
             if time.time() > stop:
@@ -574,7 +572,7 @@ def main():
     if len(runs) < 3 and (len(runs) < 2 or len({u.split(':', 1)[1] for u in used}) < 2):
         sys.exit("Not enough valid runs (need 3 valid runs, or 2 on different models). Nothing recorded.")
     if len({u.split(':', 1)[1] for u in used}) < 2:
-        print("Note: all runs used one model. The protocol prefers two; add an OpenRouter free model to TRI_MODELS when possible.")
+        print("Note: all three runs used one model; the reviewer is a different model, from another provider when one answers (section 4d).")
     first = combine(runs, pack, a.kind)
     try:
         combo, rev = reviewed(pack, first, used, a.kind, prompt, runs)
