@@ -99,5 +99,16 @@ class Lenses(unittest.TestCase):
         self.assertEqual(tries, ["g2", "g2"]); self.assertEqual(rec["outcome"], "agreed")
 
 
+    def test_the_best_models_are_waited_for(self):
+        chain = ["gemini:g1", "gemini:g2", "gemini:g3", "openrouter:big-70b", "openrouter:other-40b", "openrouter:third-30b"]
+        best = research.best_models(chain)
+        self.assertEqual(best, {"gemini:g1", "gemini:g2", "openrouter:big-70b", "openrouter:other-40b"})
+        seen = []
+        ask = research.patient(lambda p, m, q: seen.append(research.PATIENT[0]) or "{}", best)
+        os.environ["TRI_BEST_TRIES"] = "5"
+        ask("gemini", "g1", "x"); ask("gemini", "g3", "x")
+        self.assertEqual(seen, [5, None]); self.assertIsNone(research.PATIENT[0])
+
+
 if __name__ == "__main__":
     unittest.main()

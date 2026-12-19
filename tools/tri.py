@@ -166,6 +166,7 @@ def agreement(ver, dec):
 
 
 RESEARCH_OUT = {}   # id -> detail, written to site/data/research/ so the main data file stays small
+BOTS = {"buffett": "Warren Bot", "munger": "Munger Bot", "mechanical": "Abacus Bot"}   # protocol section 0e; the reviewer is "Review Bot"
 
 
 def research_detail(cid, ver):
@@ -185,6 +186,27 @@ def research_detail(cid, ver):
                         votes=t.get("votes", []), missing=t.get("missing", []),
                         **({"revised_from": t["revised_from"]} if t.get("revised_from") else {}),
                         **({"disputed": t["disputed"]} if t.get("disputed") else {}))
+    # Section 0e: each run's own call per test, under its bot's name (owner, 19 Dec). Only the one-liner is shown:
+    # it passed the same checks as every one-liner (plain words, under 20 words, no inside words).
+    for n, run in enumerate(runs):
+        role = run.get("role")
+        if role not in BOTS:
+            continue
+        for t in run.get("tests", []):
+            try:
+                k = TEST_KEYS[int(t["id"]) - 1]
+            except (TypeError, ValueError, IndexError):
+                continue
+            if k in tests:
+                tests[k].setdefault("bots", []).append(dict(bot=BOTS[role], role=role, result=t.get("result"), one_liner=t.get("one_liner", ""),
+                                                            model=(models[n] if n < len(models) else "") or ""))
+    rv = r.get("review") or {}
+    for k in tests:   # the review bot: did it question this test, and how did that end
+        tid = TEST_KEYS.index(k) + 1
+        asked = sum(len(o["objections"]) for rd in rv.get("rounds", []) if not rd.get("final") for o in rd.get("objections", []) if o.get("id") == tid)
+        if rv:
+            tests[k]["review_bot"] = dict(questions=asked, disputed=tid in (rv.get("disputed") or []), changed=tid in (rv.get("changed") or []),
+                                          model=rv.get("reviewer") or "")
     summaries = [dict(model=(models[i] if i < len(models) else "") or "", text=(run.get("overall") or {}).get("summary", ""))
                  for i, run in enumerate(runs) if (run.get("overall") or {}).get("summary")]
     pf = os.path.join(ROOT, re.sub(r"\.json$", "-plain.json", f))

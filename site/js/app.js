@@ -846,6 +846,17 @@ function votesHtml(votes) {
   const ord = ["1st", "2nd", "3rd", "4th", "5th"], n = ["once", "twice", "three times", "four times", "five times"][votes.length - 1] || votes.length + " times";
   return `<span class="vs-runs-h">The AI was asked ${n}:</span> ` + votes.map((v, i) => `<span class="run ${v === "fail" ? "fail" : "pass"}">${ord[i]} ${v === "fail" ? "Fail" : "Pass"}</span>`).join("");
 }
+/* Protocol 0e: each bot's own call and one-liner, then what the Review Bot made of it (owner, 19 Dec). */
+const BOT_ABOUT = {"Warren Bot": "thinks like Warren Buffett", "Munger Bot": "thinks like Charlie Munger", "Abacus Bot": "purely mechanical: numbers, rules, base rates", "Review Bot": "checks the other three against the evidence and the rules"};
+function botsHtml(bots, rb) {
+  const call = r => `<span class="run ${r === "fail" ? "fail" : "pass"}">${r === "fail" ? "Fail" : "Pass"}</span>`;
+  const li = b => `<li><span class="bot-n" title="${esc(BOT_ABOUT[b.bot] || "")}">${esc(b.bot)}</span> ${call(b.result)} ${b.one_liner ? `<span class="bot-t">${esc(b.one_liner)}</span>` : ""}</li>`;
+  const rv = !rb ? "" : `<li><span class="bot-n" title="${esc(BOT_ABOUT["Review Bot"])}">Review Bot</span> <span class="bot-t">${
+    rb.disputed ? "Still disagrees with this call after the questions ran out." :
+    rb.changed ? `Questioned it${rb.questions > 1 ? ` (${rb.questions} questions)` : ""}, and the call was corrected before it agreed.` :
+    rb.questions ? `Asked ${rb.questions > 1 ? rb.questions + " questions" : "a question"}, was satisfied by the answer${rb.questions > 1 ? "s" : ""}, and agreed.` : "Checked it and agreed."}</span></li>`;
+  return `<ul class="bots">${bots.map(li).join("")}${rv}</ul>`;
+}
 const verdictWord = txt => esc(txt).replace(/^(Fail|Pass)\b/, (m) => `<span class="vword ${m.toLowerCase()}">${m}</span>`);
 function fillResearch(p, r) {
   const box = $("#coBody"); if (!box || !box.querySelector(".vs")) return;
@@ -868,7 +879,9 @@ function fillResearch(p, r) {
       const [first, ...rest] = t.plain.split(/(?<=[.?])\s+/);   // the verdict word in bold
       row.querySelector(".vs-plain").innerHTML = `<p><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`;
     }
-    const runs = row.querySelector(".vs-runs"); if ((t.votes || []).length) { runs.hidden = false; runs.innerHTML = votesHtml(t.votes); }
+    const runs = row.querySelector(".vs-runs");
+    if ((t.bots || []).length) { runs.hidden = false; runs.classList.add("bots"); runs.innerHTML = botsHtml(t.bots, t.review_bot); }
+    else if ((t.votes || []).length) { runs.hidden = false; runs.innerHTML = votesHtml(t.votes); }
     // Only the checked plain bullets reach a visitor. The AI's raw working stays in the downloadable record.
     const long = (t.long || []).length ? `<ul class="long">${t.long.map(x => `<li><b>${esc(String(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(x.detail)}</li>`).join("")}</ul>` : "";
     if (long) {
