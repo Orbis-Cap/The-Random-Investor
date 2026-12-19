@@ -401,6 +401,8 @@ def blind(pack):
         ins["by_person"] = [dict(label=f"Insider {i + 1}", title=v.get("title"),
                                  **{a: c for a, c in v.items() if a != "title" and not a.endswith("_value")})
                             for i, v in enumerate((ins.get("by_person") or {}).values())]
+        ins["large_holders_not_officers"] = [dict(label=f"Large holder {i + 1}", **v)
+                                             for i, v in enumerate((ins.get("large_holders_not_officers") or {}).values())]
     web = (b.get("documents") or {}).get("company_website")
     if isinstance(web, dict):   # protocol 1e: ids, kinds and dates only (titles and addresses name the company)
         b["documents"]["company_website"] = {k: v for k, v in dict(

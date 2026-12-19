@@ -75,3 +75,10 @@ def test_review_bot_assessments_and_bot_write_ups_reach_the_page():
         assert t["numbers"][0]["name"].startswith("Gross margin") and t["numbers"][0]["value"] == "85.0%" and t["numbers"][0]["met"] is True
     finally:
         shutil.rmtree(d); tri.RESEARCH_OUT.clear()
+
+
+def test_rounded_figures_are_not_new_numbers():
+    import plain
+    w = "net_debt_in_years_of_owner_earnings: 1.5414, roa 0.3873, net debt 1207700000"
+    assert not [e for e in plain.problems("Pass. Net debt is 1.54 years, return on assets 38.7%.", "pass", w) if "numbers" in e]
+    assert [e for e in plain.problems("Pass. Net debt is 2.9 years.", "pass", w) if "numbers" in e]

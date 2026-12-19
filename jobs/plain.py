@@ -41,6 +41,33 @@ def numbers(s):
     return {n.replace(",", "").rstrip(".") for n in re.findall(r"\d[\d,]*\.?\d*", s)}
 
 
+_ALLOWED = {}
+
+
+def allowed(working):
+    """The numbers a retelling may use: those in the working, and the same numbers rounded the way people write them
+    (1.5414 -> 1.54 or 1.5; 0.3873 -> 38.7%; 1,207,700,000 -> 1.21 billion or 1,208 million). Never a new figure."""
+    if working in _ALLOWED:
+        return _ALLOWED[working]
+    out = set(numbers(working))
+    def add(v):
+        for k in (0, 1, 2):
+            r = round(v, k)
+            out.add(f"{r:.{k}f}"); out.add(f"{r:.{k}f}".rstrip("0").rstrip(".") if "." in f"{r:.{k}f}" else f"{r:.{k}f}")
+    for n in list(out):
+        try:
+            x = float(n)
+        except ValueError:
+            continue
+        add(x)
+        if abs(x) < 10:
+            add(x * 100)
+        if abs(x) >= 1e5:
+            add(x / 1e6); add(x / 1e9)
+    _ALLOWED[working] = out
+    return out
+
+
 def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers=3):
     errs = []
     t = (text or "").strip()
@@ -52,7 +79,7 @@ def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers
         m = re.search(pat, t, re.I)
         if m:
             errs.append(f"jargon: {m.group(0)}")
-    new = sorted(n for n in numbers(t) - numbers(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
+    new = sorted(n for n in numbers(t) - allowed(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
     if new:
         errs.append(f"numbers not in the full working: {new}")
     if re.search(r"[\"“”]", t):
@@ -115,7 +142,7 @@ def long_problems(items, working, lo=3, hi=5, dmax=30):
         openers[op] = openers.get(op, 0) + 1
         if openers[op] == 3:
             errs.append(f"long: three details open with '{op}' (vary it)")
-        new = sorted(n for n in numbers(both) - numbers(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
+        new = sorted(n for n in numbers(both) - allowed(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
         if new:
             errs.append(f"long {i}: numbers not in the full working: {new}")
         if "!" in both:
@@ -644,12 +671,13 @@ def bot_tests(path, who):
     r = json.load(open(path))
     comb = {int(t["id"]): t for t in (r.get("combined") or {}).get("tests", []) if str(t.get("id", "")).isdigit() or isinstance(t.get("id"), int)}
     out = []
+    figs = _figures_text(path, r)
     if who == "review":
         import review
         for tid, a in sorted(review.latest_assessments(r.get("review")).items(), key=lambda x: int(x[0])):
             tid = int(tid)
             if tid in comb and 1 <= tid <= 7:
-                out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=comb[tid]["result"], reasoning=a["assessment"], missing=[],
+                out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=comb[tid]["result"], reasoning=a["assessment"] + figs.get(tid, ""), missing=[],
                                 evidence=[dict(doc=c.get("doc", ""), location=c.get("location", ""), quote=c.get("quote", "")) for c in a.get("checked") or []]))
         return out
     run = next((x for x in r.get("runs") or [] if x.get("role") == who), None)
@@ -659,8 +687,24 @@ def bot_tests(path, who):
         except (KeyError, TypeError, ValueError):
             continue
         if 1 <= tid <= 7:
-            out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=t.get("result", "fail"), reasoning=t.get("reasoning", "") or "",
+            out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=t.get("result", "fail"),
+                            reasoning=(t.get("reasoning", "") or "") + figs.get(tid, ""),
                             missing=[m for m in t.get("missing") or [] if not re.search(r"withheld", m, re.I)], evidence=t.get("evidence") or []))
+    return out
+
+
+def _figures_text(path, r):
+    """The figure rows of each test, as the working's appendix: the company's value and the peers' median and top quarter."""
+    out = {}
+    try:
+        pack = json.load(open(os.path.join(os.path.dirname(path), r.get("pack_file") or "")))
+    except (OSError, ValueError):
+        return out
+    for f in pack.get("figures") or []:
+        if not isinstance(f.get("test"), int):
+            continue
+        bits = [f"{f.get('metric')}: {f.get('value')}"] + [f"{k} {f[k]}" for k in ("peer_median", "peer_p25", "peer_p75") if f.get(k) is not None]
+        out[f["test"]] = out.get(f["test"], "\nFigures:") + "\n- " + ", ".join(str(b) for b in bits)
     return out
 
 
@@ -716,7 +760,9 @@ For each heading write, in {BOT_NAMES[who]}'s voice but in the third person abou
   quotation marks) is fine. The last bullet is the one a reader remembers: a dry, homespun line tied to this company's facts.
 "gaps": for each heading that lists "Not found in the filings", the same gaps as short plain phrases (2 to 6 words, at most 5).
 
-Plain words for a reader who has never read an annual report: explain any finance term once, briefly. The reader must never see how
+Plain words for a reader who has never read an annual report: explain any finance term once, briefly. Write about the company in
+the third person; never "you" or "your". Round figures the usual way (38.7% for 0.3873, 1.5 years for 1.5414). Every point is
+2 to 6 words. No words like guaranteed, certain or sure thing. The reader must never see how
 the working was made: never mention a script, a pack, a protocol, sections, steps by number, item or form numbers, method codes,
 field names written_like_this, JSON, brackets, true/false, the AI, the model, the researcher or the bot's own name. Never write the
 verdict words (pass, fail) in the bullets. No exclamation marks or hype words.
