@@ -147,6 +147,7 @@ def latest_review(evs, cid, name=None):
     if not v:
         return None
     return dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), calibrated=v.get("calibrated"),
+                tests={k: (v.get("tests") or {})[k]["result"] for k in TEST_KEYS if isinstance((v.get("tests") or {}).get(k), dict)},
                 review=v.get("review"), research=research_detail(cid, v, name))
 
 
@@ -255,6 +256,35 @@ def research_detail(cid, ver, name=None):
             t["missing"] = [m for m in t["missing"] if "withheld" not in m.lower()]
     # one file per verdict, so a same-day re-run never shares a name with the verdict it replaced
     name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + re.sub(r"[^A-Za-z0-9_-]", "_", os.path.basename(f)[:-5]) + ".js"
+    # The format pass (owner, 19 Dec: "the output must be for a lay person"): every raw text the page shows (the Review Bot's
+    # review, its questions and the answers, a bot's working while its long version is missing) is shown as the AI-formatted
+    # lead and bullets from <file>-plain-format.json, or, if none was written, as plain.lay_format's rule-based version.
+    sys.path.insert(0, os.path.join(ROOT, "jobs"))
+    import plain as _pl
+    try:
+        _store = json.load(open(_pl.format_file(os.path.join(ROOT, f)))).get("blocks") or {}
+    except (OSError, ValueError):
+        _store = {}
+    fmt = lambda txt: _store.get(_pl.fmt_key(txt)) or _pl.lay_format(txt)
+    where = lambda w: re.sub(r"\bItem (\d+[A-Ca-c]?)\b", lambda m: _pl.ITEM_NAMES.get(m.group(1).lower(), "Item " + m.group(1)), str(w))
+    for t in tests.values():
+        t["missing"] = [_pl.lay_words(m) for m in t.get("missing") or []]
+        for holder in [t] + t.get("bots", []) + ([t["review_bot"]] if t.get("review_bot") else []):
+            holder["missing"] = [_pl.lay_words(m) for m in holder.get("missing") or []] if holder.get("missing") else holder.get("missing")
+            for x in holder.get("sources") or []:
+                if isinstance(x, dict) and x.get("where"):
+                    x["where"] = where(x["where"])
+        for b in t.get("bots", []):
+            if b.get("working"):
+                b["working_f"] = fmt(b.pop("working"))
+        rb = t.get("review_bot")
+        if rb:
+            if rb.get("assessment"):
+                rb["assessment_f"] = fmt(rb.pop("assessment"))
+            for e in rb.get("exchange") or []:
+                e["questions_f"] = [fmt(q) for q in e.pop("questions", None) or []]
+                for a in e.get("answers") or []:
+                    a["reply_f"] = fmt(a.pop("reply", ""))
     # The researcher worked blind; a reader sees the real names, and no markdown (owner, 19 Dec: "Name J, Name H", "**")
     readable = for_readers(dict(summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
                                 plain_summary=plain.get("summary", ""), review=r.get("review")), f, r, pack, name)

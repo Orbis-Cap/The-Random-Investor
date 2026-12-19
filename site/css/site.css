@@ -750,6 +750,11 @@ ol.src{margin:0 0 6px 18px;padding:0;font-size:12px;color:var(--muted)}ol.src li
 dialog.wide .vs-why .vs-text{max-height:none}
 ul.long{margin:0 0 8px;padding-left:20px;display:grid;gap:6px;line-height:1.5}
 ul.long b{color:var(--ink)}
+.fmt-lead{font-weight:600;color:var(--ink);margin:0 0 6px;line-height:1.5}
+.rb-ex{display:grid;gap:12px}
+.rb-round{font-weight:700;margin:0 0 4px}
+.rb-l{font-size:.78em;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#666);margin:6px 0 2px}
+.rb-q,.rb-a{padding-left:10px;border-left:2px solid var(--line,#ddd)}
 .vs-why .missing{font-size:13px;margin:6px 0 8px;color:var(--muted)}
 .vs-why details.raw{margin-top:6px;font-size:12px;color:var(--muted)}
 .vs-why details.raw summary{cursor:pointer;font-weight:700}
