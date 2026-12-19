@@ -25,3 +25,24 @@ def test_competitors_are_blinded_like_peers():
     b = research.blind(pack)
     assert b["market_share"]["largest_competitors"] == [dict(label="Competitor 1", revenue=5, share=0.2)]
     assert "Rival" not in str(b)
+
+
+def test_each_bot_and_the_review_bot_reach_the_company_page():
+    import json, tempfile, tri
+    runs = [dict(role=r, tests=[dict(id=i, result="pass" if r != "munger" else "fail", one_liner=f"{r} on {i}") for i in range(1, 8)])
+            for r in ("buffett", "munger", "mechanical")]
+    rec = dict(runs=runs, models=["gemini:g1", "gemini:g1", "openrouter:o-70b"],
+               combined=dict(tests=[dict(id=i, result="pass", votes=["pass", "fail", "pass"]) for i in range(1, 8)]),
+               review=dict(reviewer="openrouter:o-70b", disputed=[], changed=[2],
+                           rounds=[dict(round=1, objections=[dict(id=2, objections=[{"kind": "other", "detail": "x"}])]), dict(round=2, objections=[])]))
+    d = tempfile.mkdtemp(dir=os.path.join(ROOT, "research"))
+    try:
+        f = os.path.join(d, "2026-12-19-review.json"); json.dump(rec, open(f, "w"))
+        name = tri.research_detail("CIKTEST", dict(file=os.path.relpath(f, ROOT), date="2026-12-19"))
+        t = tri.RESEARCH_OUT[name]["tests"]
+        assert [b["bot"] for b in t["moat"]["bots"]] == ["Warren Bot", "Munger Bot", "Abacus Bot"]
+        assert t["moat"]["bots"][1]["result"] == "fail" and t["moat"]["bots"][0]["one_liner"] == "buffett on 2"
+        assert t["moat"]["review_bot"] == dict(questions=1, disputed=False, changed=True, model="openrouter:o-70b")
+        assert t["understand"]["review_bot"]["questions"] == 0
+    finally:
+        import shutil; shutil.rmtree(d); tri.RESEARCH_OUT.clear()
