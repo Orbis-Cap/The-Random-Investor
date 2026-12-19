@@ -403,7 +403,8 @@ def _cagr(series):
     return (b / a) ** (1 / n) - 1
 
 
-MIN_KNOWN = 7   # Test 6 step 2: years (of 10) with an operating income figure needed to judge (TRI working threshold)
+MIN_KNOWN = 3   # Tests 3 and 6: years (of up to 10) with a figure needed to judge (owner, 19 Dec 2026: 3 years is enough)
+MIN_HISTORY = 3   # section 1: fewer years of history than this fails Tests 3, 6 and 7 (owner, 19 Dec 2026; was 5)
 
 
 def metrics(h):
@@ -465,6 +466,8 @@ def metrics(h):
         operating_margin_fall=(statistics.mean(om.values()) - om[max(om)]) if len(om) >= 3 else None,
         owner_earnings_by_year=oe, owner_earnings_positive_years=None if oe_gap else sum(1 for y in yrs if (oe.get(y) or 0) > 0),
         owner_earnings_years_known=oe_known, owner_earnings_last5_known=len(oe5), owner_earnings_gap=oe_gap,
+        # Test 3 step 3 compares the positive share of the years that have a figure, so a short history is not a shortfall
+        owner_earnings_positive_share=None if oe_gap or not oe_known else round(sum(1 for y in yrs if (oe.get(y) or 0) > 0) / oe_known, 4),
         owner_earnings_5y_avg=avg_oe5, owner_earnings_growth_10y=_cagr(oe),
         # only the years in the 10-year window count; a year with no figure is missing, not a loss
         operating_income_positive_years=sum(1 for y in yrs if (h["operating_income"].get(y) or 0) > 0),
@@ -784,8 +787,8 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None):
     if base is None:
         out["data_gap"] = (f"DATA GAP, not losses: only {m.get('owner_earnings_last5_known', 0)} of the latest 5 years have both net income and "
                            "capital expenditure, so owner earnings and the value per share cannot be worked out; missing evidence counts as a Fail (P6)")
-    if m["years_of_history"] < 5:
-        out.update(result="fail", reason="fewer than 5 years of financial history (section 1)")
+    if m["years_of_history"] < MIN_HISTORY:
+        out.update(result="fail", reason=f"fewer than {MIN_HISTORY} years of financial history (section 1)")
     return out
 
 
@@ -1133,7 +1136,8 @@ def build(cik, date, price=None, ticker=None):
         return None if x is None or not p.get("enough_peers") else x <= p[k]
 
     s_gm, s_gmf = ps("gross_margin_10y_avg", m["gross_margin_10y_avg"]), ps("gross_margin_fall", m["gross_margin_fall"])
-    s_roe, s_oep = ps("roe_10y_avg", m["roe_10y_avg"]), ps("owner_earnings_positive_years", m["owner_earnings_positive_years"])
+    s_roe, s_oep = ps("roe_10y_avg", m["roe_10y_avg"]), ps("owner_earnings_positive_share", m["owner_earnings_positive_share"])
+    below_max = max(0, round(0.2 * len(roe_med))) if roe_med else 2   # 2 of 10, scaled to the years compared
     s_nd = ps("net_debt_in_years_of_owner_earnings", m["net_debt_in_years_of_owner_earnings"])
     s_ic = ps("interest_cover", m["interest_cover"])
     s_opy, s_wf = ps("operating_income_profitable_share", m["operating_income_profitable_share"]), ps("worst_revenue_fall", m["worst_revenue_fall"])
@@ -1160,11 +1164,13 @@ def build(cik, date, price=None, ticker=None):
             "context only", None, s_om),
         row(3, "roe_10y_avg", m["roe_10y_avg"], "value >= peer_p75", ge(m["roe_10y_avg"], s_roe, "peer_p75"), s_roe,
             calc="net income / year-end equity; years with negative equity excluded"),
-        row(3, "roe_years_below_peer_median", below, "value <= 2", below <= 2 if roe_med else None, dict(years_compared=len(roe_med)), basis="peer"),
-        row(3, "owner_earnings_positive_years", m["owner_earnings_positive_years"], "value >= peer_median",
-            ge(m["owner_earnings_positive_years"], s_oep, "peer_median"), s_oep,
+        row(3, "roe_years_below_peer_median", below, f"value <= {below_max} (2 in 10 of the {len(roe_med)} years compared, rounded)",
+            below <= below_max if roe_med else None, dict(years_compared=len(roe_med)), basis="peer"),
+        row(3, "owner_earnings_positive_share", m["owner_earnings_positive_share"], "value >= peer_median",
+            ge(m["owner_earnings_positive_share"], s_oep, "peer_median"), s_oep,
             basis="data gap" if m["owner_earnings_gap"] else "peer",
-            calc=h["owner_earnings_note"] + ("" if not m["owner_earnings_gap"] else
+            calc=h["owner_earnings_note"] + f"; positive in {m['owner_earnings_positive_years']} of {m['owner_earnings_years_known']} years with a figure"
+                 + ("" if not m["owner_earnings_gap"] else
                  f". DATA GAP, not losses: only {m['owner_earnings_years_known']} of {len(yrs)} years have both net income and capital "
                  "expenditure, so this step cannot be judged; missing evidence counts as a Fail (P6)")),
         row(4, "acquisition_over_10pct_assets_written_down_25pct", m["acquisition_written_down"], "value == false",
@@ -1182,7 +1188,7 @@ def build(cik, date, price=None, ticker=None):
         row(5, "diluted_shares_change_3y", m["diluted_share_change_3y"], "value <= 0.10 unless an acquisition explains it",
             None if m["diluted_share_change_3y"] is None else m["diluted_share_change_3y"] <= 0.10, basis="fact"),
         row(6, "operating_income_profitable_share", m["operating_income_profitable_share"],
-            f"value >= peer_p75; needs an operating income figure for at least {MIN_KNOWN} of the 10 years (TRI working threshold)",
+            f"value >= peer_p75; needs an operating income figure for at least {MIN_KNOWN} years (owner's rule)",
             ge(m["operating_income_profitable_share"], s_opy, "peer_p75"), s_opy,
             basis="peer" if m["operating_income_profitable_share"] is not None else "data gap",
             calc=(f"years with positive operating income / years with a figure, in the 10-year window; {m['operating_income_positive_years']} of "
