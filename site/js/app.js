@@ -782,7 +782,7 @@ function openCompany(id, as_is = false) {
 function botReviewBlock(p) {
   const V = p.ai_review; if (!V) return "";
   const rows = CRITERIA.filter(([k]) => k !== "valuation").map(([k, t]) =>
-    `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs bots"><p class="note">Loading…</p></div></article>`).join("");
+    `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs"><p class="note">Loading…</p></div></article>`).join("");
   return `<section class="verdict bot-review"><h4 class="sub-h">The bots' latest review</h4>
     <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${chip(V.result)}. It is advice; my decisions are the ones that count.${V.calibrated === false ? " The bots are still being tested on past companies." : ""}</p>
     <div class="vs">${rows}</div></section>`;
@@ -791,7 +791,7 @@ function fillBotReview(r) {
   const box = $("#coBody .bot-review"); if (!box) return;
   for (const [k, t] of Object.entries(r.tests || {})) {
     const runs = box.querySelector(`.vs-row[data-k="${k}"] .vs-runs`); if (!runs) continue;
-    runs.innerHTML = (t.bots || []).length ? botsHtml(t.bots, t.review_bot) : votesHtml(t.votes || []);
+    runs.innerHTML = (t.bots || []).length ? botsHtml(t.bots, t.review_bot, t.numbers) : votesHtml(t.votes || []);
   }
 }
 /* The AI's verdict and the owner's decision side by side. The owner's decision is final; the AI's
@@ -866,14 +866,40 @@ function votesHtml(votes) {
 }
 /* Protocol 0e: each bot's own call and one-liner, then what the Review Bot made of it (owner, 19 Dec). */
 const BOT_ABOUT = {"Warren Bot": "thinks like Warren Buffett", "Munger Bot": "thinks like Charlie Munger", "Abacus Bot": "purely mechanical: numbers, rules, base rates", "Review Bot": "checks the other three against the evidence and the rules"};
-function botsHtml(bots, rb) {
+/* Every source keeps its own footnote: the link, the place in the document, and the page(s). */
+function srcItems(list) {
+  return (list || []).map(x => {
+    const pg = (x.pages && x.pages.length ? x.pages : x.page ? [x.page] : []);
+    return `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}`
+      + (x.where ? `: ${esc(x.where)}` : "") + (pg.length ? `, p. ${pg.map(esc).join(", ")}` : ""); });
+}
+const srcFold = list => (list || []).length ? `<details class="src-d"><summary><span class="src-h">${list.length > 1 ? "Sources" : "Source"}</span> <span class="src-n">(${list.length})</span></summary><ol>${srcItems(list).map(x => `<li>${x}</li>`).join("")}</ol></details>` : "";
+const longList = L => (L || []).length ? `<ul class="long">${L.map(x => `<li><b>${esc(String(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(x.detail)}</li>`).join("")}</ul>` : "";
+const gapLine = M => (M || []).length ? `<p class="missing"><b>What the filings didn't show:</b> ${M.map(esc).join(" · ")}</p>` : "";
+/* The numbers behind a heading: the company against its competitors, the same table every bot read. */
+function numbersHtml(rows) {
+  if (!(rows || []).length) return "";
+  const ok = r => r.context ? '<span class="note">context</span>' : r.met === true ? '<span class="run pass">Yes</span>' : r.met === false ? '<span class="run fail">No</span>' : '<span class="note">not judged</span>';
+  return `<details class="nums"><summary>The numbers behind it <span class="src-n">(${rows.length})</span></summary><div class="nums-wrap"><table class="nums-t"><thead><tr><th>Measure</th><th>The company</th><th>Competitors' median</th><th>Competitors' top quarter</th><th>Meets the rule</th></tr></thead><tbody>${
+    rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.value)}</td><td>${r.peer_median ? esc(r.peer_median) : "–"}</td><td>${r.peer_top ? esc(r.peer_top) : "–"}</td><td>${ok(r)}</td></tr>`).join("")}</tbody></table></div><p class="note">Worked out from the company's and its competitors' annual reports filed with the SEC. Competitors are companies in the same industry with sales between a quarter and four times the company's.</p></details>`;
+}
+/* Protocol 0e: each bot's full view under each heading (owner, 19 Dec): verdict and plain words, the long version,
+   what the filings didn't show and numbered sources; then the Review Bot's own review and every question it asked. */
+function botsHtml(bots, rb, numbers) {
   const call = r => `<span class="run ${r === "fail" ? "fail" : "pass"}">${r === "fail" ? "Fail" : "Pass"}</span>`;
-  const li = b => `<li><span class="bot-n" title="${esc(BOT_ABOUT[b.bot] || "")}">${esc(b.bot)}</span> ${call(b.result)} ${b.one_liner ? `<span class="bot-t">${esc(b.one_liner)}</span>` : ""}</li>`;
-  const rv = !rb ? "" : `<li><span class="bot-n" title="${esc(BOT_ABOUT["Review Bot"])}">Review Bot</span> <span class="bot-t">${
-    rb.disputed ? "Still disagrees with this call after the questions ran out." :
-    rb.changed ? `Questioned it${rb.questions > 1 ? ` (${rb.questions} questions)` : ""}, and the call was corrected before it agreed.` :
-    rb.questions ? `Asked ${rb.questions > 1 ? rb.questions + " questions" : "a question"}, was satisfied by the answer${rb.questions > 1 ? "s" : ""}, and agreed.` : "Checked it and agreed."}</span></li>`;
-  return `<ul class="bots">${bots.map(li).join("")}${rv}</ul>`;
+  const plain = t => { if (!t) return ""; const [first, ...rest] = t.split(/(?<=[.?])\s+/); return `<p class="bot-plain"><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`; };
+  const body = b => `${plain(b.plain)}${(b.long || []).length || (b.missing || []).length ? `<details class="vs-why"><summary>The long version</summary><div class="vs-text">${longList(b.long)}${gapLine(b.missing)}</div></details>` : ""}${srcFold(b.sources)}`;
+  const one = b => `<div class="bot"><div class="bot-head"><span class="bot-n" title="${esc(BOT_ABOUT[b.bot] || "")}">${esc(b.bot)}</span> <small class="note">${esc(BOT_ABOUT[b.bot] || "")}</small> ${call(b.result)}</div>${b.plain ? "" : b.one_liner ? `<p class="bot-t">${esc(b.one_liner)}</p>` : ""}${body(b)}</div>`;
+  let rv = "";
+  if (rb) {
+    const status = rb.disputed ? "Still disagrees with this call after the questions ran out." :
+      rb.changed ? `Questioned it${rb.questions > 1 ? ` (${rb.questions} questions)` : ""}, and the call was corrected before it agreed.` :
+      rb.questions ? `Asked ${rb.questions > 1 ? rb.questions + " questions" : "a question"}, was satisfied by the answer${rb.questions > 1 ? "s" : ""}, and agreed.` : "Checked the other three and agreed.";
+    const ex = (rb.exchange || []).length ? `<details class="vs-why"><summary>Every question it asked, and the answers</summary><ol class="rb-ex">${rb.exchange.map(e => `<li><b>${e.final ? "Final look" : "Round " + esc(e.round)}.</b> ${e.questions.map(q => `<p><b>Question:</b> ${esc(q)}</p>`).join("")}${e.answers.map(a => `<p><b>Answer${a.accepted ? " (accepted, call corrected)" : ""}:</b> ${esc(a.reply)}</p>`).join("")}</li>`).join("")}</ol></details>` : "";
+    const own = rb.plain ? body(rb) : rb.assessment ? `<details class="vs-why" open><summary>Its review</summary><div class="vs-text"><p>${esc(rb.assessment)}</p></div></details>${srcFold(rb.sources)}` : "";
+    rv = `<div class="bot review"><div class="bot-head"><span class="bot-n" title="${esc(BOT_ABOUT["Review Bot"])}">Review Bot</span> <small class="note">${esc(BOT_ABOUT["Review Bot"])}</small></div><p class="bot-t">${status}</p>${own}${ex}</div>`;
+  }
+  return `${numbersHtml(numbers)}<div class="bots">${bots.map(one).join("")}${rv}</div>`;
 }
 const verdictWord = txt => esc(txt).replace(/^(Fail|Pass)\b/, (m) => `<span class="vword ${m.toLowerCase()}">${m}</span>`);
 function fillResearch(p, r) {
@@ -898,7 +924,7 @@ function fillResearch(p, r) {
       row.querySelector(".vs-plain").innerHTML = `<p><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`;
     }
     const runs = row.querySelector(".vs-runs");
-    if ((t.bots || []).length) { runs.hidden = false; runs.classList.add("bots"); runs.innerHTML = botsHtml(t.bots, t.review_bot); }
+    if ((t.bots || []).length) { runs.hidden = false; runs.innerHTML = botsHtml(t.bots, t.review_bot, t.numbers); }
     else if ((t.votes || []).length) { runs.hidden = false; runs.innerHTML = votesHtml(t.votes); }
     // Only the checked plain bullets reach a visitor. The AI's raw working stays in the downloadable record.
     const long = (t.long || []).length ? `<ul class="long">${t.long.map(x => `<li><b>${esc(String(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(x.detail)}</li>`).join("")}</ul>` : "";

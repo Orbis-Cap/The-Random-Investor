@@ -75,6 +75,8 @@ C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
                                                         "PaymentsToAcquireRoyaltyInterestsInMiningProperties")]),
     "interest": (D, [("us-gaap", c, "USD") for c in ("InterestExpense", "InterestExpenseDebt", "InterestPaidNet", "InterestPaid")]),
     "buybacks": (D, [("us-gaap", "PaymentsForRepurchaseOfCommonStock", "USD")]),
+    "sbc": (D, [("us-gaap", c, "USD") for c in ("ShareBasedCompensation", "AllocatedShareBasedCompensationExpense")]
+              + [("ifrs-full", "AdjustmentsForSharebasedPayments", "USD")]),
     "dividends": (D, [("us-gaap", c, "USD") for c in ("PaymentsOfDividends", "PaymentsOfDividendsCommonStock")]),
     "acquisitions": (D, [("us-gaap", "PaymentsToAcquireBusinessesNetOfCashAcquired", "USD")]),
     "goodwill_impairment": (D, [("us-gaap", "GoodwillImpairmentLoss", "USD")]),
@@ -100,6 +102,11 @@ C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
     "ltd_current": (I, [("us-gaap", c, "USD") for c in ("LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent")]),
     "debt_current": (I, [("us-gaap", "DebtCurrent", "USD"), ("ifrs-full", "CurrentBorrowings", "USD")]),
     "st_borrowings": (I, [("us-gaap", c, "USD") for c in ("ShortTermBorrowings", "CommercialPaper", "OtherShortTermBorrowings")]),
+    # Test 3: return on invested capital (works when buybacks have left equity negative, where ROE means nothing)
+    "income_tax": (D, [("us-gaap", "IncomeTaxExpenseBenefit", "USD"), ("ifrs-full", "IncomeTaxExpenseContinuingOperations", "USD")]),
+    "pretax": (D, [("us-gaap", c, "USD") for c in ("IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+                   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+                   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic")] + [("ifrs-full", "ProfitLossBeforeTax", "USD")]),
     "due_1y": (I, [("us-gaap", "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths", "USD")]),
     "due_2y": (I, [("us-gaap", "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo", "USD")]),
 }
@@ -411,6 +418,98 @@ MIN_KNOWN = 3   # Tests 3 and 6: years (of up to 10) with a figure needed to jud
 MIN_HISTORY = 3   # section 1: fewer years of history than this fails Tests 3, 6 and 7 (owner, 19 Dec 2026; was 5)
 
 
+def _tax_rate(h, y):
+    """Effective tax rate for the year when it is sensible (0-50%), else the U.S. federal statutory rate of that year."""
+    t, p = h.get("income_tax", {}).get(y), h.get("pretax", {}).get(y)
+    r = _div(t, p) if p and p > 0 else None
+    if r is not None and 0 <= r <= 0.5:
+        return r
+    return 0.35 if y < 2018 else 0.21
+
+
+def _yr_change(a, b):
+    """Change from a to b as a share of a, only when a is positive."""
+    return (b / a - 1) if a is not None and b is not None and a > 0 else None
+
+
+def extra_metrics(h, yrs, last, oe, avg_oe5, net_debt, due2, cash_last, roe):
+    """Protocol 3.2 (owner, 19 Dec 2026: every heading checked exhaustively, with a fallback wherever a measure can break)."""
+    G = lambda k: h.get(k) or {}   # tests build partial histories
+    ni, eq, rev, opi = G("net_income"), G("equity"), G("revenue"), G("operating_income")
+    # Return on invested capital: after-tax operating income / (debt + equity - cash). Unlike ROE it does not break when
+    # buybacks have taken equity below zero, and unlike ROE it is not flattered by debt.
+    ic = {y: (G("debt").get(y) or 0) + eq[y] - (G("cash_total").get(y) or 0) for y in yrs if y in eq and y in G("debt")}
+    roic = {y: opi[y] * (1 - _tax_rate(h, y)) / ic[y] for y in yrs if y in ic and ic[y] > 0 and opi.get(y) is not None}
+    # Debt + equity - cash below zero while operating income is positive: customers (prepaid fees, deferred revenue) fund
+    # the business, so it earns its profit on no capital of its own. No ratio can be worked out; the years are counted.
+    neg_cap = [y for y in yrs if y in ic and ic[y] <= 0 and (opi.get(y) or 0) > 0]
+    roa = {y: v for y, v in ((y, _div(ni.get(y), G("assets").get(y))) for y in yrs) if v is not None}
+    eq_known = [y for y in yrs if y in eq]
+    eq_neg = [y for y in eq_known if eq[y] <= 0]
+    # Earnings that turn into cash: owner earnings over net income, latest 5 years of the window
+    l5 = yrs[-5:]
+    ni5 = sum(ni[y] for y in l5 if y in ni and y in oe)
+    oe5s = sum(oe[y] for y in l5 if y in ni and y in oe)
+    conv = round(oe5s / ni5, 4) if ni5 > 0 and sum(1 for y in l5 if y in ni and y in oe) >= 3 else None
+    # Where buybacks and dividends came from: owner earnings, or new debt
+    pay5 = sum((G("buybacks").get(y) or 0) + (G("dividends").get(y) or 0) for y in l5)
+    oe_all5 = sum(oe.get(y) or 0 for y in l5)
+    d0 = G("debt").get(yrs[-6]) if len(yrs) >= 6 else (G("debt").get(yrs[0]) if yrs else None)
+    debt_rise = (G("debt").get(last) - d0) if last in G("debt") and d0 is not None else None
+    short = max(0, pay5 - max(oe_all5, 0))
+    by_debt = (round(min(short, max(debt_rise, 0)) / pay5, 4) if pay5 > 0 and debt_rise is not None else None)
+    losses5 = sum(1 for y in l5 if (ni.get(y) or 0) < 0)
+    # Years with a bad result that management should explain (Test 4 step 9, Method C2)
+    bad = []
+    for a, b in zip(yrs, yrs[1:]):
+        why = []
+        c = _yr_change(rev.get(a), rev.get(b))
+        if c is not None and c < -0.05:
+            why.append(f"revenue fell {-c:.0%}")
+        c = _yr_change(opi.get(a), opi.get(b))
+        if c is not None and c < -0.10:
+            why.append(f"operating income fell {-c:.0%}")
+        if (ni.get(b) or 0) < 0:
+            why.append("net loss")
+        gi, ast = G("goodwill_impairment").get(b) or 0, G("assets").get(b)
+        if ast and gi > 0.02 * ast:
+            why.append(f"goodwill write-down of {gi / ast:.0%} of assets")
+        if why:
+            bad.append(dict(year=b, what="; ".join(why)))
+    # Earning power over the window: the latest 3 years' operating income against the first 3 years'
+    ok = [y for y in yrs if opi.get(y) is not None]
+    trend = None
+    if len(ok) >= 6:
+        a3, b3 = statistics.mean(opi[y] for y in ok[:3]), statistics.mean(opi[y] for y in ok[-3:])
+        trend = round(b3 / a3 - 1, 4) if a3 > 0 else None
+    rk = [y for y in yrs if rev.get(y) is not None]
+    rev_g = _cagr({y: rev[y] for y in rk}) if len(rk) >= 3 else None
+    # Severe-recession test (Test 5): the worst owner-earnings year of the window, or half the 5-year average if that is lower
+    oek = [oe[y] for y in yrs if y in oe]
+    stressed = min(min(oek), 0.5 * avg_oe5) if oek and avg_oe5 is not None else None
+    intr = G("interest").get(last)
+    s_cover = (0.5 * opi[last] / intr) if intr and opi.get(last) is not None else (math.inf if (G("debt").get(last) or 0) == 0 else None)
+    nd_y = _div(net_debt, avg_oe5) if net_debt is not None and net_debt > 0 and avg_oe5 and avg_oe5 > 0 else (0 if net_debt is not None and net_debt <= 0 else None)
+    s_2y = None if stressed is None or due2 is None else (cash_last or 0) + 2 * max(stressed, 0) >= due2
+    recession = None
+    if nd_y is not None and s_cover is not None and s_2y is not None:
+        recession = nd_y <= 3 and s_cover >= 3 and s_2y
+    return dict(
+        roic_by_year=roic, roic_10y_median=statistics.median(roic.values()) if len(roic) >= 3 else None,
+        customer_funded_years=len(neg_cap), invested_capital_years_known=len(ic),
+        roa_by_year=roa, roa_10y_avg=statistics.mean(roa.values()) if len(roa) >= 3 else None,
+        equity_negative_years=len(eq_neg), equity_years_known=len(eq_known),
+        roe_meaningful=bool(eq_known) and len(eq_neg) * 2 < len(eq_known),
+        cash_conversion_5y=conv,
+        payouts_5y=pay5, owner_earnings_5y_sum=oe_all5, debt_rise_5y=debt_rise, payouts_share_funded_by_debt=by_debt,
+        losses_last5=losses5, bad_result_years=bad,
+        stock_pay_share_of_owner_earnings_5y=(round(sum(G("sbc").get(y) or 0 for y in l5) / oe_all5, 4) if oe_all5 > 0 and any(y in G("sbc") for y in l5) else None),
+        operating_income_trend=trend, revenue_growth_10y=round(rev_g, 4) if rev_g is not None else None,
+        stressed_owner_earnings=stressed, stressed_interest_cover=(round(s_cover, 2) if s_cover not in (None, math.inf) else s_cover),
+        stressed_cash_covers_2y_debt=s_2y, survives_severe_recession=recession,
+    )
+
+
 def metrics(h):
     yrs = h["years"]
     roe = {y: _div(h["net_income"].get(y), h["equity"].get(y)) for y in yrs}
@@ -467,7 +566,8 @@ def metrics(h):
     acq5 = sum(h["acquisitions"].get(y) or 0 for y in yrs[-6:-1]) if yrs else 0
     gwi = max([h["goodwill_impairment"].get(y) or 0 for y in yrs[-5:]] or [0])
     big_acq = bool(last and h["assets"].get(last) and acq5 > 0.10 * h["assets"][last])
-    return dict(
+    x = extra_metrics(h, yrs, last, oe, avg_oe5, net_debt, due2, cash_last, roe)
+    return dict(**x,
         years=yrs, years_of_history=len([y for y in yrs if y in h["revenue"] and y in h["net_income"]]),
         roe_by_year=roe, roe_10y_avg=statistics.mean(roe.values()) if len(roe) >= 3 else None,
         # the median year, not the mean: a year with almost no tangible equity left gives a ratio in the thousands of percent
@@ -543,6 +643,78 @@ def all_filings(cik, sub=None):
         except Exception:
             pass
     return sorted(rows, key=lambda r: r["filingDate"], reverse=True)
+
+
+def ceo_pay(facts, asof):
+    """Total pay of the CEO (principal executive officer) by fiscal year, from the pay-versus-performance table that
+    proxies tag in XBRL since 2023 (ecd:PeoTotalCompAmt). The latest proxy filed on or before `asof` wins for each year."""
+    out = {}
+    for concept in ("PeoTotalCompAmt", "PeoActuallyPaidCompAmt"):
+        best = {}
+        for r in facts.get("ecd", {}).get(concept, {}).get("units", {}).get("USD", []):
+            if r.get("filed", "9999") > asof or not r.get("end") or not r.get("start") or r["end"] > asof:
+                continue
+            if r.get("segment") or not 330 <= (dt.date.fromisoformat(r["end"]) - dt.date.fromisoformat(r["start"])).days <= 400:
+                continue
+            y = fiscal_label(r["end"])
+            if y not in best or r["filed"] > best[y][0]:
+                best[y] = (r["filed"], r["val"])
+        out[concept] = {y: v for y, (_, v) in sorted(best.items())}
+    return out
+
+
+def _xml(tag, block):
+    m = re.search(rf"<{tag}>\s*(?:<value>)?\s*([^<]*)", block)
+    return m.group(1).strip() if m else None
+
+
+def insiders(cik, filings, date, months=24, cap=150):
+    """Section 1d C5: open-market buying and selling by officers and directors in the 24 months before the judging date,
+    from their Form 4 filings (codes P = bought, S = sold; grants, option exercises and tax withholding are not trades)."""
+    start = (dt.date.fromisoformat(date) - dt.timedelta(days=int(months * 30.44))).isoformat()
+    f4 = [f for f in filings if f["form"] == "4" and start < f["filingDate"] <= date][:cap]
+    people, read, failed = {}, 0, 0
+    for f in f4:
+        doc = re.sub(r"^xsl[^/]*/", "", f.get("primaryDocument") or "")
+        if not doc.endswith(".xml"):
+            continue
+        try:
+            x = sec(f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{f['accessionNumber'].replace('-', '')}/{doc}", raw=True)
+            x = x.decode("utf-8", "replace") if isinstance(x, bytes) else x
+        except Exception:
+            failed += 1
+            continue
+        read += 1
+        name = _xml("rptOwnerName", x) or "unknown"
+        title = _xml("officerTitle", x) or ("Director" if _xml("isDirector", x) in ("1", "true") else "")
+        plan = _xml("aff10b5One", x) in ("1", "true")
+        p = people.setdefault(name, dict(title=title, bought_shares=0, bought_value=0, sold_shares=0, sold_value=0,
+                                         sales_under_10b5_1_plan=0, shares_held_after_last=None, filings=0))
+        p["filings"] += 1
+        for t in re.findall(r"<nonDerivativeTransaction>(.*?)</nonDerivativeTransaction>", x, re.S):
+            code = _xml("transactionCode", t)
+            try:
+                n = float(_xml("transactionShares", t) or 0); px = float(_xml("transactionPricePerShare", t) or 0)
+            except ValueError:
+                continue
+            if code == "P":
+                p["bought_shares"] += n; p["bought_value"] += n * px
+            elif code == "S":
+                p["sold_shares"] += n; p["sold_value"] += n * px
+                p["sales_under_10b5_1_plan"] += int(plan)
+            after = _xml("sharesOwnedFollowingTransaction", t)
+            if after:
+                try:
+                    p["shares_held_after_last"] = float(after)
+                except ValueError:
+                    pass
+    tot = lambda k: round(sum(v[k] for v in people.values()))
+    return dict(window_from=start, window_to=date, form4_filings=len(f4), read=read, unreadable=failed,
+                capped=len(f4) == cap, open_market_bought_shares=tot("bought_shares"), open_market_bought_value=tot("bought_value"),
+                open_market_sold_shares=tot("sold_shares"), open_market_sold_value=tot("sold_value"),
+                by_person={k: {a: (round(b) if isinstance(b, float) else b) for a, b in v.items()} for k, v in people.items()},
+                note="Form 4 open-market trades only (code P bought, S sold). Grants, option exercises and shares withheld for tax are not "
+                     "trades. Sales under a 10b5-1 plan were set in advance. Values are the prices on the forms.")
 
 
 REV_FRAMES = ("Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet")
@@ -1173,6 +1345,15 @@ def build(cik, date, price=None, ticker=None):
         if len(v) >= 5:
             roe_med[y] = pct(v, .5)
     below = sum(1 for y, r in m["roe_by_year"].items() if y in roe_med and r < roe_med[y])
+
+    def below_count(key):   # years the company's measure sat below the peers' median of the same measure that year
+        med = {}
+        for y in yrs:
+            v = [pm[key].get(y) for _, pm in peer_mets.values() if pm.get(key, {}).get(y) is not None]
+            if len(v) >= 5:
+                med[y] = pct(v, .5)
+        return sum(1 for y, r in m[key].items() if y in med and r < med[y]), len(med), \
+            sum(1 for y, r in m[key].items() if y in med and r >= med[y])
     opinc_med_negative = any(
         pct([pm["operating_income_by_year"].get(y) for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None], .5) < 0
         for y in yrs if len([1 for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None]) >= 5)
@@ -1197,6 +1378,19 @@ def build(cik, date, price=None, ticker=None):
     # peers' return on tangible equity, using their ROE where they carry no goodwill or intangibles (the two are then the same)
     s_rote = stats([pm["rote_10y_avg"] if pm.get("rote_10y_avg") is not None else pm["roe_10y_avg"] for _, pm in peer_mets.values()],
                    m.get("rote_10y_avg"))
+    s_roic, s_roa = ps("roic_10y_median", m["roic_10y_median"]), ps("roa_10y_avg", m["roa_10y_avg"])
+    s_conv, s_trend = ps("cash_conversion_5y", m["cash_conversion_5y"]), ps("operating_income_trend", m["operating_income_trend"])
+    s_rg = ps("revenue_growth_10y", m["revenue_growth_10y"])
+    # Step 1 passes on ROE, return on tangible equity or return on invested capital; step 2 follows the measure that passed
+    roe_ok = ge(m["roe_10y_avg"], s_roe, "peer_p75") if m["roe_meaningful"] else None
+    step1 = [("roe_by_year", "return on equity", roe_ok), ("rote_by_year", "return on tangible equity", ge(m.get("rote_10y_avg"), s_rote, "peer_p75")),
+             ("roic_by_year", "return on invested capital", ge(m["roic_10y_median"], s_roic, "peer_p75")),
+             ("roa_by_year", "return on assets", ge(m["roa_10y_avg"], s_roa, "peer_p75"))]
+    used = next((k for k, n, ok in step1 if ok), "roe_by_year" if m["roe_meaningful"] else "roa_by_year")
+    below, n_cmp, _ = below_count(used)
+    roe_med = {i: 0 for i in range(n_cmp)}
+    used_name = dict((k, n) for k, n, _ in step1)[used]
+    roic_above, roic_cmp = below_count("roic_by_year")[2], below_count("roic_by_year")[1]
     below_max = max(0, round(0.2 * len(roe_med))) if roe_med else 2   # 2 of 10, scaled to the years compared
     s_nd = ps("net_debt_in_years_of_owner_earnings", m["net_debt_in_years_of_owner_earnings"])
     s_ic = ps("interest_cover", m["interest_cover"])
@@ -1219,17 +1413,73 @@ def build(cik, date, price=None, ticker=None):
                 calc="gross profit / revenue, average of up to 10 years"),
             row(2, "gross_margin_fall_from_10y_avg", m["gross_margin_fall"], "value <= peer_median (fell no more than peers)",
                 le(m["gross_margin_fall"], s_gmf, "peer_median"), s_gmf, calc="10-year average gross margin minus latest year (positive = fallen)")]
+    filings = all_filings(cik, sub)
+    pay = ceo_pay(facts, date)
+    tot_pay = pay.get("PeoTotalCompAmt") or {}
+    ret = m["roe_by_year"] if m["roe_meaningful"] else (m["roic_by_year"] if len(m["roic_by_year"]) >= 3 else m["roa_by_year"])
+    ret_name = "return on equity" if m["roe_meaningful"] else ("return on invested capital" if len(m["roic_by_year"]) >= 3 else "return on assets")
+    rises = []
+    py = sorted(tot_pay)
+    for a, b in zip(py, py[1:]):
+        if tot_pay[b] > tot_pay[a] and ret.get(a) and ret.get(b) is not None and ret[a] > 0 and ret[b] < 0.75 * ret[a]:
+            rises.append(b)
+    pay_row = row(4, "ceo_pay_rose_while_returns_fell_by_a_quarter (step 5)", rises if len(py) >= 2 else None,
+                  "value == [] (no such year)" if len(py) >= 2 else
+                  "no pay-versus-performance figures filed by the judging date: read the proxy's summary compensation table",
+                  (not rises) if len(py) >= 2 else None, dict(ceo_total_pay_by_year=tot_pay, compensation_actually_paid_by_year=pay.get("PeoActuallyPaidCompAmt")),
+                  basis="fact", calc=f"CEO total pay (proxy pay-versus-performance table, XBRL) against {ret_name}; "
+                                     "pay that fell or held is never a concern")
+    try:
+        ins = insiders(cik, filings, date)
+    except Exception as e:
+        ins = dict(error=f"Form 4 filings could not be read: {str(e)[:120]}")
+    shares_now = h["diluted_shares"].get(last)
+    bb2 = sum(h["buybacks"].get(y) or 0 for y in yrs[-2:])
+    sold_pct = (ins.get("open_market_sold_shares", 0) / shares_now) if shares_now and "error" not in ins else None
+    conflict = None if sold_pct is None else bool(sold_pct > 0.01 and bb2 > 0)
+    ins_row = row(4, "insider_selling_while_company_buys_back (Method C5)", conflict,
+                  "value == false: heavy selling = officers and directors together sold over 1% of the shares on the open market in 24 months "
+                  "while the company bought back stock", None if conflict is None else not conflict,
+                  dict(insider_sold_share_of_diluted_shares=round(sold_pct, 5) if sold_pct is not None else None,
+                       insider_bought_shares=ins.get("open_market_bought_shares"), buybacks_latest_2y=bb2), basis="fact",
+                  calc="from the Form 4 filings in documents.insider_trades_24m")
     figures = margin_rows + [
         row(2, "operating_margin_10y_avg (context; use under section 1c if gross margin is not reported)", m["operating_margin_10y_avg"],
             "context only", None, s_om),
-        row(3, "roe_10y_avg", m["roe_10y_avg"], "value >= peer_p75", ge(m["roe_10y_avg"], s_roe, "peer_p75"), s_roe,
-            calc="net income / year-end equity; years with negative equity excluded"),
-        row(3, "rote_10y_median (return on tangible equity)", m.get("rote_10y_avg"), "value >= peer_p75 (step 1 passes on this or on roe_10y_avg)",
+        row(3, "roe_10y_avg", m["roe_10y_avg"] if m["roe_meaningful"] else None,
+            "value >= peer_p75 (step 1 passes on any one of the four return measures)" if m["roe_meaningful"] else
+            "NOT MEANINGFUL: equity was zero or negative in most years, so return on equity says nothing; step 1 is judged on "
+            "the other return measures (protocol 3.2), and the negative equity itself is no Fail", roe_ok, s_roe,
+            calc=f"net income / year-end equity; years with negative equity excluded; equity negative in {m['equity_negative_years']} "
+                 f"of {m['equity_years_known']} years"),
+        row(3, "roic_10y_median (return on invested capital)", m["roic_10y_median"],
+            "value >= peer_p75 (step 1 passes on any one of the four return measures)", ge(m["roic_10y_median"], s_roic, "peer_p75"), s_roic,
+            calc="median year of operating income x (1 - tax rate) / (debt + equity - cash); effective tax rate when 0-50%, else the "
+                 f"statutory rate (35% before 2018, 21% after); years with no invested capital excluded. In {m['customer_funded_years']} of "
+                 f"{m['invested_capital_years_known']} years debt + equity - cash was below zero while operating income was positive: "
+                 "customers' prepayments fund the business, so it earns its profit on no capital of its own (no ratio; a strength, not a gap)"),
+        row(3, "roa_10y_avg (return on assets; never breaks, since assets are always positive; the measure for banks and insurers)", m["roa_10y_avg"],
+            "value >= peer_p75 (step 1 passes on any one of the four return measures)", ge(m["roa_10y_avg"], s_roa, "peer_p75"), s_roa,
+            calc="net income / year-end total assets, average of up to 10 years"),
+        row(3, "rote_10y_median (return on tangible equity)", m.get("rote_10y_avg"), "value >= peer_p75 (step 1 passes on any one of the four return measures)",
             ge(m.get("rote_10y_avg"), s_rote, "peer_p75"), s_rote,
             calc="median year of net income / (year-end equity - goodwill - other intangibles); years with no tangible equity excluded; "
                  "shown only when the company carries goodwill or intangibles; peers without them are compared on ROE"),
-        row(3, "roe_years_below_peer_median", below, f"value <= {below_max} (2 in 10 of the {len(roe_med)} years compared, rounded)",
-            below <= below_max if roe_med else None, dict(years_compared=len(roe_med)), basis="peer"),
+        row(3, f"years_below_peer_median ({used_name}, the measure step 1 uses)", below,
+            f"value <= {below_max} (2 in 10 of the {len(roe_med)} years compared, rounded)",
+            below <= below_max if roe_med else None, dict(years_compared=len(roe_med), measure=used_name), basis="peer"),
+        row(3, "cash_conversion_5y (owner earnings / net income, latest 5 years)", m["cash_conversion_5y"],
+            "step 5: Fail only if value < 0.5 AND below peer_p25 (profits that do not turn into cash)",
+            None if m["cash_conversion_5y"] is None else (m["cash_conversion_5y"] >= 0.5 or bool(ge(m["cash_conversion_5y"], s_conv, "peer_p25"))),
+            s_conv),
+        row(3, "stock_pay_share_of_owner_earnings_5y (stock-based pay, a real cost to owners)", m["stock_pay_share_of_owner_earnings_5y"],
+            "context for steps 3 and 5 and the software lens", None, ps("stock_pay_share_of_owner_earnings_5y", m["stock_pay_share_of_owner_earnings_5y"])),
+        row(3, "losses_in_latest_5_years", m["losses_last5"], "step 5: equity shrinking through losses (2 or more loss years) is a Fail",
+            m["losses_last5"] < 2, basis="fact"),
+        row(3, "payouts_share_funded_by_debt (buybacks + dividends, latest 5 years)", m["payouts_share_funded_by_debt"],
+            "context for step 5: buybacks and dividends paid from owner earnings never fail; debt-funded payouts count only through Test 5 (step 4)",
+            None, dict(payouts_5y=m["payouts_5y"], owner_earnings_5y=m["owner_earnings_5y_sum"], debt_rise_5y=m["debt_rise_5y"]), basis="fact",
+            calc="share of the payouts not covered by owner earnings and matched by a rise in debt"),
         row(3, "owner_earnings_positive_share", m["owner_earnings_positive_share"], "value >= peer_median",
             ge(m["owner_earnings_positive_share"], s_oep, "peer_median"), s_oep,
             basis="data gap" if m["owner_earnings_gap"] else "peer",
@@ -1240,10 +1490,21 @@ def build(cik, date, price=None, ticker=None):
         row(4, "acquisition_over_10pct_assets_written_down_25pct", m["acquisition_written_down"], "value == false",
             not m["acquisition_written_down"], basis="fact",
             calc="acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"),
-        row(4, "ceo_pay_vs_roe", None, "not computable from XBRL before 2023; read the proxy's summary compensation table", None, basis="fact"),
-        row(5, "net_debt_in_years_of_owner_earnings", m["net_debt_in_years_of_owner_earnings"], "net cash, or value <= peer_median",
-            True if m["net_cash"] else le(m["net_debt_in_years_of_owner_earnings"], s_nd, "peer_median"), s_nd,
+        pay_row,
+        row(4, "bad_result_years (step 9 and Method C2)", m["bad_result_years"],
+            "if empty, there was no bad result to explain and step 9 and C2 pass; otherwise management must name the cause of the worst one",
+            None, basis="fact", calc="revenue down more than 5%, operating income down more than 10%, a net loss, or a goodwill write-down over 2% of assets"),
+        ins_row,
+        row(5, "net_debt_in_years_of_owner_earnings", m["net_debt_in_years_of_owner_earnings"],
+            "net cash, or value <= peer_median, or survives_severe_recession == true",
+            True if m["net_cash"] or m["survives_severe_recession"] else le(m["net_debt_in_years_of_owner_earnings"], s_nd, "peer_median"), s_nd,
             calc="(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash"),
+        row(5, "survives_severe_recession", m["survives_severe_recession"],
+            "true if net debt <= 3 years of owner earnings AND interest is covered 3 times with operating income halved AND cash plus 2 years "
+            "of stressed owner earnings repays all debt due within 2 years", m["survives_severe_recession"],
+            dict(stressed_owner_earnings=m["stressed_owner_earnings"], stressed_interest_cover=m["stressed_interest_cover"],
+                 stressed_cash_covers_2y_debt=m["stressed_cash_covers_2y_debt"]), basis="fact",
+            calc="stressed owner earnings = the worst year of the window or half the 5-year average, whichever is lower"),
         row(5, "interest_cover", m["interest_cover"], "value >= peer_median, or net cash (TRI working rule)",
             True if m["interest_cover"] == math.inf or m["net_cash"] else ge(m["interest_cover"], s_ic, "peer_median"),
             s_ic, calc="operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)"),
@@ -1263,8 +1524,14 @@ def build(cik, date, price=None, ticker=None):
         row(6, "worst_revenue_fall_from_peak", m["worst_revenue_fall"], "value <= peer_median", le(m["worst_revenue_fall"], s_wf, "peer_median"), s_wf),
         row(6, "turnaround", m["turnaround"], "value == false (losses in 2 of the 3 years before the latest profitable year)", not m["turnaround"], basis="fact"),
         row(6, "peer_median_operating_income_negative_in_any_year", opinc_med_negative, "context for step 4 rubric", None, basis="peer"),
+        row(6, "operating_income_trend (latest 3 years' average against the first 3 years' average)", m["operating_income_trend"],
+            "step 5: value >= 0, or value >= peer_median", None if m["operating_income_trend"] is None else
+            (m["operating_income_trend"] >= 0 or bool(ge(m["operating_income_trend"], s_trend, "peer_median"))), s_trend),
+        row(6, "revenue_growth_10y (yearly rate over the window)", m["revenue_growth_10y"], "context", None, s_rg),
+        row(2, "roic_years_at_or_above_peer_median (returns held above competitors: measurable moat evidence for step 2)", roic_above,
+            "context; above the peer median in at least 8 of every 10 years compared counts as measurable evidence", None,
+            dict(years_compared=roic_cmp), basis="peer"),
     ]
-    filings = all_filings(cik, sub)
     before = [f for f in filings if f["filingDate"] <= date]
     tenks = [f for f in before if f["form"] in ANNUAL]
     tenk = tenks[0] if tenks else None
@@ -1282,6 +1549,7 @@ def build(cik, date, price=None, ticker=None):
         item_4_02_restatements_5y=[e for e in eightks if "4.02" in (e["items"] or "") and e["date"] >= (dt.date.fromisoformat(date) - dt.timedelta(days=1826)).isoformat()],
         ten_qs_since_annual=tenqs,
         form_10_registration=spin_off, spin_off_within_5y=bool(spin_off and spin_off >= (dt.date.fromisoformat(date) - dt.timedelta(days=1826)).isoformat()),
+        insider_trades_24m=ins,
         not_collected=["SEC litigation releases (read Item 3 Legal Proceedings; an action disclosed there counts)"],
     )
     docs["company_website"] = website(cik, sub, date, tenk, docs)
@@ -1293,7 +1561,7 @@ def build(cik, date, price=None, ticker=None):
                      tickers=sub.get("tickers"), sic=sic, sic_description=sub.get("sicDescription"), bank_or_insurer=bank),
         price=price, years_of_history=m["years_of_history"],
         history={k: h[k] for k in ("revenue", "gross_profit_calc", "operating_income", "net_income", "da", "capex", "owner_earnings", "op_cash",
-                                   "equity", "assets", "cash_total", "debt", "interest", "diluted_shares", "buybacks", "dividends", "acquisitions",
+                                   "equity", "assets", "cash_total", "debt", "interest", "income_tax", "pretax", "sbc", "diluted_shares", "buybacks", "dividends", "acquisitions",
                                    "goodwill_impairment", "goodwill", "intangibles")},
         history_notes=dict(owner_earnings=h["owner_earnings_note"], debt_basis=h["debt_basis"], backfill=h.get("backfill_notes"),
                            sources_other_than_xbrl=h.get("_source", {}),
