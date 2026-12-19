@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001829726/2026-12-18-entry.json",
  "model": "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:nvidia/nemotron-3.5-super-vl:free",
- "written": "2026-12-18T10:01Z",
+ "written": "2026-12-19T02:30Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
   "understand": "Pass. The streaming-and-royalty model is explained in plain language with all key questions answered. No hidden complexities make it too hard to grasp. Like a toll bridge where the traffic is gold.",
