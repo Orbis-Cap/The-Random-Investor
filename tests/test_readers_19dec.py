@@ -110,3 +110,52 @@ def test_each_heading_is_asked_alone_and_never_left_without_a_long_version(monke
         assert "Acme Registry keeps a wide gross margin against Teradata" in out["long"]["moat"][0]["detail"]   # closest long version kept
     finally:
         shutil.rmtree(d)
+
+
+def test_numbers_are_rounded_for_readers():
+    assert research.round_numbers("Net debt equals 1.5414 years; interest covered 14.5584 times versus a 2.9666 peer median; 85.54%") == \
+        "Net debt equals 1.5 years; interest covered 14.6 times versus a 3.0 peer median; 85.5%"
+    assert research.round_numbers("Item 4.02, $1,207.7 million, 0.3873") == "Item 4.02, $1,207.7 million, 0.39"
+
+
+def test_rule_based_format_is_a_lead_and_bullets_without_machinery():
+    import plain
+    raw = ("All three researchers passed Test 2 and the reviewer agrees. Step 1's advantage is quoted from Item 7. Script rows for steps 3 "
+           "and 4 match the pack: gross margin 85.54% against a peer median of 71.28%, and a fall row of -0.0261. Step 6 was judged on the "
+           "visible Item 1A. Method B is summarised.")
+    f = plain.lay_format(raw)
+    txt = f["lead"] + " " + " ".join(p["detail"] for p in f["points"])
+    assert f["lead"].startswith("All three research bots passed the durable advantage heading")
+    for bad in ("Step", "Item 7", "Item 1A", "Test 2", "Script", "pack", "Method B", "rubric", "-0.0261", "85.54"):
+        assert bad not in txt, (bad, txt)
+    assert "-2.6%" in txt and "85.5%" in txt and len(f["points"]) >= 3
+
+
+def test_format_pass_keeps_the_voice_and_is_checked(monkeypatch):
+    import plain, models
+    rec = dict(runs=[], combined=dict(tests=[dict(id=2, result="pass", votes=["pass"])]), pack_file="p-pack.json",
+               review=dict(rounds=[dict(round=1, objections=[], assessments={"2": dict(assessment="Step 2 checked: gross margin 85.54% against 71.28% at Peer 1.")})]))
+    d = tempfile.mkdtemp(dir=os.path.join(ROOT, "research"))
+    p = pack()
+    json.dump(p, open(os.path.join(d, "p-pack.json"), "w")); json.dump(research.blind(p), open(os.path.join(d, "p-pack-blinded.json"), "w"))
+    f = os.path.join(d, "2026-12-19-review.json"); json.dump(rec, open(f, "w"))
+    asked = []
+    def ask(prov, model, text):
+        asked.append(text)
+        if len(asked) == 1:   # a made-up number: refused
+            return json.dumps({"items": {"0": {"lead": "The Company keeps a far wider margin than its rivals, 99% of the time.", "points": []}}})
+        return json.dumps({"items": {"0": {"lead": "The Company keeps a far wider gross margin than Peer 1.",
+                                            "points": [{"point": "Margin gap", "detail": "Gross margin is 85.5% against 71.3% at Peer 1."}]}}})
+    monkeypatch.setattr(research, "ask", ask)
+    monkeypatch.setattr(models, "choose", lambda: {"chain": ["gemini:x"]})
+    monkeypatch.setenv("TRI_PAUSE", "0")
+    try:
+        assert plain.format_incomplete(f)
+        plain.format_pass(f, "Acme Registry, Inc.")
+        assert "checks the other three bots" in asked[0] and "House rules" in asked[0]
+        blocks = json.load(open(plain.format_file(f)))["blocks"]
+        (blk,) = blocks.values()
+        assert blk["lead"] == "Acme Registry keeps a far wider gross margin than Teradata." and "99" not in json.dumps(blk)
+        assert not plain.format_incomplete(f)
+    finally:
+        shutil.rmtree(d)

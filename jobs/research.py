@@ -557,7 +557,14 @@ def clean_text(s):
         return s
     s = s.replace("**", "").replace("__", "").replace("`", "")
     s = re.sub(r"(?m)^[ \t]{0,3}#{1,6}[ \t]+", "", s)
-    return s
+    return round_numbers(s)
+
+
+def round_numbers(s):
+    """Presentation (owner, 19 Dec: "must round the numbers ... presentation is everything"): a figure written with three or more
+    decimals (1.5414 years, 14.5584 times) shows one (1.5, 14.6); a percentage with two or more shows one (85.54% -> 85.5%)."""
+    s = re.sub(r"(?<![\w.,/-])(-?\d+\.\d{2,})%", lambda m: f"{float(m.group(1)):.1f}%", s)
+    return re.sub(r"(?<![\w.,/$-])(-?\d+\.\d{3,})(?![\d.%])", lambda m: (f"{float(m.group(1)):.2g}" if abs(float(m.group(1))) < 1 else f"{float(m.group(1)):.1f}"), s)
 
 
 def unblind(o, maps):
