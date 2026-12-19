@@ -14,7 +14,7 @@ permissions: { contents: write, actions: write }
 jobs:
   research:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 140
     env:
       PYTHONUNBUFFERED: "1"
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
@@ -83,6 +83,8 @@ jobs:
       - name: Plain words for the site (house style; never changes the verdict)
         if: inputs.pack_only != 'yes'
         continue-on-error: true
+        timeout-minutes: 35   # never long enough to cost the verdict: the upload and record steps always follow
+        env: { TRI_PLAIN_MINUTES: "28" }
         run: python3 jobs/plain.py --missing --id "${{ inputs.id }}"
       - if: inputs.pack_only != 'yes'
         uses: actions/upload-artifact@v4
