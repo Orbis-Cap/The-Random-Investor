@@ -210,13 +210,29 @@ def research_detail(cid, ver):
             if k in tests:
                 tests[k].setdefault("bots", []).append(dict(bot=BOTS[role], role=role, result=t.get("result"), one_liner=t.get("one_liner", ""),
                                                             model=(models[n] if n < len(models) else "") or ""))
+    # Each bot's full write-up (owner, 19 Dec: "that is how it should be for all bots, along with sources"): the plain
+    # short version, the long version, what the filings didn't show and numbered sources, from research/..-plain-<bot>.json
+    for k, t in tests.items():
+        for b in t.get("bots", []):
+            b.update(bot_plain(f, b["role"], k))
     rv = r.get("review") or {}
+    asses = review_assessments(rv)
     for k in tests:   # the review bot: did it question this test, and how did that end
         tid = TEST_KEYS.index(k) + 1
         asked = sum(len(o["objections"]) for rd in rv.get("rounds", []) if not rd.get("final") for o in rd.get("objections", []) if o.get("id") == tid)
         if rv:
             tests[k]["review_bot"] = dict(questions=asked, disputed=tid in (rv.get("disputed") or []), changed=tid in (rv.get("changed") or []),
-                                          model=rv.get("reviewer") or "")
+                                          model=rv.get("reviewer") or "", **bot_plain(f, "review", k),
+                                          exchange=review_exchange(rv, tid), **({"assessment": asses[str(tid)]["assessment"]} if str(tid) in asses else {}))
+    pack = {}
+    try:
+        pack = json.load(open(os.path.join(ROOT, os.path.dirname(f), r.get("pack_file") or ""))) if r.get("pack_file") else {}
+    except (OSError, ValueError):
+        pass
+    for k in tests:   # the numbers behind each heading: the company against its competitors, the same table for every bot
+        rows = numbers_table(pack, TEST_KEYS.index(k) + 1)
+        if rows:
+            tests[k]["numbers"] = rows
     summaries = [dict(model=(models[i] if i < len(models) else "") or "", text=(run.get("overall") or {}).get("summary", ""))
                  for i, run in enumerate(runs) if (run.get("overall") or {}).get("summary")]
     pf = os.path.join(ROOT, re.sub(r"\.json$", "-plain.json", f))
@@ -240,6 +256,100 @@ def research_detail(cid, ver):
                               summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
                               plain_summary=plain.get("summary", ""), plain_model=plain.get("model", ""), review=r.get("review"))
     return name
+
+
+def bot_plain(f, who, k):
+    """One bot's plain write-up of one heading, if written: plain, long, missing (as plain gaps) and sources."""
+    pf = os.path.join(ROOT, re.sub(r"\.json$", f"-plain-{who}.json", f))
+    if not os.path.exists(pf):
+        return {}
+    try:
+        d = json.load(open(pf, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for src, dst in (("tests", "plain"), ("long", "long"), ("gaps", "missing"), ("sources", "sources")):
+        v = (d.get(src) or {}).get(k)
+        if v:
+            out[dst] = v
+    return out
+
+
+def review_assessments(rv):
+    out = {}
+    for rd in (rv or {}).get("rounds") or []:
+        out.update(rd.get("assessments") or {})
+    return out
+
+
+def review_exchange(rv, tid):
+    """Every question the Review Bot asked on one heading, and the answer it got, round by round."""
+    out = []
+    for rd in (rv or {}).get("rounds") or []:
+        obs = [x for o in rd.get("objections") or [] if o.get("id") == tid for x in o.get("objections") or []]
+        if not obs:
+            continue
+        ans = [a for a in rd.get("answers") or [] if a.get("id") == tid]
+        out.append(dict(round=rd.get("round"), final=bool(rd.get("final")),
+                        questions=[str(x.get("detail", "")) for x in obs],
+                        answers=[dict(accepted=bool(a.get("accept")), reply=str(a.get("reply", ""))) for a in ans]))
+    return out
+
+
+NUMBER_NAMES = {
+    "gross_margin_10y_avg": "Gross margin, 10-year average", "gross_margin_fall_from_10y_avg": "Gross margin, latest year against its average",
+    "roe_10y_avg": "Return on equity, 10-year average", "roe_years_below_peer_median": "Years below competitors' median return",
+    "owner_earnings_positive_share": "Share of years with positive owner earnings", "net_debt_in_years_of_owner_earnings": "Net debt, in years of owner earnings",
+    "interest_cover": "Interest cover (operating profit / interest)", "cash_plus_1y_owner_earnings_covers_debt_due_2y": "Cash plus a year's owner earnings repays debt due in 2 years",
+    "diluted_shares_change_3y": "Change in share count over 3 years", "operating_income_profitable_share": "Share of years with an operating profit",
+    "worst_revenue_fall_from_peak": "Worst fall in sales from a peak", "turnaround": "A turnaround (recent losses)",
+    "survives_severe_recession": "Survives a severe recession", "acquisition_over_10pct_assets_written_down_25pct": "A big acquisition written down",
+    "losses_in_latest_5_years": "Loss years in the latest 5",
+}
+PCT_WORDS = ("margin", "roe", "rote", "roic", "roa", "share", "trend", "growth", "fall", "conversion", "change", "return")
+
+
+def _plain_metric(m):
+    base = m.split(" (")[0]
+    if base in NUMBER_NAMES:
+        return NUMBER_NAMES[base]
+    inner = re.search(r"\(([^)]*)\)", m)
+    if inner and not re.search(r"step|section|1c|protocol|context", inner.group(1), re.I):
+        t = inner.group(1)
+    else:
+        t = base.replace("_", " ").replace("10y", "10-year").replace("5y", "5-year").replace("2y", "2-year").replace("24m", "24 months")
+    return t[:1].upper() + t[1:]
+
+
+def _fmt(metric, v):
+    if v is None:
+        return "not available"
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, (int, float)):
+        if any(w in metric.lower() for w in PCT_WORDS) and not re.search(r"years?_|_years", metric.split(" (")[0]) and abs(v) < 50:
+            return f"{v * 100:.1f}%"
+        if abs(v) >= 1e6:
+            return f"${v / 1e9:.2f} billion" if abs(v) >= 1e9 else f"${v / 1e6:.0f} million"
+        return f"{v:,.2f}".rstrip("0").rstrip(".") if isinstance(v, float) else f"{v:,}"
+    if isinstance(v, list):
+        return "none" if not v else "; ".join(str(x.get("year", "")) + " " + str(x.get("what", "")) if isinstance(x, dict) else str(x) for x in v)[:300]
+    return str(v)[:200]
+
+
+def numbers_table(pack, n):
+    """The script's figure rows for one test in plain words: the company's value, the competitors' median and top quarter,
+    and whether the rule is met. Rows that are context only are shown as context."""
+    out = []
+    for r in pack.get("figures") or []:
+        if r.get("test") != n:
+            continue
+        m = str(r.get("metric", ""))
+        out.append(dict(name=_plain_metric(m), value=_fmt(m, r.get("value")),
+                        peer_median=_fmt(m, r["peer_median"]) if r.get("peer_median") is not None else None,
+                        peer_top=_fmt(m, r["peer_p75"]) if r.get("peer_p75") is not None else None,
+                        peers=r.get("peer_n"), met=r.get("met"), context="context" in str(r.get("rule", "")).lower() and r.get("met") is None))
+    return out
 
 
 def make_stats(picks, evs, res):
