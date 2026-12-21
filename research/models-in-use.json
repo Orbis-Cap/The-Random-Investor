@@ -7,9 +7,7 @@
   "gemini:gemini-4-carbon",
   "openrouter:z-ai/glm-5.3:free",
   "openrouter:google/gemma-4-31b-it:free",
-  "openrouter:google/gemma-4-26b-a4b-it:free",
   "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-  "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
   "openrouter:openrouter/free"
  ],
  "top_gemini": "gemini:gemini-4-neon",
