@@ -143,16 +143,17 @@ function show(tab, {push = true, focus = false} = {}) {
   $$(".panel").forEach(p => {
     const on = p.id === tab;
     p.hidden = !on;
-    if (on) { p.scrollTop = 0; p.classList.remove("entering"); void p.offsetWidth; p.classList.add("entering"); p.querySelectorAll("img[loading=lazy]").forEach(i => i.loading = "eager"); }
+    if (on) { p.scrollTop = 0; p.classList.remove("entering"); void p.offsetWidth; p.classList.add("entering"); p.querySelectorAll(".hero-img img, .tab-bg img").forEach(i => i.loading = "eager"); }
   });
   if (tab !== "experiment") $("#story").hidden = true;
-  const bgi = $("#" + tab).querySelector(".tab-bg img, .hero-img img"); if (bgi) $("#backdrop").style.backgroundImage = `url("${bgi.src}")`;
+  const bgi = $("#" + tab).querySelector(".tab-bg img, .hero-img img"); if (bgi) $("#backdrop").style.backgroundImage = `url("${bgi.src.replace(".webp", "-m.webp")}")`;
   if (push && location.hash !== "#" + tab) history.pushState(null, "", "#" + tab);
-  document.title = (tab === "experiment" ? "" : $(`#tab-${tab}`).textContent + " · ") + "The Random Investor";
+  tabTitle();
   if (focus) $("#" + tab).focus({preventScroll:true});
   if (tab === "experiment") fitHero();
   updateChrome();
 }
+function tabTitle() { document.title = (current === "experiment" ? "" : $(`#tab-${current}`).textContent + " · ") + "The Random Investor"; }
 $$(".nav [role=tab]").forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
 $(".nav").addEventListener("keydown", e => {
   const i = TABS.indexOf(current); let n = null;
@@ -166,10 +167,11 @@ $$("[data-goto]").forEach(b => b.addEventListener("click", () => show(b.dataset.
 $$("[data-scroll]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); $("#" + a.dataset.scroll).scrollIntoView({behavior:"smooth"}); }));
 addEventListener("popstate", () => route());
 function route() {
+  document.documentElement.classList.remove("deep");
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch { /* a mangled link still opens the site */ }
   if (!h.startsWith("co/")) $$("dialog[open]").forEach(d => d.close());   // the Back button leaves an open record too
-  if (h.startsWith("co/")) { show("companies", {push: false}); openCompany(h.slice(3)); }
+  if (h.startsWith("co/")) { if (!current || current === "experiment") show("companies", {push: false}); openCompany(h.slice(3)); }
   else show(h || "experiment", {push: false});
 }
 
@@ -188,8 +190,15 @@ function openSheet() {
   sheet.hidden = false;
   const sc = sheet.querySelector(".scroller"); sc.style.scrollBehavior = "auto"; sc.scrollTop = 0; sc.style.scrollBehavior = "";
   updateChrome();
+  sheetFrom = document.activeElement; sheet.focus({preventScroll: true});
 }
-function closeSheet() { sheet.hidden = true; updateChrome(); }
+let sheetFrom = null;   // what opened the sheet: the keyboard goes back there
+function closeSheet() { sheet.hidden = true; updateChrome(); if (sheetFrom?.isConnected) sheetFrom.focus({preventScroll: true}); sheetFrom = null; }
+sheet.addEventListener("keydown", e => {   // Tab goes round inside the sheet, not into the page behind it
+  if (e.key !== "Tab") return;
+  const all = $$("a[href], button:not([disabled]), summary, [tabindex='0']", sheet).filter(x => x.offsetParent), i = all.indexOf(document.activeElement);
+  if (e.shiftKey ? i <= 0 : i === all.length - 1) { e.preventDefault(); all.at(e.shiftKey ? -1 : 0).focus(); }
+});
 $$("[data-sheet]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); openSheet(); }));
 $("[data-close-sheet]").addEventListener("click", closeSheet);
 addEventListener("keydown", e => {
@@ -260,16 +269,18 @@ function renderCalendar(focusSel = false) {
   $("#monthLabel").textContent = first.toLocaleDateString("en-US", {month:"long", year:"numeric"});
   $("#prevMonth").disabled = new Date(vy, vm, 0) < minDate;
   $("#nextMonth").disabled = new Date(vy, vm + 1, 1) > maxDate;
-  let h = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<div class="dow" role="columnheader">${d}</div>`).join("");
-  for (let i = 0; i < first.getDay(); i++) h += `<div aria-hidden="true"></div>`;
+  const blank = `<div role="gridcell"></div>`, cells = Array(first.getDay()).fill(blank);
+  let h = `<div role="row">${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map(d => `<div class="dow" role="columnheader" aria-label="${d}">${d.slice(0, 3)}</div>`).join("")}</div>`;
   const selKey = iso(selected), tKey = iso(today);
   for (let n = 1; n <= days; n++) {
     const d = new Date(vy, vm, n), k = iso(d), recs = byDate[k] || [], wk = d.getDay() % 6 === 0;
     const out = d < minDate || d > maxDate;
     const cls = ["day", wk && "weekend", recs.length && "has", k === tKey && "today", k === selKey && "selected", out && "out"].filter(Boolean).join(" ");
     const label = `${longDate(d)}${recs.length ? ", " + recs.map(r => r.ticker + " " + DECISION[r.decision]).join(", ") : ", no pick"}`;
-    h += `<button type="button" class="${cls}" data-d="${k}" role="gridcell" aria-label="${esc(label)}" aria-selected="${k === selKey}" tabindex="${k === selKey ? 0 : -1}" ${out ? "disabled" : ""}><span class="dn">${n}</span>${dayChips(recs, REVIEWS_BY_DATE[k] || [])}</button>`;
+    cells.push(`<button type="button" class="${cls}" data-d="${k}" role="gridcell" aria-label="${esc(label)}" aria-selected="${k === selKey}" tabindex="${k === selKey ? 0 : -1}" ${out ? "disabled" : ""}><span class="dn">${n}</span>${dayChips(recs, REVIEWS_BY_DATE[k] || [])}</button>`);
   }
+  while (cells.length % 7) cells.push(blank);
+  for (let i = 0; i < cells.length; i += 7) h += `<div role="row">${cells.slice(i, i + 7).join("")}</div>`;
   g.innerHTML = h;
   picker.value = selKey;
   renderEntry();
@@ -826,7 +837,10 @@ function openCompany(id, as_is = false) {
   }
   if (p.stub && !as_is) { loadYear(p.date.slice(0, 4)).then(() => openCompany(id), () => openCompany(id, true)); return; }
   $("#coDialog").classList.remove("wide");
-  history.replaceState(null, "", "#co/" + encodeURIComponent(id));
+  // Opened from a page: its own step, so Back returns to that page exactly as it was. From one company to another: the same step.
+  const at = "#co/" + encodeURIComponent(id);
+  if (location.hash !== at) history[$("#coDialog").open ? "replaceState" : "pushState"]($("#coDialog").open ? history.state : {fromPage: true}, "", at);
+  document.title = `${p.ticker} · ${p.name} · The Random Investor`;
   $("#coEyebrow").textContent = `${p.ticker} · ${p.exchange}${IS_SAMPLE ? " · sample record" : ""}`;
   $("#coTitle").textContent = p.name;
   const crit = verdictBlock(p);
@@ -838,6 +852,7 @@ function openCompany(id, as_is = false) {
       <div><span>Decision</span><b>${chip(p.decision)}</b></div>
       <div><span>Portfolios</span><b>${inPortfolios(p)}</b></div>
     </div>
+    ${mergedAi(p) || p.owner ? `<nav class="t-jump" aria-label="Go to a test"><span>Go to:</span>${CRITERIA.map(([k, t]) => { const r = p.owner?.tests?.[k] || (p.criteria?.[k] || [])[0]; return `<button type="button" data-totest="${k}" class="${esc(r || "")}">${esc(t)}${r ? `<span class="sr-only">, ${r === "pass" ? "Pass" : "Fail"}</span>` : ""}</button>`; }).join("")}</nav>` : ""}
     ${crit}${botReviewBlock(p)}
     ${drawHtml(p)}
     ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${foldYears(RANDOM_REVIEWS[p.id].slice().reverse(), x => x.date, xs => xs.map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}${x.digest ? `<details class="src-d"><summary><span class="src-h">How chance decided</span></summary><p class="note">That day's public random number was joined with the company's number and the date, then scrambled with SHA-256, a public formula. The result ends in “${esc(x.digest.slice(-1))}”, an ${parseInt(x.digest.slice(-1), 16) % 2 ? "odd digit, which means Sell" : "even digit, which means Hold"}. Letters count too: a is 10, b is 11, up to f, which is 15.</p><dl class="proof"><dt>What was scrambled</dt><dd>${esc(x.seed)}</dd><dt>Result</dt><dd>${esc(x.digest)}</dd></dl></details>` : ""}</div>`).join(""), plural("review", "reviews"))}</div>` : ""}
@@ -1028,6 +1043,14 @@ function fillResearch(p, r) {
       f.innerHTML = `<details class="src-d"><summary><span class="src-h">${t.sources.length > 1 ? "Sources" : "Source"}</span> <span class="src-n">(${t.sources.length})</span></summary><ol>${srcGroups(t.sources).map(x => `<li>${x}</li>`).join("")}</ol></details>`; }
   }
 }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-totest]"), row = b && $(`#coBody .vs-row[data-k="${b.dataset.totest}"]`); if (!row) return;
+  row.scrollIntoView({block: "start"}); row.tabIndex = -1; row.focus({preventScroll: true});
+});
+// A printed company record holds everything, the folded parts too; the folds return afterwards
+let unfolded = [];
+addEventListener("beforeprint", () => { if (!$("#coDialog").open) return; unfolded = $$("#coBody details:not([open])"); unfolded.forEach(d => { d.open = true; }); });
+addEventListener("afterprint", () => { unfolded.forEach(d => { d.open = false; }); unfolded = []; });
 // "Bigger": the verdict section takes the whole screen, and back again
 document.addEventListener("click", e => {
   const b = e.target.closest(".vh-expand"); if (!b) return;
@@ -1231,9 +1254,9 @@ function sha256(str) {
 /* Responsive canvas: the stage always fills the screen. Layout units grow with
    the screen's own shape (no fixed ratio, no bars); the scale s keeps type fluid. */
 function fitStage() {
-  const W = innerWidth, H = innerHeight, portrait = W / H < 0.95 || W < 760;
-  document.documentElement.classList.toggle("portrait", portrait);
-  const minW = portrait ? (W >= 700 ? 640 : 400) : 1280, minH = portrait ? 700 : 760;   // tablets get more room, not giant type
+  const W = innerWidth, H = innerHeight, flat = W >= H && H < 500 && W < 1000, portrait = W / H < 0.95 || W < 760 || flat;   // flat: a phone held sideways, at its real size
+  document.documentElement.classList.toggle("portrait", portrait); document.documentElement.classList.toggle("flat", flat);
+  const minW = flat ? W : portrait ? (W >= 700 ? 640 : 400) : 1280, minH = flat ? H : portrait ? 700 : 760;   // tablets get more room, not giant type
   const s = Math.min(W / minW, H / minH);
   const st = $("#stage"); st.style.width = W / s + "px"; st.style.height = H / s + "px";
   st.style.transform = `scale(${s})`;
@@ -1263,9 +1286,34 @@ new ResizeObserver(setNavH).observe($("#topbar")); setNavH();
 
 /* ---------------- Start ---------------- */
 route();
-$("#coDialog").addEventListener("close", () => { if (location.hash.startsWith("#co/")) history.replaceState(null, "", "#" + (current || "companies")); });
+$("#coDialog").addEventListener("close", () => {
+  tabTitle();
+  if (!location.hash.startsWith("#co/")) return;
+  if (history.state?.fromPage) history.back(); else history.replaceState(null, "", "#" + (current || "companies"));
+});
 // For anyone checking a draw in the browser console: TRI.pick(randomness, date, listSha256, listSize) gives the index
 window.TRI = {sha256, data: LEDGER, pick: (rnd, date, usha, n) => Number(BigInt("0x" + sha256(`${rnd}|TRI|draw|${date}|${usha}`)) % BigInt(n))};
+
+/* ---------------- A reload keeps the view ---------------- */
+// Search, filters, the open pane, the portfolio, the discussion and a half-written comment, for as long as this browser tab is open.
+(() => {
+  let K; try { K = JSON.parse(sessionStorage.getItem("tri.view")) || {}; } catch { K = {}; }
+  const keep = (k, v) => { K[k] = v; try { sessionStorage.setItem("tri.view", JSON.stringify(K)); } catch { /* private window: nothing is kept */ } };
+  for (const id of ["search", "fStatus", "fPf", "fAgree", "thread", "cBody"]) {
+    const el = $("#" + id), ev = /search|cBody/.test(id) ? "input" : "change";
+    if (K[id]) { el.value = K[id]; if (el.value) el.dispatchEvent(new Event(ev, {bubbles: true})); else el.selectedIndex = 0; }
+    el.addEventListener(ev, () => keep(id, el.value));
+  }
+  $("#cForm").addEventListener("submit", () => setTimeout(() => keep("cBody", $("#cBody").value), 4000));
+  $$(".seg").forEach((g, i) => {
+    if (K["seg" + i]) $(`[data-pane="${K["seg" + i]}"]`, g)?.click();
+    g.addEventListener("click", e => { const b = e.target.closest("[data-pane]"); if (b) keep("seg" + i, b.dataset.pane); });
+  });
+  if (K.filter) $(`#filters [data-f="${K.filter}"]`)?.click();
+  $("#filters").addEventListener("click", () => keep("filter", filter));
+  if (K.pf) $(`.pf-switch [data-pf="${K.pf}"]`)?.click();
+  ["click", "keyup"].forEach(ev => $(".pf-switch").addEventListener(ev, () => keep("pf", pfSel)));
+})();
 
 /* ---------------- View controls ---------------- */
 const store = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };

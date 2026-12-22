@@ -952,7 +952,7 @@ details.yr>summary{position:static}
 /* The random numbers behind a pick */
 dl.proof{margin:10px 0;font-size:13px}dl.proof dt{font-weight:700;color:var(--muted)}dl.proof dd{margin:0 0 8px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 /* The numbers behind a test: on phones and tablets each measure is a small card, so no column is cut off */
-@media (max-width:1024px){
+@media screen and (max-width:1024px){
   .nums-t thead{display:none}.nums-t,.nums-t tbody{display:block}
   .nums-t tr{display:block;padding:9px 0;border-bottom:1px solid var(--line,#e6dfd3)}
   .nums-t td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 2px;text-align:right}
@@ -980,3 +980,30 @@ dl.proof{margin:10px 0;font-size:13px}dl.proof dt{font-weight:700;color:var(--mu
 .portrait .linkish,.portrait .pos-tg{padding-top:7px;padding-bottom:7px;margin-top:-7px;margin-bottom:-7px}.portrait .thread.linkish{margin:0}
 .portrait .dlg-body summary,.portrait .pane summary{min-height:34px;align-content:center}
 .portrait .day .ev-w{display:none}   /* a phone's calendar square has room for the number only */
+
+/* Calendar rows for screen readers; the cells still sit on one grid */
+.cal-grid [role=row]{display:contents}
+html.deep #experiment{display:none}
+picture{display:contents}
+.hero-note{margin:14px 0 0 4%;font-size:12px;color:#17332d}.portrait .hero-note{margin-left:0}.sheet:focus{outline:none}
+/* Links to the seven tests */
+.t-jump{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px;font-size:13px}.t-jump>span:first-child{font-weight:700}
+.t-jump button{min-height:32px;padding:5px 12px;border:1px solid var(--line,#ddd2bd);border-radius:20px;background:#fff;font:600 13px var(--sans);color:var(--ink);cursor:pointer}
+.t-jump button::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#8a8478}.t-jump .pass::before{background:#1f8a5b}.t-jump .fail::before{background:#b3402e}
+.portrait .t-jump button{min-height:36px}
+.vs-row{scroll-margin-top:112px}.vs-row:focus{outline:none}
+/* A phone held sideways: the phone page with one slim bar */
+.flat .topbar{grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;padding:5px 10px}.flat .topbar .brand-name{display:none}
+.flat .nav{grid-column:2;grid-row:1}
+.flat .cal-layout{max-width:640px;margin-left:auto;margin-right:auto}
+/* A printed company record is the whole record, not one screen of it */
+@media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body:has(#coDialog[open]) #stage,body:has(#coDialog[open]) #backdrop,#coDialog .close,#coDialog .vh-expand,#coDialog .t-jump{display:none!important}
+  #coDialog[open]{position:static!important;display:block!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;border:0!important;box-shadow:none!important;overflow:visible!important;transform:none!important;background:#fff!important}
+  #coDialog .dlg-head{position:static!important}
+  #coDialog .dlg-body,#coDialog .nums-wrap{height:auto!important;max-height:none!important;overflow:visible!important}
+  #coDialog::backdrop{display:none}
+}
+/* The numbers table fits its box on a laptop: headings wrap instead of pushing the last column out */
+@media screen and (min-width:1025px){.nums-t th{letter-spacing:.02em;text-transform:none;white-space:normal;font-size:12px}.nums-t td:first-child{min-width:10em}}
