@@ -90,11 +90,8 @@ def test_a_correction_shows_under_what_it_corrects(repo):
 
 
 def test_letter_from_draft_to_page(repo):
-    s, res, evs = site(repo)
-    drafts = tri.letter_drafts(evs, s, res, "2026-12-22")
-    assert list(drafts) == ["2025"] and "A Co" not in drafts["2025"] and "AAA, 2025-06-02" in drafts["2025"]
     send = lambda text, year=2025: desk(repo, dict(type="letter", date="2026-12-22", year=year, text=text))
-    send(drafts["2025"])                                         # lines still to fill in
+    send(LETTER + "\n\n[What I got wrong, and what it cost. No euphemisms.]")   # a line still to fill in
     send(LETTER + "\n\nYou should buy it.")                      # house style would stop every later build
     send(LETTER, 2026)                                           # the year isn't over
     assert len(told) == 3 and not os.listdir(repo / "letters")
@@ -105,9 +102,30 @@ def test_letter_from_draft_to_page(repo):
     assert len(told) == 4 and (repo / "letters" / "2025.md").read_bytes() == kept
     desk(repo, dict(type="correction", date="2026-12-22", target_seq=ledger.load(str(repo))[-1]["seq"], reason="The company was sold in June, not in May."))
     s, res, evs = site(repo)
-    assert s["letters"][0]["title"] == "Letter for 2025" and s["letters"][0]["corrections"] and not tri.letter_drafts(evs, s, res, "2026-12-22")
+    assert s["letters"][0]["title"] == "Letter for 2025" and s["letters"][0]["corrections"]
     tri.drop_letters(str(repo))                                  # Go live and a reset take test letters with them
     assert not os.listdir(repo / "letters")
+
+
+def test_an_unfinished_letter_is_never_public(tmp_path):
+    """The draft is worked out on the desk's server, behind the sign-in. No build writes one, and the check that runs
+    before every deploy stops any public file that holds one."""
+    import public_check
+    assert "letter-drafts" not in open(os.path.join(ROOT, "tools", "tri.py"), encoding="utf-8").read()
+    notes = re.findall(r"\"(\[[A-Z][^\"]*\])\"", open(os.path.join(ROOT, "api", "_letter.js"), encoding="utf-8").read())
+    assert len(notes) == 3
+    os.makedirs(tmp_path / "site" / "data")
+    for n in notes:
+        (tmp_path / "site" / "data" / "x.json").write_text(json.dumps({"2025": f"# Letter\n\n{n}\n"}))
+        assert any("unfinished letter" in f for f in public_check.scan(str(tmp_path), {})), n
+
+
+def test_history_reads_as_plain_sentences(repo):
+    desk(repo, dict(type="correction", adds="split", id=A, ex_date="2026-06-01", ratio=0.04, source="8-K of 20 May"))
+    lines = [h["event"] for h in site(repo)[0]["picks"][0]["history"]]
+    assert "Bought for the Random Portfolio at $50.00 a share" in " ".join(lines) and any("every 25 old shares became 1" in x for x in lines)
+    assert not [x for x in lines if re.search(r"\d:1\b|Test 7|\bat \d|^Owner|\b(X|RW)\d", x)]
+    assert engine.split_words(2) == "each share became 2" and engine.split_words(1.5) == "each share became 1.5" and engine.usd(0.127) == "$0.127"
 
 
 def test_a_missed_dividend_or_split_from_the_desk(repo):
