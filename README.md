@@ -97,7 +97,11 @@ The page reloads its data every 15 minutes and polls live quotes every 10.
 - **Mistakes:** every Warren–Charlie sale is listed under Companies → Mistakes until a post-mortem is added: `tri.py add post_mortem '{"id": "...", "lesson": "...", "text": "..."}'`.
 - **House style:** `python3 tools/style.py` runs in every build: no hype, no filler, no talking to the visitor, one-liners under 20 words, quotes must be sourced, W–C rules are theirs.
 - **Calibration:** `research/calibration/cases.json` holds 12 proposed cases. Once I agree the expected results (set `agreed_by_owner`), run the *Calibration* workflow whenever the model or protocol changes; a model goes live only if it passes the drift rule.
-- **Email alerts (optional):** add `BUTTONDOWN_API_KEY` (free Buttondown account) and variable `SITE_URL`; the daily and weekly jobs send one short email for new entries. Or point any RSS-to-email service at `/feed.xml`.
+- **Email alerts for followers (ready, switched off on purpose):** nothing on the site mentions them, and nothing is sent until the key below exists and the record is live. To switch them on:
+  1. The owner reads and approves the wording, which is in `line()` in `jobs/notify.py`.
+  2. Open a free Buttondown account. In the public repo, add its API key as the Actions secret `BUTTONDOWN_API_KEY` and the site's address as the Actions variable `SITE_URL`.
+  3. From then on, the daily and weekly jobs send one short email for new entries. Entries from before the switch are not sent.
+  4. Only then add a link to Buttondown's sign-up page on the site, so visitors can join.
 
 ## Verify page
 

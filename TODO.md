@@ -27,7 +27,7 @@ A 13-month rehearsal on a throwaway copy ran each of these on time and late, and
 ## Later
 
 - Custom domain. Until then the site stays at its vercel.app address.
-- Email alerts are written but off until a newsletter key is set (F4.8). The RSS feed works.
+- Email alerts for followers are ready but switched off, and the site doesn't mention them, as the owner wants for now (F4.8). How to switch them on: README, "Email alerts for followers". The RSS feed works.
 - Once a monthly record copy in `site/archive` passes a few MB, move older copies to GitHub Releases and keep only the newest one or two on the site. Look at the draw source files (`data/universe/sources`, about 10 MB a year) at the same time.
 
 ## Portfolio mechanics
