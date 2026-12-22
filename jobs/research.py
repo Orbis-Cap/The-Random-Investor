@@ -180,6 +180,16 @@ def ask(provider, model, prompt):
                   {"Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"]})
         LAST_MODEL["openrouter"] = r.get("model", model)   # the free model actually used
         return r["choices"][0]["message"]["content"]
+    import models as _models
+    if provider in _models.BACKUPS:   # backup free services, OpenAI chat format (models.BACKUPS)
+        b = _models.BACKUPS[provider]
+        if b["max_chars"] and len(prompt) > b["max_chars"]:
+            raise RuntimeError(f"{provider}: prompt of {len(prompt)} characters is over its free plan's limit; skipped")
+        body = {"model": model, "temperature": 0, "messages": [{"role": "user", "content": prompt}]}
+        if provider != "sambanova":
+            body["response_format"] = {"type": "json_object"}
+        r = _post(b["base"] + "/chat/completions", body, {"Authorization": "Bearer " + os.environ[b["key"]]})
+        return r["choices"][0]["message"]["content"]
     if provider == "ollama":
         r = _post(os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/generate",
                   {"model": model, "prompt": prompt, "stream": False, "format": "json", "options": {"temperature": 0}}, {})

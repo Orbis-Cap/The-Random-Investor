@@ -90,6 +90,41 @@ def openrouter_ranked():
     return [f"openrouter:{m['id']}" for m in ranked[:6]] + ["openrouter:openrouter/free"]
 
 
+# Backup free services (owner, 22 Dec: "add backup free good AIs if needed"). Each switches on only when its key is saved as a
+# GitHub Actions secret, and comes after Gemini and OpenRouter, so it is used only when those are out or busy. All three speak
+# the OpenAI chat format. max_chars: the largest prompt the free plan takes in one request (Groq's free plan allows 8,000 tokens
+# a minute, so it only writes the plain-words versions, never the research or the review).
+BACKUPS = {
+    "mistral": dict(key="MISTRAL_API_KEY", base="https://api.mistral.ai/v1", max_chars=None,
+                    prefer=[r"mistral-large", r"mistral-medium", r"magistral-medium"], fallback=["mistral-large-latest", "mistral-medium-latest"]),
+    "sambanova": dict(key="SAMBANOVA_API_KEY", base="https://api.sambanova.ai/v1", max_chars=None,
+                      prefer=[r"deepseek-(v3|r1)", r"gpt-oss-120b", r"llama-4-maverick", r"qwen3.*(235b|480b)"], fallback=["gpt-oss-120b"]),
+    "groq": dict(key="GROQ_API_KEY", base="https://api.groq.com/openai/v1", max_chars=24000,
+                 prefer=[r"gpt-oss-120b", r"kimi-k2", r"llama-4-maverick", r"qwen3.*(32b|235b)"], fallback=["openai/gpt-oss-120b"]),
+}
+
+
+def backups_ranked():
+    """[provider:model] for each backup service whose key exists: its strongest capable models (listed live, else the
+    fallback names), at most two per service."""
+    out = []
+    for prov, b in BACKUPS.items():
+        key = os.environ.get(b["key"])
+        if not key:
+            continue
+        ids = []
+        try:
+            data = get(b["base"] + "/models", headers={"Authorization": "Bearer " + key})
+            ids = [m["id"] for m in data.get("data", []) if isinstance(m, dict) and m.get("id")]
+        except Exception as e:
+            print(f"{prov} model list unavailable:", e)
+        picked = []
+        for pat in b["prefer"]:
+            picked += [i for i in ids if re.search(pat, i.lower()) and i not in picked and capable(i) and not re.search(r"embed|guard|whisper|tts|vision|ocr", i.lower())]
+        out += [f"{prov}:{m}" for m in (picked or b["fallback"])[:2]]
+    return out
+
+
 def choose():
     pin = os.environ.get("TRI_MODELS", "")
     if pin.startswith("pin:"):
@@ -105,7 +140,7 @@ def choose():
                 g = [c for c in old if c.startswith("gemini:")]
             if o == ["openrouter:openrouter/free"]:
                 o = [c for c in old if c.startswith("openrouter:") and (c.endswith("openrouter/free") or capable(c.split(":", 1)[1]))] or o
-        chain = g + o
+        chain = g + o + backups_ranked()
     if not chain:
         chain = ["gemini:gemini-2.5-flash"]
     info = dict(source=source, chain=chain, top_gemini=next((c for c in chain if c.startswith("gemini:")), None),
