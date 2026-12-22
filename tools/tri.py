@@ -174,7 +174,15 @@ def to_site(res, evs, sample, as_of, head, data):
     rq_f = os.path.join(ROOT, "data", "research-queue.json")   # research waiting for the free AIs (jobs/research_queue.py)
     rq = json.load(open(rq_f)) if os.path.exists(rq_f) and not sample else {}
     undecided = {p["id"] for p in picks if not p.get("ai") and not p.get("owner") and not p.get("stalemates")}
-    research_queue = [dict(id=r["id"], ticker=r.get("ticker"), drawn=r.get("drawn"), tries=r.get("tries", []), next_try=r.get("next_try"), stopped=bool(r.get("stopped")), why=r.get("why", ""))
+    def last_stop(cid):   # why the newest research try for this company stopped (research.yml, tools/research_stop.py)
+        f = os.path.join(ROOT, "data", "research-stops", f"{cid}.json")
+        try:
+            d = json.load(open(f))
+            return dict(at=str(d.get("at", ""))[:20], why=str(d.get("why", ""))[:1000])
+        except (OSError, ValueError):
+            return None
+    research_queue = [dict(id=r["id"], ticker=r.get("ticker"), drawn=r.get("drawn"), tries=r.get("tries", []), next_try=r.get("next_try"), stopped=bool(r.get("stopped")), why=r.get("why", ""),
+                           last_stop=last_stop(r["id"]), chosen=r.get("chosen"))
                       for r in rq.get("waiting", []) if r.get("id") in undecided]
     return dict(stats=stats, letters=letters, research_queue=research_queue, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                           events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),

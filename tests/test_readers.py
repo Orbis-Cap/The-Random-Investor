@@ -151,7 +151,7 @@ def test_format_pass_keeps_the_voice_and_is_checked(monkeypatch):
     try:
         assert plain.format_incomplete(f)
         plain.format_pass(f, "Acme Registry, Inc.")
-        assert "checks the other three bots" in asked[0] and "House rules" in asked[0]
+        assert "STAND-IN voice of review" in asked[0] and "STAND-IN for the house_rules prompt" in asked[0]   # its voice and the house rules (stand-ins)
         blocks = json.load(open(plain.format_file(f)))["blocks"]
         (blk,) = blocks.values()
         assert blk["lead"] == "Acme Registry keeps a far wider gross margin than Teradata." and "99" not in json.dumps(blk)

@@ -48,6 +48,9 @@ main{position:fixed;inset:64px 0 0 0;overflow-y:auto;overscroll-behavior:contain
 .card>header{display:grid;gap:6px}
 .card h2{font-size:clamp(21px,2.4vw,26px)}
 .lead{color:var(--muted);max-width:68ch}
+.rqopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;padding:14px 16px;border:1px dashed var(--line);border-radius:12px;background:#fff}
+.ptext{min-height:340px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}
+.phist{display:grid;gap:6px;margin:0;padding:0;list-style:none}.phist li{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .empty{padding:14px 16px;border-radius:12px;background:rgba(15,74,64,.06);color:var(--muted)}
 
 /* Forms */
@@ -304,6 +307,24 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
   </div>
 </section>
 
+<section class="card" id="prompts" data-start="closed">
+  <header><h2>Prompts the AIs get</h2>
+  <p class="lead">The exact instructions each AI is given: Warren Bot, Munger Bot and Abacus Bot, the Review Bot, the write-ups, the format pass, the comment moderator and this desk's Ask the AI box. They are kept in the private repo and shown only here; visitors never see them. An edit is used from the next run on. Each verdict and write-up records which version it used, and a verdict made with an edited research or review prompt counts as untested until the calibration cases are run again. The research rules themselves are the published protocol and change only through a new protocol version, not here.</p></header>
+  <div class="fields">
+    <label class="field"><span>Prompt</span><select id="pPick"><option value="">Loading…</option></select><small id="pWho"></small></label>
+    <div class="field"><span>State</span><span id="pState" class="empty">Pick a prompt.</span></div>
+    <div class="field wide" id="pParts"></div>
+    <label class="field wide"><span>The prompt</span><textarea id="pText" class="ptext" spellcheck="false" aria-label="The prompt's text"></textarea><small id="pCount"></small></label>
+    <div class="actions field wide">
+      <button class="btn" id="pSave" type="button" disabled>Save</button>
+      <button class="btn ghost" id="pReset" type="button" disabled>Back to the original</button>
+      <button class="btn ghost" id="pShowOrig" type="button" disabled>Load the original into the editor</button>
+    </div>
+    <div class="status field wide" id="pStatus" role="status"></div>
+    <div class="field wide"><span>Earlier versions</span><ul class="phist" id="pHist"><li class="empty">None yet.</li></ul></div>
+  </div>
+</section>
+
 </div></main>
 <script src="config.js"></script><script src="data/site.js"></script>
 <script>
@@ -436,17 +457,30 @@ if (stuck.length) $("#pending").insertAdjacentHTML("beforeend", stuck.map(p => {
   <div class="right"><span class="pill flag">No consensus</span><button class="btn small ghost" type="button" data-rerun="${esc(p.id)}">Run the research again</button><button class="btn small" type="button" data-id="${esc(p.id)}">Decide on my own</button></div></div>`; }).join("") + '<div class="status" id="rerunStatus" role="status"></div>');
 // Research that stopped because the free AIs were out of allowance: it is tried again by itself (jobs/research_queue.py)
 const rq = (D.research_queue || []).filter(r => !sent[r.id]);
+const aiName = spec => spec === "automatic" ? "the automatic choice" : String(spec || "").replace(/^openrouter:/, "OpenRouter · ").replace(/^gemini:/, "Google Gemini · ");
 const when = t => { try { return new Date(t).toLocaleString(undefined, {weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit"}); } catch { return t; } };
 if (rq.length) $("#pending").insertAdjacentHTML("beforeend", rq.map(r => { const p = D.picks.find(x => x.id === r.id) || {id: r.id, ticker: r.ticker, name: r.ticker};
   const tries = r.tries.length ? ` Tried ${r.tries.length} time${r.tries.length === 1 ? "" : "s"} so far (last ${fmt(r.tries.at(-1))}).` : "";
   const next = r.stopped ? "It won't try again by itself." : r.next_try ? `It tries again by itself on ${esc(when(r.next_try))}.` : "A try started today.";
-  return `<div class="qitem"><div class="who"><b>${label(p)}</b><small>Research is waiting. ${esc(r.why)}${tries} ${next}</small></div>
-  <div class="right"><span class="pill${r.stopped ? " flag" : ""}">${r.stopped ? "Research stopped" : "Research waiting"}</span><button class="btn small ghost" type="button" data-retry="${esc(r.id)}">Retry now</button></div></div>`; }).join("") + '<div class="status" id="retryStatus" role="status"></div>');
+  const last = r.last_stop && r.last_stop.why ? ` The last try stopped${r.last_stop.at ? " on " + esc(when(r.last_stop.at)) : ""}: ${esc(r.last_stop.why)}` : "";
+  const chose = r.chosen && (r.chosen.research !== "automatic" || r.chosen.review !== "automatic") ? ` Last retry asked for ${esc(aiName(r.chosen.research))} for the research bots and ${esc(aiName(r.chosen.review))} for the Review Bot.` : "";
+  return `<div class="qitem"><div class="who"><b>${label(p)}</b><small>Research is waiting. ${esc(r.why)}${tries} ${next}${last}${chose}</small></div>
+  <div class="right"><span class="pill${r.stopped ? " flag" : ""}">${r.stopped ? "Research stopped" : "Research waiting"}</span><button class="btn small ghost" type="button" data-retry="${esc(r.id)}">Retry now</button></div></div>`; }).join("") + `<div class="rqopts"><label class="field"><span>AI for the research bots</span><select id="rqResearch"><option value="">Automatic (best free model)</option></select></label>
+  <label class="field"><span>AI for the Review Bot</span><select id="rqReview"><option value="">Automatic (best free model)</option></select></label>
+  <small class="field" style="grid-column:1/-1">Used for the next Retry now. Warren Bot, Munger Bot and Abacus Bot all use the first; the Review Bot must be a different AI, because a model can't check its own work. A chosen AI is used alone: if its free allowance is used up, the try stops and says so here, rather than quietly using another.</small></div>` + '<div class="status" id="retryStatus" role="status"></div>');
+if (rq.length) fetch("/api/admin?action=models", {credentials: "same-origin"}).then(r => r.ok ? r.json() : {}).then(j => {
+  const opts = (j.research || []).map(m => `<option value="${esc(m.spec)}">${esc(m.label)}</option>`).join("");
+  for (const id of ["#rqResearch", "#rqReview"]) if ($(id)) $(id).insertAdjacentHTML("beforeend", opts);
+}).catch(() => {});
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-retry]"); if (!b) return;
-  const st = $("#retryStatus"); b.disabled = true; status(st, "wait", "Asking…");
+  const st = $("#retryStatus");
+  const research_model = $("#rqResearch") ? $("#rqResearch").value : "", review_model = $("#rqReview") ? $("#rqReview").value : "";
+  if (research_model && review_model && research_model.split(":").slice(1).join(":") === review_model.split(":").slice(1).join(":"))
+    return status(st, "err", "<b>Not asked.</b> The Review Bot has to be a different AI from the research bots: a model can't check its own work. Pick another for one of them.");
+  b.disabled = true; status(st, "wait", "Asking…");
   try {
-    const r = await fetch("/api/admin?action=retry", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({id: b.dataset.retry})});
+    const r = await fetch("/api/admin?action=retry", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({id: b.dataset.retry, research_model, review_model})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "the server answered " + r.status);
     status(st, "ok", "<b>Asked.</b> The research starts within a few minutes, unless it is already running. With the second AI's review it takes 30 to 60 minutes; if the free AIs are out again, any finished part is kept.");
@@ -904,4 +938,69 @@ async function loadNotes() {
 
 loadModels().then(() => { fillQuestion(true); });
 refreshSaveTo(); loadNotes();
+
+// ---------- Prompts the AIs get (api/admin.js: prompts, prompt, prompt-save, prompt-reset; kept in the private repo)
+let P = null, pCur = null;
+const pWhen = t => { try { return new Date(t).toLocaleString(undefined, {day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit"}); } catch { return t; } };
+async function pApi(q, body) {
+  const r = await fetch("/api/admin?action=" + q, body ? {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify(body)} : {credentials: "same-origin"});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "the server answered " + r.status);
+  return j;
+}
+async function pList(keep) {
+  try {
+    P = await pApi("prompts");
+    $("#pPick").innerHTML = '<option value="">Pick a prompt…</option>' + P.prompts.map(p => `<option value="${esc(p.name)}">${esc(p.title)}${p.edited ? " (edited)" : ""}</option>`).join("");
+    if (keep) $("#pPick").value = keep;
+  } catch (err) { $("#pPick").innerHTML = '<option value="">Couldn\'t load the prompts</option>'; status($("#pStatus"), "err", esc(err.message)); }
+}
+function pCount() { const n = $("#pText").value.length; $("#pCount").textContent = `${n.toLocaleString()} characters${P ? ` (the limit is ${P.max_chars.toLocaleString()})` : ""}.`; }
+async function pOpen(name, msg) {
+  pCur = null; $("#pSave").disabled = $("#pReset").disabled = $("#pShowOrig").disabled = true;
+  if (!name) { $("#pText").value = ""; $("#pParts").innerHTML = ""; $("#pHist").innerHTML = '<li class="empty">None yet.</li>'; $("#pState").textContent = "Pick a prompt."; return; }
+  status($("#pStatus"), "wait", "Loading…");
+  try {
+    const p = await pApi("prompt&name=" + encodeURIComponent(name));
+    pCur = p;
+    $("#pWho").textContent = "Used by: " + p.who + ".";
+    $("#pState").innerHTML = p.edited !== null ? '<span class="pill flag">Edited</span> My edited copy is used.' : '<span class="pill">Original</span> The original is used.';
+    $("#pParts").innerHTML = p.fields.length ? `<span>Parts the script fills in (keep the ones marked needed, written exactly like this)</span><ul>${p.fields.map(f => `<li><code>{{${esc(f)}}}</code>${p.required.includes(f) ? " <b>needed</b>" : ""}: ${esc(P.fields[f] || "")}</li>`).join("")}</ul>${p.shape.length ? `<small>The answer format must still name ${p.shape.map(esc).join(", ")}, so the script can read the reply.</small>` : ""}` : "<small>No parts to fill in: this text is used as written.</small>";
+    $("#pText").value = p.edited ?? p.original; pCount();
+    $("#pSave").disabled = false; $("#pReset").disabled = p.edited === null; $("#pShowOrig").disabled = false;
+    $("#pHist").innerHTML = p.history.length ? p.history.map(h => `<li><span>${esc(pWhen(h.at))}: ${esc(h.what.replace(/^Desk: /, ""))}</span><button class="mini" type="button" data-pver="${esc(h.sha)}">Load into the editor</button></li>`).join("") : '<li class="empty">None yet: this prompt has never been edited.</li>';
+    if (msg) status($("#pStatus"), "ok", msg); else $("#pStatus").className = "status";
+  } catch (err) { status($("#pStatus"), "err", "Couldn't load it: " + esc(err.message)); }
+}
+$("#pPick").addEventListener("change", e => pOpen(e.target.value));
+$("#pText").addEventListener("input", pCount);
+$("#pShowOrig").onclick = () => { if (pCur) { $("#pText").value = pCur.original; pCount(); status($("#pStatus"), "ok", "The original is in the editor. Press Save to use it (that is the same as Back to the original)."); } };
+$("#pSave").onclick = async () => {
+  if (!pCur) return;
+  $("#pSave").disabled = true; status($("#pStatus"), "wait", "Saving…");
+  try {
+    const j = await pApi("prompt-save", {name: pCur.name, text: $("#pText").value, sha: pCur.sha || ""});
+    await pList(pCur.name);
+    await pOpen(pCur.name, j.edited ? "<b>Saved.</b> Runs that start from now on use this version." : "<b>Saved.</b> It matches the original, so the original is used and no edited copy is kept.");
+  } catch (err) { $("#pSave").disabled = false; status($("#pStatus"), "err", esc(err.message)); }
+};
+$("#pReset").onclick = async () => {
+  if (!pCur || pCur.edited === null) return;
+  $("#pReset").disabled = true; status($("#pStatus"), "wait", "Going back…");
+  try {
+    await pApi("prompt-reset", {name: pCur.name, sha: pCur.sha || ""});
+    await pList(pCur.name);
+    await pOpen(pCur.name, "<b>Back to the original.</b> Runs that start from now on use it. My edits stay in the list of earlier versions.");
+  } catch (err) { $("#pReset").disabled = false; status($("#pStatus"), "err", esc(err.message)); }
+};
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-pver]"); if (!b || !pCur) return;
+  try {
+    const j = await pApi("prompt&name=" + encodeURIComponent(pCur.name) + "&ref=" + b.dataset.pver);
+    if (j.text === null) return status($("#pStatus"), "ok", "That entry is when it went back to the original, so there is no edited text to load.");
+    $("#pText").value = j.text; pCount();
+    status($("#pStatus"), "ok", "That version is in the editor. Press Save to use it again.");
+  } catch (err) { status($("#pStatus"), "err", "Couldn't load that version: " + esc(err.message)); }
+});
+pList();
 </script></body></html>

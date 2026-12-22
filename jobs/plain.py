@@ -294,87 +294,21 @@ def tag_problems(tag):
     style.check_text("tag", t, errs, visitor=True)
     return errs
 
-# House rules shared by every write-up prompt. They cover the cases that come up across sectors and kinds of company, so no prompt
-# depends on the company in hand.
-HOUSE_RULES = """House rules (they apply to every company, sector and filing type):
-- Facts: use only what the text below says. No outside knowledge, nothing after the judging date, no forecasts of the share
-  price, and no advice to buy, sell or hold. If the text does not support a point, leave the point out; never pad or guess.
-- Numbers: copy them from the text, rounded the usual way. Ratios become percentages with one decimal (0.3873 is 38.7%,
-  -0.0261 is -2.6%); money in words with one decimal ($1,207,700,000 is $1.2 billion; $850,400,000 is $850.4 million); cover and
-  multiples as "14.6 times"; periods as "1.5 years". Say what a negative number means ("fell 2.6%"). Dates as "November 30, 2030".
-  Never more decimals than the original, and no number the text does not contain.
-- Measures that could not be worked out (negative equity after buybacks, negative invested capital, too few years, no
-  competitors in the same size band) are explained in a few plain words, with the measure used instead. They are never a fault
-  unless the text says so.
-- Missing evidence: say plainly what was not found in the filings, and that its absence decided the point if it did.
-- Disputed figures: say the figure is disputed, by whom, and who decides.
-- Documents by their plain names: "the annual report" (10-K, 20-F, 40-F, annual information form), "the quarterly report"
-  (10-Q), "the proxy statement" (DEF 14A, management circular), "an insider trading report" (Form 4), "the company's website".
-  Sections by what they are: "the risk section", "management's discussion", "the business section", "the financial statements".
-- Kinds of company: a bank, insurer, miner, royalty company, property trust, utility, start-up or foreign filer is described in
-  its own terms (deposits and loans, reserves and claims, ounces and mine life, royalties, rents, regulated returns, cash runway,
-  IFRS accounts); a short history (3 years or more is enough) is stated as the number of years available.
-- Explain any finance term or abbreviation once, in a few words, the first time it appears (EMEA is Europe, the Middle East
-  and Africa; owner earnings are the cash the owners could take out each year).
-- Quotes from a filing: 12 words or fewer, in quotation marks, only when the exact words matter.
-- Write about the company in the third person. Never "you" or "your". No exclamation marks, hype, or words like guaranteed.
-- Return exactly the JSON asked for, with every key present, and nothing before or after it.
-"""
+# The prompts themselves (house rules, write-ups, format pass) live in jobs/prompts.py, where the desk can edit them.
 
 
 def prompt_for(name, tests, summaries):
     parts = "\n\n".join(f"[{t['key']}] {t['name']}: the verdict was {t['result'].upper()}.\nFull working:\n{t['reasoning']}"
                           + (f"\nNot found in the filings: {'; '.join(t['missing'])}" if t.get("missing") else "") for t in tests)
-    return f"""You write for The Random Investor, a public experiment that judges companies by Warren Buffett's and Charlie Munger's tests.
-Below is an AI researcher's full working on {name}. The verdicts are final; do not change them.
+    import prompts
+    return prompts.render("writeup_short", COMPANY=name, HOUSE_RULES=prompts.text("house_rules"), PARTS=parts, SUMMARIES=chr(10).join(summaries))
 
-Retell each test for a curious reader who has never read an annual report, the way Buffett and Munger wrote their letters:
-- Open with the verdict word ("Pass." or "Fail.") and the single main reason, in one short sentence.
-- Then one or two more short sentences, at most. Under 70 words in all. No sentence over 25 words.
-- Pick the one or two facts that decide it. At most three numbers. Leave the rest to the full working.
-- Use everyday words instead of finance words. If one term is unavoidable, explain it once, briefly. Never stack explanations.
-- End with dry wit or a homespun comparison where it fits (a toll bridge, a leaky boat, a corner shop), aimed at the situation, never at people. Wit never replaces the reason.
-- Use only facts and numbers from the full working. Add no new numbers.
-- Labels such as "the Company", "Peer 3", "Competitor 2", "Insider 4" or "Name J" stand for real names: copy them exactly as
-  written (they are swapped for the real names before anyone reads it); never invent a label of your own.
-- Plain text only: no markdown, no asterisks, underscores, backticks or # marks.
 
-{HOUSE_RULES}
-- No step numbers, form or item numbers, method codes, field names, quotation marks, exclamation marks or hype words. Write about the company in the third person, by name or as "the company". Never address the reader. Keep it friendly and fun: gentle wit about the business, never mocking, insulting or threatening anyone.
-
-A good example (fictional): "Fail. The company keeps printing new shares to pay its bills, and the count rose 160% in one year. Each owner's slice of the pie keeps getting thinner. Buffett liked managers who treat shares like family silver, not loose change."
-
-For each test also write a "tag": 3 or 4 sharp, witty words that sum up why it passed or failed, the way Buffett would quip in a letter, shown next to the test's heading. Examples of the tone (fictional): "Printing shares, not profits." "A toll bridge, untaxed." "Debt wearing a tuxedo." "Too hard pile." No numbers, no jargon, no names of people.
-
-For each test also write "long": the long version for a reader who wants more, as 3 to 5 bullets.
-Each bullet is an object {{"point": "2 to 5 words, shown in bold", "detail": "one full plain sentence, 10 to 25 words"}}.
-Write it as Buffett or Munger would explain it across the kitchen table: what the facts mean for an owner of the business,
-not a list of what was or wasn't computed. Most important first. Each bullet says something new; never repeat a fact,
-and never repeat the short version's joke. Make the last bullet the one a reader remembers: a dry, homespun line tied to
-this company's facts. A short quote from the filing (12 words or fewer, in quotation marks) is fine when it says it best.
-The full working above is the researcher's private notes. The reader must never see how it was made: never mention a
-script, an evidence pack, a protocol, sections, fields, data names written_like_this, JSON, brackets, true/false, the AI,
-the model or the researcher. Never write the verdict words (pass, fail) in the bullets; the verdict is already shown.
-No stubs like "Neither exists." or "Growth cannot be computed." Say instead what the gap means, e.g. "With only two
-years of red ink to go on, there is no earning power to put a price on."
-No method codes (B1, Method B), step numbers, item or form numbers, or long quotes.
-
-For each test that lists "Not found in the filings", also write "gaps": the same gaps as a list of short plain phrases
-(2 to 6 words each, at most 5), the way a visitor would say them: "Sales history", "How rivals price", "What insiders bought".
-No codes, form names, abbreviations like ROE, or the word data. Leave a test out of "gaps" if it lists nothing.
-
-Also write "summary" for the whole company as an object, same rules:
-  "headline": one short sentence with the overall verdict and the main reason;
-  "points": 3 or 4 bullet points, each one short sentence (under 20 words) on one deciding fact;
-  "closer": one witty line in Buffett's spirit that a reader could repeat to a friend.
-
-Return JSON only: {{"tests": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "tags": {{"understand": "...", "moat": "...", "economics": "...", "management": "...", "balance": "...", "predict": "...", "valuation": "..."}}, "long": {{"understand": [{{"point": "...", "detail": "..."}}], "moat": [...], "economics": [...], "management": [...], "balance": [...], "predict": [...], "valuation": [...]}}, "gaps": {{"moat": ["...", "..."], ...}}, "summary": {{"headline": "...", "points": ["...", "..."], "closer": "..."}}}}
-
-{parts}
-
-Overall commentary from the runs:
-{chr(10).join(summaries)}
-"""
+def _edits():
+    """The version of each prompt edited on the desk that this job used, for the file it writes (never the text)."""
+    import prompts
+    e = prompts.edits_used()
+    return {"prompt_edits": e} if e else {}
 
 
 def load(path):
@@ -503,7 +437,7 @@ def write(path, name=None, keep=True):
         print(f"  sources: {e}"); best["sources"] = {}
     out_path = re.sub(r"\.json$", "-plain.json", path)
     json.dump(dict(source=os.path.relpath(path, ROOT), model=used, written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
-                   note="Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.", **best),
+                   note="Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.", **best, **_edits()),
               open(out_path, "w"), indent=1, ensure_ascii=False)
     print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} of {len(tests)} tests)")
     return True
@@ -771,14 +705,7 @@ def sources(path, tests=None):
 # ---------------------------------------------------------------- each bot's own write-up
 # Every bot gets the full layout under every heading: its verdict in plain words, a thorough long version that walks
 # through every step, figure and factor it weighed, what the filings didn't show, and numbered sources with pages.
-BOT_NAMES = {"buffett": "Warren Bot", "munger": "Munger Bot", "mechanical": "Abacus Bot", "review": "Review Bot"}
-BOT_VIEW = {"buffett": "thinks and writes like Warren Buffett: a buyer of the whole business for decades, owner earnings over reported profit, "
-                       "the moat and pricing power, honest able managers, plain homespun words and gentle wit (a toll bridge, a corner shop)",
-            "munger": "thinks and writes like Charlie Munger: invert first and ask what could kill it, incentives and human misjudgment, "
-                      "accounting scepticism, several mental models at once, yes / no / too hard, blunt and dry",
-            "mechanical": "is purely mechanical, a God's-eye ledger: the numbers, the rules and the peer comparisons, step by step, "
-                          "base rates and expected value, no story and no adjectives",
-            "review": "checks the other three bots against the evidence and the rules, and writes its own review of each heading"}
+from prompts import BOT_NAMES   # noqa: E402  (each bot's prompt and voice: jobs/prompts.py, texts in the private repo)
 
 
 def bot_tests(path, who):
@@ -858,39 +785,8 @@ def bots_incomplete(path):
 def bot_prompt(name, who, tests):
     parts = "\n\n".join(f"[{t['key']}] {t['name']}: {BOT_NAMES[who]}'s call was {t['result'].upper()}.\nIts full working:\n{t['reasoning']}"
                          + (f"\nNot found in the filings: {'; '.join(t['missing'])}" if t.get("missing") else "") for t in tests)
-    return f"""You write for The Random Investor, a public experiment that judges companies by Warren Buffett's and Charlie Munger's tests.
-Below is {BOT_NAMES[who]}'s full working on {name}. {BOT_NAMES[who]} {BOT_VIEW[who]}. Its calls are final; do not change them.
-
-Keep {BOT_NAMES[who]}'s own way of thinking: its order of importance, what it presses on hardest and its voice. Thoroughness is
-the floor for every bot; the thinking style is what makes each one different.
-For each heading write, in {BOT_NAMES[who]}'s voice but in the third person about the company:
-"tests": the short version. Open with the verdict word ("Pass." or "Fail.") and the main reason, then one to three more short sentences.
-  Under 90 words, no sentence over 25 words, at most four numbers.
-"long": the long version, THOROUGH and COMPLETE, as 6 to 14 bullets. Cover every point the working weighs, in order of importance:
-  each test step it answered, every figure it compared with competitors (the company's value against the peer median or top quarter,
-  and what that means for an owner), every qualitative factor it read (the business model, customers, competitors and market share,
-  contracts, risks, management's record, pay, insiders, debt maturities, and whatever matters for this kind of business), and any
-  fallback it used when a measure could not be worked out. Each bullet is {{"point": "2 to 6 words, shown in bold", "detail": "one full
-  plain sentence of 10 to 40 words"}}. Use the working's own numbers; add none. A short quote from the filing (12 words or fewer, in
-  quotation marks) is fine. The last bullet is the one a reader remembers: a dry, homespun line tied to this company's facts.
-"gaps": for each heading that lists "Not found in the filings", the same gaps as short plain phrases (2 to 6 words, at most 5).
-
-Labels such as "the Company", "Peer 3", "Competitor 2", "Insider 4" or "Name J" stand for real names: copy them exactly as
-written (they are swapped for the real names before anyone reads it); never invent a label of your own. Plain text only: no
-markdown, no asterisks, underscores, backticks or # marks (the page sets the point in bold itself).
-Plain words for a reader who has never read an annual report: explain any finance term once, briefly. Write about the company in
-the third person; never "you" or "your". Round figures the usual way (38.7% for 0.3873, 1.5 years for 1.5414). Every point is
-2 to 6 words. No words like guaranteed, certain or sure thing. The reader must never see how
-the working was made: never mention a script, a pack, a protocol, sections, steps by number, item or form numbers, method codes,
-field names written_like_this, JSON, brackets, true/false, the AI, the model, the researcher or the bot's own name. Never write the
-verdict words (pass, fail) in the bullets. No exclamation marks or hype words.
-
-{HOUSE_RULES}
-Return JSON only: {{"tests": {{"<key>": "..."}}, "long": {{"<key>": [{{"point": "...", "detail": "..."}}]}}, "gaps": {{"<key>": ["..."]}}}}
-using the keys in square brackets below.
-
-{parts}
-"""
+    import prompts
+    return prompts.render("writeup_" + who, COMPANY=name, HOUSE_RULES=prompts.text("house_rules"), PARTS=parts)
 
 
 def _out_of_time():
@@ -1032,7 +928,7 @@ def write_bots(path, name=None, keep=True):
             print(f"  {BOT_NAMES[who]} sources: {e}"); best["sources"] = {}
         json.dump(dict(source=os.path.relpath(path, ROOT), bot=BOT_NAMES[who], role=who, model=", ".join(sorted(used_by)),
                        written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
-                       note=f"Plain-words retelling of {BOT_NAMES[who]}'s own working (house style). The calls are the research file's.", **best),
+                       note=f"Plain-words retelling of {BOT_NAMES[who]}'s own working (house style). The calls are the research file's.", **best, **_edits()),
                   open(out_path, "w"), indent=1, ensure_ascii=False)
         print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} short, {len(best['long'])} long of {len(tests)})", flush=True)
 
@@ -1043,8 +939,6 @@ def write_bots(path, name=None, keep=True):
 # got, a bot's working while its long version is missing) gets a second AI pass that turns it into a short lead line and
 # bullet points for a lay reader, in that bot's own voice. It never changes a call or adds a fact or a number. If no model
 # writes a clean one, lay_format() does a plainer job by rule, so a raw block never reaches the page.
-FMT_VIEW = dict(BOT_VIEW, answer="is the three research bots answering the Review Bot's question: direct, factual, to the point",
-                question="is the Review Bot asking the research bots a pointed question about their evidence")
 ITEM_WORDS = {"1a": "the risk section of the annual report", "1": "the business section of the annual report",
               "7": "management's discussion in the annual report", "8": "the financial statements", "9a": "the controls section of the annual report",
               "3": "the legal section of the annual report", "5": "the shareholder section of the annual report"}
@@ -1174,27 +1068,10 @@ def fmt_problems(block, source):
 
 
 def fmt_prompt(name, items):
+    import prompts
     parts = "\n\n".join(f"[{i}] by {BOT_NAMES.get(x['who'], 'the research bots' if x['who'] == 'answer' else 'Review Bot')}, "
-                         f"who {FMT_VIEW[x['who']]}. On the {x['heading']} heading:\n{x['text']}" for i, x in enumerate(items))
-    return f"""You are the format editor of The Random Investor, a public experiment that judges companies by Warren Buffett's and Charlie Munger's tests.
-Each text below was written by one of its bots about {name}. Readers are lay people who have never read an annual report.
-Rewrite each text so such a reader can follow it at a glance, WITHOUT changing what it says:
-- "lead": one or two short sentences (6 to 40 words) that say the bottom line.
-- "points": the rest as 2 to 10 bullets, in the original's order of importance. Each is {{"point": "1 to 6 words, shown in bold",
-  "detail": "one plain sentence of 5 to 45 words"}}. Keep every fact, figure and reason that matters; drop nothing important.
-- Keep the author's own voice and way of thinking: a Buffett-like bot stays homespun and owner-minded, a Munger-like bot stays
-  blunt and inverts, the mechanical bot stays numbers-first with no adjectives, the Review Bot stays a careful checker.
-- Replace the machinery with plain words: no step numbers, test numbers, item or form numbers, method codes, "rubric", "pack",
-  "script", field names written_like_this, brackets or JSON. Say "the risk section of the annual report", not "Item 1A".
-- Write ratios as percentages, rounded the usual way (-0.0261 is -2.6%; 85.54% is 85.5%). Add no number that is not in the text.
-- Labels such as "the Company", "Peer 3", "Insider 4" or "Name J" stand for real names: copy them exactly as written.
-- Plain text only: no markdown, asterisks, underscores, backticks or # marks. Never "you" or "your".
-
-{HOUSE_RULES}
-Return JSON only: {{"items": {{"<n>": {{"lead": "...", "points": [{{"point": "...", "detail": "..."}}]}}}}}} using the numbers in square brackets.
-
-{parts}
-"""
+                         f"who {prompts.voice(x['who'])}. On the {x['heading']} heading:\n{x['text']}" for i, x in enumerate(items))
+    return prompts.render("format", COMPANY=name, HOUSE_RULES=prompts.text("house_rules"), PARTS=parts)
 
 
 def raw_texts(path):
@@ -1319,7 +1196,7 @@ def format_pass(path, name=None, keep=True):
                 break
     json.dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
                    note="Format pass: each raw text rewritten for a lay reader in its bot's voice (lead + bullets). Keys are sha256[:16] of the raw text.",
-                   blocks=store), open(out_path, "w"), indent=1, ensure_ascii=False)
+                   blocks=store, **_edits()), open(out_path, "w"), indent=1, ensure_ascii=False)
     print(f"wrote {os.path.relpath(out_path, ROOT)} ({len([x for x in items if x['key'] in store])} of {len(items)} texts formatted by AI; the rest by rule)", flush=True)
 
 
@@ -1354,6 +1231,12 @@ def main():
     ap.add_argument("--redo", action="store_true", help="with --missing: rewrite even where plain words exist")
     ap.add_argument("--sources-only", action="store_true", help="refresh only the filing links and page numbers; the words stay")
     a = ap.parse_args()
+    if not a.sources_only:   # the prompts are read from the private repo; stop now, with the reason, if they can't be used
+        import prompts
+        try:
+            prompts.ready()
+        except prompts.Unavailable as e:
+            sys.exit(str(e))
     paths = [p for p in missing(a.redo or a.sources_only) if not a.id or os.path.basename(os.path.dirname(p)) == a.id] if a.missing else [os.path.abspath(a.path)]
     for p in paths:
         if a.sources_only:

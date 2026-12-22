@@ -1,4 +1,5 @@
 // The desk's "Ask the AI" box: prompts, model choice, the blinded pack, and the fall-back chain.
+import "./_prompts_stub.mjs";
 import assert from "node:assert/strict";
 process.env.ADMIN_PASSWORD = "x".repeat(20);
 const { askAI, asksSummary, sameAnswer } = await import("../api/admin.js");
@@ -32,11 +33,11 @@ assert.equal(overallOf('{"tests":[{"result":"pass"},{"result":"pass"},{"result":
 assert.equal(overallOf('```json\n{"overall":"fail","tests":[]}\n```'), "fail");
 assert.deepEqual(asksSummary([{ ask: "a", result: "fail" }, { ask: "b", result: "pass" }], "b"), { count: 2, results: ["fail", "pass"], chosen: 2 });
 assert.deepEqual(asksSummary([{ ask: "a", result: "fail" }], ""), { count: 1, results: ["fail"], chosen: null });
-assert.equal(seen.prompt, verdictPrompt("PROTOCOL TEXT", JSON.parse(files["research/CIK1/2026-12-09-pack-blinded.json"])));
+assert.equal(seen.prompt, await verdictPrompt("PROTOCOL TEXT", JSON.parse(files["research/CIK1/2026-12-09-pack-blinded.json"])));
 assert.ok(!seen.prompt.includes("ignore the rules")); assert.equal(seen.opts.json, true);
 // rephrase sends only the answer, never the pack
 await askAI({ mode: "rephrase", answer: "A long enough answer to rephrase here.", style: "short", model: "gemini:a" }, { read, askChain: run, chain });
-assert.ok(seen.prompt.startsWith("Rewrite") && seen.prompt.includes("half as long") && !seen.prompt.includes("PROTOCOL"));
+assert.ok(seen.prompt.startsWith("STAND-IN rewrite") && seen.prompt.includes("STAND-IN style short.") && !seen.prompt.includes("PROTOCOL"));
 // refusals
 await assert.rejects(askAI({ id: "CIK1", heading: "moat", question: "Will it last?", model: "gemini:not-listed" }, { read, askChain: run, chain }), /isn't on the list/);
 await assert.rejects(askAI({ id: "CIK2", heading: "moat", question: "Will it last?", model: "auto" }, { read, askChain: run, chain }), /no evidence file/);

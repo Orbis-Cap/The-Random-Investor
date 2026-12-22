@@ -1,0 +1,5 @@
+STAND-IN for the writeup_mechanical prompt.
+{{COMPANY}}
+{{HOUSE_RULES}}
+{{PARTS}}
+Reply with JSON: "tests" "long" "gaps"

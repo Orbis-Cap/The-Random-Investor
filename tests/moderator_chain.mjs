@@ -1,5 +1,6 @@
 // The moderator tries the whole model chain and rests models that said busy.
 // Run: node tests/moderator_chain.mjs
+import "./_prompts_stub.mjs";
 import assert from "node:assert/strict";
 const { moderate, _resetResting } = await import("../api/comments.js");
 const busy = Object.assign(new Error("429"), { status: 429 });

@@ -11,6 +11,8 @@ on:
       pack_only: { description: "Pack only, for the chatbot path (yes/no)", required: false, default: "no" }
       rerun_reason: { description: "Only to research a company again after a data or code fix: why (20+ characters). Shown on the record.", required: false, default: "" }
       models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x,openrouter:y (blank = best free models automatically)", required: false }
+      research_model: { description: "Optional, set by the desk's Retry now: the one AI the three research bots use, e.g. gemini:x (blank = automatic)", required: false, default: "" }
+      review_model: { description: "Optional, set by the desk's Retry now: the one AI the Review Bot uses; must differ from the research AI (blank = automatic)", required: false, default: "" }
 permissions: { contents: write, actions: write, issues: write }
 jobs:
   research:
@@ -27,9 +29,11 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
-      TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}   # failed reviews keep their runs privately (pending-runs/ in TRI-private)
+      TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}   # failed reviews keep their runs privately (pending-runs/ in TRI-private); the desk's edited prompts are read from there
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       TRI_MODELS: ${{ inputs.models || vars.TRI_MODELS }}
+      TRI_RESEARCH_MODEL: ${{ inputs.research_model }}   # read from the environment (never pasted into a shell line)
+      TRI_REVIEW_MODEL: ${{ inputs.review_model }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -56,7 +60,7 @@ jobs:
           python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}" --pack-only
       - name: Research (3 runs, 2+ free models); the verdict goes to inbox/
         if: inputs.pack_only != 'yes'
-        env: { TRI_INBOX: "1", TRI_RERUN_REASON: "${{ inputs.rerun_reason }}" }
+        env: { TRI_INBOX: "1", TRI_RERUN_REASON: "${{ inputs.rerun_reason }}", TRI_STOP_FILE: "/tmp/stop-reason.txt" }
         run: python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}"
       - name: Keep the website documents read in the PRIVATE repo (copyrighted reports; the record keeps only their hashes, links and the excerpts used)
         if: success()
@@ -91,6 +95,13 @@ jobs:
         timeout-minutes: 150   # a safety stop only: research (180) + write-ups (150) stays inside the job's 350, so the upload and record steps always run
         env: { TRI_PLAIN_MINUTES: "140" }
         run: python3 jobs/plain.py --missing --id "${{ inputs.id }}"
+      - name: Tell the desk why the research stopped (the plain reason research.py gave; never a prompt)
+        if: failure() && inputs.pack_only != 'yes'
+        env: { CID: "${{ inputs.id }}" }
+        run: |
+          [ -f /tmp/stop-reason.txt ] || exit 0
+          python3 tools/research_stop.py "$CID" /tmp/stop-reason.txt
+          tools/push.sh "Research stopped for $CID [skip ci]" data/research-stops site/data
       - if: inputs.pack_only != 'yes'
         uses: actions/upload-artifact@v4
         with:
