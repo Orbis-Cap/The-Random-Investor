@@ -406,6 +406,7 @@ const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).f
 const status = (el, kind, html) => { el.className = "status show " + kind + (el.classList.contains("field") ? " field wide" : ""); el.innerHTML = html; };
 const clear = el => { el.className = "status" + (el.classList.contains("field") ? " field wide" : ""); el.innerHTML = ""; };
 const radio = name => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
+const byName = (a, b) => String(a.name || a.ticker).localeCompare(String(b.name || b.ticker), "en", {sensitivity: "base"});   // every company list is A to Z
 const label = p => `${esc(p.name)} (${esc(p.ticker)})`;
 
 // ---------- Fold: each card opens and shuts; the choice is remembered on this device
@@ -514,7 +515,14 @@ if (stuck.length) $("#pending").insertAdjacentHTML("beforeend", stuck.map(p => {
   <div class="right"><span class="pill flag">No consensus</span><button class="btn small ghost" type="button" data-rerun="${esc(p.id)}">Run the research again</button><button class="btn small" type="button" data-id="${esc(p.id)}">Decide on my own</button></div></div>`; }).join("") + '<div class="status" id="rerunStatus" role="status"></div>');
 // Research that stopped because the free AIs were out of allowance: it is tried again by itself (jobs/research_queue.py)
 const rq = (D.research_queue || []).filter(r => !sent[r.id]);
-const aiName = spec => spec === "automatic" ? "the automatic choice" : String(spec || "").replace(/^openrouter:/, "OpenRouter · ").replace(/^gemini:/, "Google Gemini · ");
+const niceAi = spec => {   // as modelLabel in api/_ask.js: "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free" is "Nemotron 3 Ultra (NVIDIA)"
+  const s = String(spec || "").trim(), m = /^(gemini|openrouter):(.+)$/.exec(s); if (!m) return s;
+  if (m[2] === "openrouter/free") return "Any free AI (OpenRouter picks)";
+  const [maker, id] = m[1] === "gemini" ? ["google", m[2]] : m[2].replace(/:free$/, "").split("/"), MAKERS = {google: "Google", nvidia: "NVIDIA", "z-ai": "Z.ai", openai: "OpenAI", meta: "Meta", "meta-llama": "Meta", mistralai: "Mistral", deepseek: "DeepSeek", qwen: "Qwen"};
+  const name = String(id || maker).split("-").filter(w => !/^(a?\d+(\.\d+)?[bm]|reasoning|instruct|it|preview|latest|exp|\d{3,})$/i.test(w)).map(w => /^(glm|gpt)$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return `${name} (${MAKERS[maker] || maker})`;
+};
+const aiName = spec => spec === "automatic" ? "the automatic choice" : niceAi(spec);
 const when = t => { try { return new Date(t).toLocaleString(undefined, {weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit"}); } catch { return t; } };
 if (rq.length) $("#pending").insertAdjacentHTML("beforeend", rq.map(r => { const p = D.picks.find(x => x.id === r.id) || {id: r.id, ticker: r.ticker, name: r.ticker};
   const tries = r.tries.length ? ` Tried ${r.tries.length} time${r.tries.length === 1 ? "" : "s"} so far (last ${fmt(r.tries.at(-1))}).` : "";
@@ -635,7 +643,9 @@ function showFlag() {
 document.addEventListener("change", e => { if (cur && (e.target.name || "").match(/^(t-|overall)/)) showFlag(); });
 
 // ---------- Saving: through the signed-in server function; the build job checks every entry fully
-async function save(obj, el, name, done) {
+// Every save adds a line to the record that can't be edited afterwards, so each one asks first (asked: the button already did)
+async function save(obj, el, name, done, asked) {
+  if (!asked && !confirm("Add this to the record? It can't be edited or deleted afterwards, only put right by a new entry.")) { clear(el); return; }
   status(el, "wait", "Saving…");
   try {
     const r = await fetch("/api/admin?action=save", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({entry: obj, name})});
@@ -674,6 +684,8 @@ $("#make").onclick = () => {
 
 // ---------- Draw
 $("#drawNow").addEventListener("click", async () => {
+  if (!confirm((D.meta.mode === "live" ? "Draw a company now? The pick is permanent: it can't be undone or drawn again, and $1,000 of it is bought for the Random Portfolio."
+    : "Draw a company now? This is still the test record, so the pick is cleared at go-live.") + " At most one draw a day.")) return;
   const b = $("#drawNow"), out = $("#drawRes"); b.disabled = true; status(out, "wait", "Starting…");
   try {
     const r = await fetch("/api/admin?action=draw", {method: "POST", credentials: "same-origin"});
@@ -738,7 +750,7 @@ if (rDue.length) {
   $("#rDue").onclick = e => { const b = e.target.closest("[data-due]"); if (!b) return; const r = rDue[+b.dataset.due];
     $("#rId").value = r.id; $("#rId").dispatchEvent(new Event("change")); $("#rKind").value = r.kind === "merger" ? "event" : r.kind; $("#rForm").scrollIntoView({behavior: "smooth", block: "start"}); };
 }
-$("#rId").innerHTML = wcHeld.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join("");
+$("#rId").innerHTML = [...wcHeld].sort(byName).map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join("");
 const rSync = () => { const sell = radio("rRes") === "sell"; $("#rRuleBox").classList.toggle("hide", !sell); $("#rT7Box").classList.toggle("hide", sell); $("#rMosBox").classList.toggle("hide", sell); };
 $$('input[name="rRes"]').forEach(x => x.addEventListener("change", rSync)); rSync();
 $("#rMake").onclick = () => {
@@ -760,7 +772,7 @@ $("#rId").addEventListener("change", () => { $("#rRead").disabled = false; });
 
 // ---------- Post-mortems: one per sale. The list comes from the site's Mistakes page data
 const PM_KEY = "tri-desk-sent-lessons";
-const sales = (D.stats.mistakes || []).filter(m => m.date && m.text), saleKey = m => m.id + "|" + m.date;
+const sales = (D.stats.mistakes || []).filter(m => m.date && m.text).sort((a, b) => byName(a, b) || b.date.localeCompare(a.date)), saleKey = m => m.id + "|" + m.date;
 const pmSent = (() => { try { return JSON.parse(localStorage.getItem(PM_KEY) || "{}"); } catch { return {}; } })();
 for (const [k, t] of Object.entries(pmSent)) if (Date.now() - t > 6 * 3600000 || !sales.some(m => saleKey(m) === k && !m.notes.length)) delete pmSent[k];
 function pmList(keep) {
@@ -795,15 +807,15 @@ $("#mMake").onclick = async () => {
   b.disabled = false;
 };
 
-// ---------- The annual letter: numbers by the build (data/letter-drafts.json), words by me, drafts in the private repo
-let lDrafts = {}, lSha = "", lSaved = "", lCur = "";
+// ---------- The annual letter: numbers worked out by the desk's server when I open it (api/_letter.js), words by me, drafts in the private repo
+let lFresh = "", lSha = "", lSaved = "", lCur = "";
 const lDirty = () => $("#lText").value !== lSaved;
 async function lOpen(y) {
   lCur = y; $("#lState").textContent = "Loading…"; clear($("#lStatus")); $$("#letter .btn").forEach(b => b.disabled = true);
   try {
     const j = await deskApi("letter&year=" + y);
     if (lCur !== y) return;
-    lSha = j.sha || ""; $("#lText").value = lSaved = j.draft ? j.draft.text : lDrafts[y] || "";
+    lFresh = j.fresh; lSha = j.sha || ""; $("#lText").value = lSaved = j.draft ? j.draft.text : lFresh;
     $("#lState").textContent = j.draft ? "My draft, saved " + when(j.draft.at) : "Not started: only the numbers are filled in";
     $$("#letter .btn").forEach(b => b.disabled = false);
   } catch (e) { $("#lText").value = lSaved = ""; $("#lState").textContent = "Not loaded"; status($("#lStatus"), "err", esc(e.message) + ". Pick the year again to retry."); }
@@ -813,8 +825,9 @@ async function lSave() {
   lSha = j.sha || ""; lSaved = text; $("#lState").textContent = "My draft, saved " + when(j.at);
 }
 (async () => {
-  try { const r = await fetch("data/letter-drafts.json"); lDrafts = r.ok ? await r.json() : {}; } catch {}
-  const ys = Object.keys(lDrafts).sort().reverse();
+  let ys;
+  try { ys = (await deskApi("letters")).years; }
+  catch (e) { $("#lForm").classList.add("hide"); $("#lNone").classList.remove("hide"); $("#lNone").textContent = `The years couldn't be loaded: ${e.message}. Reload the page to try again.`; return; }
   if (!ys.length) { $("#lForm").classList.add("hide"); $("#lNone").classList.remove("hide"); $("#lNone").textContent = (D.letters || []).length ? "Every finished year has its letter." : "No year has finished yet. The first letter can be written in January."; return; }
   $("#lYear").innerHTML = ys.map(y => `<option>${y}</option>`).join(""); lOpen(ys[0]);
 })();
@@ -827,19 +840,19 @@ $("#lSave").onclick = async () => {
   status($("#lStatus"), "wait", "Saving…");
   try { await lSave(); status($("#lStatus"), "ok", "<b>Draft saved.</b> Only this desk can read it."); } catch (e) { status($("#lStatus"), "err", "<b>Not saved.</b> " + esc(e.message) + ". My text is still here."); }
 };
-$("#lFresh").onclick = () => { if (confirm("Replace the text on this page with a fresh start? The saved draft stays until I press Save draft.")) $("#lText").value = lDrafts[lCur] || ""; };
+$("#lFresh").onclick = () => { if (confirm("Replace the text on this page with a fresh start? The saved draft stays until I press Save draft.")) $("#lText").value = lFresh; };
 $("#lPub").onclick = async () => {
   if (!confirm(`Publish the ${lCur} letter? After this it can't be edited.`)) return;
   const b = $("#lPub"); b.disabled = true; status($("#lStatus"), "wait", "Saving…");
   try { if (lDirty()) await lSave(); } catch (e) { b.disabled = false; return status($("#lStatus"), "err", "<b>Not published.</b> " + esc(e.message)); }
   let ok = false;
-  await save({type: "letter", date: today, year: +lCur, text: lSaved}, $("#lStatus"), `letter-${lCur}.json`, () => { ok = true; });
+  await save({type: "letter", date: today, year: +lCur, text: lSaved}, $("#lStatus"), `letter-${lCur}.json`, () => { ok = true; }, true);
   b.disabled = ok;
 };
 
 // ---------- Corrections and notes
-const xCos = [...D.picks].sort((a, b) => String(a.ticker).localeCompare(b.ticker));
-$("#xCo").innerHTML = `<option value="">The whole experiment</option>` + xCos.map(p => `<option value="${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`).join("");
+const xCos = [...D.picks].sort(byName);
+$("#xCo").innerHTML = `<option value="">The whole experiment</option>` + xCos.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join("");
 const X_NAME = {draw: "Company drawn", buy: "Bought", ai_verdict: "AI verdict", owner_decision: "My decision", review: "Warren–Charlie review", random_review: "Random yearly review", corporate: "Company news", dividend: "Dividend", split: "Stock split", ticker_change: "Ticker change", note: "Note", post_mortem: "Post-mortem", correction: "Correction", letter: "Annual letter", archive: "Monthly copy", exit: "Sold", ai_no_consensus: "AIs couldn't agree", draw_request: "Draw asked for", draw_void: "Draw cancelled", universe: "Stock list fixed", config_change: "Settings change", seal: "Year sealed"};
 let xRows = null;
 async function xLoad() {
@@ -905,7 +918,7 @@ $("#xMake").onclick = async () => {
   if (how !== "words" && !confirm(how === "never" ? "Cancel this entry? It stays on the record, and everything since then is worked out as if it never happened." : "Put this right? The old figure stays on the record, and every value since that day is worked out again.")) return;
   const ev = corr ? {type: "correction", date: today, target_seq: +$("#xEnt").value, ...(id ? {id} : {}), ...more, reason: text} : {type: "note", date: today, ...(id ? {id} : {}), text};
   b.disabled = true;
-  await save(ev, st, `${ev.type}-${id || "record"}-${today}.json`, () => { $("#xText").value = ""; });
+  await save(ev, st, `${ev.type}-${id || "record"}-${today}.json`, () => { $("#xText").value = ""; }, how !== "words");
   b.disabled = false;
 };
 
@@ -913,7 +926,7 @@ $("#xMake").onclick = async () => {
 // without the price or ratio the engine needs, so nothing defaults to zero by accident.
 const allHeld = [...new Map([...D.portfolios.random.positions, ...D.portfolios.wc.positions].filter(p => !p.exit).map(p => [p.id, p])).values()];
 if (!allHeld.length) { $("#kNone").classList.remove("hide"); $("#kForm").classList.add("hide"); }
-$("#kId").innerHTML = allHeld.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join("");
+$("#kId").innerHTML = allHeld.sort(byName).map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join("");
 $("#kDate").value = today;
 const kSync = () => {
   const a = $("#kAct").value;
@@ -952,8 +965,9 @@ $("#kMake").onclick = () => {
 };
 
 // ---------- Ask the AI about a company (the server sends the rules and the BLINDED evidence file; keys never reach this page)
-const picksForAsk = D.picks.slice().sort((x, y) => (y.decision === "pending") - (x.decision === "pending") || (x.date < y.date ? 1 : -1));
-$("#cId").innerHTML = picksForAsk.map(p => `<option value="${esc(p.id)}">${label(p)}${p.decision === "pending" ? " · awaiting my decision" : ""}</option>`).join("") || "<option value=''>No company has been drawn yet</option>";
+const picksForAsk = D.picks.slice().sort((x, y) => (y.decision === "pending") - (x.decision === "pending") || byName(x, y)), askOpts = ps => ps.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join("");
+const askNow = picksForAsk.filter(p => p.decision === "pending"), askRest = picksForAsk.filter(p => p.decision !== "pending");
+$("#cId").innerHTML = (askNow.length ? `<optgroup label="Awaiting my decision">${askOpts(askNow)}</optgroup>` : "") + (askRest.length ? `<optgroup label="Decided, A to Z">${askOpts(askRest)}</optgroup>` : "") || "<option value=''>No company has been drawn yet</option>";
 const HEADS = [["verdict", "All seven tests: a full verdict"], ...TESTS.map(([k, n], i) => [k, `Test ${i + 1}: ${n}`]), ["nutshell", "The business in a nutshell"], ["other", "Anything else"]];
 $("#cHead").innerHTML = HEADS.map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("");
 const SUGGEST = {
@@ -1058,7 +1072,7 @@ function showAnswer(a) {
   $("#cRephBox").classList.toggle("hide", heading() === "verdict");
   refreshSaveTo();
 }
-const labelOf = spec => (models.find(m => m.spec === spec) || {}).label || String(spec || "").replace(/^openrouter:/, "OpenRouter · ").replace(/^gemini:/, "Google Gemini · ");
+const labelOf = spec => (models.find(m => m.spec === spec) || {}).label || niceAi(spec);
 
 async function ask(mode) {
   const st = $("#cAskStatus"), id = $("#cId").value, p = pickById(id), k = heading(), q = $("#cQ").value.trim();

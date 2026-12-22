@@ -22,6 +22,7 @@ import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual, scryptSync } from "node:crypto";
 import path from "node:path";
 import { BRANCH, DATA_REPO, getFile, writeLines, lines, locked, gh as ghc, ensureBranch, bumpCount } from "./comments.js";
+import { letterDraft, letterYears } from "./_letter.js";
 import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, modelLabel, askChain, latestBlinded, overallOf, verdictSig, verdictHash, callable } from "./_ask.js";
 import { lookup } from "./_prices.js";
 
@@ -573,12 +574,18 @@ export default async function handler(req, res) {
       model: String(b.model || "").slice(0, 120), answer: answer.slice(0, 30000), names_company: Boolean(b.names_company), pasted: Boolean(b.pasted) };
     try { await addNote(n); return res.status(200).json({ ok: true }); } catch (e) { return res.status(502).json({ error: "Couldn't save: " + e.message }); }
   }
+  if (req.method === "GET" && action === "letters") {   // the finished years still without a letter
+    try { return res.status(200).json({ years: letterYears(JSON.parse(await readMain("site/data/site.json"))) }); }
+    catch (e) { return res.status(502).json({ error: "Couldn't read the record: " + e.message }); }
+  }
   if (req.method === "GET" && action === "letter") {
     if (!validYear(q.year)) return res.status(400).json({ error: "bad year" });
     try {
       const f = await getFile(letterPath(q.year)), rows = lines(f.text);
       if (locked(rows)) return res.status(409).json({ error: "The saved draft was locked with a different key. Put the old key in the Vercel variable DESK_KEY_OLD and reload" });
-      return res.status(200).json({ draft: rows.at(-1) || null, sha: f.sha || null });
+      const [site, rv, rt, wv, wt] = await Promise.all(["site.json", "values-random.csv", "trades-random.csv", "values-wc.csv", "trades-wc.csv"].map(n => readMain("site/data/" + n)));
+      const fresh = letterDraft(+q.year, JSON.parse(site), { random: { values: rv, trades: rt }, wc: { values: wv, trades: wt } });
+      return res.status(200).json({ draft: rows.at(-1) || null, sha: f.sha || null, fresh });
     } catch (e) { return res.status(502).json({ error: "Couldn't read the draft: " + e.message }); }
   }
   if (req.method === "POST" && action === "letter-draft") {
