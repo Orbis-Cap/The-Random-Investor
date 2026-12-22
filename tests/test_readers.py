@@ -197,3 +197,34 @@ def test_backup_services_switch_on_with_their_key_and_come_last(monkeypatch):
     monkeypatch.setattr(models, "ROOT", tempfile.mkdtemp())
     assert models.choose()["chain"] == ["gemini:g", "openrouter:o", "mistral:mistral-large-latest"]
     assert set(models.BACKUPS) == {"mistral"}   # the owner's choice: Mistral only
+
+
+def test_the_page_never_shows_a_raw_working_or_a_file_name():
+    """VeriSign, 22 Dec: a bot's working, tidied by rule, reached the page with "Method the fifth answer" and the data file's
+    name where the company's name belongs. Only checked plain text may be shown; the company is named by its name."""
+    import tri, glob, re
+    shown = ("plain", "long", "working_f", "assessment_f", "questions_f", "reply_f", "one_liner", "missing")
+    machinery = re.compile(r"CIK\d{10}|\.js\b|\.json\b|\bMethod [A-Z]?\d|\bStep \d+\b|\b[a-z]+_[a-z0-9_]+\b")
+    files = sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-review*.json")) + glob.glob(os.path.join(ROOT, "research", "CIK*", "*-entry*.json")))
+    files = [f for f in files if not re.search(r"-(pack|pack-blinded|plain|plain-\w+)\.json$", f)]
+
+    def walk(o, key=None):
+        if isinstance(o, dict):
+            assert "working" not in o and "assessment" not in o and "reply" not in o and not isinstance(o.get("questions"), list), sorted(o)
+            for k, v in o.items():
+                yield from walk(v, k if k in shown else key)
+        elif isinstance(o, list):
+            for v in o:
+                yield from walk(v, key)
+        elif isinstance(o, str) and key:
+            yield key, o
+    try:
+        for f in files:
+            name = tri.research_detail(os.path.basename(os.path.dirname(f)), dict(file=os.path.relpath(f, ROOT), date="x"), "Acme Registry")
+            for t in tri.RESEARCH_OUT[name]["tests"].values():
+                for b in t.get("bots", []) + ([t["review_bot"]] if t.get("review_bot") else []):
+                    for k, txt in walk(b):
+                        hit = machinery.search(txt)
+                        assert not hit, (os.path.basename(f), b.get("bot"), k, hit.group(0), txt[:120])
+    finally:
+        tri.RESEARCH_OUT.clear()
