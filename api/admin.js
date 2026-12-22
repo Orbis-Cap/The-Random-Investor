@@ -355,6 +355,26 @@ export default async function handler(req, res) {
     if (r.status === 204) return res.status(200).json({ ok: true });
     return res.status(502).json({ error: r.status === 403 || r.status === 404 ? "The GitHub token can't start jobs. Give it Actions: Read and write." : `GitHub said ${r.status}` });
   }
+  if (req.method === "POST" && action === "retry") {   // "Retry now": research that stopped because the free AIs were out
+    // Signed in is checked above for every action. This writes requests/research/<id>.json to main (Contents access
+    // only); the push starts research-retry.yml, which starts the research unless it is already running.
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
+    const id = String((await body(req)).id || "");
+    if (!validId(id)) return res.status(400).json({ error: "bad company" });
+    let site, queue;
+    try { [site, queue] = await Promise.all([readMain("site/data/site.json"), readMain("data/research-queue.json")]); }
+    catch { return res.status(503).json({ error: "Couldn't check the record (GitHub didn't answer). Try again in a minute" }); }
+    const pk = (JSON.parse(site || "{}").picks || []).find(p => p.id === id);
+    if (!pk || pk.ai || pk.owner || (pk.stalemates || []).length) return res.status(409).json({ error: "This company isn't waiting for research: it already has a verdict or a decision." });
+    if (await readMain(`requests/research/${id}.json`).catch(() => null)) return res.status(409).json({ error: "A retry for this company is already on its way. It starts within a few minutes." });
+    const row = (JSON.parse(queue || "{}").waiting || []).find(r => r.id === id);
+    const last = row && row.asked_at ? Date.parse(row.asked_at) : 0;
+    if (Date.now() - last < 30 * 60000) return res.status(429).json({ error: "A retry was asked less than 30 minutes ago. Give it time to finish first." });
+    try { await putNew(`requests/research/${id}.json`, JSON.stringify({ id, at: new Date().toISOString() }) + "\n", `Desk: retry research (${id})`); }
+    catch (e) { return res.status(502).json({ error: String(e.message || e) }); }
+    return res.status(200).json({ ok: true });
+  }
   if (req.method === "POST" && action === "draw") {   // "Draw now": starts the draw job; the job records the request first
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
