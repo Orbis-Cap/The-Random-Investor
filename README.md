@@ -144,8 +144,8 @@ address across all threads, 300 a day in total.
 ## Integrity
 
 - Each event carries `prev` and `hash` (SHA-256 of its canonical JSON). Editing any line breaks the chain; `tri.py verify` finds it.
-- CI refuses any change to an existing line (append-only check). Mistakes are fixed with a `correction` event. A dividend found
-  after its ex-dividend date is added the same way, automatically, by `jobs/prices.py`.
+- CI refuses any change to an existing line (append-only check). Mistakes are fixed with a `correction` event. A dividend or split
+  found after its ex-date is added the same way, automatically, by `jobs/prices.py`.
 - Each build stamps the log with OpenTimestamps (Bitcoin); proofs are kept in `proofs/`.
 - Monthly archives and mirrors keep copies outside GitHub.
 
