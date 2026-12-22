@@ -492,13 +492,14 @@ def make_stats(picks, evs, res):
                 a = agree.setdefault(k, [0, 0])
                 a[0] += len(set(votes)) == 1
                 a[1] += 1
+    signed = lambda x: f"{x:+.1%}".replace("-", "−")   # a real minus sign, as everywhere else on the site
     # Mistake log: owner post-mortems, plus every Warren–Charlie exit (each is an admitted error or a changed business)
     mistakes = [dict(date=e["date"], id=e["id"], ticker=next((p["ticker"] for p in picks if p["id"] == e["id"]), e["id"]),
                      lesson=e["lesson"], text=e["text"], kind="post-mortem") for e in evs if e["type"] == "post_mortem"]
     for pos in res["portfolios"]["wc"]["positions"]:
         if pos["exit"] and pos["exit"]["rule"] in ("X1", "X2", "X3", "X4") and not any(m["id"] == pos["id"] for m in mistakes):
             mistakes.append(dict(date=pos["exit"]["date"], id=pos["id"], ticker=pos["ticker"], kind="exit", lesson="",
-                                 text=f"Sold under {pos['exit']['rule']} with a return of {pos['ret']:+.1%} against the S&P 500's {pos['bret']:+.1%}. Post-mortem still to be written." if pos["ret"] is not None and pos["bret"] is not None else "Post-mortem still to be written."))
+                                 text=f"Sold under {pos['exit']['rule']} with a return of {signed(pos['ret'])} against the S&P 500's {signed(pos['bret'])}. Post-mortem still to be written." if pos["ret"] is not None and pos["bret"] is not None else "Post-mortem still to be written."))
     # Rejections that would have beaten the market (the ones that got away), shown honestly
     got_away = []
     for p in decided:
