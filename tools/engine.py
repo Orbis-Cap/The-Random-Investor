@@ -409,7 +409,9 @@ def run(events, data, params, as_of):
                         old.update(exit=dict(date=str(d), price=None, rule="RW3", proceeds=round(rolled, 2) if (cash or stock) else None,
                                              rolled_into=nid))
                         p.closed.append(old)
-                        add_shares(p, nid, old["shares"] * ev["ratio"], cost, old["lots"], old["opened"])
+                        # each purchase keeps its own price, and says which company's shares it bought
+                        lots = [{**l, "of": l.get("of") or companies[cid].get("ticker")} for l in old["lots"]]
+                        add_shares(p, nid, old["shares"] * ev["ratio"], cost, lots, old["opened"])
                     elif a == "spinoff":
                         # The spin-off is a separate holding. The parent's cost is split by the issuer's
                         # published basis allocation (cost_share, Form 8937); its yearly review counts from
