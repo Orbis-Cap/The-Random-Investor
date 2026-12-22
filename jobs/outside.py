@@ -593,8 +593,8 @@ def _writeups_left(path):
     stock = set(d.get("tags_fallback") or [])
     gone = [t["key"] for t in tests if not (t["key"] in (d.get("tests") or {}) and t["key"] in (d.get("long") or {}) and t["key"] in (d.get("tags") or {})) or t["key"] in stock]
     have = [t["key"] for t in tests if t["key"] not in gone]
-    if not d.get("summary"):
-        gone = [t["key"] for t in tests]   # the summary is written from all of them
+    if tests:
+        (have if d.get("summary") else gone).append("summary")
     (left if gone else done).append(("short", gone or have, d.get("model", "")))
     if gone and have:
         done.append(("short", have, d.get("model", "")))
@@ -617,7 +617,8 @@ def _headings(part, keys):
     import plain
     if part == "format":
         return f"{len(keys)} text" + ("s" if len(keys) != 1 else "")
-    return "all headings" if len(keys) == len(plain.TESTS) else ", ".join(plain.NAMES[plain.TESTS.index(k)] for k in keys)
+    names = [plain.NAMES[plain.TESTS.index(k)] for k in keys if k in plain.TESTS]
+    return ", ".join(([f"all {len(names)} headings"] if len(names) > 5 else names) + (["the overall summary"] if "summary" in keys else []))
 
 
 def writeup_label(part):
@@ -631,7 +632,11 @@ def writeup_parts(path, name, left):
     for part, keys, _ in left:
         if part == "short":
             tests, summaries = plain.load(path)
-            ask = plain.prompt_for(name, [t for t in tests if t["key"] in keys], summaries)
+            whole = "summary" in keys   # the summary is written from every heading; headings already written are not asked again
+            have = [t["key"] for t in tests if t["key"] not in keys] if whole else ["summary"]
+            ask = plain.prompt_for(name, tests if whole else [t for t in tests if t["key"] in keys], summaries)
+            if have:
+                ask += f"\n\nAlready written, and kept as they are: {', '.join(have)}. Leave them out of your answer; write only the rest."
         elif part == "format":
             ask = plain.fmt_prompt(name, [next(x for x in plain.raw_texts(path) if x["key"] == k) for k in keys])
         else:
@@ -685,17 +690,24 @@ def writeup_status(cid, paths, name, upload=None):
             ok = [k for k in keys if k not in still]
             if ok:
                 good.append(f"{writeup_label(part)}, {_headings(part, ok)}")
-        names = dict(zip(plain.TESTS, plain.NAMES))
+        names = dict(zip(plain.TESTS, plain.NAMES), summary="the overall summary")
         asked = {(part, k) for _, part, keys in upload["given"] for k in keys}
         still = {(p, k) for src in {g[0] for g in upload["given"]} for p, keys, _ in _writeups_left(src)[1] for k in keys}
         for part, key, why in plain.OWN_NOTES:   # only what was asked for and is still missing
             k = key.replace(" long", "")
-            if part != "format" and (part, k) not in asked & still and not (k == "summary" and any(p == part for p, _ in still)):
+            if part != "format" and (part, k) not in asked & still:
                 continue
             refused.append(dict(what=f"{writeup_label(part)}, {names.get(k, k)}" + (" (long version)" if key.endswith(" long") else ""), why=why))
+        told = {(part, key.replace(" long", "")) for part, key, _ in plain.OWN_NOTES}
+        for part, k in sorted(asked & still - told, key=str):
+            if part != "format":
+                refused.append(dict(what=f"{writeup_label(part)}, {names.get(k, k)}", why="it wasn't in the answer"))
         last = dict(upload["last"], accepted=list(dict.fromkeys(good)), refused=refused[:40])
         plain.OWN_NOTES.clear()
-    path = next((p for p in reversed(paths) if _writeups_left(p)[1]), None)
+    def age(p):   # "…-review-2.json" was written after "…-review.json", though it sorts before it
+        m = re.match(r"(\d{4}-\d\d-\d\d)-([a-z]+)(?:-(\d+))?\.json$", os.path.basename(p))
+        return (m.group(1), int(m.group(3) or 1)) if m else ("", 0)
+    path = next((p for p in sorted(paths, key=age, reverse=True) if _writeups_left(p)[1]), None)
     if not path:
         for what in ("-file.txt", "-status.json"):
             STORE.drop(_path(cid, "writeups", what), KEPT[0], f"Write-ups complete: {cid}")

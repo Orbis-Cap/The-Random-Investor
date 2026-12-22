@@ -48,6 +48,12 @@
    "sha256": "baf2c341f780191e4e55e7d8c590bae1aec756399f98d3f735d73efe69ab3160",
    "from": "2026-12-22",
    "note": "Rule 10: an owner override has no deadline. No test, step or threshold changed."
+  },
+  {
+   "version": "4.1",
+   "sha256": "84c411c92c054206616f38355e011de45e4cc233785848694077857602bbeb3a",
+   "from": "2026-12-23",
+   "note": "Section 4e: unfinished parts may be done by an AI the owner uses, named on the record. No test, step or threshold changed."
   }
  ]
 }

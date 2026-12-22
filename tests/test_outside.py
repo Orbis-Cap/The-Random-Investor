@@ -256,3 +256,50 @@ def test_who_is_the_same_ai():
 def test_no_token_keeps_nothing(monkeypatch):
     monkeypatch.delenv("TRI_PRIVATE_TOKEN", raising=False)
     assert outside.load(CID, "entry") is None and outside.keep(CID, dict(kind="entry")) is False and outside.uploads_for(CID, "entry") == []
+
+
+# ---------------------------------------------------------------- the plain-words write-ups
+WORKING = "Step 1 is met. " + "The Company sells one plain product to many small customers and earns 24% on its capital each year. " * 12
+SHORT = "Pass. The shop sells one plain product to many small customers. It has done so for years, and nobody needs a manual to follow it."
+LONG = [dict(point=f"Point {w}", detail="The company sells one plain product to many small customers, so the way it earns its money is easy to follow.") for w in ("one", "two", "three", "four", "five", "six", "seven")]
+
+
+def test_writeups_only_missing_headings_and_never_a_finished_one(monkeypatch, tmp_path):
+    import prompts
+    box = Box()
+    monkeypatch.setattr(outside, "STORE", box)
+    monkeypatch.setattr(models, "choose", lambda: dict(chain=["gemini:gemini-4-one"]))
+
+    def out(*a):
+        raise RuntimeError("HTTP Error 429")
+    monkeypatch.setattr(research, "ask", out)
+    monkeypatch.setattr(plain, "sources", lambda *a, **k: {})
+    monkeypatch.setattr(plain, "company_name", lambda p: "Acme Widgets")
+    monkeypatch.setattr(plain, "ROOT", str(tmp_path))
+    import common
+    monkeypatch.setattr(common, "ROOT", str(tmp_path))
+    monkeypatch.setenv("TRI_PAUSE", "0"); monkeypatch.setenv("TRI_BOT_ROUNDS", "1")
+    plain._DEAD.clear(); plain._OWN.clear(); plain.OWN_NOTES.clear()
+    d = tmp_path / "research" / CID; os.makedirs(d)
+    tests = [dict(id=i, result="pass", reasoning=WORKING, one_liner="Plain shop.", evidence=[], missing=[]) for i in (1, 2)]
+    path = str(d / "2026-12-20-entry.json")
+    json.dump(dict(kind="entry", judged_at={"date": "2026-12-20"}, models=["gemini:gemini-4-one"], runs=[dict(role="buffett", tests=tests, overall=dict(summary="Fine."))],
+                   combined=dict(tests=tests, summaries=["Fine."])), open(path, "w"))
+    done = "Pass. Written by a free AI before, and kept."
+    json.dump(dict(role="buffett", model="gemini:gemini-4-one", tests=dict(understand=done), long=dict(understand=LONG)), open(plain.bot_file(path, "buffett"), "w"))
+    argv = ["plain.py", "--missing", "--id", CID]
+    monkeypatch.setattr(sys, "argv", argv); plain.main()
+    st = json.loads(box.f[("main", f"pending-runs/{CID}-writeups-status.json")])
+    warren = [p["label"] for p in st["pending"] if p["label"].startswith("Warren")]
+    assert warren == ["Warren Bot's write-up, Durable advantage"] and "Warren Bot's write-up, Understandability" in [x["label"] for x in st["done"]]
+    # the answer tries to replace the finished heading as well, and brings the missing one
+    reply = dict(tests=dict(understand=SHORT, moat=SHORT), long=dict(understand=LONG[::-1], moat=LONG))
+    box.f[("comments", f"desk/uploads/{CID}-writeups-1.json")] = json.dumps(dict(ai="Claude Opus 5", at="2026-12-23T00:00:00Z", texts=[answer(st["file"]["code"], dict(warren=reply))]))
+    os.makedirs(tmp_path / "requests" / "plain"); json.dump(dict(id=CID), open(tmp_path / "requests" / "plain" / f"{CID}.json", "w"))
+    plain._DEAD.clear(); monkeypatch.setattr(sys, "argv", ["plain.py", "--missing", "--asked"]); plain.main()
+    got = json.load(open(plain.bot_file(path, "buffett")))
+    assert got["tests"]["understand"] == done and got["long"]["understand"] == LONG
+    assert got["tests"]["moat"] == SHORT and "own:Claude Opus 5" in got["model"]
+    st = json.loads(box.f[("main", f"pending-runs/{CID}-writeups-status.json")])
+    assert st["last_upload"]["accepted"] == ["Warren Bot's write-up, Durable advantage"] and not [p for p in st["pending"] if p["label"].startswith("Warren")]
+    assert not [k for k in box.f if k[0] == "comments"] and not os.listdir(tmp_path / "requests" / "plain")
