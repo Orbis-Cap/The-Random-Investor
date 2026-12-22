@@ -13,14 +13,14 @@ Standing rules, checked in every section:
 
 ## Requirements check, 22 Dec 2026
 
-All 75 numbered requirements, against the code on main, the site in a browser (a local copy of main) and spot checks of the live site. Updated the same day after the backend fixes (PR 90).
+All 73 numbered requirements, against the code on main, the site in a browser (a local copy of main) and spot checks of the live site. Updated the same day after the backend fixes (PR 90).
 
-**Built and checked (66)**
+**Built and checked (65)**
 
 | ID | Evidence |
 |---|---|
 | P1–P11 | Page scan finds no “you”, style check 0 problems, ledger and secret-scan tests pass, art and fonts seen on every page |
-| F1.1–F1.9 | Every page opened at the 12 sizes in F1.2: no page scroll, nothing cut off (one fault found and fixed: the numbers table on company records). View, opacity, expand, keyboard and labels tried on desktop, tablet and phone |
+| F1.1–F1.8 | Every page opened at the 12 sizes in F1.2: no page scroll, nothing cut off (one fault found and fixed: the numbers table on company records). View, opacity, expand, keyboard and labels tried on desktop, tablet and phone |
 | F2.1–F2.3, F3.1–F3.2 | Opened and clicked through; calendar keys, picker and month ends tried |
 | F4.1–F4.4, F4.6, F4.7 | Figures match the build, the chain check passes in the browser, a draw replays to the same company |
 | F5.1 | Self-hosted comments replaced Giscus (owner, 11 Dec); posting, replying and voting tried against a stand-in service, moderator tests pass |
@@ -30,13 +30,12 @@ All 75 numbered requirements, against the code on main, the site in a browser (a
 | D1–D6, D8, D9 | Draws, nightly runs, the filing reader and the Go live rehearsal all ran on Actions (rehearsal 19 Dec) |
 | A1, A2, A4 | Unit tests, and the packs of the three researched companies |
 
-**Built, with a gap or a step not yet seen for real (7)**
+**Built, with a gap or a step not yet seen for real (6)**
 
 | ID | Evidence |
 |---|---|
 | F4.5 | Live quotes cover every holding once `TIINGO_API_KEY` is set in Vercel. Without it, or when Tiingo is down, Finnhub covers 50 and the rest show the last close, with its date (`docs/BACKEND.md`) |
 | F4.8 | RSS works. Email alerts are written but off until there is a newsletter key |
-| F7.2 | The page and its YouTube player are built; the owner's own video file is awaited |
 | B6 | The monthly copy is only rehearsed (first real run after Go live) and the yearly seal is only unit tested |
 | B7 | Every researched company so far was a Fail, so a real Pass followed by a buy hasn't happened yet |
 | M7 | Takeovers, mergers, spin-offs and delistings are unit tested only, as is the reminder to review a holding within 30 days of a stock merger |
@@ -49,6 +48,8 @@ All 75 numbered requirements, against the code on main, the site in a browser (a
 | A3 | Calibration has not passed: the last run (19 Dec, Visa) gave Fail where Pass was expected |
 | A5 | The trial on 10 companies was agreed by the owner on 12 Dec and has not been run |
 
+The tribute page and the footer tribute line (F7.2, F1.9) were dropped by the owner on 22 Dec 2026, so they are no longer counted.
+
 Protocol rule 10: an owner override has no deadline (owner's decision, 22 Dec 2026; protocol 4.0). The 30-day reminders stay.
 
 ## 1. Site frontend
@@ -56,7 +57,6 @@ Protocol rule 10: an owner override has no deadline (owner's decision, 22 Dec 20
 Done
 - ✓ Responsive layout that fills any screen with no page scroll (B1), compact dock in the top bar (B2), view mode, opacity slider, expand-to-focus.
 - ✓ The view fix (B4): view mode hides every panel; Esc, a tap on the art or a tab change exits it; it is never restored on load.
-- ✓ Tribute page with art, poster player and Back button (B3).
 - ✓ Lists that scale (year groups, search, filters, timeline slider, permalinks), downloads, RSS, the Judgment-vs-Chance score, Pass/Fail numbers, mistakes, letters, live prices with a fallback to the last close.
 - ✓ Audit of 11 Dec:
   - The site's text for the random review formula now matches the code (drand beacon, SEC number).
@@ -66,7 +66,7 @@ Done
   - Tab headings are readable over busy art.
   - The verify page and the owner desk now have the site's look, with the top bar and Back button.
 
-  - Calendar day chips are readable and never clipped; tribute art is 4K.
+  - Calendar day chips are readable and never clipped.
   - Clipping check at 3840x2160, 2560x1440, 1920x1080, 2037x760, 1366x657, 1024x1366, 844x390 and 360x780: nothing clipped (the 360 px expand "overlap" is the heading's padding, not text).
   - Keyboard and labels: every control has a name; scrolling panels show a focus ring.
   - The owner desk has an "Ask the AI about a company" box: company, heading (a test, the full verdict, or anything else) and model dropdowns, a question box, Ask again and Rephrase, and "Save it to" (the verdict queue for full verdicts only, private notes on the comments branch, or a draft in the decision form). It sends only the blinded pack; a full verdict uses the protocol's own instruction unchanged. Pasting another chatbot's answer (the second research path) still works.
@@ -75,7 +75,6 @@ Now and open
 - ✓ Check every tab again once the first test buy lands (reviewer, 18 Dec: mouse and layout at 9 sizes and both company dialogs after the 14 Dec buys; keyboard and touch unchanged since the last a11y pass).
 - ✓ Site review of 22 Dec: every tab, dialog and page at 6 sizes, plus the empty day-one site; regression tests in tests/test_site_fixes_22dec.py.
 - ✓ House-style pass over all copy (old 4.18): every label rewritten plainly in the owner's voice; tools/style.py reports 0 problems (11 Dec).
-- ○ Tribute video file: the owner sends the .mp4 for `site/media/tribute.mp4`. The page plays it as soon as it exists.
 - ✓ Comments: self-hosted with AI moderation (owner chose, 11 Dec; Giscus dropped). Stored on the `comments` branch, which Vercel never deploys.
 - ✓ Owner desk: secret address + password; every other address is a plain 404 (owner, 11 Dec). Authenticator removed and a 3-try lock (1 hour) added (owner, 12 Dec).
 - ✓ Vercel variables added by the owner (GITHUB_TOKEN, ADMIN_PATH, ADMIN_PASSWORD, GEMINI_API_KEY, OPENROUTER_API_KEY); comments and the desk work (18 Dec).
@@ -145,10 +144,8 @@ Open
 - ◐ Trial on 10 past companies the owner knows well (old 3.18). A suggested list is in research/calibration/trial.json (Chubb, Domino's, Amazon, Kraft Heinz, Chevron, Nikola, Bed Bath & Beyond, Sears, SVB, Carvana); calibrate.yml set=trial runs it. The owner agreed the list on 12 Dec; it has not been run yet.
 
 ## Owner items (any time)
-- The tribute .mp4 (owner: last of all).
-- Succession letter and a named successor.
-- Launch post.
-- Optional custom domain.
+- Custom domain: comes a few weeks after 22 Dec 2026 (owner). Go live does not wait for it; the site stays at its vercel.app address until then.
+- Dropped for now (owner, 22 Dec 2026): a named successor and the launch post. Neither is needed to Go live.
 - ✓ Source files reachable (18 Dec): draw sources are served by the site; the repo is public; company website documents stay in the private TRI-private repo (copyrighted), the record keeps their hashes, links and excerpts.
 - ✓ Data licences: settled by the owner (18 Dec).
 - Optional email alerts (a Buttondown key); the RSS feed already works.
