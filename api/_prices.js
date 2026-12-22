@@ -1,89 +1,161 @@
 // Prices for the site and the owner desk. Display only: nothing here ever writes to the record.
-// Tiingo first: one request answers for every ticker at once, so the number of holdings doesn't matter
-// (free plan: 50 requests an hour, 1,000 a day, 500 different tickers a month). Finnhub is the backup:
-// one request a ticker, 60 a minute, so it covers at most 50.
-// Vercel env vars (server only): PRICE_API_KEY (Tiingo, the same key the nightly job has), FINNHUB_API_KEY.
-const TIINGO = "https://api.tiingo.com";
-export const FINNHUB_MAX = 50, BATCH = 200;
+// Live quotes come from a chain of sources: the first is asked for every ticker, and each next one only for what is
+// still missing. The order, and which sources the owner has permission to show in public, are in
+// config/price-sources.json. A source without its key, or not signed off, is passed over on the public site; the desk's
+// look-up is only for the owner's own eyes, so there every source with a key is used.
+// Free plans: Tiingo 50 requests an hour, 1,000 a day, 500 different tickers a month, any number of tickers a request.
+//   Alpaca 200 a minute, 100 tickers a request here. Yahoo publishes no limit and isn't an official service.
+//   Finnhub 60 a minute, one ticker each. Twelve Data 8 tickers a minute, 800 a day.
+// Vercel env vars (server only): PRICE_API_KEY (Tiingo, the same key the nightly job has), ALPACA_KEY_ID,
+//   ALPACA_SECRET_KEY, FINNHUB_API_KEY, TWELVE_DATA_API_KEY, MASSIVE_API_KEY (past dates only).
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
-// Tiingo writes share classes with a dash (BRK-B); the site and Finnhub use a dot (BRK.B).
-const dash = t => t.replace(/\./g, "-").toUpperCase();
+const env = k => (process.env[k] || "").trim();
+const dash = t => t.replace(/\./g, "-").toUpperCase();   // Tiingo and Yahoo write BRK-B; the site and the others BRK.B
+const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+const nyDay = ms => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(ms));
+const plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 
-async function tiingo(path, get = fetch) {
-  // The key goes in a header, never in the address, so it can't end up in a log.
-  const r = await get(TIINGO + path, { headers: { Authorization: "Token " + process.env.PRICE_API_KEY }, signal: AbortSignal.timeout(8000) });
-  if (!r.ok) throw Object.assign(new Error("Tiingo said " + r.status), { status: r.status });
-  const rows = await r.json();
-  if (!Array.isArray(rows)) throw new Error("Tiingo sent no prices");   // a refusal can arrive as {detail: ...} with status 200
-  return rows;
+async function ask(get, url, headers = {}) {
+  const r = await get(url, { headers, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw Object.assign(new Error("status " + r.status), { status: r.status });
+  return r.json();
+}
+/** Several requests at once; one that fails loses only its own tickers, and if all fail the source counts as down. */
+async function each(parts, fn) {
+  const done = await Promise.allSettled(parts.map(fn));
+  if (done.length && done.every(x => x.status === "rejected")) throw done[0].reason;
 }
 
-/** {ticker: {p: price, t: unix seconds}} for as many of the tickers as Tiingo knows. */
-export async function tiingoQuotes(tickers, get = fetch) {
-  const out = {};
-  for (let i = 0; i < tickers.length; i += BATCH) {
-    const part = tickers.slice(i, i + BATCH), name = new Map(part.map(t => [dash(t), t]));
-    for (const q of await tiingo("/iex/?tickers=" + part.map(t => encodeURIComponent(dash(t))).join(","), get)) {
+// ---------------------------------------------------------------- live: each fills out[ticker] = {p: price, t: unix seconds}
+const tiingoHead = () => ({ Authorization: "Token " + env("PRICE_API_KEY") });   // in a header, so the key can't end up in a log
+async function tiingoLive(tickers, out, get) {
+  await each(chunks(tickers, 200), async part => {
+    const name = new Map(part.map(t => [dash(t), t]));
+    const rows = await ask(get, "https://api.tiingo.com/iex/?tickers=" + part.map(t => encodeURIComponent(dash(t))).join(","), tiingoHead());
+    if (!Array.isArray(rows)) throw new Error("no prices in the answer");        // a refusal can arrive as {detail: ...} with status 200
+    for (const q of rows) {
       const t = name.get(String(q.ticker || "").toUpperCase()), p = Number(q.tngoLast), at = Date.parse(q.timestamp);
       if (t && p > 0 && at) out[t] = { p, t: Math.floor(at / 1000) };
     }
-  }
-  return out;
+  });
+}
+async function alpacaLive(tickers, out, get, now) {
+  const head = { "APCA-API-KEY-ID": env("ALPACA_KEY_ID"), "APCA-API-SECRET-KEY": env("ALPACA_SECRET_KEY") };
+  await each(chunks(tickers, 100), async part => {
+    const { trades = {} } = await ask(get, "https://data.alpaca.markets/v2/stocks/trades/latest?feed=iex&symbols=" + part.map(encodeURIComponent).join(","), head);
+    // The free feed is one exchange (IEX). A small company may not have traded there today, and its last trade there can
+    // be days old: that counts as no answer, so the next source is asked.
+    for (const t of part) { const at = Date.parse(trades[t]?.t); if (trades[t]?.p > 0 && at && nyDay(at) === nyDay(now)) out[t] = { p: trades[t].p, t: Math.floor(at / 1000) }; }
+  });
+}
+const BROWSER = { "User-Agent": "Mozilla/5.0" };
+async function yahooLive(tickers, out, get) {
+  await each(chunks(tickers, 20), async part => {
+    const name = new Map(part.map(t => [dash(t), t]));
+    const j = await ask(get, "https://query1.finance.yahoo.com/v7/finance/spark?range=1d&interval=1d&symbols=" + part.map(t => encodeURIComponent(dash(t))).join(","), BROWSER);
+    for (const r of j?.spark?.result || []) {
+      const t = name.get(String(r.symbol || "").toUpperCase()), m = r.response?.[0]?.meta;
+      if (t && m?.regularMarketPrice > 0 && m.regularMarketTime) out[t] = { p: m.regularMarketPrice, t: m.regularMarketTime };
+    }
+  });
+}
+async function finnhubLive(tickers, out, get) {
+  await each(tickers.slice(0, 50), async t => {
+    const q = await ask(get, `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(t)}&token=${env("FINNHUB_API_KEY")}`);
+    if (q?.c > 0) out[t] = { p: q.c, t: q.t };
+  });
+}
+async function twelveLive(tickers, out, get) {
+  const part = tickers.slice(0, 8);
+  const j = await ask(get, "https://api.twelvedata.com/quote?symbol=" + part.map(encodeURIComponent).join(","), { Authorization: "apikey " + env("TWELVE_DATA_API_KEY") });
+  for (const t of part) { const q = part.length > 1 ? j?.[t] : j, p = Number(q?.close), at = q?.last_quote_at || q?.timestamp; if (p > 0 && at) out[t] = { p, t: at }; }
 }
 
-async function finnhubQuotes(tickers, get = fetch) {
-  const out = {};
-  await Promise.all(tickers.slice(0, FINNHUB_MAX).map(async t => {
-    try {
-      const r = await get(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(t)}&token=${process.env.FINNHUB_API_KEY}`, { signal: AbortSignal.timeout(8000) });
-      const q = r.ok ? await r.json() : null;
-      if (q && q.c) out[t] = { p: q.c, t: q.t };
-    } catch {}
-  }));
-  return out;
+const LIVE = {
+  tiingo: { label: "Tiingo", keys: ["PRICE_API_KEY"], run: tiingoLive },
+  alpaca: { label: "Alpaca", keys: ["ALPACA_KEY_ID", "ALPACA_SECRET_KEY"], run: alpacaLive },
+  yahoo: { label: "Yahoo Finance", keys: [], run: yahooLive },
+  finnhub: { label: "Finnhub", keys: ["FINNHUB_API_KEY"], run: finnhubLive },
+  twelvedata: { label: "Twelve Data", keys: ["TWELVE_DATA_API_KEY"], run: twelveLive }
+};
+
+export async function config() {
+  try { return JSON.parse(await readFile(path.join(process.cwd(), "config", "price-sources.json"), "utf8")); }
+  catch { return { live: ["tiingo", "finnhub"], history: ["tiingo"], signed_off: ["tiingo", "finnhub"] }; }
+}
+/** The live sources that can be asked, best first. forOwner: on the desk, where nothing is shown in public. */
+export function usable(cfg, forOwner = false) {
+  return (cfg.live || []).filter(n => LIVE[n] && LIVE[n].keys.every(env) && (forOwner || (cfg.signed_off || []).includes(n)));
 }
 
-/** Live quotes: Tiingo for all of them, then Finnhub for whatever is missing (all of it when Tiingo is down). */
-export async function quotesFor(tickers, get = fetch) {
+/** {quotes: {ticker: {p, t}}, source} from the chain. */
+export async function quotesFor(tickers, { get = fetch, cfg, forOwner = false, now = Date.now() } = {}) {
   const quotes = {}, used = [];
-  if (process.env.PRICE_API_KEY && tickers.length) {
-    try { Object.assign(quotes, await tiingoQuotes(tickers, get)); if (Object.keys(quotes).length) used.push("Tiingo"); }
-    catch (e) { console.error("live prices:", e.message); }
+  for (const n of usable(cfg || await config(), forOwner)) {
+    const missing = tickers.filter(t => !quotes[t]);
+    if (!missing.length) break;
+    const before = tickers.length - missing.length;
+    try { await LIVE[n].run(missing, quotes, get, now); }
+    catch (e) { console.error(`live prices: ${LIVE[n].label} has no answer (${e.status || e.name})`); }   // never the address: it can hold a key
+    if (tickers.filter(t => quotes[t]).length > before) used.push(LIVE[n].label);
   }
-  const missing = tickers.filter(t => !quotes[t]);
-  if (process.env.FINNHUB_API_KEY && missing.length) {
-    const more = await finnhubQuotes(missing, get);
-    if (Object.keys(more).length) { Object.assign(quotes, more); used.push("Finnhub"); }
-  }
-  return { quotes, source: used.join(" and ") || null };
+  return { quotes, source: used.join(", ") || null };
 }
+
+// ---------------------------------------------------------------- one ticker's raw closes, [[day, close]], oldest first
+const PAST = {
+  async tiingo(t, a, b, get) {
+    const rows = await ask(get, `https://api.tiingo.com/tiingo/daily/${encodeURIComponent(dash(t))}/prices?startDate=${a}&endDate=${b}`, tiingoHead());
+    return rows.map(r => [r.date.slice(0, 10), r.close]);
+  },
+  async alpaca(t, a, b, get) {
+    const j = await ask(get, `https://data.alpaca.markets/v2/stocks/bars?symbols=${encodeURIComponent(t)}&timeframe=1Day&adjustment=raw&start=${a}&end=${b}`, { "APCA-API-KEY-ID": env("ALPACA_KEY_ID"), "APCA-API-SECRET-KEY": env("ALPACA_SECRET_KEY") });
+    return (j.bars?.[t] || []).map(r => [r.t.slice(0, 10), r.c]);
+  },
+  async massive(t, a, b, get) {
+    const j = await ask(get, `https://api.massive.com/v2/aggs/ticker/${encodeURIComponent(t)}/range/1/day/${a}/${b}?adjusted=false`, { Authorization: "Bearer " + env("MASSIVE_API_KEY") });
+    return (j.results || []).map(r => [new Date(r.t).toISOString().slice(0, 10), r.c]);
+  },
+  async yahoo(t, a, b, get) {   // adjusted for every later split, so it is read up to now and those splits are undone
+    const j = await ask(get, `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(dash(t))}?period1=${Date.parse(a) / 1000}&period2=${Math.floor(Date.now() / 1000)}&interval=1d&events=split`, BROWSER);
+    const r = j.chart.result[0], day = s => new Date((s + (r.meta.gmtoffset || -18000)) * 1000).toISOString().slice(0, 10);
+    const splits = Object.values(r.events?.splits || {}).filter(s => s.denominator).map(s => [day(s.date), s.numerator / s.denominator]);
+    return (r.timestamp || []).map((s, i) => [day(s), r.indicators.quote[0].close[i]]).filter(([d, c]) => c && d <= b)
+      .map(([d, c]) => [d, +splits.reduce((v, [sd, f]) => sd > d ? v * f : v, c).toPrecision(6)]);
+  },
+  async twelvedata(t, a, b, get) {
+    const j = await ask(get, `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(t)}&interval=1day&adjust=none&start_date=${a}&end_date=${plus(b, 1)}`, { Authorization: "apikey " + env("TWELVE_DATA_API_KEY") });
+    return (j.values || []).map(v => [v.datetime.slice(0, 10), Number(v.close)]).reverse();
+  }
+};
+const PAST_KEYS = { ...Object.fromEntries(Object.entries(LIVE).map(([n, s]) => [n, s.keys])), massive: ["MASSIVE_API_KEY"] };
+const PAST_LABEL = { ...Object.fromEntries(Object.entries(LIVE).map(([n, s]) => [n, s.label])), massive: "Massive" };
 
 const say = (code, message) => Object.assign(new Error(message), { code });
 const isDate = d => /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
 
 /** The desk's price look-up for any U.S. ticker: the price now (no date), or the official close on a past date.
  *  On a weekend or holiday it is the last close before that date, and `date` says which day it is from. */
-export async function lookup(ticker, date = "", get = fetch, now = new Date()) {
-  const t = String(ticker || "").trim().toUpperCase();
-  if (!/^[A-Z0-9]{1,6}([.-][A-Z0-9]{1,3})?$/.test(t)) throw say(400, "Type a ticker, for example KO.");
-  if (!process.env.PRICE_API_KEY) throw say(503, "PRICE_API_KEY isn't set in Vercel.");
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
-  if (date && (!isDate(date) || date > today)) throw say(400, "Pick a date up to today.");
-  try {
-    if (!date) {
-      const q = (await tiingoQuotes([t], get))[t];
-      if (!q) throw say(404, `No price found for ${t}.`);
-      return { ticker: t, price: q.p, at: new Date(q.t * 1000).toISOString(), source: "Tiingo" };
-    }
-    const from = new Date(Date.parse(date) - 10 * 864e5).toISOString().slice(0, 10);   // the longest market closures are shorter than this
-    const rows = await tiingo(`/tiingo/daily/${encodeURIComponent(dash(t))}/prices?startDate=${from}&endDate=${date}`, get);
-    const r = rows.filter(x => x.close > 0 && String(x.date).slice(0, 10) <= date).pop();
-    if (!r) throw say(404, `${t} has no closing price on or just before that date. It may not have been trading yet.`);
-    return { ticker: t, price: r.close, date: String(r.date).slice(0, 10), asked: date, source: "Tiingo" };
-  } catch (e) {
-    if (e.code >= 400) throw e;
-    if (e.status === 404) throw say(404, `Tiingo doesn't know the ticker ${t}.`);
-    if (e.status === 429) throw say(503, "The free plan's hourly limit is used up. Try again in an hour.");
-    throw say(502, "The price source didn't answer. Try again in a minute.");
+export async function lookup(ticker, date = "", { get = fetch, cfg, now = new Date() } = {}) {
+  const t = String(ticker || "").trim().toUpperCase().replace("-", ".");
+  if (!/^[A-Z0-9]{1,6}(\.[A-Z0-9]{1,3})?$/.test(t)) throw say(400, "Type a ticker, for example KO.");
+  if (date && (!isDate(date) || date > nyDay(now))) throw say(400, "Pick a date up to today.");
+  cfg = cfg || await config();
+  if (!date) {
+    const { quotes, source } = await quotesFor([t], { get, cfg, forOwner: true, now });
+    if (!quotes[t]) throw say(404, `No source has a price for ${t}. Check the ticker, or try again in a minute.`);
+    return { ticker: t, price: quotes[t].p, at: new Date(quotes[t].t * 1000).toISOString(), source };
   }
+  let empty = false;
+  for (const n of (cfg.history || []).filter(n => PAST[n] && PAST_KEYS[n].every(env))) {
+    try {
+      const rows = (await PAST[n](t, plus(date, -10), date, get)).filter(([d, c]) => c > 0 && d <= date);   // 10 days back: longer than any market closure
+      if (rows.length) { const [d, c] = rows[rows.length - 1]; return { ticker: t, price: c, date: d, asked: date, source: PAST_LABEL[n] }; }
+      empty = true;
+    } catch (e) { empty ||= e.status === 404; console.error(`price look-up: ${PAST_LABEL[n]} has no answer (${e.status || e.name})`); }
+  }
+  throw empty ? say(404, `No source has a close for ${t} on or just before that date. Check the ticker, or it may not have been trading yet.`)
+    : say(502, "None of the price sources answered. Try again in a minute.");
 }
