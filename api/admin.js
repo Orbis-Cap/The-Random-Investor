@@ -105,7 +105,7 @@ const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; t
 const SHELL = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>${title}</title><style>
 *,*::before,*::after{box-sizing:border-box}
-body{font:16px/1.5 Lato,system-ui,sans-serif;margin:0;padding:16px;min-height:100vh;display:grid;place-items:center;color:#1d2b28;background:#0b322b url(img/tribute.webp) center/cover}
+body{font:16px/1.5 Lato,system-ui,sans-serif;margin:0;padding:16px;min-height:100vh;display:grid;place-items:center;color:#1d2b28;background:#0b322b url(img/sunset.webp) center/cover}
 form,.card{background:rgba(250,246,238,.96);padding:28px 30px;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);width:min(380px,90vw);display:grid;gap:12px}
 h1{font:600 24px Lora,Georgia,serif;margin:0}input{font:inherit;padding:10px;border:1px solid #bbb;border-radius:8px}
 button{font:inherit;padding:11px 16px;border-radius:24px;border:0;background:#0f4a40;color:#fff;cursor:pointer}
