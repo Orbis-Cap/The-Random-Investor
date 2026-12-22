@@ -91,6 +91,11 @@ dividend it is, `target_seq` is the entry it would have followed, and `date` is 
 it goes into Cash. A split that reached the record late is recorded the same way, with `adds` set to `split` and `ratio`
 instead of `amount`, but it counts from its `ex_date`: the closes since then are already per new share.
 
+Any other `correction` changes no figure: `target_seq` names the entry it is about and `reason` says what was wrong and what
+is right. The entry itself stays as it was written. A `post_mortem` looks back at one Warren–Charlie sale: `id` and
+`sale_date` name the sale, `lesson` and `text` are the owner's words. A `letter` is the annual letter for `year`: its text is
+in `file`, and `file_sha256` is that file's fingerprint. A published letter never changes.
+
 Some things reach the record after the day they happened: a closing price that arrives a night late, or a takeover
 entered a week after it took effect. Such an entry (`draw`, `buy`, `random_review`, `corporate`, `ticker_change` or
 `config_change`) takes the newest entry's date in `date` and carries the day it really happened in `counts_from`. Values

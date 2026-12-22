@@ -8,16 +8,16 @@
   "made": "2026-12-22T18:55Z"
  },
  "ledger/index.json": {
-  "sha256": "77b0ebb8ec973304e5a035ae9629be00d2f9df8e91d7306c98dc8ae1cbf3eb7d",
-  "made": "2026-12-22T19:10Z"
+  "sha256": "0694319a73905d25096c69cc6263af1629ad85fcf2a6daddbdfced732ea64f66",
+  "made": "2026-12-22T19:11Z"
  },
  "ledger/tri-record.html": {
-  "sha256": "bcef18df3840f401d8bf927e1ee515b9898bbe780482bc4d071042e17daaaa30",
-  "made": "2026-12-22T19:10Z"
+  "sha256": "fb68722ad66fdd39250e794e2dc20c287fb0c9df713a0630e03cf6efc38d5fdb",
+  "made": "2026-12-22T19:11Z"
  },
  "site.json": {
-  "sha256": "dd5abd21c1072a89e5f39df861cdbb402d28b17540b350f72f4551150c0876f9",
-  "made": "2026-12-22T19:10Z"
+  "sha256": "3570fde8a54a667f7eb5f958762836c593500eeba94cc80853f9cc1d70a85828",
+  "made": "2026-12-22T19:11Z"
  },
  "trades-random.csv": {
   "sha256": "c9168c724c32a1ef143313a5fb28477de31c38dc87a498285cc9d27d6cd3ded5",
@@ -28,11 +28,11 @@
   "made": "2026-12-22T18:55Z"
  },
  "values-random.csv": {
-  "sha256": "5fac24bef68a54349fcb46719d72e9d2e0b84be755ea9148c0161cfca3f1f9d7",
-  "made": "2026-12-22T18:55Z"
+  "sha256": "df307b4fdee20dc2cc0871c8d5f0b50b9be608a2308dd830829ca49aabdb4ac1",
+  "made": "2026-12-22T19:11Z"
  },
  "values-wc.csv": {
-  "sha256": "a671c0881fa2b73bdaaedc42bf6769c6b6aed8649a950b40c0e81d219a3968ae",
-  "made": "2026-12-22T18:55Z"
+  "sha256": "3cd28fe7141606a1b5478f6bea990e39ab497eea9f0e434034efc7b8d3ff594d",
+  "made": "2026-12-22T19:11Z"
  }
 }

@@ -35,7 +35,7 @@ jobs:
           python3 tools/public_check.py   # nothing private may go into a download
           M=$(date -u +%Y-%m)-rehearsal; mkdir -p dist
           (cd site && zip -qr ../dist/tri-site-$M.zip .)
-          zip -qr dist/tri-ledger-$M.zip events config data proofs research -x 'research/cache/*' 'research/**/tmp/*'
+          zip -qr dist/tri-ledger-$M.zip events config data letters proofs research -x 'research/cache/*' 'research/**/tmp/*'
           (cd dist && sha256sum *.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
           unzip -l dist/tri-site-$M.zip | grep -E ' (index.html|data/)' | head -5
           ls -la dist
@@ -58,7 +58,7 @@ jobs:
           M=$(date -u +%Y-%m); MADE=$(date -u +%Y-%m-%dT%H:%MZ); mkdir -p dist
           T=$(echo "$MADE" | sed 's/T/_/; s/://; s/Z/-UTC/')   # file names carry the date and time they were made
           (cd site && zip -qr "../dist/TRI-site_$T.zip" .)
-          zip -qr "dist/TRI-ledger_$T.zip" events config data proofs research -x 'research/cache/*' 'research/**/tmp/*'
+          zip -qr "dist/TRI-ledger_$T.zip" events config data letters proofs research -x 'research/cache/*' 'research/**/tmp/*'
           sha256sum dist/*.zip > dist/SHA256SUMS
           echo "M=$M" >> $GITHUB_ENV
           SHA=$(sha256sum "dist/TRI-site_$T.zip" | cut -c1-64)

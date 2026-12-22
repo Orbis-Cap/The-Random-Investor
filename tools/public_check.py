@@ -1,5 +1,5 @@
 """Check everything visitors can download before it is published, so no secret or private text goes out. That is the served site (site/) and what the monthly archive zips
-(events, config, data, proofs, research).
+(events, config, data, letters, proofs, research).
 
 It stops the build if it finds:
   - an API key, token or private key (the patterns of tests/test_no_secrets.py),
@@ -20,7 +20,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TREES = ["site", "events", "config", "data", "proofs", "research"]
+TREES = ["site", "events", "config", "data", "letters", "proofs", "research"]
 SKIP_DIRS = {"research/cache", "node_modules", "__pycache__"}
 PICTURES = (".webp", ".png", ".jpg", ".jpeg", ".gif", ".ico")
 BINARY = PICTURES + (".ots", ".mp4", ".woff2")   # random bytes can look like an email address, so these are not searched for one
