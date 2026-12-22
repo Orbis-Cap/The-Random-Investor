@@ -428,12 +428,30 @@ $("#lastDraw").innerHTML = lastPick ? `Last draw: <b>${label(lastPick)}</b> on $
 // ---------- Verdicts waiting
 $("#pending").innerHTML = pend.length ? pend.map(p => `<div class="qitem"><div class="who"><b>${label(p)}</b><small>Drawn ${fmt(p.date)}${p.sector ? " · " + esc(p.sector) : ""}</small></div>
   <div class="right">${pill(p.ai.result, "AI says ")}<button class="btn small" type="button" data-id="${esc(p.id)}">Decide</button></div></div>`).join("")
-  : '<p class="empty">Nothing is waiting. A new verdict appears here a little while after each draw.</p>';
+  : '<p class="empty">No verdict is waiting for my decision. A new verdict appears here a little while after each draw.</p>';
 if (onTheWay.length) $("#pending").insertAdjacentHTML("beforeend", onTheWay.map(p => `<div class="qitem"><div class="who"><b>${label(p)}</b><small>My decision is saved and is being added to the record. It shows on the site within a few minutes; reload then.</small></div>
   <div class="right"><span class="pill">Saved</span></div></div>`).join(""));
 if (stuck.length) $("#pending").insertAdjacentHTML("beforeend", stuck.map(p => { const s = p.stalemates.at(-1);
   return `<div class="qitem"><div class="who"><b>${label(p)}</b><small>The two AIs couldn't agree on ${s.disputed.map(k => (TESTS.find(t => t[0] === k) || [, k])[1]).join(", ")} after ${s.rounds} round${s.rounds === 1 ? "" : "s"} of questions, so no AI verdict was posted.</small></div>
   <div class="right"><span class="pill flag">No consensus</span><button class="btn small ghost" type="button" data-rerun="${esc(p.id)}">Run the research again</button><button class="btn small" type="button" data-id="${esc(p.id)}">Decide on my own</button></div></div>`; }).join("") + '<div class="status" id="rerunStatus" role="status"></div>');
+// Research that stopped because the free AIs were out of allowance: it is tried again by itself (jobs/research_queue.py)
+const rq = (D.research_queue || []).filter(r => !sent[r.id]);
+const when = t => { try { return new Date(t).toLocaleString(undefined, {weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit"}); } catch { return t; } };
+if (rq.length) $("#pending").insertAdjacentHTML("beforeend", rq.map(r => { const p = D.picks.find(x => x.id === r.id) || {id: r.id, ticker: r.ticker, name: r.ticker};
+  const tries = r.tries.length ? ` Tried ${r.tries.length} time${r.tries.length === 1 ? "" : "s"} so far (last ${fmt(r.tries.at(-1))}).` : "";
+  const next = r.stopped ? "It won't try again by itself." : r.next_try ? `It tries again by itself on ${esc(when(r.next_try))}.` : "A try started today.";
+  return `<div class="qitem"><div class="who"><b>${label(p)}</b><small>Research is waiting. ${esc(r.why)}${tries} ${next}</small></div>
+  <div class="right"><span class="pill${r.stopped ? " flag" : ""}">${r.stopped ? "Research stopped" : "Research waiting"}</span><button class="btn small ghost" type="button" data-retry="${esc(r.id)}">Retry now</button></div></div>`; }).join("") + '<div class="status" id="retryStatus" role="status"></div>');
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-retry]"); if (!b) return;
+  const st = $("#retryStatus"); b.disabled = true; status(st, "wait", "Asking…");
+  try {
+    const r = await fetch("/api/admin?action=retry", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({id: b.dataset.retry})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "the server answered " + r.status);
+    status(st, "ok", "<b>Asked.</b> The research starts within a few minutes, unless it is already running. With the second AI's review it takes 30 to 60 minutes; if the free AIs are out again, any finished part is kept.");
+  } catch (err) { b.disabled = false; status(st, "err", "Couldn't ask for a retry: " + esc(err.message)); }
+});
 $("#tDecide b").textContent = pend.length + stuck.length; $("#tDecide").classList.toggle("alert", pend.length + stuck.length > 0);
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-rerun]"); if (!b) return;
