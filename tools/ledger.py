@@ -64,6 +64,12 @@ ENUMS = {
     ("corporate", "action"): {"cash_takeover", "stock_merger", "spinoff", "delisting", "bankruptcy"},
 }
 LATE = {"dividend": "amount", "split": "ratio"}   # what a correction can add, and the figure it must carry
+# The figures a correction may put right (`replaces`), per kind of entry: what was paid, received or converted, never a
+# judgement. For company news also `date`, the day it took effect. effective() applies them.
+REPLACEABLE = {"buy": {"price"}, "review": {"price"}, "exit": {"price"}, "random_review": {"price"},
+               "corporate": {"price", "ratio", "cash_per_share", "new_price", "cost_share", "date"},
+               "dividend": {"amount"}, "split": {"ratio"}, "correction": {"amount", "ratio"}}
+CANCELLABLE = {"corporate", "dividend", "split", "correction"}   # `cancels`: the thing never happened (a correction: only one with `adds`)
 RULES = {"X1", "X2", "X3", "X4", "RW1", "RW2", "RW3", "RW4"}
 # Each rule's reason to sell in plain words, for every sentence a visitor reads. site/js/app.js has the same list.
 RULE_WORDS = {"X1": "the original reasoning was wrong", "X2": "the moat or the business economics wore away",
@@ -133,6 +139,14 @@ def validate(ev):
                 errs.append(f"correction: a late {ev['adds']} needs {f}")
         if ev.get("ex_date") and not (DATE.match(str(ev["ex_date"])) and str(ev["ex_date"]) <= str(ev.get("date", ""))):
             errs.append("correction: ex_date must be YYYY-MM-DD, on or before the entry's own date")
+    if t == "correction" and ("replaces" in ev or "cancels" in ev):
+        r = ev.get("replaces")
+        if ev.get("adds") or ("replaces" in ev and "cancels" in ev):
+            errs.append("correction: it adds something, replaces a figure or cancels an entry, one at a time")
+        elif "cancels" in ev and ev["cancels"] is not True:
+            errs.append("correction: cancels must be true")
+        elif "replaces" in ev and not (isinstance(r, dict) and r):
+            errs.append("correction: replaces must name each figure and its right value")
     for f in ("price", "amount", "ratio"):
         if f in ev and not (isinstance(ev[f], (int, float)) and ev[f] >= 0):
             errs.append(f"{f} must be a non-negative number")
@@ -187,6 +201,8 @@ def new_entry_errors(prev_events, ev):
         n = ev.get("target_seq")
         if isinstance(n, bool) or not isinstance(n, int) or not 0 <= n < len(prev_events):
             errs.append(f"correction: there is no entry {n!r} on the record")
+        elif "replaces" in ev or "cancels" in ev:
+            errs += figure_errors(prev_events, ev)
     if t == "letter":
         y = ev.get("year")
         if isinstance(y, bool) or not isinstance(y, int) or y >= int(today[:4]):
@@ -196,6 +212,34 @@ def new_entry_errors(prev_events, ev):
         elif any(e.get("type") == "letter" and int(e["year"]) == y for e in prev_events):
             errs.append(f"letter: the {y} letter is already published, and a published letter never changes; add a correction to it instead")
     return errs
+
+
+def figure_errors(prev_events, ev):
+    """Why a correction can't put this figure right or cancel this entry. The entry with its new figures must pass every
+    check a new entry of its kind passes, so a correction can't bring in what the record would have refused."""
+    raw = prev_events[ev["target_seq"]]
+    t, n, now = raw["type"], raw["seq"], corrected(prev_events).get(raw["seq"], raw)
+    if now is None:
+        return [f"correction: entry {n} was already cancelled"]
+    if t == "correction" and raw.get("adds") not in LATE:
+        return [f"correction: entry {n} is itself a correction with no figure of its own; correct the entry it is about"]
+    if ev.get("cancels"):
+        return [] if t in CANCELLABLE else [f"correction: a {t} entry can't be cancelled"]
+    errs, new = [], ev["replaces"]
+    may = {LATE[raw["adds"]]} if t == "correction" else REPLACEABLE.get(t, set())
+    for f, v in new.items():
+        if f not in may or (f != "date" and f not in raw and not (t in ("review", "exit") and f == "price")):
+            errs.append(f"correction: entry {n} ({t}) has no figure {f!r} to put right")
+        elif f == "date":
+            if not real_date(v) or v > today_utc():
+                errs.append(f"correction: {v!r} is not a day that has happened")
+        elif isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or (v == 0 and raw.get("action") != "delisting"):
+            errs.append(f"correction: the right {f} must be a number above 0")
+    if errs:
+        return errs
+    if all((now.get("counts_from") or now["date"]) == v if f == "date" else now.get(f) == v for f, v in new.items()):
+        return [f"correction: entry {n} already counts with that figure"]
+    return corporate_errors({**now, **new}) if t == "corporate" else []
 
 
 def wc_sale(e):
@@ -217,18 +261,43 @@ def place(prev_events, ev):
     return moved
 
 
+def corrected(events):
+    """{seq: the entry with its right figures} for each entry a later correction put right, or None if it was cancelled.
+    `corrected` on the entry is the day of the newest correction. A right effective day goes into `counts_from`."""
+    fixes = [c for c in events if c["type"] == "correction" and (c.get("replaces") or c.get("cancels"))]
+    if not fixes:
+        return {}
+    out, by_seq = {}, {e.get("seq"): e for e in events}   # by seq, not position: the list may have been through effective() already
+    for c in fixes:
+        n = c["target_seq"]
+        e = out.get(n, by_seq.get(n))
+        if e is None:
+            continue
+        new = dict(c.get("replaces") or {})
+        if "date" in new:
+            new["counts_from"] = new.pop("date")
+        out[n] = None if c.get("cancels") else {**e, **new, "corrected": c["date"]}
+    return out
+
+
 def effective(events):
     """The entries as things happened, for working out holdings and values: an entry with `counts_from` moves to that
     day, after the entries already there, so arriving late gives the same result as arriving on time. `date` becomes the
-    day it counts from and `recorded` the day it was written. The record itself is never reordered: use the plain
-    list for anything about the chain, fingerprints or proofs."""
+    day it counts from and `recorded` the day it was written. An entry a later correction put right has its right
+    figures from the start, and a cancelled one is left out (corrected()). The record itself is never changed or
+    reordered: use the plain list for anything about the chain, fingerprints or proofs."""
+    fixed = corrected(events)
+    if fixed:
+        events = [e for e in (fixed.get(e["seq"], e) for e in events) if e is not None]
     late = [e for e in events if e.get("counts_from")]
     if not late:
         return events
     out = [e for e in events if not e.get("counts_from")]
     for e in late:
-        i = max((n for n, x in enumerate(out) if x["date"] <= e["counts_from"] and x["seq"] < e["seq"]), default=-1) + 1
-        out.insert(i, {**e, "date": e["counts_from"], "recorded": e["date"]})
+        # A day put right can be later than the day the entry was written: then it goes after everything up to that day
+        wrote = e.get("recorded") or e["date"]
+        i = max((n for n, x in enumerate(out) if x["date"] <= e["counts_from"] and (x["seq"] < e["seq"] or e["counts_from"] > wrote)), default=-1) + 1
+        out.insert(i, {**e, "date": e["counts_from"], "recorded": wrote})
     return out
 
 
@@ -303,7 +372,8 @@ def context_errors(prev_events, ev):
         return errs
     if t != "buy":
         return errs
-    mine = [e for e in prev_events if e.get("id") == cid]
+    gone = {e["target_seq"] for e in prev_events if e.get("type") == "correction" and e.get("cancels")}   # these never happened
+    mine = [e for e in prev_events if e.get("id") == cid and e.get("seq") not in gone]
     draws = [e for e in mine if e.get("type") == "draw"]
     if ev.get("kind", "entry") in ("entry", "redraw") and not draws:
         errs.append("buy: no draw of this company before it")

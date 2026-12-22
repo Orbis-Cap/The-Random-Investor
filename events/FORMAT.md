@@ -91,6 +91,13 @@ dividend it is, `target_seq` is the entry it would have followed, and `date` is 
 it goes into Cash. A split that reached the record late is recorded the same way, with `adds` set to `split` and `ratio`
 instead of `amount`, but it counts from its `ex_date`: the closes since then are already per new share.
 
+A wrong figure is put right by a `correction` with `target_seq`, the entry it is about, and `replaces`, the right value of
+each wrong figure: `price`, `amount`, `ratio`, `cash_per_share`, `new_price`, `cost_share`, or `date` for the day company news
+took effect. To work out holdings and values, use the right figure in place of the wrong one from that entry's own day on;
+if two corrections name the same figure, the later one counts. A `correction` with `cancels` set to `true` means the entry
+in `target_seq` (company news, a dividend or a split) never happened: leave it out. Only figures can be put right, never a
+verdict, a decision, a draw or the result of a review.
+
 Any other `correction` changes no figure: `target_seq` names the entry it is about and `reason` says what was wrong and what
 is right. The entry itself stays as it was written. A `post_mortem` looks back at one Warren–Charlie sale: `id` and
 `sale_date` name the sale, `lesson` and `text` are the owner's words. A `letter` is the annual letter for `year`: its text is

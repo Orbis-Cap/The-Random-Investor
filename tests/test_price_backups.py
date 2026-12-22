@@ -247,6 +247,9 @@ def test_a_recheck_never_rewrites_a_price(repo, net, monkeypatch):
     assert csv_rows(root, "CIK1") == old and [e["price"] for e in common.events() if e["type"] == "buy"] == [25.0]
     notes = [e for e in common.events() if e.get("topic") == "price_check"]
     assert len(notes) == 1 and "records a buy at 25" in notes[0]["reason"]
+    day = next(e["date"] for e in common.events() if e["type"] == "buy")
+    right = next(r["close"] for r in prices.tiingo("AAA", DAYS[0]) if r["date"][:10] == day)
+    assert notes[0]["replaces"] == {"price": right} and [e["price"] for e in common.happened() if e["type"] == "buy"] == [right]   # counts from the day of the buy
     body = told[0][1]
     assert "1 stored close(s)" in body and "no stored close, the first 2026-03-04" in body and "bought at 25" in body
 
