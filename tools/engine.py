@@ -9,6 +9,9 @@ portfolios with the approved mechanics (see TODO.md, "Portfolio mechanics").
 - A dividend that reached the record late comes as a `correction` entry. It is paid on the shares held
   before its ex-dividend date, into Cash on the correction's own date: earlier days are never restated
   (S&P Dow Jones Indices' rule for dividend adjustments after the ex-date).
+- A split that reached the record late is a `correction` entry too, but it counts from its own ex-date: the closes
+  since then are already per new share, so the days in between were worked out on a wrong share count, and a wrong
+  figure is corrected (GIPS 1.A.20), not carried. The entries themselves never change.
 - Warren–Charlie reviews: an exit sells everything (X1–X4 only). A Hold where
   the business still passes and Test 7 passes at today's price is topped up
   from Cash, up to the whole Cash balance, largest margin of safety first.
@@ -42,6 +45,11 @@ def day(s):
 def late_dividend(ev):
     """True for a correction entry that adds a dividend the record missed on its ex-dividend date."""
     return ev["type"] == "correction" and ev.get("adds") == "dividend"
+
+
+def late_split(ev):
+    """True for a correction entry that adds a split the record missed on its ex-date."""
+    return ev["type"] == "correction" and ev.get("adds") == "split"
 
 
 class Series:
@@ -213,6 +221,12 @@ def run(events, data, params, as_of):
             params = {**params, **ev["params"]}
         by_day.setdefault(day(ev["date"]), []).append(ev)
 
+    # A late split counts from its ex-date, ahead of that day's own entries: a buy at that day's close already paid
+    # the new price. Its correction entry stays where it is in the record and only says so in the company's history.
+    for ev in events:
+        if late_split(ev):
+            by_day.setdefault(day(ev["ex_date"]), []).insert(0, dict(type="split", date=ev["ex_date"], id=ev["id"], ratio=ev["ratio"]))
+
     px_series = data["prices"]
     spy, rsp, tbill = data["SPY"], data["RSP"], data["TBILL"]
 
@@ -333,6 +347,8 @@ def run(events, data, params, as_of):
                 pay_dividend(cid, day(ev["ex_date"]), ev["amount"])
                 dividends.setdefault(cid, []).append(dict(date=ev["ex_date"], amount=ev["amount"], recorded=str(d)))
                 hist(cid, d, f"Late dividend added to Cash: ${ev['amount']:g} a share, ex-dividend date {ev['ex_date']}")
+            elif late_split(ev):
+                hist(cid, d, f"Late stock split added: {ev['ratio']:g}:1, counted from its ex-date {ev['ex_date']}")
             elif t == "split":
                 for p in pf.values():
                     if cid in p.pos:
