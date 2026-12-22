@@ -1,0 +1,6 @@
+STAND-IN for the writeup_short prompt.
+{{COMPANY}}
+{{HOUSE_RULES}}
+{{PARTS}}
+{{SUMMARIES}}
+Reply with JSON: "tests" "tags" "long" "gaps" "summary"

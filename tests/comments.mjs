@@ -1,5 +1,6 @@
 // Comments: votes (one per address per comment, toggle, own comment refused), replies (one level), counts.
 // GitHub's contents API is faked in memory. Run: node tests/comments.mjs
+import "./_prompts_stub.mjs";
 import assert from "node:assert/strict";
 
 process.env.GITHUB_TOKEN = "test-token-123456";

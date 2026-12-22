@@ -1,0 +1,4 @@
+STAND-IN rewrite. {{STYLE}}
+<answer>
+{{ANSWER}}
+</answer>

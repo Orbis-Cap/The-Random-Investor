@@ -22,7 +22,7 @@ import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual, scryptSync } from "node:crypto";
 import path from "node:path";
 import { BRANCH, DATA_REPO, getFile, writeLines, lines, locked, gh as ghc, ensureBranch, bumpCount } from "./comments.js";
-import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig, verdictHash, callable } from "./_ask.js";
+import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, modelLabel, askChain, latestBlinded, overallOf, verdictSig, verdictHash, callable } from "./_ask.js";
 import { lookup } from "./_prices.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
@@ -187,6 +187,65 @@ async function modelChain() {
   return ["openrouter:openrouter/free"];
 }
 const validId = id => /^[A-Za-z0-9-]{3,40}$/.test(id);
+// ---------------------------------------------------------------- the AI for a retry (research.yml research_model / review_model)
+// The research job's own list of free models (research/models-in-use.json), not the "any free model" router. A chosen model is
+// used alone: if it is out of allowance the job stops and the desk says so; it never quietly uses another.
+const SPEC = /^(gemini|openrouter):[A-Za-z0-9._/:-]{1,120}$/;
+async function researchModels() {
+  try { const m = JSON.parse(await readMain("research/models-in-use.json") || "{}"); return (m.chain || []).filter(c => SPEC.test(c) && !c.endsWith("openrouter/free")); }
+  catch { return []; }
+}
+const modelOf = spec => String(spec || "").split(":").slice(1).join(":");
+export function retryChoice(b, list) {
+  const pick = v => { v = String(v || "").trim(); return !v || v === "auto" ? "" : v; };
+  const research_model = pick(b.research_model), review_model = pick(b.review_model);
+  for (const v of [research_model, review_model])
+    if (v && !(SPEC.test(v) && list.includes(v))) return { error: "That AI isn't on the research list any more. Reload the desk to see the current list." };
+  if (research_model && review_model && modelOf(research_model) === modelOf(review_model))
+    return { error: "The Review Bot has to be a different AI from the one the research bots use: a model can't check its own work. Pick another for one of them." };
+  return { research_model, review_model };
+}
+
+// ---------------------------------------------------------------- the prompts (private repo only; see jobs/prompts.py)
+// The originals are in TRI-private main:prompts/, the owner's edits in TRI-private comments:desk/prompts/ (their history is the
+// list of versions). Nothing about them is in the public repo, the site or its data. Every action below is behind the sign-in.
+const PROMPT_MAIN = "main", PROMPT_ORIG = "prompts", PROMPT_EDIT = "desk/prompts";
+async function privateFile(p, ref) {
+  const r = await ghc(`/repos/${DATA_REPO}/contents/${p}?ref=${encodeURIComponent(ref)}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+  const j = await r.json();
+  return Array.isArray(j) ? j : { text: Buffer.from(j.content || "", "base64").toString("utf8"), sha: j.sha };
+}
+async function promptIndex() {
+  const f = await privateFile(`${PROMPT_ORIG}/index.json`, PROMPT_MAIN);
+  if (!f) throw new Error("the list of prompts is missing from the private repo");
+  return JSON.parse(f.text);
+}
+// The same rules as jobs/prompts.py validate(): what an edited copy lacks, in plain words.
+export function promptProblems(p, fields, max, text) {
+  const errs = [], have = new Set([...text.matchAll(/\{\{([A-Z_]+)\}\}/g)].map(m => m[1]));
+  if (!text.trim()) errs.push("it is empty");
+  if (text.length > max) errs.push(`it is ${text.length} characters long; the limit is ${max}`);
+  for (const f of p.required) if (!text.includes(`{{${f}}}`)) errs.push(`the part {{${f}}} is missing (${fields[f]})`);
+  for (const w of p.shape) if (!text.includes(w)) errs.push(`the answer format must still name ${w}, or the script can't read the reply`);
+  for (const f of [...have].sort()) if (!p.fields.includes(f)) errs.push(`{{${f}}} isn't a part this prompt can fill`);
+  return errs;
+}
+async function promptHistory(name) {
+  const r = await ghc(`/repos/${DATA_REPO}/commits?sha=${BRANCH}&path=${encodeURIComponent(`${PROMPT_EDIT}/${name}.txt`)}&per_page=30`);
+  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+  return (await r.json()).map(c => ({ sha: c.sha, at: c.commit?.committer?.date || c.commit?.author?.date, what: String(c.commit?.message || "").replace(/ \[skip ci\]$/, "") }));
+}
+async function writePrivate(p, text, sha, message) {
+  await ensureBranch();
+  const body = { message, branch: BRANCH, author: AUTHOR, committer: AUTHOR, ...(sha ? { sha } : {}) };
+  const r = text === null
+    ? await ghc(`/repos/${DATA_REPO}/contents/${p}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    : await ghc(`/repos/${DATA_REPO}/contents/${p}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, content: Buffer.from(text).toString("base64") }) });
+  if (r.status === 409 || r.status === 422) throw Object.assign(new Error("The prompt was changed elsewhere since you opened it. Reload it, then save again."), { code: 409 });
+  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+}
 export async function askAI(b, deps = {}) {
   const read = deps.read || readMain, run = deps.askChain || askChain, chain = deps.chain || await modelChain();
   const mode = ["ask", "again", "rephrase"].includes(b.mode) ? b.mode : "ask";
@@ -195,7 +254,7 @@ export async function askAI(b, deps = {}) {
   if (mode === "rephrase") {
     const answer = String(b.answer || "").trim();
     if (answer.length < 20) throw Object.assign(new Error("There is no answer to rephrase yet."), { code: 400 });
-    const out = await run(specs, rephrasePrompt(answer.slice(0, 20000), STYLES[b.style] ? b.style : "plain"), { temperature: 0.4 });
+    const out = await run(specs, await rephrasePrompt(answer.slice(0, 20000), STYLES[b.style] ? b.style : "plain"), { temperature: 0.4 });
     return { answer: out.text.trim(), model: out.model, tried: out.tried };
   }
   const id = String(b.id || ""), heading = HEADINGS[b.heading] ? b.heading : "other", question = String(b.question || "").trim();
@@ -204,7 +263,7 @@ export async function askAI(b, deps = {}) {
   const files = await read(`research/${id}`), name = latestBlinded((files || []).map(f => f.name));
   if (!name) throw Object.assign(new Error("This company has no evidence file yet. Run the research job with 'pack only' first; it takes a few minutes."), { code: 404 });
   const [pack, protocol] = await Promise.all([read(`research/${id}/${name}`), read("research/PROTOCOL.md")]);
-  const prompt = heading === "verdict" ? verdictPrompt(protocol, JSON.parse(pack)) : questionPrompt(protocol, JSON.parse(pack), heading, question.slice(0, 4000));
+  const prompt = heading === "verdict" ? await verdictPrompt(protocol, JSON.parse(pack)) : await questionPrompt(protocol, JSON.parse(pack), heading, question.slice(0, 4000));
   // A full verdict is asked exactly as the research job asks it (temperature 0), and every ask is logged
   // so the record can say how many times it was asked and what each answer said (P8).
   const verdict = heading === "verdict";
@@ -317,7 +376,57 @@ export default async function handler(req, res) {
     try { return res.status(200).json({ ok: true, result: await moderate(String(b.thread || ""), String(b.comment || ""), b.decision) }); }
     catch (e) { return res.status(502).json({ error: "Couldn't save: " + e.message }); }
   }
-  if (req.method === "GET" && action === "models") return res.status(200).json({ models: modelList(await modelChain()), headings: Object.entries(HEADINGS).map(([k, h]) => ({ key: k, title: h.title })) });
+  if (req.method === "GET" && action === "models") return res.status(200).json({ models: modelList(await modelChain()), headings: Object.entries(HEADINGS).map(([k, h]) => ({ key: k, title: h.title })),
+    research: (await researchModels()).map(spec => ({ spec, label: modelLabel(spec) })) });
+  if (req.method === "GET" && action === "prompts") {
+    try {
+      const [idx, edits] = await Promise.all([promptIndex(), privateFile(PROMPT_EDIT, BRANCH)]);
+      const edited = new Set((Array.isArray(edits) ? edits : []).filter(f => f.name.endsWith(".txt")).map(f => f.name.slice(0, -4)));
+      return res.status(200).json({ fields: idx.fields, max_chars: idx.max_chars, prompts: idx.prompts.map(p => ({ ...p, edited: edited.has(p.name) })) });
+    } catch (e) { return res.status(502).json({ error: "Couldn't read the prompts from the private repo: " + e.message }); }
+  }
+  if (req.method === "GET" && action === "prompt") {
+    const name = String(q.name || "");
+    try {
+      const idx = await promptIndex(), p = idx.prompts.find(x => x.name === name);
+      if (!p) return res.status(404).json({ error: "There is no prompt by that name." });
+      const ref = String(q.ref || "");
+      if (ref) {   // one earlier version, to load into the editor
+        if (!/^[0-9a-f]{40}$/.test(ref)) return res.status(400).json({ error: "bad version" });
+        const f = await privateFile(`${PROMPT_EDIT}/${name}.txt`, ref);
+        return res.status(200).json({ text: f ? f.text : null });
+      }
+      const [orig, edit, history] = await Promise.all([privateFile(`${PROMPT_ORIG}/${name}.txt`, PROMPT_MAIN), privateFile(`${PROMPT_EDIT}/${name}.txt`, BRANCH), promptHistory(name)]);
+      if (!orig) return res.status(502).json({ error: "The original of this prompt is missing from the private repo." });
+      return res.status(200).json({ ...p, original: orig.text, edited: edit ? edit.text : null, sha: edit ? edit.sha : null, history });
+    } catch (e) { return res.status(502).json({ error: "Couldn't read the prompt: " + e.message }); }
+  }
+  if (req.method === "POST" && (action === "prompt-save" || action === "prompt-reset")) {
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
+    const b = await body(req), name = String(b.name || "");
+    try {
+      const idx = await promptIndex(), p = idx.prompts.find(x => x.name === name);
+      if (!p) return res.status(404).json({ error: "There is no prompt by that name." });
+      const cur = await privateFile(`${PROMPT_EDIT}/${name}.txt`, BRANCH);
+      if (String(b.sha || "") !== String(cur ? cur.sha : "")) return res.status(409).json({ error: "The prompt was changed elsewhere since you opened it. Reload it, then save again." });
+      if (action === "prompt-reset") {
+        if (!cur) return res.status(200).json({ ok: true, edited: false });
+        await writePrivate(`${PROMPT_EDIT}/${name}.txt`, null, cur.sha, `Desk: prompt "${p.title}" back to the original [skip ci]`);
+        return res.status(200).json({ ok: true, edited: false });
+      }
+      const text = String(b.text ?? "").replace(/\r\n?/g, "\n");
+      const errs = promptProblems(p, idx.fields, idx.max_chars, text);
+      if (errs.length) return res.status(400).json({ error: "Not saved: " + errs.join("; ") + "." });
+      const orig = await privateFile(`${PROMPT_ORIG}/${name}.txt`, PROMPT_MAIN);
+      if (orig && orig.text === text) {   // the same as the original: keep no edited copy
+        if (cur) await writePrivate(`${PROMPT_EDIT}/${name}.txt`, null, cur.sha, `Desk: prompt "${p.title}" back to the original [skip ci]`);
+        return res.status(200).json({ ok: true, edited: false });
+      }
+      await writePrivate(`${PROMPT_EDIT}/${name}.txt`, text, cur ? cur.sha : null, `Desk: prompt "${p.title}" edited [skip ci]`);
+      return res.status(200).json({ ok: true, edited: true });
+    } catch (e) { return res.status(e.code || 502).json({ error: e.code ? e.message : "Couldn't save: " + e.message }); }
+  }
   if (req.method === "POST" && action === "ask") {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
@@ -360,18 +469,19 @@ export default async function handler(req, res) {
     // only); the push starts research-retry.yml, which starts the research unless it is already running.
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
-    const id = String((await body(req)).id || "");
+    const b = await body(req), id = String(b.id || "");
     if (!validId(id)) return res.status(400).json({ error: "bad company" });
-    let site, queue;
-    try { [site, queue] = await Promise.all([readMain("site/data/site.json"), readMain("data/research-queue.json")]); }
+    let site;
+    try { site = await readMain("site/data/site.json"); }
     catch { return res.status(503).json({ error: "Couldn't check the record (GitHub didn't answer). Try again in a minute" }); }
     const pk = (JSON.parse(site || "{}").picks || []).find(p => p.id === id);
     if (!pk || pk.ai || pk.owner || (pk.stalemates || []).length) return res.status(409).json({ error: "This company isn't waiting for research: it already has a verdict or a decision." });
     if (await readMain(`requests/research/${id}.json`).catch(() => null)) return res.status(409).json({ error: "A retry for this company is already on its way. It starts within a few minutes." });
-    const row = (JSON.parse(queue || "{}").waiting || []).find(r => r.id === id);
-    const last = row && row.asked_at ? Date.parse(row.asked_at) : 0;
-    if (Date.now() - last < 30 * 60000) return res.status(429).json({ error: "A retry was asked less than 30 minutes ago. Give it time to finish first." });
-    try { await putNew(`requests/research/${id}.json`, JSON.stringify({ id, at: new Date().toISOString() }) + "\n", `Desk: retry research (${id})`); }
+    // No time limit: a press is turned away only while one for this company is on its way (above); research-retry.yml drops
+    // it if that company's research is already running.
+    const ch = retryChoice(b, await researchModels());
+    if (ch.error) return res.status(400).json({ error: ch.error });
+    try { await putNew(`requests/research/${id}.json`, JSON.stringify({ id, at: new Date().toISOString(), ...ch }) + "\n", `Desk: retry research (${id})`); }
     catch (e) { return res.status(502).json({ error: String(e.message || e) }); }
     return res.status(200).json({ ok: true });
   }
