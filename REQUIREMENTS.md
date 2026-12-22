@@ -1,15 +1,15 @@
 # The Random Investor: requirements
 
-Version 1.0, 11 December 2026. This file says what the site and its machinery must do. Each requirement has an ID and an acceptance check ("Done when"). TODO.md is built from this file, and the reviewer checks each commit against it. If the two disagree, this file wins until the owner says otherwise. When the owner changes a decision, this file changes first.
+Version 1.1, 22 December 2026 (checked ID by ID against the site and the code; the result is in TODO.md). This file says what the site and its machinery must do. Each requirement has an ID and an acceptance check ("Done when"). TODO.md is built from this file, and the reviewer checks each commit against it. If the two disagree, this file wins until the owner says otherwise. When the owner changes a decision, this file changes first.
 
-Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH-PROTOCOL.md v1.3, the approved v2 look, and the owner's bug list (B1–B4).
+Sources: the owner's decisions of 9–11 December 2026 (project notes), research/PROTOCOL.md (now version 3.2), the approved v2 look, and the owner's bug list (B1–B4).
 
 ---
 
 ## 0. What the experiment is
 
 - Chance picks one U.S.-listed stock at a time.
-- The **Random Portfolio** buys every pick: $1,000 of fresh virtual money each time.
+- The **Random Portfolio** buys every pick: a $1,000 position each time, paid from its Cash first, with fresh virtual money only for what Cash can't cover (owner, 18 Dec).
 - The **Warren–Charlie (W–C) Portfolio** buys a pick only if it passes all seven of Buffett and Munger's tests.
 - Both run for as long as the owner lives and can maintain them, and the record is kept public and unaltered.
 - The question it answers: does judgment beat chance, after real costs, over a lifetime?
@@ -80,7 +80,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 
 | ID | Requirement | Done when |
 |---|---|---|
-| F5.1 | One moderated thread per company (Giscus) once the owner supplies the IDs. Until then, the house rules and a closed comment box, in the owner's voice. | Switched on after the owner's step. |
+| F5.1 | One moderated thread per company, self-hosted, with an AI moderator (owner, 11 Dec; Giscus dropped). House rules in the owner's voice; the box closes itself if the service is off. | A clean comment appears, and a link, crude or nonsense one doesn't. |
 
 ### F6. Companies (archive)
 
@@ -96,7 +96,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 |---|---|---|
 | F7.1 | **Verify:** check the chain in the browser, list the timestamp proofs, re-run the draws and random reviews. **Archives:** every monthly full-site copy is listed with its hash and can be downloaded by anyone as a standalone offline copy. | Works on the live record; an archive downloads and opens offline. |
 | F7.2 | **Tribute:** art background, a poster that loads the owner's video (self-hosted `media/tribute.mp4` when present, otherwise the YouTube embed), and a Back button at the top right. | Plays. Back works. No visible YouTube text or link on the page (the owner asked for that line to go). |
-| F7.3 | **Owner desk (`/admin`, not indexed):** pending AI verdicts with Accept/Override per test, the AI's reasoning and commentary, a note box per test and a commentary box, a live preview of the flag, a written reason, recording a W–C review, and a box for a pasted chatbot verdict (checked against protocol section 4; Test 7 from the script pack). A decision records `decided_at`; the W–C buy uses the first close after the later of that time and the time the entry reached the repo (half days close at 13:00 ET). It holds no keys: it saves into `inbox/` through GitHub. | An entry made here passes the inbox workflow. |
+| F7.3 | **Owner desk (secret address, password, not indexed; every other address, `/admin` included, is a plain 404):** pending AI verdicts with Accept/Override per test, the AI's reasoning and commentary, a note box per test and a commentary box, a live preview of the flag, a written reason, recording a W–C review, and a box for a pasted chatbot verdict (checked against protocol section 4; Test 7 from the script pack). A decision records `decided_at`; the W–C buy uses the first close after the later of that time and the time the entry reached the repo (half days close at 13:00 ET). It holds no keys: it saves into `inbox/` through GitHub. | An entry made here passes the inbox workflow. |
 
 ---
 
@@ -110,7 +110,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 | B3a | **Auto rebuild and deploy on every ledger change** (owner, 9 Dec): any commit that adds an event (job, inbox or owner desk) rebuilds `site/data` and deploys within minutes, with no manual step. | An event added on the test record appears on the live site after the next deploy, which the GitHub commit status confirms. |
 | B4 | **Build:** `tri.py build` writes `site/data/*` (site.json, CSVs, ledger copy, proofs), the RSS feed and the style check. A failed check deploys nothing. | The build workflow is green before a Vercel deploy. |
 | B5 | **Inbox:** owner entries from `/admin` or `tri.py add` are validated, appended and built. | An invalid entry is refused with a reason. |
-| B6 | **Schedules:** weekly (Friday universe; Monday draw only if none in 7 days), daily (three passes after the close: prices, random reviews, EDGAR, deadlines, alerts), every 10 minutes for live prices, monthly archive, yearly calibration and seal. One ledger writer at a time (concurrency group). | Dry runs of each are green, with logs read. |
+| B6 | **Schedules:** weekly (Monday draw with its own live list, only if none in 7 days), daily (five passes a night after the close: prices, random reviews, EDGAR, deadlines, alerts), live prices on request (kept 10 minutes), monthly archive, yearly calibration and seal. One ledger writer at a time (concurrency group). | Dry runs of each are green, with logs read. |
 | B7 | **Research flow:** a 30-day research window opens at each draw (alerts at 7 days left and at close). Two equal paths, both using the same protocol and schema: (a) the automated job, or (b) the owner pastes the blinded pack into any chatbot and checks the JSON on the owner desk. The research job builds the pack, gets 3 runs on 2 or more free models, and records the AI verdict (advice only) and memo on the latest log through a short single-writer job. The owner Accepts or Overrides on the desk. The W–C buy happens at the close on the decision day, with Test 7 re-run. | An end-to-end dry run on the test record passes. |
 | B8 | **Models:** chosen automatically. The best Gemini free model first, then OpenRouter free models with 100k+ context. A change of model triggers calibration (protocol 4b). | `models.py` picks the model and logs it. |
 | B9 | **Alerts:** a research window with 7 days left, or closed; a workflow failure; a missed run. | An issue is opened. |
@@ -120,11 +120,11 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 
 | ID | Mechanic |
 |---|---|
-| M1 | Each pick gets $1,000 of fresh virtual money; fractional shares are allowed. A company drawn again gets a new $1,000 Random lot. In W–C, a company already held is treated as a review of the holding, with no new money. A company not held gets a fresh entry review (approved 9 Dec). |
+| M1 | Each pick is a $1,000 position, paid from the portfolio's Cash first; fresh money covers only the shortfall, and the benchmarks get exactly that fresh money the same day (owner, 18 Dec). Fractional shares are allowed. A company drawn again gets a new $1,000 Random lot. In W–C, a company already held is treated as a review of the holding, with no new money. A company not held gets a fresh entry review (approved 9 Dec). |
 | M2 | One buy rule (owner, 18 Dec): the first U.S. close after the pick or decision is known (before the close: that day; after it, weekends, holidays: the next trading day). Random from the drand round's publication; W–C from the recorded Pass, after Test 7 is re-run at that price. Never the open. |
 | M3 | Random exits: a yearly review from each holding's first buy. It falls on the first trading day on or after the anniversary and is never skipped. An unweighted drand draw decides Hold or Sell (odd last hex digit = Sell). It ignores size, gain or loss, count and W–C. |
 | M4 | W–C reviews after each 10-K and each material 8-K, with a 10-Q scan. Exits only under X1–X4. A top-up from Cash at a Hold review when all tests pass and Test 7 passes, largest margin of safety first, up to the whole Cash balance. |
-| M5 | Cash is a visible line. Sale proceeds and dividends go to Cash in both portfolios, with no reinvestment. A dividend counts from its ex-dividend date, for the shares held at the close before it. One found late is added as a new dated `correction` entry (`adds: dividend`) and paid on that entry's date; earlier entries and values stay as they were. Cash earns the 3-month T-bill rate (FRED DTB3). |
+| M5 | Cash is a visible line. Sale proceeds and dividends go to Cash in both portfolios, and wait there until the next pick or top-up spends them; nothing is reinvested automatically. A dividend counts from its ex-dividend date, for the shares held at the close before it. One found late is added as a new dated `correction` entry (`adds: dividend`) and paid on that entry's date; earlier entries and values stay as they were. Cash earns the 3-month T-bill rate (FRED DTB3). |
 | M6 | Costs: $0 commission; half-spread by company size (0.02%, 0.05%, 0.15%, 0.50%); the SEC Section 31 fee and the FINRA trading activity fee on sales. Taxes are zero. |
 | M7 | Corporate events (both portfolios): a cash takeover closes at the deal price with no market fees; a stock merger rolls into the acquirer and keeps the old review date; a cash-and-stock deal sends the cash part to Cash (no market fees) and splits the cost by value at the acquirer's close (`cash_per_share`, `new_price`); shares received for a company already held join it and keep that holding's date; a spin-off is held separately, takes the issuer's published cost share (Form 8937, `cost_share`) and counts its yearly review from the parent's entry; delisting at the last trade; bankruptcy at zero if the shares are cancelled. A holding sold and bought again starts a fresh date. EDGAR filings and a week without prices open "check" issues; the owner records the event on the desk. |
 | M8 | Benchmarks: the same dollars on the same dates into SPY and RSP (dividends included from the ex-dividend date, never sold; one found late is added on the next new day). A closed position keeps its comparison up to its close date. |
@@ -143,7 +143,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 | D4 | **Filings:** SEC EDGAR via the official APIs with a contact header and rate limit. Point-in-time company facts, filing text sections, and older 10-K tables (filing reader) where XBRL is missing. | Evidence check workflow output. |
 | D5 | **Test record:** `events/staging/` while mode = staging. The Reset workflow (type RESET) clears it. | The unit test passes. |
 | D6 | **Go live:** the workflow (type GO LIVE) drops the test record, starts `events/YYYY.jsonl` and builds (the first draw fetches its own live list). After that: append-only, with every change timestamped. Test-run proofs move to `proofs/test-run/`, and the jobs' sent/seen state resets. The build refuses any push (all commits since the last one) that changes or deletes a line of a permanent log file (yearly files and their parts). | Rehearsed on a copy (11 Dec: wrong phrase refused, GO LIVE worked, chain ok, second run refused, Reset refused once live, an edited line caught). |
-| D7 | **Permanent storage** (after Go live): hash chain; an OpenTimestamps proof of the newest entry's hash (which vouches for every earlier entry) nightly, weekly and after each owner entry, upgraded once Bitcoin confirms (`tools/stamp.py`; rehearsed on Actions 11 Dec); yearly seal on 1 January; a monthly full-site offline archive with a manifest and hash, uploaded to GitHub Releases and copied to GitLab.com (owner, 11 Dec: well-funded hosts only; Internet Archive and Codeberg dropped); an `archive` event per copy. | Proofs verify, and archives are listed on the verify page. |
+| D7 | **Permanent storage** (after Go live): hash chain; an OpenTimestamps proof of the newest entry's hash (which vouches for every earlier entry) nightly, weekly and after each owner entry, upgraded once Bitcoin confirms (`tools/stamp.py`; rehearsed on Actions 11 Dec); yearly seal on 1 January; a monthly full-site offline archive with a manifest and hash, uploaded to GitHub Releases and kept on the site itself (owner, 18 Dec: GitHub only; GitLab, Internet Archive and Codeberg dropped); an `archive` event per copy. | Proofs verify, and archives are listed on the verify page. |
 | D8 | **Caches and backups:** price files are in the repo; research caches are kept in Actions caches and can be rebuilt from the providers. | Deleting a cache only slows a run. |
 | D9 | **Record that lasts and scales (owner, 12 Dec):** one file per year, and a year past 25 MB carries on in parts (`YYYY-p002.jsonl` …); entries never go into an earlier file than the newest; files pinned by entries carry `file_sha256` and `tri.py verify` checks them (a warning on the test record); `events/FORMAT.md` describes the format and a standard-library check, and travels with the site and every monthly copy (which also holds research files and proofs). A public viewer (`ledger.html`) lists every entry with every field, search and filters by kind, company and year, links per entry, a chain check file by file, and per-file downloads; it loads one file at a time. Reset stays until GO LIVE. | Tests for parts, order, year head and attachments pass; the viewer works on desktop and phone. |
 
@@ -153,7 +153,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 
 | ID | Requirement | Done when |
 |---|---|---|
-| A1 | Evidence pack follows protocol v1.3: figures as restated by the judging date; peer rule 1b (SIC and revenue band, widening); Tests 2–6 script figures; Test 7 as written (with the own-history fallback under 1c); text sections; fact flags (8-K 4.02, 9A, going concern). | The evidence check for the calibration companies shows complete packs. |
+| A1 | Evidence pack follows the current protocol: figures as restated by the judging date; peer rule 1b (SIC and revenue band, widening); Tests 2–6 script figures; Test 7 as written (with the own-history fallback under 1c); text sections; fact flags (8-K 4.02, 9A, going concern). | The evidence check for the calibration companies shows complete packs. |
 | A2 | Filing reader: a year counts only if XBRL agrees, or if two tables (two filings, or the statements and the five-year table) agree. Otherwise it is missing. | Unit tests pass. Notes are printed. |
 | A3 | Calibration: 12 agreed cases. Results per case, models used, and the drift rule. A model or protocol change is refused if calibration fails. | A full run is reported to the owner. |
 | A4 | SimFin (free) as a cross-check only: it flags disagreements with the SEC reader and is never stored in the ledger (licence and restated figures). | A cross-check report is made per pack. |
@@ -162,12 +162,9 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), RESEARCH
 ---
 
 ## O. Owner-only steps
-- Giscus repo and IDs.
 - The tribute .mp4.
 - Succession letter and successor.
 - Launch post.
 - Optional custom domain.
-- GitLab token for the second archive copy (if the owner picks GitLab).
-- Approval of the House-style pass.
-- Branch protection on `main` (no force pushes, no deletion).
+- ✓ Branch protection on `main` (done 18 Dec).
 - The final word to Go live.
