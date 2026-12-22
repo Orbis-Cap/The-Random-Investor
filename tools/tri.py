@@ -632,46 +632,6 @@ def mistake_log(evs, res):
     return out
 
 
-def letter_draft(year, site, res):
-    """A draft annual letter for the owner desk: every number is worked out here, the words are left to me. It holds only
-    figures the site already shows. Lines in [square brackets] say what to write; a letter with one left can't be published."""
-    y, prev = str(year), f"{int(year) - 1}-12-31"
-    pct = lambda x: "not known" if x is None else signed(x)
-    at = lambda rows, day: next((r for r in reversed(rows) if r["d"] <= day), None)
-    lines = [f"# Letter for {y}", "", "## The scoreboard", ""]
-    for k, name in (("random", "Random Portfolio"), ("wc", "Warren–Charlie Portfolio")):
-        rows = res["portfolios"][k]["rows"]
-        end, start = at(rows, f"{y}-12-31"), at(rows, prev) or dict(u=1.0, ub=1.0)
-        if not end:
-            lines.append(f"- {name}: it held nothing in {y}.")
-            continue
-        costs = sum(t["cost"] for t in res["portfolios"][k]["trades"] if t["date"].startswith(y))
-        lines.append(f"- {name}: {pct(end['u'] / start['u'] - 1)} in {y}, against {pct(end['ub'] / start['ub'] - 1)} for the S&P 500. Since the start: "
-                     f"{pct(end['u'] - 1)}, against {pct(end['ub'] - 1)}. At the end of the year it was worth ${end['v']:,.0f}, with ${end['cash']:,.0f} of that in Cash. Trading costs in {y}: ${costs:,.2f}.")
-    drawn = [p for p in site["picks"] if p["date"].startswith(y)]
-    passed = [p for p in drawn if p["decision"] == "pass"]
-    lines += ["", "## What chance handed me", "", f"- Companies drawn in {y}: {len(drawn)}. Passed all seven tests: {len(passed)}" + (f" ({', '.join(str(p['ticker']) for p in passed)})." if passed else "."),
-              "", "[Why each Pass passed, in plain words. Verdict first.]", "", "## Sales and mistakes", ""]
-    sold = [m for m in site["stats"]["mistakes"] if m["date"].startswith(y)]
-    for m in sold:
-        lines.append(f"- {m['ticker']}, {m['date']}: {m['text'] or 'sold.'}" + "".join(f" Lesson: {n['lesson']}" for n in m["notes"]))
-    chance = sum(1 for x in res["portfolios"]["random"]["positions"] if x["exit"] and x["exit"]["date"].startswith(y) and x["exit"]["rule"] == "RW1")
-    lines += ([] if sold else [f"- The Warren–Charlie Portfolio sold nothing in {y}."]) + [f"- The yearly random draw sold {chance} holding{'' if chance == 1 else 's'} from the Random Portfolio."]
-    lines += ["", "[What I got wrong, and what it cost. No euphemisms.]", ""]
-    ids = {p["id"] for p in drawn}
-    away = [g for g in site["stats"]["got_away"] if g["id"] in ids]
-    if away:
-        lines += ["## The ones that got away", ""] + [f"- {g['ticker']}, turned down in {y}: {pct(g['ret'])} since, against {pct(g['bret'])} for the S&P 500." for g in away] + [""]
-    return "\n".join(lines + ["## Looking ahead", "", "[Short. No forecasts of the market; nobody knows.]", ""])
-
-
-def letter_drafts(evs, site, res, as_of):
-    """{year: draft} for each finished year on the record that has no published letter."""
-    draws = [e["date"][:4] for e in evs if e["type"] == "draw"]
-    done = {int(e["year"]) for e in evs if e["type"] == "letter"}
-    return {str(y): letter_draft(y, site, res) for y in range(int(min(draws)), int(as_of[:4])) if y not in done} if draws else {}
-
-
 def make_stats(picks, evs, res):
     """Pass/Fail by test and sector, owner overrides, AI agreement, mistakes."""
     decided = [p for p in picks if p["decision"] in ("pass", "fail")]
@@ -1071,8 +1031,6 @@ def cmd_build(args):
     site = to_site(res, evs, sample, as_of, head, data)
     out = os.path.join(ROOT, "site", "data")
     os.makedirs(out, exist_ok=True)
-    # For the owner desk's letter card only; no page links to it, and it holds no figure the site doesn't show
-    json.dump(letter_drafts(evs, site, res, as_of), open(os.path.join(out, "letter-drafts.json"), "w", encoding="utf-8"), ensure_ascii=False)
     years = split_years(site, as_of)
     ydir = os.path.join(out, "years")
     shutil.rmtree(ydir, ignore_errors=True)
