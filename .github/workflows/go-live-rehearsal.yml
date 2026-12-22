@@ -12,7 +12,8 @@ jobs:
     env:
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
-      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}   # PRICE_API_KEY: the old name
+      PRICE_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}    # jobs/evidence.py reads this name; editing that file would void a calibration
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -73,7 +74,7 @@ jobs:
           for z in dist/*.zip; do mkdir -p /tmp/z && unzip -qo "$z" -d /tmp/z; done
           python3 - <<'PY'
           import os
-          keys = [os.environ[k] for k in ("GEMINI_API_KEY","OPENROUTER_API_KEY","MISTRAL_API_KEY","TRI_PRIVATE_TOKEN","SIMFIN_API_KEY","FINNHUB_API_KEY","PRICE_API_KEY","SEC_CONTACT") if len(os.environ.get(k) or "") >= 8]
+          keys = [os.environ[k] for k in ("GEMINI_API_KEY","OPENROUTER_API_KEY","MISTRAL_API_KEY","TRI_PRIVATE_TOKEN","SIMFIN_API_KEY","FINNHUB_API_KEY","TIINGO_API_KEY","SEC_CONTACT") if len(os.environ.get(k) or "") >= 8]
           hits = 0
           for d, _, fs in os.walk("/tmp/z"):
               for f in fs:

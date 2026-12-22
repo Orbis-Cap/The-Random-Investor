@@ -5,10 +5,10 @@ name: Daily record
 on:
   schedule:
     - cron: "45 21 * * 1-5"   # weekdays after the U.S. close
-    - cron: "50 22 * * 1-5"   # second pass for holdings over the hourly price budget
+    - cron: "50 22 * * 1-5"   # later passes: closes that weren't out yet, and more companies read again for late dividends and splits
     - cron: "55 23 * * 1-5"   # third pass
-    - cron: "58 0 * * 2-6"    # fourth and fifth passes (after midnight UTC, so Tuesday to Saturday): 5 x 43 holdings
-    - cron: "59 1 * * 2-6"    # a night, so every holding gets the day's close before the next day's entries arrive
+    - cron: "58 0 * * 2-6"    # fourth and fifth passes (after midnight UTC, so Tuesday to Saturday),
+    - cron: "59 1 * * 2-6"    # all before the next day's entries arrive
   workflow_dispatch:
 permissions: { contents: write, issues: write, actions: write }
 concurrency: { group: ledger, cancel-in-progress: false, queue: max }   # one writer at a time; the others wait their turn (without queue: max GitHub cancels all but one of them)
@@ -17,7 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
-      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}   # PRICE_API_KEY: the old name
+      ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}               # backup price sources (jobs/pricesources.py); each is optional
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+      FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+      ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +38,10 @@ jobs:
         id: prices
         continue-on-error: true
         run: python3 jobs/prices.py
+      - name: Full recheck of stored prices (after a split, merger or similar event, and every 90 days)
+        id: recheck
+        continue-on-error: true
+        run: python3 jobs/recheck.py
       - name: Random yearly reviews (drand)
         id: reviews
         continue-on-error: true
@@ -72,7 +82,7 @@ jobs:
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           tools/push.sh "Daily record $(date -u +%F) [skip ci]" events data site/data site/feed.xml proofs inbox research/models-in-use.json
       - name: Report a step that failed (everything that worked is saved above)
-        if: always() && (steps.inbox.outcome == 'failure' || steps.prices.outcome == 'failure' || steps.reviews.outcome == 'failure' || steps.edgar.outcome == 'failure' || steps.deadlines.outcome == 'failure' || steps.notify.outcome == 'failure')
+        if: always() && (steps.inbox.outcome == 'failure' || steps.prices.outcome == 'failure' || steps.recheck.outcome == 'failure' || steps.reviews.outcome == 'failure' || steps.edgar.outcome == 'failure' || steps.deadlines.outcome == 'failure' || steps.notify.outcome == 'failure')
         run: |
           echo "::error::A step above failed. What it couldn't do is tried again on the next run."
           exit 1
