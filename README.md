@@ -11,7 +11,7 @@ events/             the record, and FORMAT.md, which explains how to check it wi
 proofs/             Bitcoin timestamps of the record
 data/               prices, Treasury bill rates and the lists of companies each draw chose from
 research/           PROTOCOL.md (how a company is judged) and the evidence and reasoning behind every verdict
-config/             money rules, price sources, and whether the record is a test run or live
+config/             money rules, price sources, and which record is in use
 tools/              checks the record, works out the portfolios and builds the site
 jobs/               the scheduled jobs: draws, prices, reviews, research, alerts, backups
 site/               the site itself; site/data/ is generated
@@ -20,8 +20,8 @@ tests/              run before every change and every build
 .github/workflows/  when each job runs
 ```
 
-Until the owner declares the site final, `config/mode.json` says `staging` and the record is a test run that can be
-reset. After that it is permanent: a mistake is fixed with a new, dated correction, never by editing an entry.
+When `config/mode.json` says `live`, the record is permanent: a mistake is fixed with a new, dated correction, never by
+editing an entry. With `staging` it is a trial that can be cleared.
 
 ## Check it yourself
 

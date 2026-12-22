@@ -719,11 +719,11 @@ def write_ledger_view(evs, out, sample, head, site):
     names = {p["id"]: dict(ticker=p.get("ticker"), name=p.get("name")) for p in site.get("picks", [])}
     fmt = os.path.join(ROOT, "events", "FORMAT.md")
     fmt_text = open(fmt, encoding="utf-8").read() if os.path.exists(fmt) else ""
-    if fmt_text:
-        shutil.copy(fmt, os.path.join(ldir, "FORMAT.md"))   # the format, written up, travels with every copy of the site
     # The whole record as one self-contained page for anyone to download (the master copy stays private).
     # Its lines are the stored lines; they are checked against the chain before the page is written.
     import record_html
+    if fmt_text:   # how the record is kept, written up, travels with every copy of the site
+        open(os.path.join(ldir, "format.html"), "w", encoding="utf-8").write(record_html.format_page(fmt_text))
     lines = [l for f in srcs for l in open(f, encoding="utf-8").read().split("\n") if l.strip()]
     chk = [json.loads(l) for l in lines]
     if [e["hash"] for e in chk] != [e["hash"] for e in evs] or (lines and ledger.ev_hash(chk[-1]) != head):
@@ -1116,7 +1116,7 @@ def cmd_go_live(args):
     params = json.load(open(os.path.join(ROOT, "config", "params.json")))
     cal = os.path.join(ROOT, "research", "calibration", "cases.json")
     first = ledger.append(ROOT, dict(type="config_change", date=dt.date.today().isoformat(), params=params,
-                                     note="Go live: the permanent record starts here. Everything before was a test run.",
+                                     note="The permanent record starts here.",
                                      calibration_sha256=hashlib.sha256(open(cal, "rb").read()).hexdigest() if os.path.exists(cal) else None))
     print("Live from", first["date"], "- genesis hash", first["hash"])
 
