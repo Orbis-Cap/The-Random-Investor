@@ -780,7 +780,16 @@ def market_share(cik, sic, year, revenue):
                 frame.setdefault(k, v)
         if own is not None:
             frame[cik] = own
-        rows = sorted(((c, frame[c]) for c in pool if c in frame and frame[c] and frame[c] > 0), key=lambda r: -r[1])
+        rows = sorted(((c, frame[c]) for c in pool if c in frame and frame[c] and frame[c] > 0), key=lambda r: (-r[1], c != cik))
+        # One group can file twice (a parent and its listed subsidiary, e.g. Accenture plc and Accenture SCA, with the same
+        # revenue to the dollar): count it once, or its share and the total are doubled.
+        seen, kept = set(), []
+        for c, v in rows:
+            if v in seen and c != cik:
+                continue
+            seen.add(v)
+            kept.append((c, v))
+        rows = kept
         tot = sum(v for _, v in rows)
         if not tot or cik not in dict(rows):
             return None, rows, tot
@@ -1244,6 +1253,21 @@ def ten_k_sections(cik, f):
     seg = ""
     for m in re.finditer(r"(?i)\n[^\n]{0,40}segment (information|reporting|data)[^\n]{0,60}\n", item8 or t):
         seg = (item8 or t)[m.start():m.start() + 13000]
+    if not seg:   # a one-segment company says so in a sentence, not a note of its own (Visa: "one reportable segment")
+        m = re.search(r"(?i)[^.\n]{0,200}\b(one|single|a single) (reportable |operating |business )?segment\b[^.]{0,400}\.", item8 or t)
+        seg = m.group(0).strip() if m else ""
+    if not foreign and secs.get("3") and len(secs["3"]) < 2000:
+        # Item 3 often just says "Refer to Note 22 - Legal Matters" (Visa 2010). Follow it to the note itself, or the
+        # legal matters are never read (calibration, Visa 2011: "uncollected legal disclosures").
+        ref = re.search(r"(?i)note\s*(\d{1,2})\s*[\u2014\u2013\-.:]?\s*\n?\s*([A-Za-z ,&]{3,60})", secs["3"])
+        if ref:
+            n = ref.group(1)
+            heads = [h for h in re.finditer(r"(?im)^\s*(note\s*)?" + n + r"\s*[\u2014\u2013\-.:)]\s*(legal|litigation|commitments|contingenc)[^\n]{0,80}$", t)]
+            if heads:
+                h = heads[-1]   # the note itself comes after every cross-reference to it
+                nxt = re.search(r"(?im)^\s*(note\s*)?" + str(int(n) + 1) + r"\s*[\u2014\u2013\-.:)]\s*[A-Z][^\n]{0,80}$", t[h.end():])
+                note = t[h.start():h.end() + (nxt.start() if nxt else 40000)]
+                secs["3"] = secs["3"].rstrip() + "\n\n[The note Item 3 refers to, from the financial statements:]\n" + note
     flags = dict(
         going_concern=find_snippets(t, r"substantial doubt[^.]{0,120}going concern|going concern[^.]{0,120}substantial doubt"),
         covenant_breach_or_waiver=find_snippets(t, r"(not in compliance|breach(ed)?|waiver)[^.]{0,80}covenant|covenant[^.]{0,80}(waiver|breach|not in compliance)"),
@@ -1255,7 +1279,7 @@ def ten_k_sections(cik, f):
     )
     # Generous, so a clause near the end of a long Item 1 (a contract's renewal terms, say) is never cut off (owner, 19 Dec:
     # exhaustive). About 60k tokens in all, inside every model the chain allows (100k+ context).
-    budget = {"1": 45000, "1a": 35000, "3": 10000, "7": 60000, "9a": 6000}
+    budget = {"1": 45000, "1a": 35000, "3": 60000, "7": 60000, "9a": 6000}
     return dict(doc=f.get("form") if foreign else "10-K", filed=f["filingDate"], period=f.get("reportDate"), length=len(t),
                 labels=FOREIGN_LABEL.get(f.get("form", "")[:4]) if foreign else None,
                 sections={("item_" + k): clip(v, budget[k]) for k, v in secs.items()},
@@ -1281,9 +1305,9 @@ def proxy_sections(cik, f):
         best = (heads or others or [""])[0]
         return clip(best, n)
     return dict(doc="DEF 14A", filed=f["filingDate"],
-                related_party=grab(r"(certain relationships and related|related[- ]person transactions|related[- ]party transactions|transactions with related persons)", 6000),
-                summary_compensation=grab(r"summary compensation table", 6000),
-                ownership=grab(r"(security ownership of certain beneficial owners|beneficial ownership of)", 3000))
+                related_party=grab(r"(certain relationships and related|related[- ]person transactions|related[- ]party transactions|transactions with related persons)", 15000),
+                summary_compensation=grab(r"summary compensation table", 15000),
+                ownership=grab(r"(security ownership of certain beneficial owners|beneficial ownership of)", 8000))
 
 
 def website_gaps(docs):
