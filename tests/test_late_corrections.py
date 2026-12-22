@@ -1,5 +1,5 @@
-"""Dividends count from the ex-dividend date for the shares held at the close before it, and one that arrives late is
-added as a new dated correction, with every earlier entry and value unchanged (owner, 22 Dec 2026)."""
+"""Dividends count from the ex-dividend date for the shares held at the close before it. A dividend or split that arrives late
+is added as a new dated correction, with every earlier entry unchanged (owner, 22 Dec 2026)."""
 import json, os, sys
 import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,7 +53,7 @@ def test_late_dividend_uses_the_shares_held_before_the_ex_date():
 
 def test_ledger_checks_late_dividends():
     assert ledger.validate(late("2027-03-09", "2027-03-04")) == []
-    for bad in (dict(id=""), dict(amount=0), dict(ex_date="4 March"), dict(ex_date="2027-03-10"), dict(adds="split")):
+    for bad in (dict(id=""), dict(amount=0), dict(ex_date="4 March"), dict(ex_date="2027-03-10"), dict(adds="buyback"), dict(adds="split")):
         assert ledger.validate({**late("2027-03-09", "2027-03-04"), **bad}), bad
     for seen in (div("2027-03-04"), late("2027-03-08", "2027-03-04")):
         assert ledger.context_errors([seen], late("2027-03-09", "2027-03-04"))
@@ -108,11 +108,53 @@ def test_nightly_job_skips_a_late_dividend_nobody_was_owed(repo, monkeypatch):
     assert not [e for e in ledger.load(str(root)) if e["type"] == "correction"]
 
 
-def test_late_split_is_still_reported_not_added(repo, monkeypatch):
+def lsplit(d, ex, ratio=2):
+    return dict(type="correction", adds="split", date=d, id="A", ex_date=ex, ratio=ratio, target_seq=1, reason="late")
+
+
+def test_late_split_gives_the_same_result_as_one_on_time():
+    """Only the date it was written differs: values, shares, later sales and dividends all match."""
+    sell = dict(type="random_review", date="2027-03-09", id="A", result="sell", seed="s", digest="d", price=5.0)
+    more = dict(type="buy", date="2027-03-05", portfolio="wc", id="A", price=5.0)      # bought at the split day's close: new shares already
+    data = {**DATA, "prices": {"A": S(("2027-03-01", 10.0), ("2027-03-05", 5.0))}}
+    pf = lambda *e: engine.run([DRAW, BUY, *e], data, PARAMS, "2027-03-12")["portfolios"]
+    on_time = dict(type="split", date="2027-03-05", id="A", ratio=2)
+    for rest in ((), (sell,), (div("2027-03-08"),), (more,)):
+        end = max([e["date"] for e in rest], default="2027-03-08")
+        a, b = pf(*sorted([on_time, *rest], key=lambda e: e["date"])), pf(*rest, lsplit(end, "2027-03-05"))
+        for k in a:
+            day = lambda rows: {r["d"]: r for r in rows}
+            x, y = day(a[k]["rows"]), day(b[k]["rows"])
+            assert all(x[d] == y[d] for d in x if d in y), (k, rest)
+            assert a[k]["value"] == b[k]["value"] and [p["shares"] for p in a[k]["positions"]] == [p["shares"] for p in b[k]["positions"]]
+    assert pf(more, lsplit("2027-03-08", "2027-03-05"))["wc"]["positions"][0]["shares"] == 200
+
+
+def test_ledger_checks_late_splits():
+    ok = lsplit("2027-03-09", "2027-03-04")
+    assert ledger.validate(ok) == [] and ledger.validate({**ok, "ratio": 0})
+    assert ledger.context_errors([dict(type="split", date="2027-03-04", id="A", ratio=2)], ok)
+    assert ledger.context_errors([lsplit("2027-03-08", "2027-03-04")], ok)
+    assert not ledger.context_errors([div("2027-03-04")], ok)         # a dividend that day is a different thing
+
+
+def test_one_split_dated_differently_is_not_counted_twice():
+    on = [dict(type="split", date="2027-03-04", id="A", ratio=0.1)]
+    assert prices.same_split(on, "A", "2027-03-05", 0.1) and prices.same_split(on, "A", "2027-03-04", 0.2)
+    assert not prices.same_split(on, "A", "2027-03-05", 2) and not prices.same_split(on, "B", "2027-03-04", 0.1)
+    assert not prices.same_split(on, "A", "2027-03-25", 0.1)
+
+
+def test_nightly_job_adds_a_late_split_once(repo, monkeypatch):
     root, issues = repo
-    feed(monkeypatch, d08=dict(splitFactor=2))
-    prices.main()
-    assert len(issues) == 1 and "split" in issues[0][0] and not [e for e in ledger.load(str(root)) if e["type"] in ("split", "correction")]
+    old = open(root / "events" / "2027.jsonl").read()
+    feed(monkeypatch, d05=dict(splitFactor=2))
+    prices.main(); prices.main()
+    evs = ledger.load(str(root)); fixes = [e for e in evs if e["type"] == "correction"]
+    assert len(fixes) == 1 and ledger.verify(evs)[0] and not issues
+    f = fixes[0]
+    assert (f["adds"], f["ex_date"], f["date"], f["ratio"]) == ("split", "2027-03-05", "2027-03-09", 2)
+    assert open(root / "events" / "2027.jsonl").read().startswith(old)
 
 
 def test_benchmark_late_dividend_lands_on_the_next_day_once():
