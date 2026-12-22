@@ -527,7 +527,7 @@ main{position:absolute;inset:0}
 .portrait .disc>.glass{flex:1;min-height:0}
 .portrait .arch-tools{gap:8px}
 .portrait .filters button{padding:6px 10px;font-size:12px}
-.portrait .co{grid-template-columns:62px 1fr;padding:10px 12px}
+.portrait .co{grid-template-columns:82px 1fr;padding:10px 12px}
 /* chrome */
 .portrait .dock{right:8px;bottom:8px}
 .portrait .preview-badge{left:8px;bottom:8px}
