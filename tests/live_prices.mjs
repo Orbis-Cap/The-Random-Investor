@@ -35,7 +35,7 @@ refuse = false; unknown = new Set();
 assert.ok(marketOpen(new Date("2026-12-22T14:30:00Z")) && !marketOpen(new Date("2026-12-22T14:29:00Z")) && !marketOpen(new Date("2026-12-22T21:00:00Z")));
 assert.ok(marketOpen(new Date("2026-07-07T13:30:00Z")) && !marketOpen(new Date("2026-07-05T15:00:00Z")));
 
-// the endpoint: kept for 10 minutes; only tickers the site shows; closed market asks nothing
+// the endpoint: kept for 5 minutes; only tickers the site shows; closed market asks nothing
 const RealDate = Date; let clock;
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } };
 globalThis.fetch = net;
@@ -43,8 +43,8 @@ const call = async (query = {}) => { const o = { h: {} }; await live({ query }, 
 clock = RealDate.parse("2026-12-22T15:00:00Z"); asked.length = 0;
 let a = await call(); const first = asked.length;
 assert.ok(Object.keys(a.body.quotes).length > 50, "past the old limit of 50"); assert.ok(first <= 2);
-clock += 300e3; a = await call(); assert.equal(asked.length, first); assert.match(a.h["Cache-Control"], /s-maxage=300,/);
-clock += 301e3; await call(); assert.equal(asked.length, 2 * first);
+clock += 150e3; a = await call(); assert.equal(asked.length, first); assert.match(a.h["Cache-Control"], /s-maxage=150,/);
+clock += 151e3; await call(); assert.equal(asked.length, 2 * first);
 a = await call({ symbols: "SPY,ZZZZQ" }); assert.deepEqual(Object.keys(a.body.quotes), ["SPY"]);
 clock = RealDate.parse("2026-12-22T22:00:00Z"); asked.length = 0;
 a = await call(); assert.equal(asked.length, 0); assert.deepEqual(a.body.quotes, {});
@@ -59,12 +59,12 @@ await quotesFor(["KO"], { get: net, cfg });   // net checks the key it is sent
 
 // ---------- the whole chain, each source switched off in turn. Answers have the shape each service really sends.
 Object.assign(process.env, { ALPACA_KEY_ID: "ak", ALPACA_SECRET_KEY: "as", TWELVE_DATA_API_KEY: "tk", MASSIVE_API_KEY: "mk" });
-const all = { live: ["tiingo", "alpaca", "yahoo", "finnhub", "twelvedata"], history: ["tiingo", "alpaca", "massive", "yahoo", "fmp", "alphavantage", "twelvedata"],
+const all = { live: ["tiingo", "alpaca", "finnhub", "twelvedata", "yahoo"], history: ["tiingo", "alpaca", "massive", "fmp", "alphavantage", "twelvedata", "yahoo"],
   signed_off: ["tiingo", "alpaca", "yahoo", "finnhub", "twelvedata"] };
 const now = new Date("2026-12-22T15:00:00Z"), sec = now / 1000 - 60, iso = new Date(sec * 1000).toISOString();
 const HOST = { tiingo: "api.tiingo.com", alpaca: "data.alpaca.markets", yahoo: "query1.finance.yahoo.com", finnhub: "finnhub.io", twelvedata: "api.twelvedata.com", massive: "api.massive.com" };
 const PRICE = { tiingo: 1, alpaca: 2, yahoo: 3, finnhub: 4, twelvedata: 5, massive: 6 };
-let off = new Set(), old = false;
+let off = new Set(), delayed = false;
 const world = async url => {
   const u = new URL(url), n = Object.keys(HOST).find(k => HOST[k] === u.host), s = (u.searchParams.get("tickers") || u.searchParams.get("symbols") || u.searchParams.get("symbol") || "").split(","), p = PRICE[n];
   if (off.has(n)) return res(503, {});
@@ -72,7 +72,7 @@ const world = async url => {
   const d1 = "2026-12-17", d2 = "2026-12-18";
   if (n === "tiingo") return res(200, past ? [d1, d2].map(d => ({ date: d + "T00:00:00.000Z", close: p })) : s.map(t => ({ ticker: t.toLowerCase(), tngoLast: p, timestamp: iso })));
   if (n === "alpaca") return res(200, past ? { bars: { [s[0]]: [d1, d2].map(d => ({ t: d + "T05:00:00Z", c: p })) }, next_page_token: null }
-    : { trades: Object.fromEntries(s.map(t => [t, { p, t: t === "THIN" ? "2026-12-15T15:00:00Z" : iso }])) });
+    : { trades: Object.fromEntries(s.map(t => [t, { p, t: t === "THIN" && !(delayed && u.searchParams.get("feed") === "delayed_sip") ? "2026-12-15T15:00:00Z" : iso }])) });
   if (n === "yahoo") return res(200, past ? { chart: { result: [{ meta: { gmtoffset: -18000 }, timestamp: [d1, d2].map(d => Date.parse(d + "T14:30:00Z") / 1000), indicators: { quote: [{ close: [p / 2, p / 2] }] },
       events: { splits: { x: { date: Date.parse("2026-12-21T14:30:00Z") / 1000, numerator: 2, denominator: 1 } } } }] } }
     : { spark: { result: s.map(t => ({ symbol: t, response: [{ meta: { regularMarketPrice: p, regularMarketTime: sec } }] })) } });
@@ -91,14 +91,16 @@ for (const [i, n] of all.live.entries()) {
 }
 off = new Set(all.live); assert.deepEqual(await chain(), { quotes: {}, source: null });
 off = new Set(["tiingo"]); r = await chain();
-assert.equal(r.quotes.THIN.p, PRICE.yahoo, "a week-old trade on Alpaca's one exchange isn't a live price"); assert.equal(r.source, "Alpaca, Yahoo Finance");
+assert.equal(r.quotes.THIN.p, PRICE.finnhub, "a week-old trade isn't a live price"); assert.equal(r.source, "Alpaca, Finnhub");
+delayed = true; r = await chain(); delayed = false;
+assert.equal(r.source, "Alpaca", "what one exchange lacks is read from Alpaca's 15-minute whole-market feed");
 // not signed off: passed over in public, used on the desk
 r = await chain({ cfg: { ...all, signed_off: ["tiingo", "finnhub"] } }); assert.equal(r.source, "Finnhub");
 r = await chain({ cfg: { ...all, signed_off: ["tiingo", "finnhub"] }, forOwner: true }); assert.equal(r.quotes.KO.p, PRICE.alpaca);
 
 // ---------- the desk's look-up: past dates, each source switched off in turn
 const look = (t, d, opts = {}) => lookup(t, d, { get: world, cfg: all, now, ...opts });
-const past = ["tiingo", "alpaca", "massive", "yahoo", "twelvedata"];
+const past = ["tiingo", "alpaca", "massive", "twelvedata", "yahoo"];
 for (const [i, n] of past.entries()) {
   off = new Set(past.slice(0, i));
   const p = await look("ko", "2026-12-20");                                  // a Sunday: Friday's close. Yahoo's later split is undone

@@ -337,7 +337,7 @@ const ppFmt = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + 
 const RULE_NAMES = {RW1:"yearly random draw", X1:"thesis wrong", X2:"moat or economics eroded", X3:"management", X4:"balance sheet", RW2:"cash takeover", RW3:"stock merger", RW4:"delisting or bankruptcy"};
 
 const PF = LEDGER.portfolios;
-let LIVE = null; // /api/live, asked every 10 minutes when served over http(s)
+let LIVE = null; // /api/live, asked every 5 minutes when served over http(s)
 function perf(pf) {
   const P = PF[pf];
   const pos = P.positions.map(x => {
@@ -1291,7 +1291,7 @@ async function loadLive() {
   if (st) st.textContent = mkt === "closed" ? "Market closed · values at the last official close" : LIVE ? "Live prices " + LIVE.label + " · display only, never recorded" : liveFails >= 3 || !ok ? "Live prices unavailable · showing the last official close" : "Live prices delayed · showing the last official close";
   if (redraw) renderPortfolios();
 }
-loadLive(); setInterval(loadLive, 10 * 60 * 1000);
+loadLive(); setInterval(loadLive, 5 * 60 * 1000);
 // Every 15 minutes, reload if the built data changed (new entries and exits) or the day did; never while something is being
 // read in a dialog or typed. With no version to compare, it reloads as before.
 const dataVersion = async () => { try { const r = await fetch("data/site.js", {method: "HEAD", cache: "no-store"}); return r.ok ? r.headers.get("etag") || r.headers.get("last-modified") : null; } catch { return null; } };
