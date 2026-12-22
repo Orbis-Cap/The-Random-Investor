@@ -1,9 +1,8 @@
-"""Research-window alerts (TODO 3.20).
+"""Decision reminders (TODO 3.20).
 
-Each draw opens a 30-day research window for the Warren-Charlie decision. Overrides of the AI
-verdict are allowed only inside it (protocol rule 10). This job opens one GitHub issue when
-7 days are left without an owner decision, and one when the window has closed. Each alert is
-sent once; sent alerts are remembered in data/alerts.json.
+Each draw waits for the Warren-Charlie decision. The aim is to decide within 30 days, but there is no deadline
+(protocol rule 10). This job opens one GitHub issue when 7 of those days are left without an owner decision, and one
+when all 30 have passed. Each reminder is sent once; sent ones are remembered in data/alerts.json.
 
 Two more reminders: a Warren-Charlie holding received in a stock merger is reviewed within 30 days (TODO.md,
 portfolio mechanics), and the SEC and FINRA fee rates are looked up again each January, April and October, when they
@@ -16,7 +15,7 @@ WINDOW, WARN = 30, 7
 
 
 def pending(evs, on):
-    """Draws still waiting for the owner's decision, with the days left in each one's research window."""
+    """Draws still waiting for the owner's decision, with the days left of the 30 each one aims for."""
     out = []
     draws = [e for e in evs if e["type"] == "draw"]
     for d in draws:
@@ -49,7 +48,7 @@ def merger_reviews(evs, on):
 
 
 def reminders(on, params):
-    """[(key, title, body)] due on a day besides the research windows."""
+    """[(key, title, body)] due on a day besides the open decisions."""
     out, evs = [], happened()
     for m in merger_reviews(evs, on):
         t = company(evs, m["id"]).get("ticker", m["id"])
@@ -79,11 +78,11 @@ def main(on=None):
     for p in pending(happened(), on):
         ai = "The AI verdict is in; it needs the owner's Accept or Override." if p["has_ai"] else "No AI verdict yet: run the research job, or use the manual path on /admin."
         if p["left"] < 0:
-            key, title = f"missed|{p['id']}|{p['drawn']}", f"Research window closed: {p['ticker']} (drawn {p['drawn']})"
-            body = f"The 30-day window for {p['name']} closed on {p['closes']} without an owner decision.\n{ai}\nOverrides are no longer allowed (protocol rule 10). Record the decision as soon as possible."
+            key, title = f"missed|{p['id']}|{p['drawn']}", f"Decision still open after {WINDOW} days: {p['ticker']} (drawn {p['drawn']})"
+            body = f"{p['name']} has no owner decision yet; the {WINDOW} days ended on {p['closes']}.\n{ai}\nYou can still accept or override. The decision counts from the day you record it."
         elif p["left"] <= WARN:
-            key, title = f"warn|{p['id']}|{p['drawn']}", f"{p['left']} days left to decide: {p['ticker']} (drawn {p['drawn']})"
-            body = f"The research window for {p['name']} closes on {p['closes']}.\n{ai}"
+            key, title = f"warn|{p['id']}|{p['drawn']}", f"{p['left']} of {WINDOW} days left to decide: {p['ticker']} (drawn {p['drawn']})"
+            body = f"The {WINDOW} days for {p['name']} end on {p['closes']}. This is a reminder, not a deadline.\n{ai}"
         else:
             continue
         if key in sent:
