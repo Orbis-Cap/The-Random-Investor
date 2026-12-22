@@ -15,7 +15,8 @@ jobs:
     env:
       PYTHONUNBUFFERED: "1"
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
-      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}   # PRICE_API_KEY: the old name
+      PRICE_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}    # jobs/evidence.py reads this name; editing that file would void a calibration
       SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
     steps:
       - uses: actions/checkout@v4

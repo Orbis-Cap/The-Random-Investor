@@ -34,7 +34,7 @@ All 75 numbered requirements, against the code on main, the site in a browser (a
 
 | ID | Evidence |
 |---|---|
-| F4.5 | Live quotes cover at most 50 holdings; the rest show the last close, with its date. The limit stays, because of the free plan (`docs/BACKEND.md`) |
+| F4.5 | Live quotes cover every holding once `TIINGO_API_KEY` is set in Vercel. Without it, or when Tiingo is down, Finnhub covers 50 and the rest show the last close, with its date (`docs/BACKEND.md`) |
 | F4.8 | RSS works. Email alerts are written but off until there is a newsletter key |
 | F7.2 | The page and its YouTube player are built; the owner's own video file is awaited |
 | B6 | The monthly copy is only rehearsed (first real run after Go live) and the yearly seal is only unit tested |
