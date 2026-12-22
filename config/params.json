@@ -3,7 +3,7 @@
   "stake": 1000,
   "commission": 0,
   "sec_fee_per_million": 20.6,
-  "sec_fee_note": "SEC Section 31 rate effective 2026-04-04; update with a config_change event when the SEC changes it",
+  "sec_fee_note": "SEC Section 31 fee, in force from 4 April 2026. When the SEC changes it, the new rate gets its own dated entry",
   "taf_per_share": 0.000195,
   "taf_max": 9.79,
   "taf_note": "FINRA Trading Activity Fee, 2026-27 schedule",
@@ -36,5 +36,5 @@
   "random_review": "yearly from each holding's entry date; SHA-256(drand randomness|TRI|random-review|CIK|date), last hex digit odd = Sell",
   "wc_topup": "at a Hold review where all tests still pass and Test 7 passes at today's price: up to the whole Cash balance, largest margin of safety first",
   "entry_funding": "cash_first",
-  "entry_funding_note": "Owner, 18 Dec 2026: a new position is paid from Cash first; fresh money (matched in the benchmarks) only covers what Cash can't"
+  "entry_funding_note": "A new position is paid from Cash first. New money, matched in the benchmarks, covers only what Cash can't"
 }

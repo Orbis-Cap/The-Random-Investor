@@ -53,11 +53,10 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;bor
 .fields{padding:8px 13px 12px}.more{margin-top:10px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:var(--sea);border:1px solid var(--sea)}
 .kpis{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px}.kpis b{color:var(--sea);font-size:18px}
 @media (max-width:560px){details.e>summary{grid-template-columns:44px 1fr}details.e>summary .what{grid-column:1/-1}h1{font-size:28px}}
-</style></head><body><main>
+__FMT_CSS__</style></head><body><main>
 <h1>The Random Investor: the complete record</h1>
 <p>Every draw, purchase, verdict, decision and sale, exactly as stored, up to __AS_OF__. This one file is the whole record. It opens in any browser, with no internet and nothing else to download.</p>
-<p class="note" id="test" hidden>This copy is of the test record, which will be cleared before the experiment officially starts.</p>
-<section>
+__TEST__<section>
 <div class="kpis"><span><b>__N__</b> entries</span><span>Newest fingerprint <code>__HEAD16__…</code></span></div>
 <p><button id="check">Check every entry now</button></p>
 <p id="res" class="result" role="status"></p>
@@ -71,8 +70,8 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;bor
 <div class="bar"><input id="q" type="search" placeholder="Search: a ticker, a company, a word, a date…" aria-label="Search"><select id="type" aria-label="Kind of entry"></select><select id="yr" aria-label="Year"></select><select id="ord" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>
 <p class="note" id="count"></p><p class="foldbar" style="text-align:right;margin:4px 0"><button type="button" class="lnk" data-x="1">Expand all shown</button> · <button type="button" class="lnk" data-x="0">Collapse all</button></p><ul class="list" id="list"></ul><p class="more"><button id="more" class="btn2" hidden>Show more</button></p>
 </section>
-<section><h2>How the record is kept</h2><details><summary>The format, in full</summary><pre id="fmt"></pre></details>
-<p class="note">The master copy is kept privately. This file is a public copy, checked against the master before it was made: __N__ entries, newest fingerprint <code>__HEAD__</code>.</p></section>
+<section><h2>How the record is kept</h2><div class="fmt">__FORMAT__</div>
+<p class="note">This copy was checked against the record itself when it was made: __N__ entries, newest fingerprint <code>__HEAD__</code>.</p></section>
 </main>
 <script type="application/json" id="rows">__ROWS__</script>
 <script type="application/json" id="meta">__META__</script>
@@ -80,8 +79,6 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;bor
 __SHA__
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LINES = JSON.parse($("#rows").textContent), META = JSON.parse($("#meta").textContent), ALL = LINES.map(l => JSON.parse(l));
-$("#fmt").textContent = META.format || "";
-if (META.mode === "staging") $("#test").hidden = false;
 const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought", ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review", random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split", ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made", letter: "Letter", seal: "Year sealed", config_change: "Settings change"};
 const CO = META.companies || {}, tick = id => (CO[id] || {}).ticker || id, num = n => Number(n || 0).toLocaleString();
 const r1 = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
@@ -131,7 +128,7 @@ $("#check").onclick = () => {
 };
 function stampCheck() {
   const S = META.stamp, box = $("#stamp");
-  if (!S) { box.innerHTML = `<p class="note">${META.mode === "live" ? "No entry had been stamped into Bitcoin yet when this copy was made." : "The test record is not stamped into Bitcoin. Stamps start with the real record."} Compare this copy's newest fingerprint, <code>${esc(META.head)}</code>, with the one on the site's verify page.</p>`; return; }
+  if (!S) { box.innerHTML = `<p class="note">${META.mode === "live" ? "No entry had been stamped into Bitcoin yet when this copy was made." : META.unstamped} Compare this copy's newest fingerprint, <code>${esc(META.head)}</code>, with the one on the site's verify page.</p>`; return; }
   const e = ALL[S.seq], line = LINES[S.seq] || "", m = line.match(/"hash":"([0-9a-f]{64})"/);
   const same = !!(e && m && m[1] === S.hash);
   const ots = Uint8Array.from(atob(S.ots_b64), c => c.charCodeAt(0));
@@ -155,12 +152,82 @@ stampCheck();
 """
 
 
+FMT_CSS = r""".fmt h3{font-family:Georgia,"Times New Roman",serif;font-size:19px;margin:26px 0 6px}.fmt ul,.fmt ol{padding-left:22px;margin:8px 0}.fmt li{margin:6px 0}
+.fmt>details{border:1px solid var(--line);border-radius:11px;margin:14px 0;overflow:hidden}.fmt>details>summary{padding:11px 14px;cursor:pointer;font-weight:700;color:var(--sea);background:var(--paper)}.fmt .body{padding:2px 16px 14px}
+.fmt .wide{overflow-x:auto}.fmt th{text-align:left;padding:6px 8px;border-bottom:2px solid var(--line);font-size:14px}.fmt td{word-break:normal;overflow-wrap:anywhere}.fmt td:first-child{width:auto;color:inherit;font-weight:400}.fmt code{word-break:normal;overflow-wrap:break-word}.fmt td:first-child code{white-space:nowrap}
+.fmt pre{word-break:normal;overflow-wrap:anywhere;padding:12px 14px;line-height:1.5}.fmt pre code{background:none;padding:0;word-break:normal}
+@media (max-width:560px){.fmt thead{display:none}.fmt tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.fmt td{display:block;border:0;padding:2px 0}.fmt td[data-h]:not(:first-child)::before{content:attr(data-h) ": ";color:var(--muted)}}
+"""
+
+FORMAT_PAGE = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__ · The Random Investor</title>
+<style>
+__CSS__
+</style></head><body><main>
+<p><a href="../../ledger.html">← The record, entry by entry</a></p>
+<h1>__TITLE__</h1>
+<section><div class="fmt">__BODY__</div></section>
+</main></body></html>
+"""
+
+
+def format_html(text):
+    """events/FORMAT.md as HTML: (title, body). It knows the few marks that file uses: headings, lists, tables, code,
+    bold and `names`. The part under "## " goes into a fold named after it. A mark it doesn't know stops the build,
+    so nobody is ever shown raw formatting."""
+    def words(s):
+        parts = re.split(r"`([^`]+)`", s)
+        out = "".join("<code>" + html.escape(p, quote=False) + "</code>" if i % 2 else re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", html.escape(p, quote=False)) for i, p in enumerate(parts))
+        left = re.sub(r"<code>.*?</code>", "", out)
+        if re.search(r"[`*#|]|\]\(", left):
+            raise ValueError(f"events/FORMAT.md: formatting the page can't show: {s[:80]!r}")
+        return out
+    title, body, folded = "", [], False
+    blocks = re.findall(r"```\w*\n.*?\n```|(?:(?!```)[^\n]+(?:\n|$))+", text, re.S)
+    for b in blocks:
+        rows = b.strip("\n").split("\n")
+        first = rows[0]
+        if first.startswith("```"):
+            body.append("<pre><code>" + html.escape("\n".join(rows[1:-1]), quote=False) + "</code></pre>")
+        elif first.startswith("# "):
+            title = words(first[2:])
+        elif first.startswith("## "):
+            body.append(("</div></details>" if folded else "") + f"<details><summary>{words(first[3:])}</summary><div class=\"body\">")
+            folded = True
+        elif first.startswith("### "):
+            body.append(f"<h3>{words(first[4:])}</h3>")
+        elif all(r.startswith("|") for r in rows):
+            cells = [[c.strip() for c in r.strip("|").split("|")] for r in rows]
+            heads = cells[0]
+            body.append('<div class="wide"><table><thead><tr>' + "".join(f"<th>{words(c)}</th>" for c in heads) + "</tr></thead><tbody>"
+                        + "".join("<tr>" + "".join(f'<td data-h="{html.escape(h)}">{words(c)}</td>' for h, c in zip(heads, r)) + "</tr>" for r in cells[2:]) + "</tbody></table></div>")
+        elif all(r.startswith("- ") for r in rows):
+            body.append("<ul>" + "".join(f"<li>{words(r[2:])}</li>" for r in rows) + "</ul>")
+        elif all(re.match(r"\d+\. ", r) for r in rows):
+            body.append("<ol>" + "".join("<li>" + words(r.split(". ", 1)[1]) + "</li>" for r in rows) + "</ol>")
+        else:
+            body.append("<p>" + words(" ".join(rows)) + "</p>")
+    return title, "\n".join(body) + ("</div></details>" if folded else "")
+
+
+def format_page(text):
+    """The same words as a page of their own, linked from the site's record page."""
+    title, body = format_html(text)
+    css = re.search(r"<style>\n(.*?)__FMT_CSS__", PAGE, re.S)[1] + FMT_CSS
+    fill = {"__TITLE__": title, "__CSS__": css, "__BODY__": body.replace("<details>", "<details open>")}
+    return re.sub("|".join(fill), lambda m: fill[m[0]], FORMAT_PAGE)
+
+
 def make(lines, head, as_of, mode, companies, format_text="", stamp=None):
     """lines: the stored lines, in chain order, exactly as in the log files. stamp: the newest
     OpenTimestamps-stamped head, dict(seq, hash, text, ots_b64, bitcoin, file), or None."""
     j = lambda o: json.dumps(o, ensure_ascii=False).replace("<", "\\u003c")   # no "</script" or "<!--" can end the data early
-    meta = dict(head=head, as_of=as_of, mode=mode, companies=companies, format=format_text, events=len(lines), stamp=stamp)
-    fill = {"__SHA__": SHA_JS, "__ROWS__": j(lines), "__META__": j(meta), "__AS_OF__": html.escape(as_of), "__N__": f"{len(lines):,}",
+    meta = dict(head=head, as_of=as_of, mode=mode, companies=companies, events=len(lines), stamp=stamp)
+    if mode != "live":   # said only while it is true: a copy of the permanent record never mentions the test
+        meta["unstamped"] = "The test record is not stamped into Bitcoin. Stamps start with the real record."
+    test = '<p class="note">This copy is of the test record, which will be cleared before the experiment officially starts.</p>\n' if mode == "staging" else ""
+    fill = {"__TEST__": test, "__FMT_CSS__": FMT_CSS, "__FORMAT__": format_html(format_text)[1], "__SHA__": SHA_JS, "__ROWS__": j(lines), "__META__": j(meta), "__AS_OF__": html.escape(as_of), "__N__": f"{len(lines):,}",
             "__HEAD16__": head[:16] if head else "", "__HEAD__": head or ""}
     # One pass over the template only, so nothing inside an entry is ever touched by a later replacement.
     return re.sub("|".join(sorted(map(re.escape, fill), key=len, reverse=True)), lambda m: fill[m.group(0)], PAGE)
