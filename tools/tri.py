@@ -11,6 +11,13 @@
 The build reads events/ + data/ and writes everything the site needs to
 site/data/ (site.js for file:// viewing, site.json, ledger.jsonl, CSVs).
 Without real events (events/YYYY.jsonl) the build falls back to the sample.
+
+Maintenance notes
+- The build only reads the record; add, inbox, reset-staging and go-live are the commands that write.
+- Two orders of the same entries: `chain` (as written) for hashes, proofs and downloads, and ledger.effective(chain)
+  (as things happened) for values and pages. They differ only when an entry arrived late.
+- site/data/ is generated: never edit it by hand, and never commit it to settle a clash (tools/push.sh rebuilds it).
+- How the jobs, the desk and the site fit together: docs/BACKEND.md.
 """
 import argparse, csv, datetime as dt, glob, hashlib, io, json, os, re, shutil, subprocess, sys, urllib.parse, urllib.request
 

@@ -12,20 +12,19 @@ config/params.json  stake, fees, spread tiers (changed only by a config_change e
 data/             price, T-bill and universe files written by the jobs (data/sample = demo)
 tools/tri.py      verify | add | build | inbox     (Python standard library only)
 tools/engine.py   the portfolio engine (cash, fees, dividends, T-bills, top-ups, corporate events)
-jobs/             scheduled jobs: universe, draw, prices, random_review, edgar, research, live
-research/         PROTOCOL.md (v1.3) and every AI memo, kept forever
+jobs/             scheduled jobs: draw, prices, random_review, edgar, deadlines, research, watchdog …
+docs/BACKEND.md   how the backend fits together, what happens when something fails, and how to change it safely
+research/         PROTOCOL.md and every AI memo, kept forever
 site/             what Vercel serves: index.html, css/, js/, img/, data/ (built)
 api/              Vercel functions: live.js (quotes), comments.js (comments + AI moderation), admin.js (signed-in owner desk)
 private/          admin.html, sent only to the signed-in owner by api/admin.js
 comments/         approved comments (JSON lines) and held/ for the owner
-api/live.js       Vercel function: live quotes (Finnhub key stays on the server)
-.github/workflows build, weekly, daily, research, archive, live (Pages fallback)
+.github/workflows build, tests, weekly, daily, research, archive, watchdog …
 ```
 
 The committed `site/data` can lag behind the record: the build job commits it only when the record
 changes, because Vercel rebuilds it on every deploy (and every commit to main costs one of Vercel's
-about 100 daily deploys). If the site ever moves to GitHub Pages (`live.yml`, `LIVE_VIA_ACTIONS=1`),
-add a `python3 tools/tri.py build` step before publishing, or Pages will serve stale data.
+about 100 daily deploys).
 
 Until the first real event exists, the site shows the fictional sample, clearly labelled.
 
@@ -82,7 +81,6 @@ lines in `.github/workflows/`. Bot pushes carry `[skip ci]` so they don't loop.
 
 | When | Job | What it writes |
 |---|---|---|
-| Friday 22:30 UTC | universe | frozen list of eligible common stocks + `universe` event |
 | Whenever the owner asks (desk "Draw now" or Weekly step=draw); Monday 14:15 UTC only if no draw in 7 days | draw | `draw_request` (a drand round ~5 min ahead, pushed first; voided in public if GitHub's push log shows it landed after the round), then the `draw` seeded by that round; CIK is the permanent id; at most one a day |
 | Weekdays 21:45 UTC | daily | closes, dividends, splits, T-bill; Random `buy` at the first close after the draw; yearly `random_review`; EDGAR issues for reviews |
 | On demand | research | evidence pack (script) → 3 AI runs on 2+ models → `ai_verdict` in a pull request |
@@ -100,14 +98,6 @@ The page reloads its data every 15 minutes and polls live quotes every 10.
 - **Calibration:** `research/calibration/cases.json` holds 12 proposed cases. Once I agree the expected results (set `agreed_by_owner`), run the *Calibration* workflow whenever the model or protocol changes; a model goes live only if it passes the drift rule.
 - **Email alerts (optional):** add `BUTTONDOWN_API_KEY` (free Buttondown account) and variable `SITE_URL`; the daily and weekly jobs send one short email for new entries. Or point any RSS-to-email service at `/feed.xml`.
 
-## Comments (Discussion page)
-
-Comments use [Giscus](https://giscus.app): each company gets its own thread, stored as GitHub Discussions, moderated by me. Giscus needs a **public** repository, so the comments live in a separate one and this repo can stay private:
-1. Create a public repo, e.g. `tri-discussions`, then Settings → General → Features → tick **Discussions**.
-2. Install the giscus app on that repo: https://github.com/apps/giscus
-3. On giscus.app, enter the repo, choose mapping "Specific term" and a category (e.g. "Comments", Announcement type so only I can open threads).
-4. Copy `data-repo-id` and `data-category-id` into `site/config.js` → `giscus`.
-
 ## Verify page
 
 `/verify` lets anyone re-check the hash chain in their browser, download the ledger, CSVs and OpenTimestamps proofs, and see every monthly archive with its hash (the v2 single-file site is the first entry).
@@ -121,7 +111,7 @@ lock sign-in for an hour; the count lives on the `comments` branch (`desk/lock.j
 Vercel's instances and cold starts. The desk
 page (`private/admin.html`) is sent only after that. Saving writes a JSON entry into `inbox/` through
 the GitHub API; the build workflow checks it, appends it to the chain, deletes the inbox file and
-rebuilds. The same entry can be added with `tri.py add`.
+rebuilds. An entry that breaks a rule moves to `inbox/rejected/` with the reason, and an issue tells the owner. The same entry can be added with `tri.py add`.
 
 Set up once in Vercel → Settings → Environment Variables (Production), then redeploy:
 
@@ -151,6 +141,6 @@ address across all threads, 300 a day in total.
 
 ## Notes
 
-- `site/` is now the source for the page. `tools/frontend/port_v2.py` and `tools/convert_v2.py` record how v2 became v3.
+- `site/` is the source for the page.
 - Free-model names change; the automatic chooser follows them. `TRI_MODELS=pin:...` overrides it.
 - Personal use: the free data tiers fit. If the site ever goes commercial, check each provider's terms first.
