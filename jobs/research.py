@@ -736,6 +736,113 @@ def run_models(prompt, kind, with_specs=False):
     return (runs, used) if with_specs else runs
 
 
+# ---- Saved runs and the early check (22 Dec: three VeriSign runs ended with all three bots' work thrown away because
+# no reviewer model had allowance left). ----
+PENDING_REPO = "Orbis-Cap/TRI-private"
+PENDING_DAYS = 2   # saved runs older than this are not reused: the verdict would be dated too long before it is posted
+
+
+def _sha(text):
+    import hashlib
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _pending_api(path, method="GET", body=None):
+    tok = os.environ.get("TRI_PRIVATE_TOKEN")
+    if not tok:
+        return None
+    req = urllib.request.Request(f"https://api.github.com/repos/{PENDING_REPO}/contents/{path}", method=method,
+                                 data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
+def pending_path(cid, kind):
+    return f"pending-runs/{cid}-{kind}.json"
+
+
+def pending_load(cid, kind):
+    """The runs a failed review left behind for this company and kind, or None. Kept in the PRIVATE repo, never posted
+    anywhere, until a later job finishes the review and records them with everything else."""
+    try:
+        meta = _pending_api(pending_path(cid, kind))
+        if not meta or not meta.get("content"):
+            return None
+        import base64
+        rec = json.loads(base64.b64decode(meta["content"]))
+        rec["_sha"] = meta.get("sha")
+        return rec
+    except Exception as e:
+        print("saved runs unavailable:", e, flush=True)
+        return None
+
+
+def pending_ok(rec, kind, today):
+    """Reusable only when it is for the same kind, the same protocol text and at most PENDING_DAYS old. The prompt itself
+    (pack + protocol) is compared later, after the pack is rebuilt for the saved date and price."""
+    if not rec or rec.get("kind") != kind or rec.get("protocol_sha256") != protocol_sha256():
+        return False
+    try:
+        age = (dt.date.fromisoformat(today) - dt.date.fromisoformat(rec["date"])).days
+    except Exception:
+        return False
+    return 0 <= age <= PENDING_DAYS and len(rec.get("runs") or []) >= 2
+
+
+def pending_save(cid, kind, date, price, prompt, runs, used):
+    import base64
+    rec = dict(kind=kind, date=date, price=price, protocol_sha256=protocol_sha256(), prompt_sha256=_sha(prompt), runs=runs, used=used,
+               saved_at=dt.datetime.utcnow().isoformat(timespec="seconds") + "Z")
+    try:
+        old = _pending_api(pending_path(cid, kind))
+        body = dict(message=f"Runs kept for a later review: {cid} {kind} {date}", content=base64.b64encode(json.dumps(rec).encode()).decode())
+        if old and old.get("sha"):
+            body["sha"] = old["sha"]
+        if _pending_api(pending_path(cid, kind), "PUT", body) is not None:
+            print(f"The {len(runs)} runs are kept privately; the next job for this company within {PENDING_DAYS} days starts at the review "
+                  "if the evidence and protocol are unchanged.", flush=True)
+            return True
+    except Exception as e:
+        print("couldn't keep the runs for later:", e, flush=True)
+    return False
+
+
+def pending_drop(cid, kind):
+    try:
+        old = _pending_api(pending_path(cid, kind))
+        if old and old.get("sha"):
+            _pending_api(pending_path(cid, kind), "DELETE", dict(message=f"Runs used: {cid} {kind}", sha=old["sha"]))
+    except Exception as e:
+        print("couldn't remove the used runs:", e, flush=True)
+
+
+PING = 'Reply with the JSON object {"ok": true} and nothing else.'
+
+
+def ready_models(chain, need, exclude_models=()):
+    """Ask each model a one-line question, best first, until `need` different models answer. Costs one tiny request per
+    model tried, and saves the hour a job used to spend before learning that no reviewer had allowance left."""
+    got = []
+    for spec in chain:
+        prov, model = spec.split(":", 1)
+        if model in exclude_models or model in {g.split(":", 1)[1] for g in got} or spec.endswith("openrouter/free"):
+            continue
+        try:
+            ask(prov, model, PING)
+            got.append(spec)
+        except Exception as e:
+            print(f"  check {spec}: {str(e)[:120]}", flush=True)
+        if len(got) >= need:
+            break
+    return got
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("id"); ap.add_argument("--kind", default="entry"); ap.add_argument("--date", default=dt.date.today().isoformat())
@@ -750,12 +857,40 @@ def main():
             sys.exit("This company already has an AI verdict. A re-run needs a reason of 20+ characters naming the data or code fix (rerun_reason).")
         if any(e.get("type") == "owner_decision" and e.get("id") == a.id for e in _evs()):
             sys.exit("The owner has already decided on this company, so its verdict can't be re-run.")
-    if a.price is None:   # automatic runs: the last close on or before the research date (raw, as traded)
-        import evidence
-        from common import company, events as _events
-        a.price = evidence.close_price(company(_events(), a.id).get("ticker"), a.date)
-        print("price for Test 7: last close", a.price)
-    pack = evidence_pack(a.id, a.date, a.price)
+    import models as _m
+    saved, pack = None, None
+    if not a.pack_only:
+        saved = pending_load(a.id, a.kind)
+        if pending_ok(saved, a.kind, a.date):
+            # Rebuild the pack for the saved date and price; the runs are reused only if the prompt is the same to the byte
+            p2 = evidence_pack(a.id, saved["date"], saved["price"])
+            if _sha(build_prompt(p2, a.kind)) == saved.get("prompt_sha256"):
+                pack, a.date, a.price = p2, saved["date"], saved["price"]
+                print(f"Reusing the {len(saved['runs'])} runs kept from {saved['date']} ({', '.join(saved['used'])}): same evidence, "
+                      "same protocol; only the review is left.", flush=True)
+            else:
+                print("Kept runs not reused: the evidence or protocol changed since they were written.", flush=True)
+                saved = None
+        else:
+            saved = None
+        # Early check: the runs need one model and the review a second, different one. Stop now, before any long request,
+        # if the free services can't supply that.
+        chain0 = [c for c in _m.choose()["chain"] if not c.endswith("openrouter/free")
+                  and (not c.startswith("openrouter:") or _m.capable(c.split(":", 1)[1]))]
+        if saved:
+            ok = ready_models(chain0, 1, exclude_models={u.split(":", 1)[1] for u in saved["used"]})
+            if not ok:
+                sys.exit("No reviewer model has free allowance left right now; the kept runs stay for the next job. Nothing recorded.")
+        elif len(ready_models(chain0, 2)) < 2:
+            sys.exit("Fewer than two different free models are answering right now (one writes, another reviews), so nothing was asked. "
+                     "Nothing recorded; run it again after the free allowances reset.")
+    if pack is None:
+        if a.price is None:   # automatic runs: the last close on or before the research date (raw, as traded)
+            import evidence
+            from common import company, events as _events
+            a.price = evidence.close_price(company(_events(), a.id).get("ticker"), a.date)
+            print("price for Test 7: last close", a.price)
+        pack = evidence_pack(a.id, a.date, a.price)
     outdir = os.path.join(ROOT, "research", a.id)
     os.makedirs(outdir, exist_ok=True)
     import irsite
@@ -766,7 +901,10 @@ def main():
     if a.pack_only:
         print("packs written; paste PROTOCOL.md + the BLINDED pack into any chatbot (manual path)"); return
     prompt = build_prompt(pack, a.kind)
-    runs, used = run_models(prompt, a.kind, with_specs=True)
+    if saved:
+        runs, used = saved["runs"], saved["used"]
+    else:
+        runs, used = run_models(prompt, a.kind, with_specs=True)
     if len(runs) < 3 and (len(runs) < 2 or len({u.split(':', 1)[1] for u in used}) < 2):
         sys.exit("Not enough valid runs (need 3 valid runs, or 2 on different models). Nothing recorded.")
     if len({u.split(':', 1)[1] for u in used}) < 2:
@@ -775,11 +913,16 @@ def main():
     try:
         combo, rev = reviewed(pack, first, used, a.kind, prompt, runs)
     except RuntimeError as e:
+        if not saved:
+            pending_save(a.id, a.kind, a.date, a.price, prompt, runs, used)
         sys.exit(f"Review (section 4d) incomplete: {e}. Nothing recorded; run the research again later.")
+    if saved:
+        pending_drop(a.id, a.kind)   # used: the research file below holds them now
     import models
     in_use = json.load(open(os.path.join(ROOT, "research", "models-in-use.json")))
     rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=PROTOCOL_VERSION, protocol_sha256=protocol_sha256(), kind=a.kind, judged_at=dict(date=a.date, price=a.price),
-               models=used, runs=runs, combined=combo, combined_before_review=first, review=rev, consensus=rev["outcome"] == "agreed", pack_file=pack_f)
+               models=used, runs=runs, combined=combo, combined_before_review=first, review=rev, consensus=rev["outcome"] == "agreed", pack_file=pack_f,
+               runs_kept_from=(saved.get("saved_at") if saved else None))   # the runs were written by an earlier job whose review couldn't run
     fname = f"{a.date}-{a.kind}.json"
     n = 2
     while os.path.exists(os.path.join(outdir, fname)):   # never overwrite an earlier verdict's research file
