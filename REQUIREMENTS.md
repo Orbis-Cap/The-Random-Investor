@@ -156,7 +156,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), research
 | A1 | Evidence pack follows the current protocol: figures as restated by the judging date; peer rule 1b (SIC and revenue band, widening); Tests 2–6 script figures; Test 7 as written (with the own-history fallback under 1c); text sections; fact flags (8-K 4.02, 9A, going concern). | The evidence check for the calibration companies shows complete packs. |
 | A2 | Filing reader: a year counts only if XBRL agrees, or if two tables (two filings, or the statements and the five-year table) agree. Otherwise it is missing. | Unit tests pass. Notes are printed. |
 | A3 | Calibration: 12 agreed cases. Results per case, models used, and the drift rule. A model or protocol change is refused if calibration fails. | A full run is reported to the owner. |
-| A4 | SimFin (free) as a cross-check only: it flags disagreements with the SEC reader and is never stored in the ledger (licence and restated figures). | A cross-check report is made per pack. |
+| A4 | SimFin (free) as a cross-check only: it flags disagreements with the SEC reader and is never stored in the ledger (restated figures). Its share prices are separate: with SimFin's agreement they can back up past closes and dividends (docs/BACKEND.md). | A cross-check report is made per pack. |
 | A5 | Trial on 10 past companies the owner knows well, before go live. | The owner has reviewed the memos. |
 
 ---
