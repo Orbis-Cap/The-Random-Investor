@@ -46,7 +46,7 @@ Done
 - ✓ Hash-chained ledger, append-only check, `tri.py` (add, verify, build, inbox, reset-staging, go-live), private owner desk that saves to `inbox/`.
 - ✓ Portfolio engine with every approved mechanic:
   - Cash, earning the T-bill rate.
-  - Dividends paid to Cash.
+  - Dividends paid to Cash on the ex-dividend date; late ones added as a dated correction.
   - Costs: spread tiers, the SEC fee and the FINRA fee.
   - Warren–Charlie top-ups from Cash, largest margin of safety first.
   - Takeovers, mergers, spin-offs, delistings and bankruptcies.
@@ -124,7 +124,8 @@ Every rule the portfolio engine (item 1.9) follows. All rules approved by the ow
 | Adding to a position | Never by choice (only a repeat draw adds a lot) | At a review, if the holding still passes Tests 1 to 6 **and** passes Test 7 at that day's close, it may be topped up with up to the whole Cash balance, bought at that close, as Berkshire concentrated money in its best ideas with no fixed size. If several holdings qualify on the same day, the one with the largest margin of safety is funded first. Owner accepts or overrides as for any verdict. Basis: Berkshire kept buying Coca-Cola through 1988 and 1989 while it met their tests (1989 letter) | Approved (owner: follow Buffett, 9 Dec 2026) |
 | Trimming or selling | Only the yearly random draw, or a corporate event (RW2 to RW4) | Only under exit rules X1 to X4. Never trimmed because it grew large or the price rose ("our favorite holding period is forever", 1988 letter). Berkshire has occasionally trimmed for other reasons, such as taxes; those reasons do not apply here | Approved |
 | Cash position | Shown as its own line in holdings and totals. Holds proceeds from sales, takeovers, delistings and all dividends. Earns the 3-month U.S. Treasury bill rate, as Berkshire keeps its cash mostly in Treasury bills. Never reinvested, because choosing what to buy would add a decision to a chance-only portfolio | Shown as its own line. Holds proceeds from sales, takeovers, delistings and all dividends. Earns the 3-month Treasury bill rate, as Berkshire does. Spent only on approved top-ups (above) | Approved (owner: follow Buffett, 9 Dec 2026) |
-| Dividends | Credited to Cash on the pay date, never automatically reinvested: Berkshire collects its holdings' dividends as cash and never reinvests them automatically | Credited to Cash on the pay date, as Berkshire does, and deployed only through approved top-ups | Approved (owner: follow Buffett, 9 Dec 2026) |
+| Dividends | Credited to Cash on the ex-dividend date, for the shares held at the close before it (GIPS 2.B.3 and the S&P total return indices). Never automatically reinvested: Berkshire collects its holdings' dividends as cash | Same date and shares; deployed only through approved top-ups | Approved (owner: accepted industry standard, 22 Dec 2026). Paid into Cash: owner, follow Buffett, 9 Dec 2026 |
+| Late dividends | One that reaches the record after its ex-dividend date is added as a new, dated `correction` entry and paid into Cash on that entry's date, for the shares held before the ex-dividend date. Earlier entries and values are never changed, as S&P Dow Jones Indices does for dividend adjustments after the ex-date | Same, and the same for SPY and RSP: added on the next new day | Approved (owner: accepted industry standard, 22 Dec 2026) |
 | Splits | Share count adjusted, no value change, no cost | Same | Approved |
 | Spin-offs | New holding, yearly review counted from the parent's entry date; it takes the issuer's published share of the parent's cost (Form 8937) | Held, judged at the next review, exit if it fails Tests 1 to 6 | Approved |
 | Cash takeover | Closes at the deal price into Cash (RW2) | Same | Approved |
@@ -133,7 +134,7 @@ Every rule the portfolio engine (item 1.9) follows. All rules approved by the ow
 | Delisting or bankruptcy | Last traded price into Cash, or zero if cancelled (RW4) | Same | Approved |
 | Trading costs | Real-life nominal costs (table below) on every buy and sale | Same | Approved |
 | Taxes | Assumed zero, stated on the site | Same | Approved |
-| S&P 500 benchmark (SPY) | Same $1,000 on the same dates, never sold, dividends reinvested at the pay-date close, buy spread applied: the "S&P 500 with dividends included" yardstick Berkshire's own letters use | Same | Approved |
+| S&P 500 benchmark (SPY) | Same $1,000 on the same dates, never sold, dividends reinvested at the ex-dividend date's close (the S&P total return method, and the same date the portfolios use), buy spread applied: the "S&P 500 with dividends included" yardstick Berkshire's own letters use | Same | Approved |
 | Equal-weight benchmark (RSP) | Beside SPY, same treatment | Same | Approved |
 | Live prices | Display only, never in the ledger | Same | Approved |
 
