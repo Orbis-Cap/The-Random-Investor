@@ -564,6 +564,9 @@ def numbers_table(pack, n):
     are context only are shown as context."""
     out = []
     figs = pack.get("figures") or []
+    # "10-year" names the longest window; a company with fewer years of figures is averaged over the years it has
+    hist = (pack.get("history") or {}).get("revenue") or {}
+    yrs = min(10, int(pack.get("years_of_history") or len(hist) or 0))
     # Older packs counted years with no return on invested capital as years compared; with none to compare there is no count
     no_roic = any(str(r.get("metric", "")).startswith("roic_10y_median") and r.get("value") is None for r in figs)
     for r in figs:
@@ -576,7 +579,7 @@ def numbers_table(pack, n):
         f = (lambda v: _points(v)) if base in AS_CHANGE else (lambda v: _fmt(m, v))
         lower = base in LOWER_BETTER or re.match(r"(net cash, or )?value <=", str(r.get("rule") or ""))
         best = r.get("peer_p25") if lower else r.get("peer_p75")
-        out.append(dict(name=_plain_metric(m), value=f(r["value"]) if r.get("value") is not None and base in AS_CHANGE else _fmt(m, r.get("value")),
+        out.append(dict(name=_plain_metric(m).replace("10-year", f"{yrs}-year") if 0 < yrs < 10 else _plain_metric(m), value=f(r["value"]) if r.get("value") is not None and base in AS_CHANGE else _fmt(m, r.get("value")),
                         peer_median=f(r["peer_median"]) if r.get("peer_median") is not None else None,
                         peer_top=f(best) if best is not None else None,
                         rule=rule_words(m, r.get("rule")),

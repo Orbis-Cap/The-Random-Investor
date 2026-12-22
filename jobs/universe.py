@@ -5,7 +5,7 @@ U.S. symbol list (an API already connected) stands in, and the request says so. 
 saved, hashed and put on the record BEFORE the random number exists, so it can't be chosen after.
 The original source files are kept too (in data/universe/sources/, served by the site, and a copy in release "draw-sources"), with their hashes in the record.
 Common stocks on NYSE, Nasdaq, NYSE American, NYSE Arca and Cboe; no funds (closed-end funds included),
-ETFs, ETNs, warrants, rights, units, preferreds, notes, bonds, SPACs or other blank-check shells, business development companies or test issues (shells and funds known by their SEC filings, see SEC_KINDS).
+ETFs, ETNs, warrants, rights, units, preferreds, notes, bonds, SPACs or other blank-check shells, or test issues (shells and funds known by their SEC filings, see SEC_KINDS).
 ADRs are excluded unless TRI_INCLUDE_ADR=1. The rule is U.S.-LISTED, not U.S.-based: a foreign
 company whose ordinary shares trade directly on a U.S. exchange (Triple Flag, say) is in."""
 import datetime as dt, gzip, json, os, re, sys, time, hashlib
@@ -39,37 +39,41 @@ SYMBOL = re.compile(r"[A-Z]{1,5}(\.[A-Z])?")      # a "$" marks a preferred shar
 FILTER_VERSION = "2026-12-22"
 # Names alone can't tell a blank-check shell (Cantor Equity Partners IV, Gores Holdings XI) or a fund that is listed as
 # "Common Stock" (Pearl Diver Credit Company) from a company. The SEC's own filings can: a shell carries the industry
-# code 6770 (blank checks), and a fund files the investment-company forms (N-2, N-CSR, N-54A for a business
-# development company, monthly portfolio reports NPORT-P). What each listed company is, by its SEC filings, is kept here
+# code 6770 (blank checks), and a registered fund files the reports only funds file (N-CSR shareholder reports, NPORT-P
+# portfolio reports, N-CEN). A business development company files none of those (it reports on 10-K like a company), is
+# marked "bdc" by its N-54A election and stays in the draw. What each listed company is, by its SEC filings, is kept here
 # and refreshed every night, so the draw only has to look up the few that listed since.
 SEC_KINDS = os.path.join(ROOT, "data", "universe", "sec-kinds.json")
-FUND_FORMS = {"N-2", "N-2/A", "N-2ASR", "N-CSR", "N-CSRS", "N-54A", "N-54C", "NPORT-P", "N-PX", "N-CEN", "N-30D", "40-17G"}
+FUND_FORMS = {"N-CSR", "N-CSRS", "NPORT-P", "N-CEN", "N-30D", "N-PX"}
+BDC_FORMS = {"N-54A", "N-54C", "N-6F"}
+UNCHECKED_MAX = 0.02   # a draw refuses a list with more than this share of stocks the SEC table couldn't vouch for
 SHELL_SIC = {"6770"}
 STALE_DAYS = 30      # a shell that found its company changes its industry code, so each entry is read again after this
 
 
 def kind_of(sub):
-    """'shell', 'fund' or 'company', from a company's SEC submissions record."""
+    """'shell', 'fund', 'bdc' (kept in) or 'company', from a company's SEC submissions record."""
     if str(sub.get("sic") or "") in SHELL_SIC:
         return "shell"
     forms = set((sub.get("filings", {}).get("recent", {}) or {}).get("form") or [])
-    return "fund" if forms & FUND_FORMS else "company"
+    return "fund" if forms & FUND_FORMS else "bdc" if forms & BDC_FORMS else "company"
 
 
-def sec_ciks(fetch=get):
+def sec_ciks(fetch=None):
+    fetch = fetch or get
     """Ticker -> 10-digit CIK, from the SEC's list (class letters written with "-" there, "." in the exchanges' files)."""
     return {v["ticker"].upper().replace("-", "."): str(v["cik_str"]).zfill(10) for v in fetch("https://www.sec.gov/files/company_tickers.json").values()}
 
 
-def refresh_kinds(tickers, limit, fetch=get, now=None):
+def refresh_kinds(tickers, limit, fetch=None, now=None, ciks=None):
     """Look up what each ticker is, newest listings and oldest lookups first, up to limit SEC requests (they allow ten a
     second; this keeps under eight). Saves and returns the table {ticker: {cik, kind, sic, checked}}."""
-    now = now or dt.date.today().isoformat()
+    fetch, now = fetch or get, now or dt.date.today().isoformat()
     try:
         kinds = json.load(open(SEC_KINDS))
     except (OSError, ValueError):
         kinds = {}
-    ciks = sec_ciks(fetch)
+    ciks = ciks or sec_ciks(fetch)
     old = (dt.date.fromisoformat(now) - dt.timedelta(days=STALE_DAYS)).isoformat()
     todo = sorted((t for t in tickers if t in ciks and (t not in kinds or kinds[t].get("cik") != ciks[t] or kinds[t]["checked"] < old)),
                   key=lambda t: kinds.get(t, {}).get("checked", ""))
@@ -89,11 +93,14 @@ def refresh_kinds(tickers, limit, fetch=get, now=None):
     return kinds
 
 
-def sec_filter(u, limit=400, fetch=get):
-    """(kept, left_out, note): drops the shells and funds the SEC's records show. A ticker the SEC has no record of, or
-    that couldn't be looked up in time, stays in, and the note counts it."""
+def sec_filter(u, limit=400, fetch=None):
+    """(kept, left_out, note): drops the shells and funds the SEC's records show. A ticker the SEC lists no company for
+    stays in (note: no_sec_record); one it lists but that couldn't be looked up in time stays in too, and is counted as
+    not_checked, which a live draw refuses past UNCHECKED_MAX."""
+    ciks = None
     try:
-        kinds = refresh_kinds(u, limit, fetch)
+        ciks = sec_ciks(fetch)
+        kinds = refresh_kinds(u, limit, fetch, ciks=ciks)
     except Exception as e:
         try:
             kinds = json.load(open(SEC_KINDS))
@@ -103,9 +110,10 @@ def sec_filter(u, limit=400, fetch=get):
     out = {t: kinds[t]["kind"] for t in u if kinds.get(t, {}).get("kind") in ("shell", "fund")}
     kept = {t: n for t, n in u.items() if t not in out}
     note = dict(shells=sum(1 for k in out.values() if k == "shell"), funds=sum(1 for k in out.values() if k == "fund"),
-                not_checked=sum(1 for t in kept if t not in kinds),
-                how="SEC EDGAR: industry code 6770 (blank check) is a shell; a filer of investment-company forms "
-                    "(N-2, N-CSR, N-54A, NPORT-P and the like) is a fund")
+                not_checked=sum(1 for t in kept if t not in kinds and (ciks is None or t in ciks)),
+                no_sec_record=0 if ciks is None else sum(1 for t in kept if t not in ciks),
+                how="SEC EDGAR: industry code 6770 (blank check) is a shell; a filer of the reports only registered funds "
+                    "file (N-CSR, NPORT-P, N-CEN) is a fund; business development companies stay in")
     return kept, out, note
 
 
@@ -216,6 +224,11 @@ def freeze(live=False):
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     u, source, files = fetch()
     u, dropped, sec_note = sec_filter(u)
+    if live and sec_note["not_checked"] > UNCHECKED_MAX * len(u):
+        # never draw from a list the shell and fund check couldn't cover: no request is recorded, the run fails and the
+        # watchdog reports it; asking again once the SEC answers (or after the nightly refresh) draws as normal
+        raise RuntimeError(f"{sec_note['not_checked']} of {len(u)} stocks couldn't be checked against the SEC's records "
+                           "for shells and funds; not drawing from an unchecked list")
     body = body_of(u)
     stamp = now.strftime("%Y-%m-%d-%H%M%S")
     os.makedirs(os.path.join(ROOT, "data", "universe"), exist_ok=True)
@@ -236,7 +249,7 @@ def freeze(live=False):
     ev = dict(type="universe", date=today(), file=os.path.relpath(path, ROOT), file_sha256=hashlib.sha256(body.encode()).hexdigest(),
               count=len(u), source=source, sources=src, fetched_at=now.isoformat().replace("+00:00", "Z"), live=live, filter_version=FILTER_VERSION,
               rule="U.S.-listed common stocks on NYSE, Nasdaq, NYSE American, NYSE Arca, Cboe and IEX; no funds, ETFs, warrants, rights, units, "
-                   "preferreds, notes, bonds, SPACs or other blank-check shells, closed-end funds, business development companies or test issues" + ("" if os.environ.get("TRI_INCLUDE_ADR") == "1" else "; no ADRs") + "; sorted by symbol")
+                   "preferreds, notes, bonds, SPACs or other blank-check shells, closed-end funds or test issues" + ("" if os.environ.get("TRI_INCLUDE_ADR") == "1" else "; no ADRs") + "; sorted by symbol")
     ev["left_out_by_sec"] = dict(sec_note, tickers=dict(sorted(dropped.items())))
     cc = cross_check(u, source)
     if cc:
@@ -249,7 +262,7 @@ def main():
         u, _, _ = fetch()
         k = refresh_kinds(u, int(sys.argv[2]) if len(sys.argv) > 2 else 1500)
         print(f"{len(k)} of {len(u)} listed stocks looked up;", sum(1 for v in k.values() if v["kind"] == "shell"), "shells,",
-              sum(1 for v in k.values() if v["kind"] == "fund"), "funds")
+              sum(1 for v in k.values() if v["kind"] == "fund"), "funds,", sum(1 for v in k.values() if v["kind"] == "bdc"), "business development companies (kept in)")
         return
     freeze(live=False)
 
