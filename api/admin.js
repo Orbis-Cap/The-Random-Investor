@@ -16,12 +16,14 @@
 //                       Vercel and redeploying signs every session out.
 //   ADMIN_PASSWORD      the old plain form, read only while ADMIN_PASSWORD_HASH is unset or invalid.
 //   GITHUB_TOKEN        fine-grained, this repo only: Contents read/write, Issues read/write
+//   PRICE_API_KEY       Tiingo, for the price look-up (also used by live.js)
 //   TRI_REPO            optional, default Orbis-Cap/The-Random-Investor
 import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual, scryptSync } from "node:crypto";
 import path from "node:path";
 import { BRANCH, DATA_REPO, getFile, writeLines, lines, locked, gh as ghc, ensureBranch, bumpCount } from "./comments.js";
 import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig, verdictHash, callable } from "./_ask.js";
+import { lookup } from "./_prices.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
@@ -304,6 +306,10 @@ export default async function handler(req, res) {
   if (req.method === "GET" && action === "held") {
     try { return res.status(200).json(await heldComments()); }
     catch (e) { return res.status(502).json({ error: "Couldn't read the held comments: " + e.message }); }
+  }
+  if (req.method === "GET" && action === "price") {   // the price look-up: any U.S. ticker, now or on a past date
+    try { return res.status(200).json(await lookup(q.ticker, String(q.date || ""))); }
+    catch (e) { return res.status(e.code || 502).json({ error: e.message }); }
   }
   if (req.method === "POST" && action === "moderate") {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
