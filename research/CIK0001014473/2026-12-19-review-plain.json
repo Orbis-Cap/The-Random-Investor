@@ -1,15 +1,15 @@
 {
  "source": "research/CIK0001014473/2026-12-19-review.json",
  "model": "gemini:gemini-4-helium",
- "written": "2026-12-19T15:46Z",
+ "written": "2026-12-22T23:43Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
   "understand": "Pass. VeriSign runs the simple master directory for .com and .net web addresses, and every part is clearly explained. Registrars pay steady fees for 173.5 million registered names, bringing in $1,656.6 million from a single business line. It works like publishing the phone book for the internet, only with no paper to haul.",
-  "moat": "Pass. VeriSign owns the exclusive right to run .com and .net web addresses under long-term contracts. After raising the .com fee to $10.26, renewals climbed and 85.54% of sales stayed after direct service costs. That is a toll bridge where customers gladly pay to keep their street address.",
+  "moat": "Pass. VeriSign owns the exclusive right to run .com and .net web addresses under long-term contracts. After raising the .com fee to $10.26, renewals climbed and 85.5% of sales stayed after direct service costs. That is a toll bridge where customers gladly pay to keep their street address.",
   "economics": "Fail. Ten straight years of negative net worth prevent measuring how hard shareholder capital works, despite booming cash flow. Buybacks outran profits while total debt climbed to $1,788.2 million, pulling net worth down to negative $2,154.2 million. The golden goose keeps laying eggs, even while the balance sheet shrinks from generous payouts.",
   "management": "Pass. Management keeps things clean and restrained, avoiding flashy deals, messy accounting, or restatements. Zero acquisitions happened over five years, share counts shrank steadily to 93.8 million, and surplus cash returned through buybacks and a new dividend. It resembles a careful shopkeeper who sweeps the floor and shares profits instead of buying random storefronts.",
   "predict": "Pass. Sales and core profits rose every single year for ten straight years without a single slip. Revenue climbed steadily from $1,142.2 million to $1,656.6 million, with operating profits positive across the whole decade. It climbs like an escalator with a working motor, not a roller coaster tied to the weather.",
-  "balance": "Fail. VeriSign carries more net debt than cash-rich peers, tripping a strict comparison rule. Its net debt is $1,207.7 million, or 1.5414 years of average spare cash, while the typical peer sits at 0.0. That is like losing a thrift prize because the neighbors stash coins under their beds."
+  "balance": "Fail. VeriSign carries more net debt than cash-rich peers, tripping a strict comparison rule. Its net debt is $1,207.7 million, or 1.5 years of average spare cash, while the typical peer sits at 0.0. That is like losing a thrift prize because the neighbors stash coins under their beds."
  },
  "tags": {
   "understand": "The internet's phone book.",
@@ -94,7 +94,7 @@
    },
    {
     "point": "Ample interest cushion",
-    "detail": "Earnings cover interest far beyond the top quarter of peers at 7.896 times, leaving little fear of missed debt payments."
+    "detail": "Earnings cover interest far beyond the top quarter of peers at 7.9 times, leaving little fear of missed debt payments."
    },
    {
     "point": "Near-term bills covered",
