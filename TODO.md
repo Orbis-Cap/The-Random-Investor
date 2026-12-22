@@ -50,7 +50,7 @@ All 73 numbered requirements, against the code on main, the site in a browser (a
 
 The tribute page and the footer tribute line (F7.2, F1.9) were dropped by the owner on 22 Dec 2026, so they are no longer counted.
 
-Protocol rule 10: the ledger does not refuse an owner override recorded after the 30-day research window. The owner decided on 22 Dec 2026 to leave that limit out.
+Protocol rule 10: an owner override has no deadline (owner's decision, 22 Dec 2026; protocol 4.0). The 30-day reminders stay.
 
 ## 1. Site frontend
 
@@ -139,7 +139,7 @@ Open
 - ✓ Visa 2011: shares from 10-K EPS with the two-table rule (A2).
 - ✓ VeriSign 2012: 9 years.
 - ✓ SimFin cross-check: verification only (pack.audit, people only), never the record.
-- ○ Calibration on all 12 cases: not passed yet. The last run (19 Dec, Visa) gave Fail where Pass was expected, and it needs repeating under protocol 3.2. Then: per-case results, the models that answered, the drift rule, hold-outs, Test 7 / Combs–Weschler case labels.
+- ○ Calibration on all 12 cases: not passed yet. The last run (19 Dec, Visa) gave Fail where Pass was expected, and it needs repeating under protocol 4.0. Then: per-case results, the models that answered, the drift rule, hold-outs, Test 7 / Combs–Weschler case labels.
 - ✓ Apple 2016-05-16 and its 2006 Item 4.02: settled by the owner's 5-year rule (11 Dec); a 2006 filing no longer counts in 2016.
 - ◐ Trial on 10 past companies the owner knows well (old 3.18). A suggested list is in research/calibration/trial.json (Chubb, Domino's, Amazon, Kraft Heinz, Chevron, Nikola, Bed Bath & Beyond, Sears, SVB, Carvana); calibrate.yml set=trial runs it. The owner agreed the list on 12 Dec; it has not been run yet.
 
