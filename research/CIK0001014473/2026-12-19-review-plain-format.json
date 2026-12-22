@@ -1,0 +1,6 @@
+{
+ "source": "research/CIK0001014473/2026-12-19-review.json",
+ "written": "2026-12-22T23:44Z",
+ "note": "Format pass: each raw text rewritten for a lay reader in its bot's voice (lead + bullets). Keys are sha256[:16] of the raw text.",
+ "blocks": {}
+}
