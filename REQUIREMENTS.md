@@ -38,15 +38,14 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), research
 
 | ID | Requirement | Done when |
 |---|---|---|
-| F1.1 | **Look:** 4K (3840×2160) beach-sunset illustrated art for every page, Lora (headings) and Lato (text), palm logo, deep sea-green and sand palette, translucent "glass" panels. | All pages use these. Verify, owner desk and tribute share the top bar and art. |
-| F1.2 | **Fill any screen, no page scroll.** Every page (all tabs, plus Verify, Tribute and the owner desk) fills the viewport on desktop, laptop, ultrawide, tablet and phone, portrait or landscape. Long content scrolls only inside its panel. Art uses cover. Panels reach the bottom of the screen with no large empty band. | No clipped text and no page scrollbar at 3840×2160, 2560×1080, 2037×760 and 1366×657 (the owner's screens, B1), 1920×1080, 1600×900, 1280×720, 1024×1366, 768×1024, 844×390, 390×844 and 360×640 (check script). |
+| F1.1 | **Look:** 4K (3840×2160) beach-sunset illustrated art for every page, Lora (headings) and Lato (text), palm logo, deep sea-green and sand palette, translucent "glass" panels. | All pages use these. Verify and the owner desk share the top bar and art. |
+| F1.2 | **Fill any screen, no page scroll.** Every page (all tabs, plus Verify and the owner desk) fills the viewport on desktop, laptop, ultrawide, tablet and phone, portrait or landscape. Long content scrolls only inside its panel. Art uses cover. Panels reach the bottom of the screen with no large empty band. | No clipped text and no page scrollbar at 3840×2160, 2560×1080, 2037×760 and 1366×657 (the owner's screens, B1), 1920×1080, 1600×900, 1280×720, 1024×1366, 768×1024, 844×390, 390×844 and 360×640 (check script). |
 | F1.3 | **Top bar:** palm logo and name; test-run badge under the name while in staging; tabs (The Experiment, Calendar, Portfolios, Discussion, Companies); "A Lifelong Experiment" button; a compact control dock. | It shows on every size. On phones the tabs scroll sideways and nothing overlaps. |
 | F1.4 | **Dock:** view button (background only), panel opacity slider, scroll up and down. | Each control works by mouse, touch and keyboard (B2, B4). |
 | F1.5 | **View mode:** hides every panel layer (tab panels, the Experiment sheet, an expanded panel). It exits with the eye button, V, Esc, a click or tap on the art, a tab change or the slider. It is never restored on page load. | Cycle tests pass on desktop, tablet and phone (B4). |
 | F1.6 | **Opacity slider:** changes the opacity of every panel layer (glass cards, sheet, expanded panel, hero strip). It is remembered between visits. | The computed background changes on each layer. |
 | F1.7 | **Expand-to-focus:** every scrolling panel has an expand button (F to toggle, Esc to close) that opens it near full screen. | It works on each tab. Headings are not covered. |
 | F1.8 | **Keyboard and screen reader:** visible focus, tabs reachable by arrow keys, labelled controls, scroll areas focusable, readable contrast over the art. | The keyboard pass and labels check pass. |
-| F1.9 | **Footer tribute line** on every page. | Present. |
 
 ### F2. The Experiment (home)
 
@@ -95,7 +94,6 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), research
 | ID | Requirement | Done when |
 |---|---|---|
 | F7.1 | **Verify:** check the chain in the browser, list the timestamp proofs, re-run the draws and random reviews. **Archives:** every monthly full-site copy is listed with its hash and can be downloaded by anyone as a standalone offline copy. | Works on the live record; an archive downloads and opens offline. |
-| F7.2 | **Tribute:** art background, a poster that loads the owner's video (self-hosted `media/tribute.mp4` when present, otherwise the YouTube embed), and a Back button at the top right. | Plays. Back works. No visible YouTube text or link on the page (the owner asked for that line to go). |
 | F7.3 | **Owner desk (secret address, password, not indexed; every other address, `/admin` included, is a plain 404):** pending AI verdicts with Accept/Override per test, the AI's reasoning and commentary, a note box per test and a commentary box, a live preview of the flag, a written reason, recording a W–C review, and a box for a pasted chatbot verdict (checked against protocol section 4; Test 7 from the script pack). A decision records `decided_at`; the W–C buy uses the first close after the later of that time and the time the entry reached the repo (half days close at 13:00 ET). It holds no keys: it saves into `inbox/` through GitHub. | An entry made here passes the inbox workflow. |
 
 ---
@@ -162,9 +160,7 @@ Sources: the owner's decisions of 9–11 December 2026 (project notes), research
 ---
 
 ## O. Owner-only steps
-- The tribute .mp4.
-- Succession letter and successor.
-- Launch post.
-- Optional custom domain.
+- Custom domain: a few weeks after 22 Dec 2026. Go live does not wait for it.
+- Dropped for now (owner, 22 Dec 2026): a named successor and the launch post.
 - ✓ Branch protection on `main` (done 18 Dec).
 - The final word to Go live.
