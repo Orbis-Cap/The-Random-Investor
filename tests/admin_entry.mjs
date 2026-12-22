@@ -13,3 +13,23 @@ assert.deepEqual(callable(["gemini:a", "mistral:b", "openrouter:c"]), ["gemini:a
 assert.deepEqual(callable(undefined), []);
 assert.equal(modelList(callable(["mistral:b"])).length, 1);
 console.log("desk entries: ok");
+
+// Post-mortems, corrections, notes and letters: the desk says at once what the record would refuse
+import { letterProblem } from "../api/admin.js";
+const id = "CIK0000000001", words = "I trusted a debt schedule I hadn't read to the end, and it cost half.";
+const pm = { type: "post_mortem", id, date: "2026-12-21", sale_date: "2026-09-29", lesson: "Read the debt note first.", text: words };
+assert.equal(entryProblem(pm, now), null);
+assert.match(entryProblem({ ...pm, sale_date: "" }, now), /sale/); assert.match(entryProblem({ ...pm, lesson: "No" }, now), /lesson/);
+assert.match(entryProblem({ ...pm, text: "Bad." }, now), /too short/); assert.match(entryProblem({ ...pm, id: undefined }, now), /company/);
+assert.equal(entryProblem({ type: "correction", target_seq: 0, reason: words }, now), null);
+assert.match(entryProblem({ type: "correction", target_seq: "7", reason: words }, now), /Pick the entry/);
+const late = { type: "correction", adds: "dividend", id, amount: 0.24, ex_date: "2026-12-18" };
+assert.equal(entryProblem(late, now), null); assert.match(entryProblem({ ...late, amount: "0.24" }, now), /dividend per share/);
+assert.match(entryProblem({ ...late, id: undefined }, now), /company/); assert.match(entryProblem({ ...late, ex_date: "2027-01-05" }, now), /future/);
+assert.match(entryProblem({ ...late, adds: "price" }, now), /nothing else/);
+assert.equal(entryProblem({ type: "note", text: "The site moved house today." }, now), null);
+const letter = { type: "letter", year: 2025, text: "# Letter for 2025\n\n" + words.repeat(4) };
+assert.equal(entryProblem(letter, now), null); assert.match(entryProblem({ ...letter, year: 2026 }, now), /finished/);
+assert.match(letterProblem("Fine.\n\n[Say what went wrong.]\n"), /fill in/); assert.match(letterProblem("What your money did"), /your/);
+assert.equal(letterProblem("Buffett said “your goal” once. See [1] too."), null);
+console.log("desk writing: ok");

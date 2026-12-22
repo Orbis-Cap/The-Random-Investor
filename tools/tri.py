@@ -171,7 +171,9 @@ def to_site(res, evs, sample, as_of, head, data):
     for f in sorted(glob.glob(os.path.join(ROOT, "letters", "sample" if sample else "", "*.md")), reverse=True):
         txt = open(f, encoding="utf-8").read()
         title = next((l.lstrip("# ").strip() for l in txt.splitlines() if l.startswith("#")), os.path.basename(f))
-        letters.append(dict(year=os.path.basename(f)[:4], title=title, text=txt, draft="DRAFT" in txt[:200]))
+        ent = next((e for e in evs if e["type"] == "letter" and e.get("file") == os.path.relpath(f, ROOT).replace(os.sep, "/")), None)
+        letters.append(dict(year=os.path.basename(f)[:4], title=title, text=txt, draft="DRAFT" in txt[:200],
+                            **(dict(date=ent["date"], corrections=corrections_to(evs, ent["seq"])) if ent else {})))
     rq_f = os.path.join(ROOT, "data", "research-queue.json")   # research waiting for the free AIs (jobs/research_queue.py)
     rq = json.load(open(rq_f)) if os.path.exists(rq_f) and not sample else {}
     undecided = {p["id"] for p in picks if not p.get("ai") and not p.get("owner") and not p.get("stalemates")}
@@ -506,6 +508,91 @@ def numbers_table(pack, n):
     return out
 
 
+def signed(x):
+    return f"{x:+.1%}".replace("-", "−")   # a real minus sign, as everywhere else on the site
+
+
+def corrections_to(evs, seq):
+    """What I later put right about one entry (owner desk, "Put something right"), oldest first."""
+    return [dict(date=e.get("recorded") or e["date"], text=e["reason"]) for e in evs
+            if e["type"] == "correction" and e.get("target_seq") == seq and not e.get("adds") and not e.get("topic")]
+
+
+def mistake_log(evs, res):
+    """The Mistakes page: every sale the Warren–Charlie Portfolio chose to make, with my post-mortem once it is written.
+    One entry per sale, so a company sold twice is listed twice. A post-mortem names its sale (sale_date); one from
+    before that was asked for goes with the latest sale up to its own date."""
+    out = []
+    first_pick = {}
+    for e in evs:   # shares received in a deal have no page of their own: their story is on the first company's page
+        if e["type"] == "draw":
+            first_pick[e["id"]] = e["id"]
+        elif e["type"] == "corporate" and e.get("new_id"):
+            first_pick.setdefault(e["new_id"], first_pick.get(e["id"], e["id"]))
+    for pos in res["portfolios"]["wc"]["positions"]:
+        x = pos["exit"]
+        if x and x["rule"] in ("X1", "X2", "X3", "X4"):
+            text = f"Sold because {ledger.RULE_WORDS[x['rule']]}."
+            if pos["ret"] is not None:
+                text += f" It returned {signed(pos['ret'])}" + (f", against {signed(pos['bret'])} for the S&P 500 over the same time." if pos["bret"] is not None else ".")
+            out.append(dict(date=x["date"], id=pos["id"], open=first_pick.get(pos["id"], pos["id"]), ticker=pos["ticker"], name=display_name(pos["name"]),
+                            bought=pos["date"], kind="exit", text=text, notes=[]))
+    for e in evs:
+        if e["type"] != "post_mortem":
+            continue
+        mine = [m for m in out if m["id"] == e["id"] and (m["date"] == e["sale_date"] if e.get("sale_date") else m["date"] <= e["date"])]
+        if mine:
+            m = max(mine, key=lambda m: m["date"])
+        else:
+            m = dict(date=e["date"], id=e["id"], open=first_pick.get(e["id"], e["id"]), kind="exit", text="", notes=[], **{
+                k: res["companies"].get(e["id"], {}).get(k) or e["id"] for k in ("ticker", "name")})
+            out.append(m)
+        m["kind"] = "post-mortem"
+        m["notes"].append(dict(date=e["date"], seq=e.get("seq"), lesson=e["lesson"], text=e["text"], corrections=corrections_to(evs, e.get("seq")),
+                               **({"drafted_with_ai": True} if e.get("drafted_with_ai") else {})))
+    return out
+
+
+def letter_draft(year, site, res):
+    """A draft annual letter for the owner desk: every number is worked out here, the words are left to me. It holds only
+    figures the site already shows. Lines in [square brackets] say what to write; a letter with one left can't be published."""
+    y, prev = str(year), f"{int(year) - 1}-12-31"
+    pct = lambda x: "not known" if x is None else signed(x)
+    at = lambda rows, day: next((r for r in reversed(rows) if r["d"] <= day), None)
+    lines = [f"# Letter for {y}", "", "## The scoreboard", ""]
+    for k, name in (("random", "Random Portfolio"), ("wc", "Warren–Charlie Portfolio")):
+        rows = res["portfolios"][k]["rows"]
+        end, start = at(rows, f"{y}-12-31"), at(rows, prev) or dict(u=1.0, ub=1.0)
+        if not end:
+            lines.append(f"- {name}: it held nothing in {y}.")
+            continue
+        costs = sum(t["cost"] for t in res["portfolios"][k]["trades"] if t["date"].startswith(y))
+        lines.append(f"- {name}: {pct(end['u'] / start['u'] - 1)} in {y}, against {pct(end['ub'] / start['ub'] - 1)} for the S&P 500. Since the start: "
+                     f"{pct(end['u'] - 1)}, against {pct(end['ub'] - 1)}. At the end of the year it was worth ${end['v']:,.0f}, with ${end['cash']:,.0f} of that in Cash. Trading costs in {y}: ${costs:,.2f}.")
+    drawn = [p for p in site["picks"] if p["date"].startswith(y)]
+    passed = [p for p in drawn if p["decision"] == "pass"]
+    lines += ["", "## What chance handed me", "", f"- Companies drawn in {y}: {len(drawn)}. Passed all seven tests: {len(passed)}" + (f" ({', '.join(str(p['ticker']) for p in passed)})." if passed else "."),
+              "", "[Why each Pass passed, in plain words. Verdict first.]", "", "## Sales and mistakes", ""]
+    sold = [m for m in site["stats"]["mistakes"] if m["date"].startswith(y)]
+    for m in sold:
+        lines.append(f"- {m['ticker']}, {m['date']}: {m['text'] or 'sold.'}" + "".join(f" Lesson: {n['lesson']}" for n in m["notes"]))
+    chance = sum(1 for x in res["portfolios"]["random"]["positions"] if x["exit"] and x["exit"]["date"].startswith(y) and x["exit"]["rule"] == "RW1")
+    lines += ([] if sold else [f"- The Warren–Charlie Portfolio sold nothing in {y}."]) + [f"- The yearly random draw sold {chance} holding{'' if chance == 1 else 's'} from the Random Portfolio."]
+    lines += ["", "[What I got wrong, and what it cost. No euphemisms.]", ""]
+    ids = {p["id"] for p in drawn}
+    away = [g for g in site["stats"]["got_away"] if g["id"] in ids]
+    if away:
+        lines += ["## The ones that got away", ""] + [f"- {g['ticker']}, turned down in {y}: {pct(g['ret'])} since, against {pct(g['bret'])} for the S&P 500." for g in away] + [""]
+    return "\n".join(lines + ["## Looking ahead", "", "[Short. No forecasts of the market; nobody knows.]", ""])
+
+
+def letter_drafts(evs, site, res, as_of):
+    """{year: draft} for each finished year on the record that has no published letter."""
+    draws = [e["date"][:4] for e in evs if e["type"] == "draw"]
+    done = {int(e["year"]) for e in evs if e["type"] == "letter"}
+    return {str(y): letter_draft(y, site, res) for y in range(int(min(draws)), int(as_of[:4])) if y not in done} if draws else {}
+
+
 def make_stats(picks, evs, res):
     """Pass/Fail by test and sector, owner overrides, AI agreement, mistakes."""
     decided = [p for p in picks if p["decision"] in ("pass", "fail")]
@@ -535,14 +622,7 @@ def make_stats(picks, evs, res):
                 a = agree.setdefault(k, [0, 0])
                 a[0] += len(set(votes)) == 1
                 a[1] += 1
-    signed = lambda x: f"{x:+.1%}".replace("-", "−")   # a real minus sign, as everywhere else on the site
-    # Mistake log: owner post-mortems, plus every Warren–Charlie exit (each is an admitted error or a changed business)
-    mistakes = [dict(date=e["date"], id=e["id"], ticker=next((p["ticker"] for p in picks if p["id"] == e["id"]), e["id"]),
-                     lesson=e["lesson"], text=e["text"], kind="post-mortem") for e in evs if e["type"] == "post_mortem"]
-    for pos in res["portfolios"]["wc"]["positions"]:
-        if pos["exit"] and pos["exit"]["rule"] in ("X1", "X2", "X3", "X4") and not any(m["id"] == pos["id"] for m in mistakes):
-            mistakes.append(dict(date=pos["exit"]["date"], id=pos["id"], ticker=pos["ticker"], kind="exit", lesson="",
-                                 text=f"Sold under {pos['exit']['rule']} with a return of {signed(pos['ret'])} against the S&P 500's {signed(pos['bret'])}. Post-mortem still to be written." if pos["ret"] is not None and pos["bret"] is not None else "Post-mortem still to be written."))
+    mistakes = mistake_log(evs, res)
     # Rejections that would have beaten the market (the ones that got away), shown honestly
     got_away = []
     for p in decided:
@@ -860,6 +940,8 @@ def cmd_build(args):
     site = to_site(res, evs, sample, as_of, head, data)
     out = os.path.join(ROOT, "site", "data")
     os.makedirs(out, exist_ok=True)
+    # For the owner desk's letter card only; no page links to it, and it holds no figure the site doesn't show
+    json.dump(letter_drafts(evs, site, res, as_of), open(os.path.join(out, "letter-drafts.json"), "w", encoding="utf-8"), ensure_ascii=False)
     years = split_years(site, as_of)
     ydir = os.path.join(out, "years")
     shutil.rmtree(ydir, ignore_errors=True)
@@ -957,6 +1039,7 @@ def cmd_reset_staging(args):
         sys.exit("Type RESET to confirm.")
     for f in glob.glob(os.path.join(ROOT, "events", "staging", "*.jsonl")):
         os.remove(f)
+    drop_letters()
     for f in ("data/edgar-seen.json", "data/notified.json"):
         if os.path.exists(os.path.join(ROOT, f)):
             os.remove(os.path.join(ROOT, f))
@@ -970,6 +1053,12 @@ def cmd_reset_staging(args):
         for f in old:
             shutil.move(f, os.path.join(keep, os.path.basename(f)))
     print("Test record cleared. Prices, universe files and research memos are kept.")
+
+
+def drop_letters(root=None):
+    """The letters published on the test record go with it."""
+    for f in glob.glob(os.path.join(root or ROOT, "letters", "[0-9]*.md")):
+        os.remove(f)
 
 
 def tidy_test_run(root=None):
@@ -986,6 +1075,7 @@ def tidy_test_run(root=None):
                 "proofs/test-run", "site/data/proofs/*", "site/archive/TRI-website-v2.html"):
         for f in glob.glob(os.path.join(root, pat)):
             rm(f)
+    drop_letters(root)
     arch = os.path.join(root, "data", "archives.json")
     if os.path.exists(arch):   # the v2 preview copy (sample data) was the only entry before the record went live
         a = [x for x in json.load(open(arch)) if "v2" not in str(x.get("month", "")) and "TRI-website-v2" not in str(x.get("file", ""))]
@@ -1081,7 +1171,55 @@ def chatbot_verdict(item):
                 tests={research.TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]})
 
 
-INBOX_TYPES = ("owner_decision", "review", "buy", "corporate", "ticker_change", "note", "correction", "exit")
+INBOX_TYPES = ("owner_decision", "review", "buy", "corporate", "ticker_change", "note", "correction", "exit", "post_mortem", "letter")
+
+
+def late_from_desk(ev):
+    """A dividend or split the record missed, typed in on the desk: checked and worded exactly as when a job finds it."""
+    sys.path.insert(0, os.path.join(ROOT, "jobs"))
+    import prices
+    evs, kind, cid, d = ledger.load(ROOT), ev["adds"], ev["id"], ev["ex_date"]
+    if kind not in ledger.LATE:
+        raise ValueError(f"a correction can't add {kind!r}")
+    field = ledger.LATE[kind]
+    x = ev.get(field)
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 < x < 1e6:
+        raise ValueError(f"a missed {kind} needs its {field}, above 0")
+    if not ledger.real_date(d) or d > ledger.today_utc():
+        raise ValueError(f"{d!r} is not a day that has happened")
+    if (prices.same_split if kind == "split" else prices.same_dividend)(evs, cid, d, x):
+        raise ValueError(f"this {kind} is already on the record")
+    fix = prices.late_entry(evs, dict(type=kind, date=d, id=cid, source=str(ev.get("source") or "entered by me on the owner desk"), **{field: x}))
+    if not fix:
+        raise ValueError(f"neither portfolio held these shares before {d}, so there is nothing to pay or adjust")
+    fix["date"] = max(fix["date"], d)   # nothing may have been recorded since the day it took effect
+    return fix
+
+
+def letter_from_desk(ev):
+    """The letter's words become letters/YYYY.md, and the entry carries that file's fingerprint. Returns the entry, the file's path and its bytes."""
+    text, year = ev.get("text"), ev.get("year")
+    if isinstance(year, bool) or not isinstance(year, int) or not 1900 < year < 2200:
+        raise ValueError("a letter needs its year")
+    if not isinstance(text, str) or len(text.strip()) < 200:
+        raise ValueError("the letter is too short (200 characters or more)")
+    text = text.replace("\r\n", "\n").strip() + "\n"
+    left = re.search(r"^\s*\[.*\]\s*$", text, re.M)
+    if left or "DRAFT" in text[:200]:
+        raise ValueError(f"the letter still has a line to fill in: {left.group(0).strip()}" if left else "the letter still says DRAFT")
+    import style   # the build stops on these for good, so they are refused before the letter is on the record
+    errs = []
+    style.check_text("letter", re.sub(r"“[^”]*”", " ", text), errs)
+    if errs:
+        raise ValueError("house style: " + "; ".join(errs[:8]))
+    if not text.startswith("# "):
+        text = f"# Letter for {year}\n\n{text}"
+    rel = f"letters/{year}.md"
+    path = os.path.join(ROOT, rel)
+    if os.path.exists(path):
+        raise ValueError(f"{rel} is already there, and a published letter never changes; add a correction to it instead")
+    raw = text.encode("utf-8")
+    return dict(type="letter", date=ev.get("date") or dt.date.today().isoformat(), year=year, file=rel, file_sha256=hashlib.sha256(raw).hexdigest()), path, raw
 
 
 def held_as(ticker):
@@ -1113,6 +1251,17 @@ def inbox_entry(ev, arrived):
             print("added config_change for protocol", pe["protocol"])
     elif ev.get("type") not in INBOX_TYPES:
         raise ValueError(f"type {ev.get('type')!r} cannot be entered from the inbox")
+    letter = None
+    if ev["type"] == "letter":
+        ev, *letter = letter_from_desk(ev)
+    elif ev["type"] == "correction" and ev.get("adds"):
+        ev = late_from_desk(ev)
+    elif ev["type"] == "correction" and isinstance(ev.get("target_seq"), int):   # shown on the page of the company it is about
+        about = next((e for e in ledger.load(ROOT) if e["seq"] == ev["target_seq"]), {})
+        if about.get("id"):
+            ev["id"] = about["id"]
+        if len(str(ev.get("reason", "")).strip()) < 20:
+            raise ValueError("a correction says what was wrong and what is right, in at least 20 characters")
     if ev.get("type") == "corporate" and ev.get("new_id"):
         known = held_as(ev.get("new_ticker"))
         # One company, one id: otherwise its shares would sit in two holdings. Two different SEC numbers are two
@@ -1122,7 +1271,16 @@ def inbox_entry(ev, arrived):
     ev.setdefault("date", dt.date.today().isoformat())
     # The desk writes New York's date and the jobs write UTC's, and a takeover carries the day it took effect:
     # place() dates each one so that it fits after the newest entry.
-    print("added", ledger.append(ROOT, ledger.place(ledger.load(ROOT), ev))["type"])
+    if letter:   # the file first, so the entry never points at nothing; taken away again if the entry is refused
+        os.makedirs(os.path.dirname(letter[0]), exist_ok=True)
+        with open(letter[0], "wb") as fh:
+            fh.write(letter[1])
+    try:
+        print("added", ledger.append(ROOT, ledger.place(ledger.load(ROOT), ev))["type"])
+    except (Exception, SystemExit):
+        if letter:
+            os.remove(letter[0])
+        raise
 
 
 def refuse(f, items, why):
