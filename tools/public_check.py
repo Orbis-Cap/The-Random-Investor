@@ -6,6 +6,7 @@ It stops the build if it finds:
   - the value of any secret the build can see (Vercel and Actions put them in the environment),
   - an email address, other than GitHub's no-reply ones and those inside SEC filings quoted in research packs,
   - held comments, owner-desk files, moderator notes or the hashed addresses of commenters,
+  - an unfinished annual letter,
   - a company-website document (research/*/web/, kept only in TRI-private) or any PDF, Word file, zip, .env or key file,
   - an internal document (handover, process notes),
   - a picture that carries hidden details (camera, place, author, editing notes): pictures are published bare.
@@ -46,6 +47,7 @@ PRIVATE_TEXT = {
     "owner desk path": r"\bdesk/(?:notes|asks|lock)",
     "sealed private row": r"\"sealed\"\s*:",
     "commenter address hash": r"\"(?:ip|ip_hash|iphash|addr)\"\s*:",
+    "unfinished letter": r"\[(?:Why each Pass passed|What I got wrong|Short\. No forecasts)",
     "moderator note": r"\"(?:mod|moderator|mod_note|mod_reason)\"\s*:",
 }
 BAD_EXT = (".pdf", ".doc", ".docx", ".zip", ".env", ".pem", ".key", ".p12", ".sqlite", ".db")

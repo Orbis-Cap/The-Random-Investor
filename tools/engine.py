@@ -104,6 +104,22 @@ class Series:
         return self.d[0] if self.d else None
 
 
+def usd(x):
+    """A price a reader can check: cents, and four decimals under a dollar, where cents would hide the price."""
+    return f"${x:,.2f}" if x >= 1 or round(x, 2) == x else f"${x:,.4f}".rstrip("0")
+
+
+def split_words(ratio):
+    """0.04 -> 'every 25 old shares became 1'; 2 -> 'each share became 2'."""
+    n = 1 / ratio if ratio else 0
+    return f"every {round(n):,} old shares became 1" if ratio < 1 and abs(n - round(n)) < 0.01 * n else f"each share became {ratio:g}"
+
+
+REVIEW_WORDS = {"annual": "Review after the annual report", "event": "Review after big news", "quarterly": "Quarterly review", "redraw": "Review because chance drew it again"}
+NEWS_WORDS = {"cash_takeover": "Bought out for cash", "stock_merger": "Merged into another company", "spinoff": "Split off a new company",
+              "delisting": "Stopped trading on the exchange", "bankruptcy": "Went bankrupt, and the shares were cancelled"}
+
+
 def cents_up(x):
     return math.ceil(round(x * 100, 6)) / 100
 
@@ -257,7 +273,7 @@ def run(events, data, params, as_of):
     pf = {"random": Portfolio("random", params), "wc": Portfolio("wc", params)}
     rows = {"random": [], "wc": []}
     units = {k: dict(dep=0.0, u=1.0, ub=1.0, ur=1.0, nu=0.0, nub=0.0, nur=0.0) for k in rows}   # unit-value index per portfolio
-    history, now = {}, {}
+    history, now, asked = {}, {}, {}
     random_reviews = {}
     reviews = {}
     corporate = {}
@@ -356,12 +372,15 @@ def run(events, data, params, as_of):
                 else:
                     p.buy(d, cid, ev["price"], params["stake"], meta, kind, deposit=False)
                 paid = "" if not new_money or fresh >= params["stake"] - 0.005 else (
-                    ", paid from Cash" if fresh == 0 else f", {params['stake'] - fresh:,.2f} from Cash and {fresh:,.2f} new money")
-                hist(cid, d, f"Bought for the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {ev['price']:.2f}{paid}"
-                     + ("" if p.key == "random" else " (first close after the decision; Test 7 re-run at this price)"))
+                    ", paid from Cash" if fresh == 0 else f", with {usd(params['stake'] - fresh)} from Cash and {usd(fresh)} of new money")
+                hist(cid, d, f"Bought for the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {usd(ev['price'])} a share{paid}"
+                     + ("" if p.key == "random" else " (the first close after my decision, with the price test run again at that price)"))
             elif t == "ai_verdict":
                 verdicts[cid] = ev
-                hist(cid, d, f"AI verdict: {ev['result'].capitalize()} (advice; the owner's decision is final)")
+                kind = ev.get("kind", "entry")
+                again, asked[cid, kind] = asked.get((cid, kind)), True
+                hist(cid, d, (("The AI reviewed this holding" if kind == "review" else "The AI's verdict") + (", in a new run of the research" if again else "")
+                              + f": {ev['result'].capitalize()}. This is advice; my decision is final"))
             elif t == "ai_no_consensus":
                 if ev.get("kind", "entry") == "entry":   # no AI verdict stands after a stalemate (section 4d)
                     verdicts.pop(cid, None)
@@ -371,21 +390,21 @@ def run(events, data, params, as_of):
                 word = "Pass" if ev["decision"] == "pass" else "Fail"
                 v = verdicts.get(cid)
                 how = ("" if ev.get("accepts_ai") else
-                       " (decided without an AI verdict: " + ev["reason"] + ")" if not v else
-                       f" (owner overrode the AI's {v['result'].capitalize()}: " + ev["reason"] + ")" if v and v.get("result") != ev["decision"] else
-                       " (same verdict as the AI, with a test changed: " + ev["reason"] + ")")
-                hist(cid, d, f"Owner's decision (final): {word}" + how)
+                       ". Decided without an AI verdict: " + ev["reason"] if not v else
+                       f". I overrode the AI's {v['result'].capitalize()}: " + ev["reason"] if v and v.get("result") != ev["decision"] else
+                       ". Same result as the AI, but I see at least one test differently: " + ev["reason"])
+                hist(cid, d, f"My decision (final): {word}" + how)
             elif t == "dividend":
                 pay_dividend(cid, d, ev["amount"])
                 dividends.setdefault(cid, []).append(dict(date=str(d), amount=ev["amount"]))
             elif late_dividend(ev):
                 pay_dividend(cid, day(ev["ex_date"]), ev["amount"])
                 dividends.setdefault(cid, []).append(dict(date=ev["ex_date"], amount=ev["amount"], recorded=str(d)))
-                hist(cid, d, f"Late dividend added to Cash: ${ev['amount']:g} a share, ex-dividend date {ev['ex_date']}")
+                hist(cid, d, f"A dividend that reached the record late was added to Cash: ${ev['amount']:g} a share, for holders before {ev['ex_date']}")
             elif late_split(ev):
-                hist(cid, d, f"Late stock split added: {ev['ratio']:g}:1, counted from its ex-date {ev['ex_date']}")
+                hist(cid, d, f"A stock split that reached the record late was added: {split_words(ev['ratio'])}, counted from {ev['ex_date']}")
             elif t == "correction" and (ev.get("topic") != "price_check" or ev.get("replaces")):
-                hist(cid, d, f"Correction to entry {ev['target_seq']}: {ev['reason']}")
+                hist(cid, d, f"Put right (entry {ev['target_seq']} on the record): {ev['reason']}")
             elif t == "note" and not ev.get("topic"):
                 hist(cid, d, f"Note: {ev['text']}")
             elif t == "post_mortem":
@@ -394,7 +413,7 @@ def run(events, data, params, as_of):
                 for p in pf.values():
                     if cid in p.pos:
                         p.pos[cid]["shares"] *= ev["ratio"]
-                hist(cid, d, f"Stock split {ev['ratio']}:1")
+                hist(cid, d, f"Stock split: {split_words(ev['ratio'])}")
             elif t == "ticker_change":
                 companies.setdefault(cid, {})["ticker"] = ev["ticker"]
                 hist(cid, d, f"Ticker changed to {ev['ticker']}")
@@ -440,7 +459,7 @@ def run(events, data, params, as_of):
                         par["cost"] -= moved
                         lots = [dict(date=l["date"], kind="spinoff", amount=round(l["amount"] * ev["cost_share"], 2), price=None, shares=0.0) for l in par["lots"]]
                         add_shares(p, nid, par["shares"] * ev["ratio"], moved, lots, par["opened"])
-                hist(cid, d, ev.get("note") or a.replace("_", " ").capitalize())
+                hist(cid, d, ev.get("note") or NEWS_WORDS.get(a, a.replace("_", " ").capitalize()))
             elif t == "random_review":
                 p = pf["random"]
                 random_reviews.setdefault(cid, []).append(dict(date=str(d), result="exit" if ev["result"] == "sell" else "hold",
@@ -449,17 +468,17 @@ def run(events, data, params, as_of):
                     price = sale_price(ev, p, d)
                     random_reviews[cid][-1]["price"] = price
                     p.sell(d, cid, price, "RW1", meta)
-                    hist(cid, d, f"Random yearly review: the draw says Sell, closed at {price:.2f}")
+                    hist(cid, d, f"Random yearly review: the random draw said Sell. Sold at {usd(price)} a share")
                 elif ev["result"] == "sell":   # it left the portfolio some other way first (a takeover entered late, say)
-                    hist(cid, d, "Random yearly review: the draw says Sell, but the holding had already closed")
+                    hist(cid, d, "Random yearly review: the random draw said Sell, but the shares had already gone")
                 else:
-                    hist(cid, d, "Random yearly review: the draw says Hold")
+                    hist(cid, d, "Random yearly review: the random draw said Hold")
             elif t == "exit":                  # a sale entered on its own rather than through a review
                 p = pf[ev["portfolio"]]
                 if cid in p.pos:
                     price = sale_price(ev, p, d)
                     p.sell(d, cid, price, ev["rule"], meta)
-                    hist(cid, d, f"Sold from the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {price:.2f} ({RULE_WORDS.get(ev['rule'], ev['rule'])})")
+                    hist(cid, d, f"Sold from the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {usd(price)} a share, because {RULE_WORDS.get(ev['rule'], ev['rule'])}")
         # Warren–Charlie reviews: exits first, then top-ups by margin of safety
         revs = [ev for ev in todays if ev["type"] == "review"]
         p = pf["wc"]
@@ -469,16 +488,16 @@ def run(events, data, params, as_of):
             if ev["result"] == "exit" and cid in p.pos:
                 price = sale_price(ev, p, d)
                 p.sell(d, cid, price, ev["rule"], companies.get(cid, {}))
-                hist(cid, d, f"{ev['kind'].capitalize()} review: Sold from the Warren–Charlie Portfolio at {price:.2f} ({RULE_WORDS.get(ev['rule'], ev['rule'])})")
+                hist(cid, d, f"{REVIEW_WORDS.get(ev['kind'], 'Review')}: sold from the Warren–Charlie Portfolio at {usd(price)} a share, because {RULE_WORDS.get(ev['rule'], ev['rule'])}")
         for ev in sorted([e for e in revs if e["result"] == "hold"], key=lambda e: -float(e.get("margin_of_safety") or 0)):
             cid, now = ev["id"], ev
             if cid in p.pos and ev.get("test7") == "pass" and p.cash > 1:
                 price = ev.get("price") or prices(cid, d)
                 amt = p.cash if ev.get("topup_max") is None else min(p.cash, ev["topup_max"])
                 p.buy(d, cid, price, amt, companies.get(cid, {}), "topup", deposit=False)
-                hist(cid, d, f"{ev['kind'].capitalize()} review: Hold; still passes and Test 7 passes, topped up {amt:,.2f} from Cash")
+                hist(cid, d, f"{REVIEW_WORDS.get(ev['kind'], 'Review')}: kept. It still passes, and so does its price, so {usd(amt)} more was bought from Cash")
             elif cid in p.pos:
-                hist(cid, d, f"{ev['kind'].capitalize()} review: Hold")
+                hist(cid, d, f"{REVIEW_WORDS.get(ev['kind'], 'Review')}: kept")
         # 3) record values (weekly + every event day + the last day)
         if todays or d.weekday() == 4 or d == as_of or (d.month, d.day) == (12, 31):   # 31 December: the annual letter's figures
             for k, p in pf.items():
