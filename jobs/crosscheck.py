@@ -9,10 +9,10 @@ Dividends are left out of both (the record pays them to Cash), so the two should
 2% opens one issue for that holding. Nothing is written to the record and nothing is shown on the site: Yahoo is
 used only to check, never as a price source.
 
-  python3 jobs/crosscheck.py [--max N]
+  python3 jobs/crosscheck.py [--max N]      N: stop after that many holdings (a quick look; the weekly run checks all)
 """
-import csv, datetime as dt, json, os, sys, time, urllib.request
-from common import ROOT, events, holdings, company, ledger
+import datetime as dt, json, os, sys, time, urllib.request
+from common import ROOT, closes, happened, holdings, company, issue_once, ledger
 
 TOL = 0.02
 
@@ -29,10 +29,7 @@ def yahoo(ticker, start, end):
 
 
 def record_closes(cid):
-    path = os.path.join(ROOT, "data", "prices", cid + ".csv")
-    if not os.path.exists(path):
-        return {}
-    return {r[0]: float(r[1]) for r in csv.reader(open(path)) if r and r[0][:1].isdigit()}
+    return dict(closes(os.path.join(ROOT, "data", "prices", cid + ".csv")))
 
 
 def compare(evs, cid, opened, fetch=yahoo):
@@ -54,23 +51,12 @@ def compare(evs, cid, opened, fetch=yahoo):
 
 
 def main():
-    cap = int(sys.argv[sys.argv.index("--max") + 1]) if "--max" in sys.argv else 400
-    evs = events()
+    cap = int(sys.argv[sys.argv.index("--max") + 1]) if "--max" in sys.argv else None
+    evs = happened()
     held = {}
     for pf in ("random", "wc"):
         for cid, opened in holdings(evs, pf).items():
             held[cid] = min(opened, held.get(cid, opened))
-    from edgar import issue
-    open_titles = set()                                     # this job commits nothing, so it asks GitHub what's already open
-    repo, tok = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
-    if repo and tok:
-        for page in range(1, 6):
-            rq = urllib.request.Request(f"https://api.github.com/repos/{repo}/issues?state=open&per_page=100&page={page}",
-                                        headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
-            got = json.load(urllib.request.urlopen(rq, timeout=30))
-            open_titles |= {i["title"] for i in got}
-            if len(got) < 100:
-                break
     bad = checked = 0
     for cid, opened in sorted(held.items())[:cap]:
         try:
@@ -87,11 +73,11 @@ def main():
             c = company(evs, cid)
             title = f"Price check: {c.get('ticker', cid)} differs from a second source"
             print(f"MISMATCH {c.get('ticker')} {a}..{b}: record {r:.4f}x, Yahoo {y:.4f}x")
-            if title not in open_titles:
-                issue(title,
-                      f"From {a} to {b}, {c.get('name', cid)} moved {r:.4f}x on the record (close x recorded splits) but "
-                      f"{y:.4f}x on Yahoo's split-adjusted closes. A split may be missing from the record, or a close may be wrong. "
-                      "Check the company's filings for a split or reverse split, then record it, or close this issue if the record is right.")
+            # Checked again every week, so a closed issue may come back if the gap is still there
+            issue_once(title, state="open", body=
+                       f"From {a} to {b}, {c.get('name', cid)} moved {r:.4f}x on the record (close x recorded splits) but "
+                        f"{y:.4f}x on Yahoo's split-adjusted closes. A split may be missing from the record, or a close may be wrong. "
+                       "Check the company's filings for a split or reverse split, then record it, or close this issue if the record is right.")
     print(f"checked {checked} holdings, {bad} differ by more than {TOL:.0%}")
 
 

@@ -6,13 +6,14 @@ on:
     inputs:
       confirm: { description: "Type GO LIVE to confirm", required: true }
 permissions: { contents: write, issues: write }
-concurrency: { group: ledger, cancel-in-progress: false }
+concurrency: { group: ledger, cancel-in-progress: false, queue: max }
 jobs:
   live:
     runs-on: ubuntu-latest
     env: { TRI_PRIVATE_TOKEN: "${{ secrets.TRI_PRIVATE_TOKEN }}" }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # main as it is now, not as it was when this run joined the queue
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: python3 tools/tri.py go-live "${{ inputs.confirm }}"
