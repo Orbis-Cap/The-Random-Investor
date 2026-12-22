@@ -1,5 +1,11 @@
-"""Shared helpers for the scheduled jobs (standard library only)."""
-import hashlib, json, os, sys, urllib.request, datetime as dt
+"""Shared helpers for the scheduled jobs (standard library only).
+
+Maintenance notes
+- Read the record with events() (as written) or happened() (as things happened: a late entry sits on the day it
+  counts from). Anything about who held what, and when, uses happened(); anything about the chain uses events().
+- Write to the record only with add() or add_all(). Both date a late entry so it can't stop the record.
+- Tell the owner something with issue_once(). It never raises and never opens the same issue twice."""
+import csv, hashlib, json, os, sys, time, urllib.error, urllib.request, datetime as dt
 PROTOCOL_VERSION = "3.2"   # research/PROTOCOL.md; a changed rule is a new major version (section 5)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -8,21 +14,122 @@ import ledger  # noqa: E402
 UA = "TRI-experiment/1.0 (" + os.environ.get("SEC_CONTACT", "contact-not-set") + ")"
 
 
-def get(url, headers=None, raw=False, timeout=60):
+def get(url, headers=None, raw=False, timeout=60, tries=3):
+    """Fetch a URL (JSON unless raw). A dropped connection, a timeout or a server error (5xx) is tried again after a
+    few seconds. A refusal (4xx, including 429 "too many requests") is not: asking again at once only makes it worse."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        body = r.read()
-    return body if raw else json.loads(body)
+    for n in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = r.read()
+            return body if raw else json.loads(body)
+        except (OSError, ValueError) as ex:   # URLError and timeouts are OSErrors; a cut-off JSON body is a ValueError
+            if n == tries or (isinstance(ex, urllib.error.HTTPError) and ex.code < 500):
+                raise
+            time.sleep(3 * n)
 
+
+def load_json(path, default):
+    """A job's own small state file, or the default when it is missing or unreadable (these files only remember what
+    was already sent or seen; the record never depends on them)."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return default
+
+
+def save_text(path, text):
+    """Write a file whole or not at all, so a job stopped half-way never leaves a cut-off file behind."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.replace(path + ".tmp", path)
+
+
+def closes(path):
+    """[(date, value)] of a stored daily file (data/prices, data/rates), oldest first; [] when there is none."""
+    if not os.path.exists(path):
+        return []
+    with open(path) as fh:
+        return [(r[0], float(r[1])) for r in csv.reader(fh) if r and r[0][:1].isdigit()]
+
+
+# ---------------------------------------------------------------- telling the owner (GitHub issues)
+_titles = {}   # (label, state) -> titles already on GitHub, read once per run
+
+
+def github(path, method="GET", body=None):
+    """One call to this repository's GitHub API, with the token Actions gives each run."""
+    req = urllib.request.Request(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/{path}", method=method,
+                                 data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def issue_titles(label, state):
+    if (label, state) not in _titles:
+        out = set()
+        for page in range(1, 51):
+            got = github(f"issues?labels={label}&state={state}&per_page=100&page={page}")
+            out |= {i["title"] for i in got}
+            if len(got) < 100:
+                break
+        _titles[(label, state)] = out
+    return _titles[(label, state)]
+
+
+def issue_once(title, body, label="review", state="all"):
+    """Open one GitHub issue, unless one with this title exists. A run that opens an issue and then fails to save its
+    own notes would otherwise open it again on every later run. state="open" allows a new one after the old one is closed.
+    Returns True when the owner has been told (now or before). A failure is printed, never raised: an alert that can't
+    be sent must not stop the record from being saved, and the caller tries again on the next run."""
+    if not (os.environ.get("GITHUB_REPOSITORY") and os.environ.get("GITHUB_TOKEN")):
+        print("ISSUE:", title)
+        return True
+    try:
+        if title in issue_titles(label, state):
+            print("already reported:", title)
+            return True
+        github("issues", "POST", {"title": title, "body": body, "labels": [label]})
+        issue_titles(label, state).add(title)
+        print("opened issue:", title)
+        return True
+    except (OSError, ValueError) as ex:
+        print(f"could not open the issue {title!r}: {ex}")
+        return False
+
+
+# ---------------------------------------------------------------- the record
 
 def events():
+    """The record as written, oldest first."""
     return [{k: v for k, v in e.items() if not k.startswith("_")} for e in ledger.load(ROOT)]
 
 
+def happened():
+    """The record as things happened (ledger.effective)."""
+    return ledger.effective(events())
+
+
 def add(ev):
-    e = ledger.append(ROOT, ev)
-    print("added", e["type"], e.get("id", ""), e["date"])
-    return e
+    return add_all([ev])[0]
+
+
+def add_all(evs):
+    """Append entries in one go (the record is verified once). One dated before the record's newest entry joins it
+    today and counts from its own day (ledger.place)."""
+    if not evs:
+        return []
+    known, placed = events(), []
+    for ev in evs:
+        ev = ledger.place(known + placed, ev)
+        placed.append(ev)
+    out = ledger.append_many(ROOT, placed)
+    for e in out:
+        print("added", e["type"], e.get("id", ""), e["date"], *(["counts from", e["counts_from"]] if e.get("counts_from") else []))
+    return out
 
 
 def staging():
@@ -33,17 +140,34 @@ def today():
     return dt.date.today().isoformat()
 
 
-def is_weekday(d):
-    return dt.date.fromisoformat(d).weekday() < 5
+# drand quicknet: one fixed network, named by its chain hash. Its public key never changes, so it is written here
+# rather than taken from whichever relay answers.
+DRAND = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
+DRAND_KEY = ("83cf0f2896adee7eb8b5f01fcad3912212c437e0073e911fb90022d3e760183c8c4b450b6a0a6c3ac6a5776a2d106451"
+             "0d1fec758c921cc22b0e17e63aaf4bcb5ed66304de9cf809bd274ca73bab4af5a6e9c76a4bc09e76eae8991ef5ece45a")
+DRAND_RELAYS = ("https://api.drand.sh", "https://api2.drand.sh", "https://api3.drand.sh", "https://drand.cloudflare.com")
+
+
+def drand(path, fetch=None):
+    """Ask the drand network, trying its public relays in turn. Every relay serves the same numbers."""
+    err = None
+    for base in DRAND_RELAYS:
+        try:
+            return (fetch or get)(f"{base}/{DRAND}/{path}")
+        except (OSError, ValueError) as ex:
+            err = ex
+            print(f"{base} did not answer: {ex}")
+    raise err
 
 
 def drand_at(when_utc):
-    """drand mainnet (quicknet, 3 s rounds) randomness for the first round at or after a time."""
-    chain = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
-    info = get(f"https://api.drand.sh/{chain}/info")
+    """drand mainnet (quicknet, 3 s rounds) randomness for the first round after a time."""
+    info = drand("info")
     rnd = max(1, int((when_utc.timestamp() - info["genesis_time"]) // info["period"]) + 1)
-    r = get(f"https://api.drand.sh/{chain}/public/{rnd}")
-    return dict(chain=chain, round=r["round"], randomness=r["randomness"])
+    r = drand(f"public/{rnd}")
+    if r["round"] != rnd:
+        raise ValueError(f"asked drand for round {rnd} and got {r['round']}")
+    return dict(chain=DRAND, round=r["round"], randomness=r["randomness"])
 
 
 def holdings(evs, portfolio, lineage=False):
@@ -54,7 +178,7 @@ def holdings(evs, portfolio, lineage=False):
     reviews count for it, as (id, until): itself with until None, plus each parent it inherited its
     date from, up to the day of the merger or spin-off."""
     h, line = {}, {}
-    for e in evs:
+    for e in ledger.effective(evs):
         t = e["type"]
         if t == "buy" and e["portfolio"] == portfolio:
             if e["id"] not in h:
@@ -79,7 +203,7 @@ def held(evs, portfolio):
 
 def company(evs, cid):
     c = {}
-    for e in evs:
+    for e in ledger.effective(evs):
         if e.get("id") == cid and e["type"] in ("draw", "ticker_change"):
             c.update({k: v for k, v in e.items() if k in ("ticker", "name", "cik", "market_cap", "sector")})
         elif e["type"] == "corporate" and e.get("new_id") == cid:   # shares received in a merger or spin-off
@@ -88,6 +212,7 @@ def company(evs, cid):
 
 
 def sha(s):
+    """SHA-256 of a text, in hex."""
     return hashlib.sha256(s.encode()).hexdigest()
 
 
@@ -116,7 +241,7 @@ def buy_session(e):
     when = (e.get("timing") or {}).get("round_published_at") or e.get("decided_at")
     if when:
         return first_session_after(when)
-    d = dt.date.fromisoformat(e["date"]) + dt.timedelta(days=1)
+    d = dt.date.fromisoformat(e.get("counts_from") or e["date"]) + dt.timedelta(days=1)
     while d.weekday() >= 5:
         d += dt.timedelta(days=1)
     return d.isoformat()
@@ -139,5 +264,4 @@ def first_session_after(decided_at):
 
 def protocol_sha256():
     """SHA-256 of research/PROTOCOL.md exactly as read for this run (section 5: every verdict names its text)."""
-    import hashlib
     return hashlib.sha256(open(os.path.join(ROOT, "research", "PROTOCOL.md"), "rb").read()).hexdigest()

@@ -37,15 +37,14 @@ def test_a_decision_without_an_ai_verdict_is_not_an_override():
 
 
 def test_a_recorded_split_explains_its_price_jump(tmp_path, monkeypatch):
-    import edgar
     monkeypatch.setattr(prices, "ROOT", str(tmp_path)); monkeypatch.setattr(prices, "PDIR", str(tmp_path))
     monkeypatch.setattr(prices, "today", lambda: "2026-12-22")
     os.makedirs(tmp_path / "data")
     with open(tmp_path / "X.csv", "w", newline="") as fh:
         csv.writer(fh).writerows([["date", "close"], ["2026-12-18", "0.1171"], ["2026-12-21", "2.72"]])
     opened = []
-    monkeypatch.setattr(edgar, "issue", lambda t, b: opened.append(t))
+    monkeypatch.setattr(prices, "issue_once", lambda t, b: opened.append(t) or True)
     buy = dict(type="buy", id="X", date="2026-12-01", portfolio="random")
     split = dict(type="split", id="X", date="2026-12-21", ratio=0.04)
-    prices.jump_check([buy, split], {"X"})
+    prices.jump_check([buy, split], {"X"}, {})
     assert not opened

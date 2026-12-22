@@ -7,14 +7,23 @@ and a year that grows past PART_BYTES carries on in numbered parts (events/2027-
 file ever gets too big to store, copy or open, however long the record runs. The full format is written up
 in events/FORMAT.md, so anyone can check the record without this code.
 Standard library only, so it runs anywhere for decades.
+
+Maintenance notes
+- append() is the only way into the record. It refuses anything that verify() would later reject: one bad line in
+  an append-only log can't be taken back, and it would stop every entry after it.
+- `date` is the day an entry joined the record, and it never goes backwards. When something happened earlier than
+  that (a buy whose closing price arrived a night late, a takeover typed in a week after it took effect), the entry
+  also carries `counts_from`, the day it really happened: see place() (writing) and effective() (reading).
+- Never tighten validate() or context_errors() in a way an entry already on the record would fail. Rules that only
+  new entries must meet belong in new_entry_errors().
 """
-import glob, hashlib, json, os, re
+import datetime as dt, glob, hashlib, json, math, os, re
 
 SCHEMA_VERSION = 1
 GENESIS = "0" * 64
 PART_BYTES = 25 * 1024 * 1024          # a new part once a file reaches 25 MB (GitHub warns at 50 MB, refuses 100 MB)
 LOG_NAME = re.compile(r"^(\d{4})(?:-p(\d{3}))?\.jsonl$")
-DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}\Z")
 
 # type -> required fields (beyond v, seq, type, date, prev, hash)
 REQUIRED = {
@@ -56,9 +65,13 @@ ENUMS = {
 }
 LATE = {"dividend": "amount", "split": "ratio"}   # what a correction can add, and the figure it must carry
 RULES = {"X1", "X2", "X3", "X4", "RW1", "RW2", "RW3", "RW4"}
+# Entries that can count from an earlier day than the one they were recorded on. Judgements (a verdict, a decision, a
+# Warren-Charlie review) can't: they count from the day they are on the record, so nobody can pick a known price.
+CAN_COUNT_EARLIER = {"config_change", "draw", "buy", "random_review", "corporate", "ticker_change"}
 
 
 def canon(obj):
+    """The one written form of an entry (FORMAT.md): changing it would change every fingerprint."""
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
@@ -109,7 +122,87 @@ def validate(ev):
     for f in ("price", "amount", "ratio"):
         if f in ev and not (isinstance(ev[f], (int, float)) and ev[f] >= 0):
             errs.append(f"{f} must be a non-negative number")
+    if "counts_from" in ev:
+        if t not in CAN_COUNT_EARLIER:
+            errs.append(f"{t}: counts_from is only for {sorted(CAN_COUNT_EARLIER)}")
+        if not (DATE.match(str(ev["counts_from"])) and str(ev["counts_from"]) < str(ev.get("date", ""))):
+            errs.append("counts_from must be YYYY-MM-DD, before the entry's own date")
     return errs
+
+
+def real_date(s):
+    """True for a day that exists (2027-02-30 has the right shape but isn't one)."""
+    try:
+        return bool(DATE.match(str(s))) and bool(dt.date.fromisoformat(str(s)))
+    except ValueError:
+        return False
+
+
+def today_utc():
+    """The latest day an entry may carry (UTC; the desk's New York date is never ahead of it)."""
+    return dt.datetime.now(dt.timezone.utc).date().isoformat()
+
+
+def new_entry_errors(prev_events, ev):
+    """Checks for an entry about to be written, beyond the ones every stored entry must pass. Each stops a line that
+    could never be taken back: verify() or the build would trip over it for good."""
+    errs, t, today = [], ev.get("type"), today_utc()
+    for f in ("date", "counts_from", "ex_date"):
+        if f in ev and not real_date(ev[f]):
+            errs.append(f"{f} {ev[f]!r} is not a real day (YYYY-MM-DD)")
+    if errs:
+        return errs
+    if ev["date"] > today:   # it would hold every later entry back until that day came
+        errs.append(f"{t}: the date {ev['date']} is in the future (today is {today})")
+    newest = max((e.get("date", "") for e in prev_events), default="")
+    if ev["date"] < newest and t != "correction" and not ev.get("test_fixture"):
+        errs.append(f"{t}: dated {ev['date']}, before the record's newest entry ({newest}); use ledger.place() to date it")
+    for f in ("price", "amount", "ratio"):
+        if isinstance(ev.get(f), bool) or (isinstance(ev.get(f), float) and not math.isfinite(ev[f])):
+            errs.append(f"{f} must be an ordinary number")
+    if t == "buy" and not ev.get("price"):
+        errs.append("buy: the price must be above 0")
+    if t == "split" and not ev.get("ratio"):
+        errs.append("split: the ratio must be above 0")
+    if t in ("exit", "review", "corporate", "ticker_change", "dividend", "split", "random_review") and \
+            not any(ev["id"] in (e.get("id"), e.get("new_id")) for e in prev_events):
+        errs.append(f"{t}: {ev['id']} is not a company on the record")
+    return errs
+
+
+def place(prev_events, ev):
+    """The entry, dated so it can join the record. If something newer is already there, it takes the newest entry's
+    date, and an entry that can count earlier keeps its real day in `counts_from` (effective() puts it back there)."""
+    newest = max((e.get("date", "") for e in prev_events), default="")
+    if str(ev.get("date", "")) >= newest or ev.get("test_fixture"):   # test entries may be dated in the past
+        return ev
+    moved = {**ev, "date": newest}
+    if ev.get("type") in CAN_COUNT_EARLIER:
+        moved["counts_from"] = ev["date"]
+    return moved
+
+
+def effective(events):
+    """The entries as things happened, for working out holdings and values: an entry with `counts_from` moves to that
+    day, after the entries already there, so arriving late gives the same result as arriving on time. `date` becomes the
+    day it counts from and `recorded` the day it was written. The record itself is never reordered: use the plain
+    list for anything about the chain, fingerprints or proofs."""
+    late = [e for e in events if e.get("counts_from")]
+    if not late:
+        return events
+    out = [e for e in events if not e.get("counts_from")]
+    for e in late:
+        i = max((n for n, x in enumerate(out) if x["date"] <= e["counts_from"] and x["seq"] < e["seq"]), default=-1) + 1
+        out.insert(i, {**e, "date": e["counts_from"], "recorded": e["date"]})
+    return out
+
+
+def params_in_force(events, params):
+    """The settings after every config_change so far; `params` (config/params.json) fills in keys never recorded."""
+    for e in events:
+        if e["type"] == "config_change":
+            params = {**params, **e["params"]}
+    return params
 
 
 def ex_date(ev, kind):
@@ -254,7 +347,6 @@ def target_file(root, date, existing, limit=None):
 def attachments(root, events):
     """Files the record points to with a fingerprint ("file" + "file_sha256"): each must still exist and
     match. Returns (checked, problems). Files without a fingerprint in the entry are not counted."""
-    import hashlib
     checked, probs = 0, []
     for e in events:
         f, h = e.get("file"), e.get("file_sha256")
@@ -328,21 +420,39 @@ def make_event(prev_events, ev):
 
 
 def append(root, ev, sample=False):
+    """Check one entry against the whole record and write it. The only door into the record."""
+    return append_many(root, [ev], sample)[0]
+
+
+def append_many(root, evs, sample=False):
+    """append() for several entries: the record is read and verified once, not once per entry. Each entry is checked
+    against those before it, and nothing is written unless all of them pass."""
     events = load(root, sample)
     ok, probs, _ = verify(events)
     if not ok:
         raise SystemExit("Refusing to append: the existing log fails verification:\n" + "\n".join(probs[:20]))
-    if ev.get("test_fixture") and mode(root) != "staging":
-        raise SystemExit("Refusing to append: test entries belong only in the test record, never in the permanent one.")
-    sealed = {int(e["year"]) for e in events if e.get("type") == "seal"}
-    if ev.get("type") != "seal" and sealed and int(str(ev.get("date", "0"))[:4]) <= max(sealed):
-        raise SystemExit(f"Refusing to append: {max(sealed)} is sealed. Date the entry in the current year (use a correction event).")
-    new = make_event([{k: v for k, v in e.items() if not k.startswith("_")} for e in events], ev)
+    chain, out = [{k: v for k, v in e.items() if not k.startswith("_")} for e in events], []
+    for ev in evs:
+        if ev.get("test_fixture") and mode(root) != "staging":
+            raise SystemExit("Refusing to append: test entries belong only in the test record, never in the permanent one.")
+        sealed = {int(e["year"]) for e in chain if e.get("type") == "seal"}
+        if ev.get("type") != "seal" and sealed and int(str(ev.get("date", "0"))[:4]) <= max(sealed):
+            raise SystemExit(f"Refusing to append: {max(sealed)} is sealed. Date the entry in the current year (use a correction event).")
+        new = make_event(chain, ev)
+        errs = [] if sample else new_entry_errors(chain, new)
+        if errs:
+            raise ValueError("; ".join(errs))
+        chain.append(new)
+        out.append(new)
     os.makedirs(event_dir(root), exist_ok=True)
-    path = files(root, sample)[0] if sample else target_file(root, new["date"], files(root))
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(canon(new) + "\n")
-    return new
+    for new in out:
+        path = files(root, sample)[0] if sample else target_file(root, new["date"], files(root))
+        # A file whose last line lost its line break (a hand edit, an interrupted copy) gets it back first, or the
+        # new entry would be glued to the old line and neither could be read.
+        torn = os.path.exists(path) and os.path.getsize(path) and open(path, "rb").read()[-1:] != b"\n"
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(("\n" if torn else "") + canon(new) + "\n")
+    return out
 
 
 def append_only(old_text, new_text):
@@ -357,7 +467,9 @@ def protocol_entry(root, ev):
     sha = ev.get("protocol_sha256")
     if not sha or any(e["type"] == "config_change" and e.get("protocol_sha256") == sha for e in load(root)):
         return None
-    params = json.load(open(os.path.join(root, "config", "params.json")))   # unchanged settings: the engine merges them as they are
-    return append(root, dict(type="config_change", date=ev["date"], params=params, protocol=ev.get("protocol"), protocol_sha256=sha,
+    evs = load(root)
+    # The settings in force, unchanged: a config/params.json edited without its own entry must not slip in here
+    params = params_in_force(evs, json.load(open(os.path.join(root, "config", "params.json"))))
+    return append(root, dict(type="config_change", date=max([ev["date"]] + [e["date"] for e in evs]), params=params, protocol=ev.get("protocol"), protocol_sha256=sha,
                              note=f"The research rules, version {ev.get('protocol')}, are used from here on. Their exact text has the fingerprint "
                                   f"{sha}; what changed is listed in the rules' own changelog."))

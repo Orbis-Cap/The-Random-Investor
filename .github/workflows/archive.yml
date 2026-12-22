@@ -9,6 +9,7 @@ on:
         type: boolean
         default: true
 permissions: { contents: write }
+concurrency: { group: ledger, cancel-in-progress: false, queue: max }   # it adds entries, so it waits its turn like the others
 jobs:
   archive:
     runs-on: ubuntu-latest
@@ -19,13 +20,14 @@ jobs:
       GL_PROJECT: ${{ vars.GITLAB_PROJECT }}
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with: { ref: main, fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Only archive the permanent record (skipped during the test run)
         run: |
           python3 -c "import json;print('LIVE=' + ('1' if json.load(open('config/mode.json')).get('mode') == 'live' else '0'))" >> $GITHUB_ENV
           if [ "${{ inputs.rehearse }}" = "true" ]; then echo "LIVE=0" >> $GITHUB_ENV; echo "REHEARSE=1" >> $GITHUB_ENV; fi
+          if grep -q "\"$(date -u +%Y-%m)\"" data/archives.json 2>/dev/null; then echo "This month's archive is already on the record: nothing to do."; echo "LIVE=0" >> $GITHUB_ENV; fi
       - name: Rehearsal (files only, nothing recorded or published)
         if: env.REHEARSE == '1'
         run: |
@@ -79,15 +81,17 @@ jobs:
           Y=$(( $(date -u +%Y) - 1 ))
           H=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import ledger; print(ledger.year_head('.', $Y) or '')")
           if [ -n "$H" ]; then python3 tools/tri.py add seal "{\"year\": $Y, \"head\": \"$H\"}"; fi
+      - name: GitHub release with the archive (before the entry is saved, so the record never links to a missing file)
+        if: env.LIVE == '1'
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |   # a run that stopped half-way is run again: its release exists, so its files are replaced
+          gh release create "archive-${M}" dist/* --title "Archive ${M}" --notes "Monthly offline copy of the site and the full ledger." \
+            || gh release upload "archive-${M}" dist/* --clobber
       - name: Commit the archive entry (and seal)
         if: env.LIVE == '1'
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           tools/push.sh "Archive and seal ${M} [skip ci]" events data/archives.json site/data site/archive
-      - name: GitHub release with the archive
-        if: env.LIVE == '1'
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-        run: gh release create "archive-${M}" dist/* --title "Archive ${M}" --notes "Monthly offline copy of the site and the full ledger."
       - name: GitLab copy (the archive files, and the repository with its comments branch)
         if: env.LIVE == '1' && (env.GL_TOKEN != '')
         run: |

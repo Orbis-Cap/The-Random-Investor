@@ -6,7 +6,8 @@
 msg="$1"; shift
 git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
 git config merge.ours.driver true
-git add -A "$@" 2>/dev/null
+# One path at a time: git add refuses the whole list when a single path doesn't exist, which would save nothing
+for p in "$@"; do git add -A -- "$p" 2>/dev/null; done
 git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
 git commit -q -m "$msg"
 for t in 1 2 3 4 5; do
@@ -31,4 +32,5 @@ for t in 1 2 3 4 5; do
   fi
   sleep $((t * 4))
 done
+echo "GitHub refused the push five times: not saved"
 exit 1

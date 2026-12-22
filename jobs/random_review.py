@@ -2,9 +2,12 @@
 Each holding is reviewed on the anniversary of the day it was opened (the next trading day if
 the market is shut or the job missed a day). A holding sold and bought again starts a new date;
 shares received in a merger or spin-off keep the parent's date (common.holdings). digest = SHA-256(drand randomness | "TRI|random-review" | id | date);
-last hex digit odd = Sell at that day's close, even = Hold. Nothing else tilts it."""
-import csv, datetime as dt, os
-from common import ROOT, add, events, today, holdings, drand_at, sha
+last hex digit odd = Sell at that day's close, even = Hold. Nothing else tilts it.
+
+A review whose close or random number arrives late joins the record on the day it is found and counts from its own
+date (ledger.place), so an outage never changes an outcome and never stops the record."""
+import datetime as dt, os, sys
+from common import ROOT, add, closes, happened, today, holdings, drand_at, sha
 
 
 def anniversary(first_buy, year):
@@ -33,26 +36,14 @@ def decide(randomness, cid, d):
     return digest, ("sell" if int(digest[-1], 16) % 2 else "hold")
 
 
-def close_on(cid, d):
-    path = os.path.join(ROOT, "data", "prices", cid + ".csv")
-    for r in csv.reader(open(path)):
-        if r and r[0] == d:
-            return float(r[1])
-    return None
-
-
 def first_close_on_or_after(cid, day):
-    path = os.path.join(ROOT, "data", "prices", cid + ".csv")
-    if not os.path.exists(path):
-        return None, None
-    for r in csv.reader(open(path)):
-        if r and r[0][:1].isdigit() and r[0] >= day:
-            return r[0], float(r[1])
-    return None, None
+    """(date, close) of the first stored close on or after a day, or (None, None)."""
+    return next(((d, v) for d, v in closes(os.path.join(ROOT, "data", "prices", cid + ".csv")) if d >= day), (None, None))
 
 
 def due_now(evs, d):
-    """[(id, anniversary)] for the Random holdings whose yearly review is due on day d."""
+    """[(id, anniversary)] for the Random holdings whose yearly review is due on day d. evs: the record as things
+    happened (common.happened)."""
     first, line = holdings(evs, "random", lineage=True)
     out = []
     for cid in sorted(first):
@@ -67,16 +58,21 @@ def due_now(evs, d):
 def main():
     """The review date is the first trading day on or after the anniversary, whenever this job runs,
     so a late price or a missed run never changes the date, the beacon or the outcome."""
-    d = today()
-    evs = events()
+    d, failed = today(), 0
+    evs = happened()
     for cid, ann in due_now(evs, d):
         rd, price = first_close_on_or_after(cid, ann.isoformat())
         if rd is None or rd > d:
             print("no close yet for", cid, "after its anniversary"); continue
-        beacon = drand_at(dt.datetime.combine(dt.date.fromisoformat(rd), dt.time(20, 0), dt.timezone.utc))
+        try:
+            beacon = drand_at(dt.datetime.combine(dt.date.fromisoformat(rd), dt.time(20, 0), dt.timezone.utc))
+        except (OSError, ValueError) as ex:   # the next run asks for the same round, so nothing changes but the wait
+            print(f"{cid}: drand did not answer ({ex}); reviewed on the next run"); failed += 1; continue
         digest, result = decide(beacon["randomness"], cid, rd)
         add(dict(type="random_review", date=rd, id=cid, seed=f"{beacon['randomness']}|TRI|random-review|{cid}|{rd}",
                  digest=digest, result=result, price=price, source=f"drand round {beacon['round']}"))
+    if failed:
+        sys.exit(f"{failed} yearly review(s) are waiting for drand")
 
 
 if __name__ == "__main__":
