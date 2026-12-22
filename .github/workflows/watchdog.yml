@@ -2,7 +2,7 @@ name: Watchdog
 # A failed job or a missed scheduled run opens one GitHub issue (label "watchdog").
 on:
   workflow_run:
-    workflows: ["Daily record", "Weekly universe and draw", "Warren–Charlie research", "Monthly archive and mirrors", "Verify and build", "Go live", "Reset the test record", "Calibration (drift check)", "Live price check", "Plain words for AI verdicts", "Price cross-check", "Weekly backup"]
+    workflows: ["Daily record", "Weekly universe and draw", "Warren–Charlie research", "Monthly archive and mirrors", "Verify and build", "Go live", "Reset the test record", "Calibration (drift check)", "Live price check", "Plain words for AI verdicts", "Price cross-check", "Weekly backup", "Research retry (once a day, after the free AI allowances reset)"]
     types: [completed]
   schedule:
     - cron: "7 1,7,13,19 * * *"   # four times a day: was a scheduled run missed? (hourly used ~720 of the 2,000 free private-repo minutes a month)

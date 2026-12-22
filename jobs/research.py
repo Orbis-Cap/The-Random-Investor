@@ -808,13 +808,15 @@ def main():
     ap.add_argument("--price", type=lambda v: float(v) if str(v).strip() else None); ap.add_argument("--pack-only", action="store_true")
     ap.add_argument("--rerun-reason", default=os.environ.get("TRI_RERUN_REASON", ""))
     a = ap.parse_args()
-    # A company that already has an entry verdict is researched again only to fix data or code (P8), before the owner decides
-    from common import events as _evs
-    earlier = [e for e in _evs() if e.get("type") == "ai_verdict" and e.get("id") == a.id and e.get("kind", "entry") == a.kind == "entry"]
+    # A company that already has an entry verdict is researched again only to fix data or code (P8), before the owner
+    # decides. Only the entries since its latest draw count: a company drawn again gets a fresh entry review (M1).
+    from common import events as _evs, ledger as _ledger
+    since = _ledger.since_last_draw(_evs(), a.id)
+    earlier = [e for e in since if e.get("type") == "ai_verdict" and e.get("id") == a.id and e.get("kind", "entry") == a.kind == "entry"]
     if earlier and not a.pack_only:
         if len(a.rerun_reason.strip()) < 20:
             stop("This company already has an AI verdict. A re-run needs a reason of 20+ characters naming the data or code fix (rerun_reason).")
-        if any(e.get("type") == "owner_decision" and e.get("id") == a.id for e in _evs()):
+        if any(e.get("type") == "owner_decision" and e.get("id") == a.id for e in since):
             stop("The owner has already decided on this company, so its verdict can't be re-run.")
     if not a.pack_only:   # the prompts are read from the private repo; stop now, with the reason, if they can't be used
         import prompts

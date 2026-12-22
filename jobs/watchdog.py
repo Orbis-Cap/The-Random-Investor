@@ -22,6 +22,8 @@ WATCHED = {
     "weekly.yml": ("Weekly universe and draw", [((0,), 14, 15)]),
     "archive.yml": ("Monthly archive and mirrors", [("monthly", 1, 6, 0)]),
     "backup.yml": ("Weekly backup", [((6,), 4, 0)]),
+    # the safety net for research that stopped when the free AIs ran out: if it stops, nothing else starts that research
+    "research-retry.yml": ("Research retry", [((0, 1, 2, 3, 4, 5, 6), 8, 30)]),
 }
 
 

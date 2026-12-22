@@ -20,7 +20,7 @@ This job runs once a day, just after the free allowances reset, and:
 It never changes a prompt, a test or the record: it only starts the same research job the draw starts."""
 import datetime as dt, glob, json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from common import ROOT, events, github, issue_once
+from common import ROOT, events, github, held, issue_once
 
 QUEUE = os.path.join(ROOT, "data", "research-queue.json")
 RETRY_UTC = "08:30"   # the daily run (research-retry.yml): Gemini's free allowance resets 08:00 UTC, OpenRouter's at 00:00 UTC
@@ -47,14 +47,23 @@ def model_choice(req):
 
 
 def waiting(evs):
-    """Drawn companies whose entry research never produced a verdict, a stalemate or an owner decision, oldest first."""
-    done = {e["id"] for e in evs if e.get("type") in ("ai_verdict", "ai_no_consensus") and e.get("kind", "entry") == "entry"}
-    done |= {e["id"] for e in evs if e.get("type") == "owner_decision"}
-    out, seen = [], set()
-    for e in evs:
-        if e.get("type") == "draw" and not e.get("test_fixture") and e["id"] not in done and e["id"] not in seen:
-            seen.add(e["id"])
-            out.append(dict(id=e["id"], ticker=e.get("ticker"), name=e.get("name"), drawn=e.get("date")))
+    """Drawn companies whose entry research never produced a verdict, a stalemate or an owner decision since their latest
+    draw, oldest first. A company drawn again gets a fresh entry review (M1), unless the Warren-Charlie Portfolio holds
+    it: that draw is a review of the holding, which this job doesn't start (jobs/deadlines.py reminds the owner)."""
+    last = {}
+    for n, e in enumerate(evs):
+        if e.get("type") == "draw" and not e.get("test_fixture"):
+            last[e["id"]] = n
+    wc = held(evs, "wc")
+    out = []
+    for cid, n in sorted(last.items(), key=lambda kv: kv[1]):
+        e = evs[n]
+        if e.get("redraw") and cid in held(evs[:n], "wc"):
+            continue
+        done = any(x.get("id") == cid and (x.get("type") == "owner_decision" or
+                   (x.get("type") in ("ai_verdict", "ai_no_consensus") and x.get("kind", "entry") == "entry")) for x in evs[n + 1:])
+        if not done and cid not in wc:
+            out.append(dict(id=cid, ticker=e.get("ticker"), name=e.get("name"), drawn=e.get("date")))
     return out
 
 

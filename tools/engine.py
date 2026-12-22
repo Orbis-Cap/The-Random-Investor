@@ -325,7 +325,16 @@ def run(events, data, params, as_of):
                 old = companies.get(cid, {})
                 companies[cid] = {k: ev.get(k) for k in ("id", "cik", "ticker", "name", "sector", "exchange", "market_cap")}
                 companies[cid]["draws"] = old.get("draws", []) + [dict(date=str(d), seed=ev["seed"])]
-                hist(cid, d, "Drawn by chance" + ("" if first else " again (new Random lot; Warren–Charlie review)"))
+                if first:
+                    hist(cid, d, "Drawn by chance")
+                elif cid in pf["wc"].pos:
+                    hist(cid, d, "Drawn by chance again (new Random lot; a review of the Warren–Charlie holding, no new money)")
+                else:
+                    # M1: not held by Warren–Charlie, so this draw gets a fresh entry review. The earlier verdict and
+                    # decision answered the earlier draw; they stay in the history, and the new draw waits for its own.
+                    decisions.pop(cid, None)
+                    verdicts.pop(cid, None)
+                    hist(cid, d, "Drawn by chance again (new Random lot; a fresh Warren–Charlie entry review)")
             elif t == "buy":
                 p = pf[ev["portfolio"]]
                 kind = ev.get("kind", "entry")

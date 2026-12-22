@@ -25,7 +25,7 @@ index = seed (as an integer) mod N, over the list sorted by symbol. Anyone can r
   python3 jobs/draw.py                          complete the open request
 """
 import datetime as dt, hashlib, json, os, subprocess, sys, time, urllib.request
-from common import ROOT, DRAND, DRAND_KEY, get, add, drand, events, happened, today, sha, staging
+from common import ROOT, DRAND, DRAND_KEY, get, add, drand, events, happened, today, sha, staging, held
 
 LEAD = 300         # seconds between asking and the drand round used: the round can't be known when asked,
                    # and the request has time to reach the record before it is published
@@ -207,7 +207,8 @@ def main():
              seed=dict(method="drand", **beacon, universe_seq=u["seq"], digest=digest, index=int(digest, 16) % len(symbols), n=len(symbols))))
     out = os.environ.get("GITHUB_OUTPUT")
     if out:   # tells the workflow that this run added a draw (research starts only then)
-        open(out, "a").write(f"drawn={cid}\n")
+        # M1: a company the Warren-Charlie Portfolio already holds is reviewed, not entered again (jobs/deadlines.py reminds)
+        open(out, "a").write(f"drawn={cid}\nreview={'1' if redraw and cid in held(evs, 'wc') else ''}\n")
 
 
 def check():
