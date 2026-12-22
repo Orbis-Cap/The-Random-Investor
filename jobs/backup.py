@@ -139,7 +139,7 @@ def backup(rehearse=False, accept_rewrite=False, now=None):
             files[name] = sha256(os.path.join(up, name))
         made = True   # from here on there may be a release to clean up
         gh("Uploading the backup", "release", "create", tag, *(os.path.join(up, f) for f in files), "--prerelease", "--latest=false",
-           "--title", tag, "--notes", "Both repositories as git bundles. How to restore: docs/BACKEND.md, Backups.")
+           "--title", tag, "--notes", "Both repositories as git bundles. How to restore: docs/BACKEND.md in this repository, Backups.")
 
         gh("Downloading the backup again", "release", "download", tag, "-D", down)
         for f, sha in files.items():
