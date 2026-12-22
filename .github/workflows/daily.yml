@@ -21,6 +21,7 @@ jobs:
       ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}               # backup price sources (jobs/pricesources.py); each is optional
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
       MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
       TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
       FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
       ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}

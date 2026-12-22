@@ -1,13 +1,13 @@
 // Vercel function: live quotes for every ticker currently held (display only, never in the record).
 // The keys stay on the server; see _prices.js for the sources and their limits.
-// An answer is kept for 10 minutes, here and in Vercel's CDN, so the price source sees a handful of requests an hour
+// An answer is kept for 5 minutes, here and in Vercel's CDN, so the price source sees a handful of requests an hour
 // however many people have the site open. While the market is closed the page shows the last official close, so
 // nothing is asked then (the nightly job needs the same hourly allowance).
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { config, quotesFor, usable } from "./_prices.js";
 
-const KEEP = 600;                 // seconds
+const KEEP = 300;                 // seconds
 const kept = new Map();           // what this copy of the function fetched: {tickers asked: {at, body}}
 
 /** NYSE hours, the same test as marketState() in site/js/app.js. Holidays pass: the quotes are then old and the page ignores them. */

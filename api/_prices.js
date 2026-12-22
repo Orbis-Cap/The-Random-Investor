@@ -45,12 +45,16 @@ async function tiingoLive(tickers, out, get) {
 }
 async function alpacaLive(tickers, out, get, now) {
   const head = { "APCA-API-KEY-ID": env("ALPACA_KEY_ID"), "APCA-API-SECRET-KEY": env("ALPACA_SECRET_KEY") };
-  await each(chunks(tickers, 100), async part => {
-    const { trades = {} } = await ask(get, "https://data.alpaca.markets/v2/stocks/trades/latest?feed=iex&symbols=" + part.map(encodeURIComponent).join(","), head);
-    // The free feed is one exchange (IEX). A small company may not have traded there today, and its last trade there can
-    // be days old: that counts as no answer, so the next source is asked.
+  // Free in real time: one exchange (IEX), where a small company may not have traded today. Its last trade there can be
+  // days old, which counts as no answer. What is missing is then read from the whole market, 15 minutes late.
+  const feed = (name, want) => each(chunks(want, 100), async part => {
+    const { trades = {} } = await ask(get, `https://data.alpaca.markets/v2/stocks/trades/latest?feed=${name}&symbols=` + part.map(encodeURIComponent).join(","), head);
     for (const t of part) { const at = Date.parse(trades[t]?.t); if (trades[t]?.p > 0 && at && nyDay(at) === nyDay(now)) out[t] = { p: trades[t].p, t: Math.floor(at / 1000) }; }
   });
+  let failed;
+  try { await feed("iex", tickers); } catch (e) { failed = e; }
+  const left = tickers.filter(t => !out[t]);
+  if (left.length) try { await feed("delayed_sip", left); } catch (e) { throw failed || e; }
 }
 const BROWSER = { "User-Agent": "Mozilla/5.0" };
 async function yahooLive(tickers, out, get) {

@@ -4,7 +4,7 @@ name: Price sources check
 on:
   workflow_dispatch:
     inputs:
-      tickers: { description: "Tickers, separated by spaces", default: "KO AAPL", required: true }
+      tickers: { description: "Tickers, separated by spaces, or ALL to compare every holding with its stored closes", default: "KO AAPL", required: true }
   pull_request:
     paths: ["jobs/pricesources.py", "jobs/recheck.py", "api/_prices.js", "tools/live_sources_check.mjs", ".github/workflows/price-sources.yml"]
 permissions: { contents: read }
@@ -21,6 +21,7 @@ jobs:
       TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
       FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
       ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+      SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
       TICKERS: ${{ inputs.tickers || 'KO AAPL JCI OLB RNST' }}
     steps:
       - uses: actions/checkout@v4
