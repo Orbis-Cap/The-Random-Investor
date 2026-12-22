@@ -584,12 +584,8 @@ function renderPortfolios() {
     <tr class="total-row"><td><b>TOTAL</b></td><td>Capital in ${fmtUSD(P.dep)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${fmtUSD(P.value)}</b></td><td class="num"><b>${pctFmt(P.ret)}</b></td><td class="num">${pctFmt(P.bret)}</td><td class="num ${diff >= 0 ? "pos" : "neg"}">${ppFmt(diff)}</td><td class="num">${fmtUSD(T.fees)}</td><td></td></tr></tbody>`);
   labelCells(tbl.parentNode);
   const nStale = P.pos.filter(stale).length;
-<<<<<<< HEAD
-  $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC Section 31 fee ${fmtUSD(T.sec)}, FINRA TAF ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
-  filterPositions();
-=======
   $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC fee on sales ${fmtUSD(T.sec)}, FINRA fee on sales ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
->>>>>>> origin/main
+  filterPositions();
 }
 /* Search in Holdings. Closed positions of older years load first, so a company sold long ago is found too. */
 let posFailed = false;
