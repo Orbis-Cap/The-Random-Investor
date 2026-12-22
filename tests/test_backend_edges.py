@@ -328,20 +328,3 @@ def test_every_job_that_writes_the_record_waits_its_turn():
         if re.search(r"tri\.py (inbox|add|go-live|reset-staging)|jobs/(prices|draw|random_review|testfill)\.py", text) and f != "draw-sweep.yml":
             assert "group: ledger, cancel-in-progress: false, queue: max" in text, f
             assert "ref: main" in text or "git reset -q --hard origin/main" in text, f
-
-
-def test_an_override_after_30_days_is_refused():
-    """Protocol rule 10. Accepting the verdict, or deciding where no verdict stands, stays open."""
-    draw = dict(DRAW, date="2026-03-03")
-    ai = dict(type="ai_verdict", id="A", date="2026-03-04", result="fail", tests={"moat": {"result": "fail"}})
-    dec = lambda date, **k: dict(dict(type="owner_decision", id="A", date=date, decision="pass", accepts_ai=False), **k)
-    errs = lambda prev, ev: ledger.late_override(prev, ev)
-    assert errs([draw, ai], dec("2026-04-02")) == []                                    # day 30
-    assert "closed on 2026-04-02" in errs([draw, ai], dec("2026-04-03"))[0]
-    assert errs([draw, ai], dec("2026-04-03", decision="fail", tests={"moat": "pass"}))  # one test changed is an override too
-    assert errs([draw, ai], dec("2026-04-03", decision="fail", accepts_ai=True)) == []
-    assert errs([draw, ai], dec("2026-04-03", decided_at="2026-04-03T03:00:00Z")) == []  # still 2 April in New York
-    assert errs([draw], dec("2026-05-01")) == []
-    assert errs([draw, ai, dict(ai, type="ai_no_consensus")], dec("2026-05-01")) == []
-    assert errs([draw, ai, dict(draw, date="2026-04-20")], dec("2026-05-01")) == []     # drawn again: a new window
-    assert "closed on" in " ".join(ledger.new_entry_errors([draw, ai], dec("2026-04-03")))

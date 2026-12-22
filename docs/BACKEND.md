@@ -50,9 +50,8 @@ that arrived a night late, a takeover typed in a week later), the entry also car
 
 ## Decisions after the window
 
-An override of the AI verdict is refused once 30 days have passed since the company's latest draw (protocol rule 10).
-`jobs/deadlines.py` warns 7 days before. Accepting the verdict stays open, and so does the owner's own call when no AI
-verdict stands.
+`jobs/deadlines.py` warns 7 days before a company's 30-day research window closes, and again once it has. The ledger does
+not refuse an override made after that (the owner's choice, 22 December 2026), although protocol rule 10 sets the limit.
 
 ## When something fails
 
