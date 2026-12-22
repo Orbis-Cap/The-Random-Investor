@@ -4,8 +4,8 @@ Each draw waits for the Warren-Charlie decision. The aim is to decide within 30 
 (protocol rule 10). This job opens one GitHub issue when 7 of those days are left without an owner decision, and one
 when all 30 have passed. Each reminder is sent once; sent ones are remembered in data/alerts.json.
 
-Two more reminders: a Warren-Charlie holding received in a stock merger is reviewed within 30 days (TODO.md,
-portfolio mechanics), and the SEC and FINRA fee rates are looked up again each January, April and October, when they
+Two more reminders: a Warren-Charlie holding received in a stock merger is reviewed within 30 days (portfolio
+mechanics, M7), and the SEC and FINRA fee rates are looked up again each January, April and October, when they
 usually change.
 """
 import datetime as dt, json, os
