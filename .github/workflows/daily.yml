@@ -51,7 +51,7 @@ jobs:
         id: edgar
         continue-on-error: true
         run: python3 jobs/edgar.py
-      - name: Research-window alerts (7 days left / window closed)
+      - name: Decision reminders (after 23 and 30 days)
         id: deadlines
         continue-on-error: true
         run: python3 jobs/deadlines.py
