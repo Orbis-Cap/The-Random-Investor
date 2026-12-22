@@ -25,7 +25,7 @@ All 75 numbered requirements, against the code on main, the site in a browser (a
 | F4.1–F4.4, F4.6, F4.7 | Figures match the build, the chain check passes in the browser, a draw replays to the same company |
 | F5.1 | Self-hosted comments replaced Giscus (owner, 11 Dec); posting, replying and voting tried against a stand-in service, moderator tests pass |
 | F6.1–F6.3, F7.1, F7.3 | Search, filters, slider, older years, checking page and record viewer tried; the owner recorded decisions from the desk on 12 and 18 Dec |
-| B1–B5, B3a, B8–B10 | 225 Python tests and 5 Node test files pass; the false missed-run alert on Fridays is fixed; the build and deploy ran after every merge today |
+| B1–B5, B3a, B8–B10 | 225 Python tests and 6 Node test files pass; the false missed-run alert on Fridays is fixed; the build and deploy ran after every merge today |
 | M1–M6, M8–M10 | Unit tests; a fee change now applies from its own date and leaves earlier sales alone; an independent recount matched to the cent on 18 Dec |
 | D1–D6, D8, D9 | Draws, nightly runs, the filing reader and the Go live rehearsal all ran on Actions (rehearsal 19 Dec) |
 | A1, A2, A4 | Unit tests, and the packs of the three researched companies |
