@@ -144,3 +144,11 @@ def test_every_owner_entry_has_a_way_in():
 def test_jobs_save_the_letters_folder():
     for f in ("build.yml", "daily.yml", "go-live.yml", "reset-test.yml", "archive.yml"):
         assert re.search(r"\bletters\b", open(os.path.join(ROOT, ".github", "workflows", f)).read()), f
+
+
+def test_the_desk_lists_reviews_that_are_due():
+    """The nightly jobs list them in site.json (reviews_due); every kind they use has words and a choice on the desk."""
+    page = open(os.path.join(ROOT, "private", "admin.html"), encoding="utf-8").read()
+    words = re.search(r"DUE_KIND = \{(.*?)\}", page).group(1)
+    for k in ("annual", "event", "quarterly", "redraw", "merger"):
+        assert f"{k}:" in words and (k == "merger" or f'<option value="{k}">' in page)
