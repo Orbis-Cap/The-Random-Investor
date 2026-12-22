@@ -35,7 +35,7 @@ main{position:fixed;inset:64px 0 0 0;overflow-y:auto;overscroll-behavior:contain
 .intro p{max-width:62ch;font-size:16px;opacity:.95}
 
 /* Summary tiles */
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .tile{display:grid;gap:2px;padding:14px 16px;border-radius:14px;background:rgba(250,246,238,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);text-decoration:none;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.6)}
 .tile b{font:600 26px/1.1 Lora,serif;color:var(--green)}
 .tile span{font-size:14px;color:var(--muted)}
@@ -186,6 +186,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
   <a class="tile" href="#decide" id="tDecide"><b>0</b><span>verdicts to decide</span></a>
   <a class="tile" href="#comments" id="tComments"><b>…</b><span>comments to check</span></a>
   <a class="tile" href="#draw" id="tDraw"><b>–</b><span>last draw</span></a>
+  <a class="tile" href="#lessons" id="tLessons"><b>0</b><span>post-mortems to write</span></a>
   <a class="tile" href="#review" id="tHeld"><b>0</b><span>Warren–Charlie holdings</span></a>
 </nav>
 
@@ -234,6 +235,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
   <p class="empty hide" id="rNone">The Warren–Charlie Portfolio holds nothing yet, so there is nothing to review.</p>
   <div id="rForm" class="fields">
     <label class="field"><span>Company</span><select id="rId"></select></label>
+    <div class="field"><span>Before I decide</span><button class="btn small ghost" id="rRead" type="button" style="justify-self:start">Have the AIs read its newest filings</button><small>Tests 1 to 6 again. Their view appears on the company's page when they are done, which can take a few hours.</small></div>
     <label class="field"><span>What prompted the review</span><select id="rKind"><option value="annual">A new annual report</option><option value="event">Big news</option><option value="quarterly">A quarterly check</option><option value="redraw">Chance drew it again</option></select></label>
     <div class="field"><span>Decision</span><div class="seg" role="radiogroup" aria-label="Decision"><input type="radio" name="rRes" id="rKeep" value="keep" checked><label for="rKeep">Keep</label><input type="radio" name="rRes" id="rSell" value="sell"><label for="rSell">Sell</label></div></div>
     <label class="field hide" id="rRuleBox"><span>Reason to sell</span><select id="rRule"><option value="">Choose one…</option><option value="X1">The original reasoning was wrong</option><option value="X2">The moat or the business economics have worn away</option><option value="X3">Management can no longer be trusted</option><option value="X4">The balance sheet puts survival in doubt</option></select></label>
@@ -243,6 +245,46 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
     <label class="field wide"><span>Note for the company's page</span><small>Verdict first, plain words.</small><textarea id="rNote"></textarea></label>
     <div class="actions field wide"><button class="btn" id="rMake" type="button">Save review</button></div>
     <div class="status field wide" id="rStatus" role="status"></div>
+  </div>
+</section>
+
+<section class="card" id="lessons">
+  <header><h2>Write a post-mortem</h2>
+  <p class="lead">Every sale the Warren–Charlie Portfolio chooses to make gets a short, honest look back: what I expected, what happened and the lesson. It replaces "Post-mortem due" on the Mistakes page. It can't be edited afterwards, but I can add to it.</p></header>
+  <p class="empty hide" id="mNone">The Warren–Charlie Portfolio has sold nothing yet, so there is nothing to write.</p>
+  <div id="mForm" class="fields">
+    <label class="field wide"><span>Sale</span><select id="mSale"></select></label>
+    <div class="field wide" id="mAbout"></div>
+    <label class="field wide"><span>The lesson, in one line</span><small>10 to 300 characters. It is shown first.</small><textarea id="mLesson" style="min-height:64px" maxlength="300"></textarea></label>
+    <label class="field wide"><span>What happened</span><small>What I expected, what I missed and what it cost. No euphemisms. A blank line starts a new paragraph.</small><textarea id="mText" class="grow"></textarea></label>
+    <div class="actions field wide"><button class="btn" id="mMake" type="button">Publish post-mortem</button></div>
+    <div class="status field wide" id="mStatus" role="status"></div>
+  </div>
+</section>
+
+<section class="card" id="letter" data-start="closed">
+  <header><h2>Write the annual letter</h2>
+  <p class="lead">Once a year has finished, its letter starts here with every number filled in. The words are mine. Drafts are private: only this desk can read them. A published letter shows under Companies, Letters, and never changes; anything I got wrong can be put right with a dated correction.</p></header>
+  <p class="empty hide" id="lNone"></p>
+  <div id="lForm" class="fields">
+    <label class="field"><span>Year</span><select id="lYear"></select></label>
+    <div class="field"><span>State</span><span id="lState" class="empty">Loading…</span></div>
+    <label class="field wide"><span>The letter</span><small>Lines in [square brackets] say what to write there: replace or delete them. "## " starts a heading, "- " a list item, **two stars** make bold, and a blank line starts a new paragraph.</small><textarea id="lText" style="min-height:420px"></textarea></label>
+    <div class="actions field wide"><button class="btn" id="lSave" type="button">Save draft</button><button class="btn ghost" id="lFresh" type="button">Start again with fresh numbers</button><button class="btn ghost" id="lPub" type="button">Publish the letter</button></div>
+    <div class="status field wide" id="lStatus" role="status"></div>
+  </div>
+</section>
+
+<section class="card" id="fix" data-start="closed">
+  <header><h2>Put something right, or add a note</h2>
+  <p class="lead">Nothing on the record is ever edited. A correction is a new, dated entry that points to the old one and says what was wrong. It shows on the company's page, and under the post-mortem or letter it is about. It changes words only: it never changes a price, a share count or a return.</p></header>
+  <div class="fields">
+    <label class="field"><span>What to add</span><select id="xKind"><option value="correction">A correction to an entry</option><option value="note">A note</option></select></label>
+    <label class="field"><span>About</span><select id="xCo"></select></label>
+    <label class="field wide" id="xEntBox"><span>Entry to put right</span><select id="xEnt"><option value="">Loading the record…</option></select></label>
+    <label class="field wide"><span id="xLbl">What was wrong, and what is right</span><textarea id="xText" class="grow"></textarea></label>
+    <div class="actions field wide"><button class="btn" id="xMake" type="button">Add it to the record</button></div>
+    <div class="status field wide" id="xStatus" role="status"></div>
   </div>
 </section>
 
@@ -265,9 +307,11 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
     <label class="field"><span>Company</span><select id="kId"></select></label>
     <label class="field"><span>What happened</span><select id="kAct">
       <option value="cash_takeover">Bought out for cash</option><option value="stock_merger">Merged into another company</option><option value="spinoff">Split off a new company</option>
-      <option value="ticker_change">Changed its ticker</option><option value="delisting">Stopped trading on the exchange</option><option value="bankruptcy">Went bankrupt, shares cancelled</option></select></label>
-    <label class="field"><span>Date it took effect</span><input id="kDate" type="date"></label>
+      <option value="ticker_change">Changed its ticker</option><option value="late_dividend">Paid a dividend the record missed</option><option value="late_split">Split its shares, and the record missed it</option><option value="delisting">Stopped trading on the exchange</option><option value="bankruptcy">Went bankrupt, shares cancelled</option></select></label>
+    <label class="field"><span id="kDateLbl">Date it took effect</span><input id="kDate" type="date"></label>
     <label class="field" data-for="cash_takeover delisting"><span id="kPxLbl">Price paid per share ($)</span><input id="kPx" type="number" step="0.0001" min="0" inputmode="decimal"></label>
+    <label class="field" data-for="late_dividend"><span>Dividend per share ($)</span><input id="kDiv" type="number" step="0.000001" min="0" inputmode="decimal"></label>
+    <label class="field" data-for="late_split"><span>New shares for each old share</span><input id="kSplit" type="number" step="0.000001" min="0" inputmode="decimal"><small>2 for a 2-for-1 split; 0.1 for a 1-for-10 reverse split.</small></label>
     <label class="field" data-for="stock_merger spinoff ticker_change"><span id="kTkLbl">New ticker</span><input id="kTk" placeholder="ABC" autocapitalize="characters"></label>
     <label class="field" data-for="stock_merger spinoff"><span>New company's name</span><input id="kNm"></label>
     <label class="field" data-for="stock_merger spinoff"><span>SEC number (CIK)</span><input id="kCik" inputmode="numeric"><small>The new company's CIK on sec.gov. It keeps the record straight if the ticker changes later.</small></label>
@@ -390,7 +434,7 @@ function grow(t) { t.style.height = "auto"; t.style.height = Math.max(110, t.scr
 document.addEventListener("input", e => { if (e.target.matches && e.target.matches("textarea.grow")) grow(e.target); });
 
 // ---------- Rewrite helper: the AI tidies or rephrases MY text; mine stays until I press "Use this"
-const fieldOf = t => t.id === "fComment" ? "commentary" : t.id === "fReason" ? "reason" : t.dataset.n;
+const fieldOf = t => t.id === "mLesson" ? "pm_lesson" : t.id === "mText" ? "pm_text" : t.id === "fComment" ? "commentary" : t.id === "fReason" ? "reason" : t.dataset.n;
 function addPolish(t) {
   if (t.nextElementSibling && t.nextElementSibling.classList.contains("polish")) return;
   const box = document.createElement("div"); box.className = "polish";
@@ -502,7 +546,7 @@ let drafted = {};   // which of my notes were drafted from an AI answer: shown o
 document.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (!b || !b.closest("#pending")) return; cur = D.picks.find(p => p.id === b.dataset.id); openForm(); });
 $("#fCancel").onclick = () => { $("#form").hidden = true; cur = null; };
 function openForm() {
-  drafted = {};
+  for (const k of Object.keys(drafted)) if (!k.startsWith("pm_")) delete drafted[k];
   const f = $("#form"); f.hidden = false; clear($("#fStatus")); setShut($("#decide"), false);
   $("#fTitle").textContent = `${cur.name} (${cur.ticker})`;
   const A = cur.ai, noAi = '<span class="pill flag">No AI verdict</span>';
@@ -591,6 +635,12 @@ async function save(obj, el, name, done) {
       <details><summary>Show the entry that wasn't saved</summary><pre>${esc(JSON.stringify(obj, null, 2))}</pre></details>`);
   }
 }
+async function deskApi(action, body) {   // GET without a body, POST with one; throws with the server's own words
+  const r = await fetch("/api/admin?action=" + action, {credentials: "same-origin", ...(body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "the server answered " + r.status);
+  return j;
+}
 $("#make").onclick = () => {
   const st = $("#fStatus"), m = mine(), decision = radio("overall"), reason = $("#fReason").value.trim();
   if (KEYS.some(k => !m[k])) { status(st, "err", "Make my call on every test first (Pass or Fail)."); return; }
@@ -604,7 +654,7 @@ $("#make").onclick = () => {
   const ev = {type: "owner_decision", date: today, decided_at: new Date().toISOString(), id: cur.id, decision, accepts_ai: accepts,
     reason: reason || "Agree with the verdict and every test.", tests_overridden: changed, tests: m,
     ...(commentary ? {commentary} : {}), ...(Object.keys(test_notes).length ? {test_notes} : {})};
-  const dw = Object.fromEntries(Object.entries(drafted).filter(([f]) => f === "commentary" ? commentary : f === "reason" ? reason && !accepts : test_notes[f]));
+  const dw = Object.fromEntries(Object.entries(drafted).filter(([f]) => f.startsWith("pm_") ? false : f === "commentary" ? commentary : f === "reason" ? reason && !accepts : test_notes[f]));
   if (Object.keys(dw).length) ev.drafted_with_ai = dw;
   save(ev, st, `owner-${cur.id}-${today}.json`, () => { $("#make").disabled = true; markSent(ev.id); });
 };
@@ -679,6 +729,125 @@ $("#rMake").onclick = () => {
   save(ev, st, `review-${ev.id}-${today}.json`);
 };
 
+$("#rRead").onclick = async () => {
+  const b = $("#rRead"), st = $("#rStatus"); b.disabled = true; status(st, "wait", "Starting…");
+  try { await deskApi("review-research", {id: $("#rId").value}); status(st, "ok", "<b>Started.</b> The AIs' view appears on the company's page when they are done. If the free AIs are out for today, start it again tomorrow."); }
+  catch (e) { status(st, "err", "<b>Didn't start.</b> " + esc(e.message)); b.disabled = false; }
+};
+$("#rId").addEventListener("change", () => { $("#rRead").disabled = false; });
+
+// ---------- Post-mortems: one per sale. The list comes from the site's Mistakes page data
+const PM_KEY = "tri-desk-sent-lessons";
+const sales = (D.stats.mistakes || []).filter(m => m.date && m.text), saleKey = m => m.id + "|" + m.date;
+const pmSent = (() => { try { return JSON.parse(localStorage.getItem(PM_KEY) || "{}"); } catch { return {}; } })();
+for (const [k, t] of Object.entries(pmSent)) if (Date.now() - t > 6 * 3600000 || !sales.some(m => saleKey(m) === k && !m.notes.length)) delete pmSent[k];
+function pmList(keep) {
+  const due = sales.filter(m => !m.notes.length && !pmSent[saleKey(m)]), done = sales.filter(m => !due.includes(m));
+  $("#tLessons b").textContent = due.length; $("#tLessons").classList.toggle("alert", due.length > 0);
+  const opt = m => `<option value="${esc(saleKey(m))}">${label(m)}, sold ${fmt(m.date)}</option>`;
+  $("#mSale").innerHTML = (due.length ? `<optgroup label="Still to write (${due.length})">${due.map(opt).join("")}</optgroup>` : "") + (done.length ? `<optgroup label="Written: add to it">${done.map(opt).join("")}</optgroup>` : "");
+  if (keep) $("#mSale").value = keep;
+  pmShow();
+}
+function pmShow() {
+  const m = sales.find(x => saleKey(x) === $("#mSale").value); if (!m) return;
+  $("#mAbout").innerHTML = `<p>Bought ${fmt(m.bought)}, sold ${fmt(m.date)}. ${esc(m.text)}</p>` + (pmSent[saleKey(m)] ? "<p class='empty'>My post-mortem is saved and on its way to the site.</p>" : "") +
+    m.notes.map(n => `<p class="empty">Written on ${fmt(n.date)}: ${esc(n.lesson)}</p>`).join("");
+}
+if (!sales.length) { $("#mNone").classList.remove("hide"); $("#mForm").classList.add("hide"); }
+pmList(); $("#mSale").onchange = pmShow;
+$$("#mLesson, #mText").forEach(addPolish);
+$("#mMake").onclick = async () => {
+  const st = $("#mStatus"), m = sales.find(x => saleKey(x) === $("#mSale").value), lesson = $("#mLesson").value.trim(), text = $("#mText").value.trim(), b = $("#mMake");
+  if (!m) return status(st, "err", "Pick the sale this is about.");
+  if (lesson.length < 10 || lesson.length > 300) return status(st, "err", "Write the lesson in one line, 10 to 300 characters.");
+  if (text.length < 40) return status(st, "err", "Say what happened, in at least 40 characters.");
+  const ev = {type: "post_mortem", date: today, id: m.id, sale_date: m.date, lesson, text};
+  const dw = Object.fromEntries(["lesson", "text"].filter(k => drafted["pm_" + k]).map(k => [k, drafted["pm_" + k]]));
+  if (Object.keys(dw).length) ev.drafted_with_ai = dw;
+  b.disabled = true;
+  await save(ev, st, `post-mortem-${m.id}-${m.date}.json`, () => {
+    pmSent[saleKey(m)] = Date.now(); try { localStorage.setItem(PM_KEY, JSON.stringify(pmSent)); } catch {}
+    $("#mLesson").value = ""; $("#mText").value = ""; delete drafted.pm_lesson; delete drafted.pm_text; $$("#lessons .pstat").forEach(x => x.textContent = ""); pmList();
+  });
+  b.disabled = false;
+};
+
+// ---------- The annual letter: numbers by the build (data/letter-drafts.json), words by me, drafts in the private repo
+let lDrafts = {}, lSha = "", lSaved = "", lCur = "";
+const lDirty = () => $("#lText").value !== lSaved;
+async function lOpen(y) {
+  lCur = y; $("#lState").textContent = "Loading…"; clear($("#lStatus")); $$("#letter .btn").forEach(b => b.disabled = true);
+  try {
+    const j = await deskApi("letter&year=" + y);
+    if (lCur !== y) return;
+    lSha = j.sha || ""; $("#lText").value = lSaved = j.draft ? j.draft.text : lDrafts[y] || "";
+    $("#lState").textContent = j.draft ? "My draft, saved " + when(j.draft.at) : "Not started: only the numbers are filled in";
+    $$("#letter .btn").forEach(b => b.disabled = false);
+  } catch (e) { $("#lText").value = lSaved = ""; $("#lState").textContent = "Not loaded"; status($("#lStatus"), "err", esc(e.message) + ". Pick the year again to retry."); }
+}
+async function lSave() {
+  const text = $("#lText").value, y = lCur, j = await deskApi("letter-draft", {year: y, text, sha: lSha});
+  lSha = j.sha || ""; lSaved = text; $("#lState").textContent = "My draft, saved " + when(j.at);
+}
+(async () => {
+  try { const r = await fetch("data/letter-drafts.json"); lDrafts = r.ok ? await r.json() : {}; } catch {}
+  const ys = Object.keys(lDrafts).sort().reverse();
+  if (!ys.length) { $("#lForm").classList.add("hide"); $("#lNone").classList.remove("hide"); $("#lNone").textContent = (D.letters || []).length ? "Every finished year has its letter." : "No year has finished yet. The first letter can be written in January."; return; }
+  $("#lYear").innerHTML = ys.map(y => `<option>${y}</option>`).join(""); lOpen(ys[0]);
+})();
+$("#lYear").onchange = e => {
+  if (lDirty() && !confirm("This letter has changes that aren't saved. Leave it anyway?")) { e.target.value = lCur; return; }
+  lOpen(e.target.value);
+};
+window.addEventListener("beforeunload", e => { if (lDirty()) e.preventDefault(); });
+$("#lSave").onclick = async () => {
+  status($("#lStatus"), "wait", "Saving…");
+  try { await lSave(); status($("#lStatus"), "ok", "<b>Draft saved.</b> Only this desk can read it."); } catch (e) { status($("#lStatus"), "err", "<b>Not saved.</b> " + esc(e.message) + ". My text is still here."); }
+};
+$("#lFresh").onclick = () => { if (confirm("Replace the text on this page with a fresh start? The saved draft stays until I press Save draft.")) $("#lText").value = lDrafts[lCur] || ""; };
+$("#lPub").onclick = async () => {
+  if (!confirm(`Publish the ${lCur} letter? After this it can't be edited.`)) return;
+  const b = $("#lPub"); b.disabled = true; status($("#lStatus"), "wait", "Saving…");
+  try { if (lDirty()) await lSave(); } catch (e) { b.disabled = false; return status($("#lStatus"), "err", "<b>Not published.</b> " + esc(e.message)); }
+  let ok = false;
+  await save({type: "letter", date: today, year: +lCur, text: lSaved}, $("#lStatus"), `letter-${lCur}.json`, () => { ok = true; });
+  b.disabled = ok;
+};
+
+// ---------- Corrections and notes
+const xCos = [...D.picks].sort((a, b) => String(a.ticker).localeCompare(b.ticker));
+$("#xCo").innerHTML = `<option value="">The whole experiment</option>` + xCos.map(p => `<option value="${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`).join("");
+const X_NAME = {draw: "Company drawn", buy: "Bought", ai_verdict: "AI verdict", owner_decision: "My decision", review: "Warren–Charlie review", random_review: "Random yearly review", corporate: "Company news", dividend: "Dividend", split: "Stock split", ticker_change: "Ticker change", note: "Note", post_mortem: "Post-mortem", correction: "Correction", letter: "Annual letter", archive: "Monthly copy", exit: "Sold", ai_no_consensus: "AIs couldn't agree", draw_request: "Draw asked for", draw_void: "Draw cancelled", universe: "Stock list fixed", config_change: "Settings change", seal: "Year sealed"};
+let xRows = null;
+async function xLoad() {
+  if (xRows) return;
+  const r = await fetch("data/ledger.jsonl"); if (!r.ok) throw new Error("the record didn't load");
+  xRows = (await r.text()).split("\n").filter(Boolean).map(l => JSON.parse(l));
+}
+const xWhat = e => e.type === "letter" ? String(e.year) : String(e.lesson || e.commentary || e.reason || e.note || e.text || (e.price ? "at $" + e.price : "") || (e.amount ? "$" + e.amount + " a share" : "")).replace(/\s+/g, " ").slice(0, 70);
+async function xSync() {
+  const corr = $("#xKind").value === "correction", co = $("#xCo").value;
+  $("#xEntBox").classList.toggle("hide", !corr); $("#xLbl").textContent = corr ? "What was wrong, and what is right" : "The note";
+  if (!corr || $("#fix").classList.contains("shut")) return;
+  try {
+    await xLoad();
+    const rows = xRows.filter(e => (co ? e.id === co : !e.id)).reverse();
+    $("#xEnt").innerHTML = rows.map(e => `<option value="${e.seq}">#${e.seq} · ${fmt(e.date)} · ${esc(X_NAME[e.type] || e.type)}${xWhat(e) ? ": " + esc(xWhat(e)) : ""}</option>`).join("") || '<option value="">No entry yet</option>';
+  } catch (e) { $("#xEnt").innerHTML = '<option value="">The record didn\'t load. Reload the page.</option>'; }
+}
+$("#xKind").onchange = $("#xCo").onchange = xSync;
+new MutationObserver(xSync).observe($("#fix"), {attributes: true, attributeFilter: ["class"]}); xSync();
+$("#xMake").onclick = async () => {
+  const st = $("#xStatus"), corr = $("#xKind").value === "correction", text = $("#xText").value.trim(), id = $("#xCo").value, b = $("#xMake");
+  if (corr && $("#xEnt").value === "") return status(st, "err", "Pick the entry to put right.");
+  if (text.length < (corr ? 20 : 10)) return status(st, "err", corr ? "Say what was wrong and what is right, in at least 20 characters." : "Write the note first, at least 10 characters.");
+  const ev = corr ? {type: "correction", date: today, target_seq: +$("#xEnt").value, ...(id ? {id} : {}), reason: text} : {type: "note", date: today, ...(id ? {id} : {}), text};
+  b.disabled = true;
+  await save(ev, st, `${ev.type}-${id || "record"}-${today}.json`, () => { $("#xText").value = ""; });
+  b.disabled = false;
+};
+
 // ---------- Company news, for any holding in either portfolio. The record refuses an entry
 // without the price or ratio the engine needs, so nothing defaults to zero by accident.
 const allHeld = [...new Map([...D.portfolios.random.positions, ...D.portfolios.wc.positions].filter(p => !p.exit).map(p => [p.id, p])).values()];
@@ -689,6 +858,7 @@ const kSync = () => {
   const a = $("#kAct").value;
   $$("#kForm [data-for]").forEach(el => el.classList.toggle("hide", !el.dataset.for.split(" ").includes(a)));
   $("#kPxLbl").textContent = a === "delisting" ? "Last trade price per share ($, 0 if none)" : "Price paid per share ($)";
+  $("#kDateLbl").textContent = a === "late_dividend" ? "Ex-dividend date" : a === "late_split" ? "First day at the new share count" : "Date it took effect";
 };
 $("#kAct").addEventListener("change", kSync); kSync();
 $("#kMake").onclick = () => {
@@ -696,7 +866,12 @@ $("#kMake").onclick = () => {
   const date = $("#kDate").value, note = $("#kNote").value.trim(), cik = $("#kCik").value.replace(/\D/g, ""), ratio = +$("#kRatio").value;
   if (!date) return err("Give the date it took effect.");
   let ev;
-  if (a === "ticker_change") {
+  if (a === "late_dividend" || a === "late_split") {   // the record words the entry itself, and refuses one it already has
+    const x = +$(a === "late_dividend" ? "#kDiv" : "#kSplit").value;
+    if (!(x > 0)) return err(a === "late_dividend" ? "Give the dividend per share." : "Give how many shares each old share became.");
+    if (note.length < 5) return err("Say where the figure comes from, for example the company's announcement and its date.");
+    ev = {type: "correction", id, ex_date: date, source: note, ...(a === "late_dividend" ? {adds: "dividend", amount: x} : {adds: "split", ratio: x})};
+  } else if (a === "ticker_change") {
     if (!tk) return err("Give the new ticker.");
     ev = {type: "ticker_change", date, id, ticker: tk, note};
   } else {
@@ -777,7 +952,7 @@ function saveNote() {
   const v = $("#cSaveTo").value;
   const hasAi = (pickById($("#cId").value) || {}).ai;
   $("#cSaveNote").textContent = v === "verdict" ? "Checked against the research rules first. The record also shows how many times I asked for a full verdict and what each answer said."
-    : v === "notes" ? `Never on the site. Stored locked (encrypted) in the record's public repository, so only this desk can read them.${heading() === "verdict" && hasAi ? " This company already has the AI's verdict, and the first one stands, so a new one can only go here." : ""}`
+    : v === "notes" ? `Never on the site. Stored locked (encrypted) in the private repository, so only this desk can read them.${heading() === "verdict" && hasAi ? " This company already has the AI's verdict, and the first one stands, so a new one can only go here." : ""}`
     : "Copied into the open form below. It's saved as my words, so I edit it first.";
 }
 $("#cHead").onchange = () => fillQuestion(false);

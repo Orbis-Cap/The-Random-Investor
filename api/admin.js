@@ -30,7 +30,7 @@ const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.gi
 const HOURS = 12;
 export const MAX_TRIES = 3, LOCK_MINUTES = 60;
 const LOCK = "desk/lock.json";
-const INBOX_TYPES = new Set(["owner_decision", "review", "corporate", "ticker_change", "chatbot_verdict", "note"]);
+const INBOX_TYPES = new Set(["owner_decision", "review", "corporate", "ticker_change", "chatbot_verdict", "note", "post_mortem", "correction", "letter"]);
 
 // ---------------------------------------------------------------- password
 // The stored form: scrypt$N$r$p$salt$hash (base64url).
@@ -161,11 +161,51 @@ async function moderate(thread, id, decision) {
   return decision === "approve" ? "approved" : "rejected";
 }
 
+// What stops a letter from being published, or null: a line still to fill in, or words the site never uses. The words are
+// those of tools/style.py, which refuses the letter for good; checking here says so before it is sent.
+export const LETTER_STYLE = {
+  "it speaks to the visitor": /\b(you|your|you're|yourself)\b/i,
+  "a hype word": /\b(game[- ]changer|revolutionary|skyrocket\w*|to the moon|massive upside|can't lose|guaranteed|no[- ]brainer|explosive growth|unstoppable|once[- ]in[- ]a[- ]lifetime|incredible|amazing|huge win|crush(?:ing|ed)? it)\b/i,
+  "a filler phrase": /\b(it is important to note|it's worth noting|in today's fast-paced|delve into|navigate the landscape|robust synergies|leverage synergies)\b/i,
+  "it narrates the page": /\b(click here|scroll down to|tap here)\b/i,
+  "the rules and tests are theirs, not mine": /\b(my|our) (seven )?(rules|tests|exit rules|criteria)\b/i,
+};
+export function letterProblem(text) {
+  const left = /^\s*\[.*\]\s*$/m.exec(text);
+  if (left) return `There is still a line to fill in or delete: ${left[0].trim()}`;
+  if (String(text).trim().slice(0, 200).includes("DRAFT")) return "The letter still says DRAFT at the top.";
+  const own = String(text).replace(/“[^”]*”/g, " ");   // quoted words are someone else's
+  for (const [why, re] of Object.entries(LETTER_STYLE)) { const m = re.exec(own); if (m) return `House style, ${why}: “${m[0]}”. Change it, or put it in “curly quotes” if it is a quotation.`; }
+  return null;
+}
+
 // Why an entry can't be saved, or null. The record's full checks run in the build job (tools/ledger.py); this catches
 // the slips that can be told apart here, so the owner sees them at once instead of in an issue minutes later.
 export function entryProblem(e, now = new Date()) {
   if (!e || typeof e !== "object" || !INBOX_TYPES.has(e.type)) return "That entry type can't be saved from the desk.";
-  if (e.type !== "note" && !validId(String(e.id || ""))) return "bad company";
+  const free = ["note", "correction", "letter"].includes(e.type) && !e.adds;   // these can be about the record itself
+  if (!(free && e.id === undefined) && !validId(String(e.id || ""))) return "bad company";
+  const words = (k, min, max, what) => { const s = String(e[k] ?? "").trim(); return s.length < min ? `${what} is too short: at least ${min} characters.` : s.length > max ? `${what} is too long: at most ${max.toLocaleString("en-US")} characters.` : null; };
+  if (e.type === "post_mortem") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(e.sale_date || ""))) return "Pick the sale this is about.";
+    const why = words("lesson", 10, 300, "The lesson") || words("text", 40, 20000, "The post-mortem"); if (why) return why;
+  }
+  if (e.type === "note") { const why = words("text", 10, 5000, "The note"); if (why) return why; }
+  if (e.type === "correction" && e.adds) {
+    const f = { dividend: "amount", split: "ratio" }[e.adds];
+    if (!f) return "A correction can add a dividend or a split, nothing else.";
+    if (!(typeof e[f] === "number" && e[f] > 0 && isFinite(e[f]))) return f === "amount" ? "Give the dividend per share." : "Give how many shares each old share became.";
+    const x = String(e.ex_date || ""), t = new Date(x + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(x) || isNaN(t) || t.toISOString().slice(0, 10) !== x) return "Give the day it took effect.";
+    if (x > now.toISOString().slice(0, 10)) return "That date is in the future. Record it once it has happened.";
+  } else if (e.type === "correction") {
+    if (!Number.isInteger(e.target_seq) || e.target_seq < 0) return "Pick the entry to put right.";
+    const why = words("reason", 20, 5000, "The correction"); if (why) return why;
+  }
+  if (e.type === "letter") {
+    if (!Number.isInteger(e.year) || e.year >= now.getUTCFullYear()) return "A letter is for a year that has finished.";
+    const why = words("text", 200, 200000, "The letter") || letterProblem(e.text); if (why) return why;
+  }
   if (e.date !== undefined) {
     const d = String(e.date), t = new Date(d + "T00:00:00Z");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(t) || t.toISOString().slice(0, 10) !== d) return "That date isn't a real day.";
@@ -180,6 +220,11 @@ async function readMain(p) {
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`GitHub said ${r.status}`);
   const j = await r.json();
+  if (!Array.isArray(j) && !j.content && j.size > 0) {   // over 1 MB (site.json is) the contents API leaves content empty: read it raw
+    const raw = await gh(`/repos/${REPO}/contents/${p}?ref=main`, { headers: { Accept: "application/vnd.github.raw" } });
+    if (!raw.ok) throw new Error(`GitHub said ${raw.status}`);
+    return raw.text();
+  }
   return Array.isArray(j) ? j : Buffer.from(j.content || "", "base64").toString("utf8");
 }
 async function modelChain() {
@@ -303,6 +348,9 @@ export function asksSummary(rows, askId) {
 }
 // Private notes: kept on the comments branch (desk/notes/<id>.jsonl), sealed with the desk key (the repo is public).
 async function notesFor(id) { const rows = lines((await getFile(`desk/notes/${id}.jsonl`)).text); return { notes: rows.filter(x => !x._locked).reverse(), locked: locked(rows) }; }
+// The annual letter while I write it: one locked file per year in the private repo, seen only here until I publish it.
+const letterPath = y => `desk/letters/${y}.jsonl`;
+const validYear = y => /^(19|20|21)\d\d$/.test(String(y));
 const addNote = n => appendTo(`desk/notes/${n.id}.jsonl`, n, `Desk note (${n.id}) [skip ci]`);
 
 async function body(req) {
@@ -445,6 +493,40 @@ export default async function handler(req, res) {
     const n = { at: new Date().toISOString(), id, heading: HEADINGS[b.heading] ? b.heading : "other", question: String(b.question || "").slice(0, 4000),
       model: String(b.model || "").slice(0, 120), answer: answer.slice(0, 30000), names_company: Boolean(b.names_company), pasted: Boolean(b.pasted) };
     try { await addNote(n); return res.status(200).json({ ok: true }); } catch (e) { return res.status(502).json({ error: "Couldn't save: " + e.message }); }
+  }
+  if (req.method === "GET" && action === "letter") {
+    if (!validYear(q.year)) return res.status(400).json({ error: "bad year" });
+    try {
+      const f = await getFile(letterPath(q.year)), rows = lines(f.text);
+      if (locked(rows)) return res.status(409).json({ error: "The saved draft was locked with a different key. Put the old key in the Vercel variable DESK_KEY_OLD and reload" });
+      return res.status(200).json({ draft: rows.at(-1) || null, sha: f.sha || null });
+    } catch (e) { return res.status(502).json({ error: "Couldn't read the draft: " + e.message }); }
+  }
+  if (req.method === "POST" && action === "letter-draft") {
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    const b = await body(req), text = String(b.text ?? "");
+    if (!validYear(b.year) || !text.trim() || text.length > 200000) return res.status(400).json({ error: "There is nothing to save, or it is too long" });
+    try {
+      await ensureBranch();
+      const f = await getFile(letterPath(b.year));
+      if (String(f.sha || "") !== String(b.sha || "")) return res.status(409).json({ error: "This draft was changed in another window since it was opened here. Copy my text, reload, then save again" });
+      const at = new Date().toISOString(), w = await writeLines(letterPath(b.year), [{ at, text }], f.sha, `Desk: letter draft for ${b.year} [skip ci]`);
+      if (!w.ok) throw new Error("GitHub said " + w.status);
+      return res.status(200).json({ ok: true, at, sha: (await getFile(letterPath(b.year))).sha || null });
+    } catch (e) { return res.status(502).json({ error: "Couldn't save: " + e.message }); }
+  }
+  if (req.method === "POST" && action === "review-research") {   // the AIs read a holding's newest filings before I review it
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
+    const id = String((await body(req)).id || "");
+    if (!validId(id)) return res.status(400).json({ error: "bad company" });
+    let site;
+    try { site = JSON.parse(await readMain("site/data/site.json") || "{}"); }
+    catch { return res.status(503).json({ error: "Couldn't check the record (GitHub didn't answer). Try again in a minute" }); }
+    if (!(site.portfolios?.wc?.positions || []).some(x => x.id === id && !x.exit)) return res.status(409).json({ error: "The Warren–Charlie Portfolio doesn't hold this company" });
+    const r = await gh(`/repos/${REPO}/actions/workflows/research.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", inputs: { id, kind: "review", pack_only: "no" } }) });
+    if (r.status === 204) return res.status(200).json({ ok: true });
+    return res.status(502).json({ error: r.status === 403 || r.status === 404 ? "The GitHub token can't start jobs. Give it Actions: Read and write" : `GitHub said ${r.status}` });
   }
   if (req.method === "POST" && action === "research") {   // "Run the research again" after the two AIs couldn't agree
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });

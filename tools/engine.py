@@ -34,6 +34,7 @@ Maintenance notes
   made in both; tests/test_core.py (Lineage) and tests/test_backend_edges.py compare them.
 """
 import bisect, csv, datetime as dt, math, os
+from ledger import RULE_WORDS
 
 D = dt.date.fromisoformat
 
@@ -372,6 +373,12 @@ def run(events, data, params, as_of):
                 hist(cid, d, f"Late dividend added to Cash: ${ev['amount']:g} a share, ex-dividend date {ev['ex_date']}")
             elif late_split(ev):
                 hist(cid, d, f"Late stock split added: {ev['ratio']:g}:1, counted from its ex-date {ev['ex_date']}")
+            elif t == "correction" and ev.get("topic") != "price_check":
+                hist(cid, d, f"Correction to entry {ev['target_seq']}: {ev['reason']}")
+            elif t == "note" and not ev.get("topic"):
+                hist(cid, d, f"Note: {ev['text']}")
+            elif t == "post_mortem":
+                hist(cid, d, f"Post-mortem written. Lesson: {ev['lesson']}")
             elif t == "split":
                 for p in pf.values():
                     if cid in p.pos:
@@ -431,7 +438,7 @@ def run(events, data, params, as_of):
                     price = sale_price(ev, p, d)
                     random_reviews[cid][-1]["price"] = price
                     p.sell(d, cid, price, "RW1", meta)
-                    hist(cid, d, f"Random yearly review: the draw says Sell, closed at {price:.2f} (RW1)")
+                    hist(cid, d, f"Random yearly review: the draw says Sell, closed at {price:.2f}")
                 elif ev["result"] == "sell":   # it left the portfolio some other way first (a takeover entered late, say)
                     hist(cid, d, "Random yearly review: the draw says Sell, but the holding had already closed")
                 else:
@@ -441,7 +448,7 @@ def run(events, data, params, as_of):
                 if cid in p.pos:
                     price = sale_price(ev, p, d)
                     p.sell(d, cid, price, ev["rule"], meta)
-                    hist(cid, d, f"Sold from the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {price:.2f} ({ev['rule']})")
+                    hist(cid, d, f"Sold from the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {price:.2f} ({RULE_WORDS.get(ev['rule'], ev['rule'])})")
         # Warren–Charlie reviews: exits first, then top-ups by margin of safety
         revs = [ev for ev in todays if ev["type"] == "review"]
         p = pf["wc"]
@@ -451,7 +458,7 @@ def run(events, data, params, as_of):
             if ev["result"] == "exit" and cid in p.pos:
                 price = sale_price(ev, p, d)
                 p.sell(d, cid, price, ev["rule"], companies.get(cid, {}))
-                hist(cid, d, f"{ev['kind'].capitalize()} review: Exit from the Warren–Charlie Portfolio ({ev['rule']}) at {price:.2f}")
+                hist(cid, d, f"{ev['kind'].capitalize()} review: Sold from the Warren–Charlie Portfolio at {price:.2f} ({RULE_WORDS.get(ev['rule'], ev['rule'])})")
         for ev in sorted([e for e in revs if e["result"] == "hold"], key=lambda e: -float(e.get("margin_of_safety") or 0)):
             cid = ev["id"]
             if cid in p.pos and ev.get("test7") == "pass" and p.cash > 1:
@@ -462,7 +469,7 @@ def run(events, data, params, as_of):
             elif cid in p.pos:
                 hist(cid, d, f"{ev['kind'].capitalize()} review: Hold")
         # 3) record values (weekly + every event day + the last day)
-        if todays or d.weekday() == 4 or d == as_of:
+        if todays or d.weekday() == 4 or d == as_of or (d.month, d.day) == (12, 31):   # 31 December: the annual letter's figures
             for k, p in pf.items():
                 if p.deposits <= 0:
                     continue

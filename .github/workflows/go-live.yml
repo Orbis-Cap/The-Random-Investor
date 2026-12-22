@@ -26,7 +26,7 @@ jobs:
           python3 tools/tri.py build
       - run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          tools/push.sh "Go live: the permanent record starts [skip ci]" events config data proofs research site/data site/archive site/feed.xml
+          tools/push.sh "Go live: the permanent record starts [skip ci]" events config data letters proofs research site/data site/archive site/feed.xml
       - name: Set the test run's comments, votes and desk notes aside in the private repo (kept, not deleted)
         if: env.TRI_PRIVATE_TOKEN != ''
         run: |

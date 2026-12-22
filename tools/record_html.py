@@ -86,13 +86,14 @@ const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw
 const CO = META.companies || {}, tick = id => (CO[id] || {}).ticker || id, num = n => Number(n || 0).toLocaleString();
 const r1 = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
 const splitWords = r => { r = Number(r); const n = 1 / r, w = x => String(+x.toFixed(3)); return !(r > 0) ? "stock split" : r >= 1 ? `${w(r)}-for-1 split` : Math.abs(n - Math.round(n)) < 0.01 * n ? `1-for-${Math.round(n)} reverse split` : `${w(r)}-for-1 split`; };   // 0.04 -> "1-for-25 reverse split"
+const WHY = {X1: "the original reasoning was wrong", X2: "the moat or the business economics wore away", X3: "management could no longer be trusted", X4: "the balance sheet put survival in doubt", RW1: "the yearly random draw said Sell", RW2: "the company was bought out for cash", RW3: "it merged into another company", RW4: "it was delisted or went bankrupt"};   // as RULE_WORDS in tools/ledger.py
 function says(e) {
   const t = e.id ? `<b>${esc(e.ticker || tick(e.id))}</b>` : "";
   return ({universe: () => `${num(e.count)} U.S.-listed stocks`, draw_request: () => `Random number to come from drand round ${esc(e.round)}`, draw_void: () => `Cancelled: ${esc(e.reason)}`,
     draw: () => `${t}, ${esc(e.name)}`, buy: () => `${t} at $${esc(e.price)}`, ai_verdict: () => `${t}: ${r1(e.result)}`, ai_no_consensus: () => `${t}: the two AIs disagreed`,
-    owner_decision: () => `${t}: ${r1(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`, exit: () => `${t} sold (rule ${esc(e.rule)})`, review: () => `${t}: ${esc(e.result)}`,
+    owner_decision: () => `${t}: ${r1(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`, exit: () => `${t} sold, because ${esc(WHY[e.rule] || e.rule)}`, review: () => `${t}: ${e.result === "exit" ? `sold, because ${esc(WHY[e.rule] || e.rule)}` : "hold"}`,
     random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, split: () => `${t}: ${esc(splitWords(e.ratio))}`, seal: () => `${esc(e.year)} closed for good`, archive: () => esc(e.file),
-    correction: () => e.adds === "dividend" ? `${t}: late dividend of $${esc(e.amount)} a share added, ex-dividend date ${esc(e.ex_date)}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(e.ex_date)}` : `Corrects entry ${esc(e.target_seq)}`, note: () => esc(e.text)}[e.type] || (() => t))();
+    correction: () => e.adds === "dividend" ? `${t}: late dividend of $${esc(e.amount)} a share added, ex-dividend date ${esc(e.ex_date)}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(e.ex_date)}` : `Corrects entry ${esc(e.target_seq)}: ${esc(e.reason)}`, note: () => esc(e.text), post_mortem: () => `${t}: ${esc(e.lesson)}`, letter: () => `The ${esc(e.year)} letter`}[e.type] || (() => t))();
 }
 const types = {}; ALL.forEach(e => types[e.type] = (types[e.type] || 0) + 1);
 $("#type").innerHTML = `<option value="">Every kind</option>` + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<option value="${esc(k)}">${esc(KIND[k] || k)} (${num(n)})</option>`).join("");
