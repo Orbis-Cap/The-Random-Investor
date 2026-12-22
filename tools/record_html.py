@@ -140,7 +140,15 @@ function stampCheck() {
   const blob = (data, type) => URL.createObjectURL(new Blob([data], {type}));
   box.innerHTML = `<p class="result ${same && bound ? "ok" : "bad"}">${same && bound ? `Yes. Entry ${S.seq} in this copy has the fingerprint that was stamped.` : `No. Entry ${S.seq} in this copy does not have the fingerprint that was stamped, so this copy differs from the record as it stood.`}</p>
   <p class="note">Stamped: entry ${S.seq}, fingerprint <code>${esc(S.hash)}</code>. ${S.bitcoin ? "The stamp is confirmed in a Bitcoin block." : "The stamp was still waiting for its Bitcoin block when this copy was made; the proof on the verify page is updated once it is confirmed."}</p>
-  <p class="note">To see the Bitcoin block and its date, download <a download="${esc(S.file)}" href="${blob(S.text, "text/plain")}">the stamped text</a> and <a download="${esc(S.file)}.ots" href="${blob(ots, "application/octet-stream")}">its proof</a>, then drop both on opentimestamps.org, or run <code>ots verify</code>. Entries after ${S.seq} are newer than the stamp; the next stamp covers them.</p>`;
+  <h3>How anyone can check the date</h3>
+  ${S.bitcoin ? "" : `<p class="note">This stamp wasn't confirmed yet when this copy was made, so allow a few hours after that before trying it.</p>`}<p class="note">This part needs the internet: it uses opentimestamps.org, a website the author of this record has no hand in.</p>
+  <ol><li><b>Save both files:</b> <a download="${esc(S.save_as || S.file)}.ots" href="${blob(ots, "application/octet-stream")}">the proof (.ots)</a> and <a download="${esc(S.save_as || S.file)}" href="${blob(S.text, "text/plain")}">the text file (.txt)</a>. They have the same name except for the ending.</li>
+  <li><b>Open <a href="https://opentimestamps.org/" target="_blank" rel="noopener">opentimestamps.org</a></b> and find the box under “Stamp &amp; verify”.</li>
+  <li><b>Put the proof in first</b>, the file ending in .ots. With the text file first, that website makes a new stamp dated today instead of checking this one.</li>
+  <li><b>Then put the text file in the second box</b>, which appears by itself.</li>
+  <li><b>Read the answer.</b> A good one says “SUCCESS!” and that a Bitcoin block “attests existence as of ${S.block_time ? esc(S.block_time.slice(0, 10)) + " GMT" : "” and a date, “GMT"}”. If even one letter of the file had changed, the answer would be “FAILURE! File does not match original!”</li>
+  <li><b>See that it is this record.</b> The long code at the end of the text file is the fingerprint of entry ${S.seq}, shown above and on that entry in the list below.</li></ol>
+  <p class="note">Entries after ${S.seq} are newer than the stamp; the next stamp covers them.</p>`;
 }
 stampCheck();
 </script></body></html>

@@ -160,7 +160,16 @@ def status(test=False):
                             text=os.path.basename(p)[:-4], bitcoin=confirmed(p),
                             block=heights[0] if heights else None, block_hash=blk.get("hash"), block_time=blk.get("time"),
                             calendars=cals))
+            out[-1]["save_as"] = save_name(out[-1])
     return out
+
+
+def save_name(p):
+    """The name a visitor's browser saves the stamped text under (its proof adds .ots, so the pair still checks together):
+    the entry it covers and when Bitcoin confirmed it."""
+    when = p["block_time"]
+    return (f"TRI-stamp_entry-{p['seq']}_{p['hash12']}_"
+            + (f"{when[:10]}_{when[11:13]}{when[14:16]}-UTC" if when else "confirmed" if p["bitcoin"] else "waiting-for-Bitcoin") + ".txt")
 
 
 if __name__ == "__main__":

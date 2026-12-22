@@ -774,7 +774,7 @@ def write_ledger_view(evs, out, sample, head, site):
                 txt = open(pt, encoding="utf-8").read()
                 m = re.search(r"hash ([0-9a-f]{64})", txt)
                 if m:
-                    stamp = dict(seq=x["seq"], hash=m[1], text=txt, ots_b64=base64.b64encode(open(po, "rb").read()).decode(), bitcoin=x["bitcoin"], file=x["text"])
+                    stamp = dict(seq=x["seq"], hash=m[1], text=txt, ots_b64=base64.b64encode(open(po, "rb").read()).decode(), bitcoin=x["bitcoin"], file=x["text"], save_as=x["save_as"], block_time=x["block_time"])
                     if chk[x["seq"]]["hash"] != m[1]:
                         sys.exit(f"Build stopped: entry {x['seq']} does not match its Bitcoin stamp.")
     page = record_html.make(lines, head, dt.date.today().isoformat(), "sample" if sample else ledger.mode(ROOT), names, fmt_text, stamp)
@@ -785,6 +785,35 @@ def write_ledger_view(evs, out, sample, head, site):
                 part_bytes=ledger.PART_BYTES, companies=names, record=record)
     open(os.path.join(ldir, "index.json"), "w").write(json.dumps(view, separators=(",", ":"), ensure_ascii=False))
     open(os.path.join(ldir, "index.js"), "w").write("window.TRI_LEDGER_INDEX=" + json.dumps(view, separators=(",", ":"), ensure_ascii=False) + ";\n")
+
+
+def save_name(what, when, ext):
+    """TRI-record_2026-12-22_1427-UTC.html: what the file is and the date and time (UTC) of the version inside."""
+    m = re.match(r"(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)", when)
+    return f"TRI-{what}_" + (f"{m[1]}_{m[2]}{m[3]}-UTC" if m else re.sub(r"[^0-9A-Za-z-]+", "-", when).strip("-")) + ext
+
+
+def write_download_names(out):
+    """site/data/downloads.js: the name each changing file is saved under (site/js/downloads.js, vercel.json). The time is
+    when this exact version was first built: a rebuild that makes the same bytes keeps the time from downloads.json."""
+    pf = dict(random="random", wc="warren-charlie")
+    what = {"ledger/tri-record.html": "record", "ledger.jsonl": "record-all-entries", "ledger/index.json": "record-file-list", "site.json": "site-data"}
+    what.update({f"trades-{k}.csv": f"{n}-portfolio-trades" for k, n in pf.items()})
+    what.update({f"values-{k}.csv": f"{n}-portfolio-daily-values" for k, n in pf.items()})
+    what.update({"ledger/" + os.path.basename(f): "record-year-" + os.path.basename(f)[:-6] for f in glob.glob(os.path.join(out, "ledger", "*.jsonl"))})
+    known = os.path.join(out, "downloads.json")
+    try:
+        old = json.load(open(known))
+    except (OSError, ValueError):
+        old = {}
+    now, new = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), {}
+    for f in sorted(what):
+        sha = hashlib.sha256(open(os.path.join(out, f), "rb").read()).hexdigest()
+        o = old.get(f) or {}
+        new[f] = dict(sha256=sha, made=o["made"] if o.get("sha256") == sha else now)
+    json.dump(new, open(known, "w"), indent=1)
+    names = {"data/" + f: save_name(what[f], x["made"], os.path.splitext(f)[1]) for f, x in new.items()}
+    open(os.path.join(out, "downloads.js"), "w").write("window.TRI_DOWNLOADS=" + json.dumps(names, indent=1) + ";\n")
 
 
 def write_draw(evs, out, sample):
@@ -816,6 +845,8 @@ def write_draw(evs, out, sample):
             else:
                 shutil.copy(src, os.path.join(udir, name))
                 v["file"] = "data/universe/" + name
+        if v.get("file"):
+            v["save_as"] = save_name("stock-list", v["fetched_at"] or u["date"], ".txt.gz" if v.get("gz") else ".txt")
         # The exchange's original files the list was built from, served by the site (the repo is private)
         for k, x in (u.get("sources") or {}).items():
             g = os.path.join(ROOT, "data", "universe", "sources", os.path.basename(x.get("kept_as", "")))
@@ -995,11 +1026,15 @@ def cmd_build(args):
                 shutil.copy(os.path.join(ROOT, pr["dir"], n), pdir)
     arch_f = os.path.join(ROOT, "data", "archives.json")
     archives = json.load(open(arch_f)) if os.path.exists(arch_f) else []
+    for a in archives:   # the names they are saved under; a copy never changes, so its time is when it was made
+        a["save_as"] = save_name("site", a.get("made") or a["month"], os.path.splitext(a["file"])[1])
+        a["record_save_as"] = save_name("record", a.get("made") or a["month"], ".html")
     open(os.path.join(out, "verify.js"), "w").write("window.TRI_VERIFY=" + json.dumps(dict(
         head=head, events=len(evs), proofs=proofs,
         archives=archives, sample=sample,
         record=json.load(open(os.path.join(out, "ledger", "index.json")))["record"])) + ";\n")
     write_draw(evs, out, sample)
+    write_download_names(out)
     # RSS feed of record entries (newest 50)
     from xml.sax.saxutils import escape
     items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"]) for pk in site["picks"] for h in pk.get("history", [])), reverse=True)[:50]
