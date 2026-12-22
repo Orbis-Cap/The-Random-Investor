@@ -1,10 +1,12 @@
-// Every entry of the record reads as plain words: named fields, no raw code. Reads entries as JSON lines from stdin.
-import { readFileSync } from "node:fs";
+// Every entry of the record reads as plain words: named fields, no raw code.
+import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 globalThis.window = {};
 await import("../site/js/entry.js");
 const { rows, model } = window.TRI_ENTRY;
-const entries = readFileSync(0, "utf8").trim().split("\n").map(l => JSON.parse(l));
+const files = ["events", "events/staging"].flatMap(d => { try { return readdirSync(d).filter(f => f.endsWith(".jsonl")).map(f => `${d}/${f}`); } catch { return []; } });
+const entries = files.flatMap(f => readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map(l => JSON.parse(l)));
+assert(entries.length, "no entries found");
 for (const e of entries) {
   const html = rows(e), names = [...html.matchAll(/<(?:td|dt)>([^<]*)<\/(?:td|dt)><(?:td|dd)>/g)].map(m => m[1]);
   assert(names.length >= Object.keys(e).length - 1, `entry ${e.seq}: a field is missing`);

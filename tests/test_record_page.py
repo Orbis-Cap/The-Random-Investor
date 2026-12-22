@@ -106,11 +106,3 @@ class HowItIsKept(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def test_every_entry_reads_as_plain_words():
-    import pathlib, subprocess
-    root = pathlib.Path(__file__).resolve().parent.parent
-    lines = b"".join(p.read_bytes() for p in sorted(root.glob("events/**/*.jsonl")))
-    r = subprocess.run(["node", str(root / "tests/entry_words.mjs")], input=lines, capture_output=True, timeout=120)
-    assert r.returncode == 0, r.stderr.decode()[-800:]
