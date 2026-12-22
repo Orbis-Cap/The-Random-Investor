@@ -24,7 +24,7 @@ jobs:
   missed:
     if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
-    env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+    env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", SITE_URL: "${{ vars.SITE_URL }}" }   # missed runs, and a live site left behind main
     steps:
       - uses: actions/checkout@v4
       - run: python3 jobs/watchdog.py missed
