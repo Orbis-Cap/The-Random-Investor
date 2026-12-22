@@ -16,7 +16,7 @@
 //                       Vercel and redeploying signs every session out.
 //   ADMIN_PASSWORD      the old plain form, read only while ADMIN_PASSWORD_HASH is unset or invalid.
 //   GITHUB_TOKEN        fine-grained, this repo only: Contents read/write, Issues read/write
-//   PRICE_API_KEY       Tiingo, for the price look-up (also used by live.js)
+//   TIINGO_API_KEY      Tiingo, for the price look-up (also used by live.js)
 //   TRI_REPO            optional, default Orbis-Cap/The-Random-Investor
 import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual, scryptSync } from "node:crypto";
