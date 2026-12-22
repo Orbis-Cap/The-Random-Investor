@@ -1,5 +1,5 @@
 """Backup price sources and the full recheck: each source takes over when the ones above it are off, nothing is used that
-two sources disagree on or that the owner may not show, and a recheck adds what the record missed without rewriting anything."""
+two sources disagree on or that the owner may not show, and a recheck adds what the record missed, and puts right a stored close both sources prove wrong, keeping the old one."""
 import json, os, urllib.error
 import pytest
 import common, ledger, prices, pricesources, recheck
@@ -239,16 +239,24 @@ def test_a_recheck_adds_what_the_record_missed(repo, net, monkeypatch):
     assert (root / "events" / "2026.jsonl").read_text().startswith(old[0]) and csv_rows(root, "CIK1") == old[1]
 
 
-def test_a_recheck_never_rewrites_a_price(repo, net, monkeypatch):
+def test_a_recheck_puts_stored_closes_right_and_keeps_the_old_ones(repo, net, monkeypatch):
     root, told = repo
     held(root, monkeypatch, price=25.0, spoil={"2026-03-05": 27.0, "2026-03-04": None})
     old = csv_rows(root, "CIK1")
+    recheck.main(["--dry", "CIK1"])
+    assert csv_rows(root, "CIK1") == old                          # a dry run writes nothing
     recheck.main(["CIK1"]); recheck.main(["CIK1"])
-    assert csv_rows(root, "CIK1") == old and [e["price"] for e in common.events() if e["type"] == "buy"] == [25.0]
+    good = {d: close(d) for d in DAYS[1:]}
+    assert csv_rows(root, "CIK1") == [f"{d},{v}" for d, v in sorted(good.items())]   # the wrong close and the missing one
+    kept = (root / "data" / "price-corrections.csv").read_text().split("\n")
+    assert kept[1:3] == [f"2026-03-04,CIK1,,{good['2026-03-04']:g},Tiingo and Yahoo Finance,{DAYS[-1]}",
+                         f"2026-03-05,CIK1,27,{good['2026-03-05']:g},Tiingo and Yahoo Finance,{DAYS[-1]}"] and kept[3] == ""   # once
+    assert [e["price"] for e in common.events() if e["type"] == "buy"] == [25.0]
     notes = [e for e in common.events() if e.get("topic") == "price_check"]
     assert len(notes) == 1 and "records a buy at 25" in notes[0]["reason"]
     body = told[0][1]
     assert "1 stored close(s)" in body and "no stored close, the first 2026-03-04" in body and "bought at 25" in body
+    assert "2 stored close(s) on which Tiingo and Yahoo Finance agree were put right" in body
 
 
 def test_one_source_alone_changes_nothing(repo, net, monkeypatch):
