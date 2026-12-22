@@ -100,7 +100,7 @@ def late_entry(evs, e):
 def same_split(evs, cid, d, ratio, days=7):
     """True if this split is on the record already: that day, or the same ratio within a week of it (sources can
     date one split a day or two apart, and counting it twice would double the shares)."""
-    for e in evs:
+    for e in evs + ledger.effective(evs):   # as written and as corrected: either way it is known
         x = ledger.ex_date(e, "split") if e.get("id") == cid else None
         if x and (x == d or (abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(d)).days) <= days and abs(e["ratio"] / ratio - 1) < 0.01)):
             return True
@@ -110,7 +110,7 @@ def same_split(evs, cid, d, ratio, days=7):
 def same_dividend(evs, cid, d, amount, days=3):
     """True if this dividend is on the record already: that day, or the same amount within 3 days of it (a backup source
     can date one a day apart from Tiingo, and paying it twice would be wrong; weekly payers are 7 days apart)."""
-    for e in evs:
+    for e in evs + ledger.effective(evs):
         x = ledger.ex_date(e, "dividend") if e.get("id") == cid else None
         if x and (x == d or (abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(d)).days) <= days and abs(e["amount"] / amount - 1) < 0.01)):
             return True

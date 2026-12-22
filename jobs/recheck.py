@@ -7,7 +7,8 @@ each one spends a request of Tiingo's hourly allowance.
 
 What it does, only where BOTH sources agree with each other:
   a dividend or split missing from the record    adds it, as a dated correction (prices.late_entry)
-  a buy recorded at a wrong price                opens an issue and adds a dated correction that says so
+  a buy recorded at a wrong price                opens an issue and adds a dated correction with the right price, which counts
+                                                 from the day of the buy (once per buy; after that, only the issue)
   a stored close that is wrong or missing        puts it right in data/prices/<id>.csv, keeps the old value in
                                                  data/price-corrections.csv, and opens an issue that says so
 Where the two sources disagree, it opens an issue and changes nothing. It never rewrites an entry. A stored close is a
@@ -89,6 +90,7 @@ def compare(evs, cid, start, a, b, b_name, b_events=True, closes_out=None):
     stored = {d: v for d, v in closes(os.path.join(prices.PDIR, cid + ".csv")) if d >= start}
     A, B = ({r["date"]: r["close"] for r in rows} for rows in (a, b))
     end, add_these, say = max(stored), [], []
+    counted = ledger.effective(evs)   # with corrected figures in place and cancelled entries left out
     wrong = [d for d in sorted(stored) if d in A and d in B and not close_enough(stored[d], A[d]) and close_enough(A[d], B[d])]
     if wrong:
         d = wrong[-1]
@@ -101,10 +103,12 @@ def compare(evs, cid, start, a, b, b_name, b_events=True, closes_out=None):
     for kind, field, none, src in (("dividend", "divCash", 0, "divCash (ex-date)"), ("split", "splitFactor", 1, "splitFactor")):
         near = 0.02 if kind == "dividend" else 0.01
         same = lambda x, y: days_apart(x[0], y[0]) <= NEAR and abs(x[1] / y[1] - 1) <= near
-        mine = [(ledger.ex_date(e, kind), e[ledger.LATE[kind]]) for e in evs if e.get("id") == cid and ledger.ex_date(e, kind)]
+        mine = [(ledger.ex_date(e, kind), e[ledger.LATE[kind]]) for e in counted if e.get("id") == cid and ledger.ex_date(e, kind)]
+        # as first written, too: one whose figure was corrected, or that was cancelled, must not be added a second time
+        known = mine + [(ledger.ex_date(e, kind), e[ledger.LATE[kind]]) for e in evs if e.get("id") == cid and ledger.ex_date(e, kind)]
         ta, tb = found(a, field, none, start, end), found(b, field, none, start, end)
         for x in ta:
-            if any(same(x, m) for m in mine):
+            if any(same(x, m) for m in known):
                 continue
             if not b_events:
                 say.append(f"Tiingo has a {kind} of {x[1]:g} on {x[0]} that isn't on the record")
@@ -115,20 +119,20 @@ def compare(evs, cid, start, a, b, b_name, b_events=True, closes_out=None):
             else:
                 say.append(f"Tiingo has a {kind} of {x[1]:g} on {x[0]} that is neither on the record nor at {b_name}")
         for y in tb:
-            if not any(same(y, m) for m in mine) and not any(same(y, x) for x in ta):
+            if not any(same(y, m) for m in known) and not any(same(y, x) for x in ta):
                 say.append(f"{b_name} has a {kind} of {y[1]:g} on {y[0]} that is neither on the record nor at Tiingo")
         for m in mine:
             if start < m[0] <= end and b_events and not any(same(m, x) for x in ta) and not any(same(m, y) for y in tb):
                 say.append(f"the record has a {kind} of {m[1]:g} on {m[0]} that neither source has")
-    noted = {e["target_seq"] for e in evs if e["type"] == "correction" and e.get("topic") == "price_check"}
-    for e in ledger.effective(evs):
+    noted = {e["target_seq"] for e in evs if e["type"] == "correction" and e.get("replaces")}
+    for e in counted:
         d = e["date"]
         if e["type"] == "buy" and e["id"] == cid and d in A and d in B and not close_enough(e["price"], A[d]) and close_enough(A[d], B[d]):
-            say.append(f"entry {e['seq']} bought at {e['price']:g} on {d}, but both sources have a close of {A[d]:g}")
+            say.append(f"entry {e['seq']} bought at {e['price']:g} on {d}, but both sources have a close of {A[d]:g}" + ("" if e["seq"] in noted else ". A dated correction now counts the right price from that day"))
             if e["seq"] not in noted:
-                add_these.append(dict(type="correction", date=max(x["date"] for x in evs), target_seq=e["seq"], topic="price_check", id=cid, reason=
+                add_these.append(dict(type="correction", date=max(x["date"] for x in evs), target_seq=e["seq"], topic="price_check", id=cid, replaces=dict(price=A[d]), reason=
                                       f"Entry {e['seq']} records a buy at {e['price']:g} on {d}. A full recheck found a close of {A[d]:g} at both Tiingo and {b_name}. "
-                                      "The entry stays as it was written and no figure changes; this note is here so the difference is on the record."))
+                                      "The entry stays as it was written. The right price counts from the day of the buy, so every value since then is worked out again."))
     return add_these, say
 
 
