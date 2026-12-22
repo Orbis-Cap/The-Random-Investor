@@ -45,6 +45,7 @@ details{margin-top:12px;border-top:1px solid #e7dfcd;padding-top:10px}summary{cu
 .mark{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;margin-top:2px}
 .mark.ok{background:#dcefe4;color:#1f6b4f}.mark.ok::before{content:"✓"}.mark.bad{background:#f6dfd6;color:#a2412b}.mark.bad::before{content:"✗"}
 .mark.wait{background:#f3ead2;color:#7a5c12}.mark.wait::before{content:"…"}
+.steps{margin:0;padding-left:26px}.steps li{margin:0 0 12px;padding-left:4px}.steps .dlbtn{margin:8px 8px 0 0}
 .dlbtn{display:inline-block;font-weight:700;padding:10px 18px;border-radius:24px;background:#0f4a40;color:#fff!important;text-decoration:none}
 details.tech{background:rgba(250,246,238,.94);border:1px solid rgba(255,255,255,.6);border-radius:14px;padding:14px 22px;margin:18px 0;box-shadow:0 18px 50px rgba(0,0,0,.25)}
 details.tech>summary{font-size:18px}details.tech section{box-shadow:none!important;backdrop-filter:none;background:#fff!important}
@@ -67,21 +68,25 @@ details.fold{border-top:1px solid #e6dccb;margin:0}details.fold>summary{cursor:p
   <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
 </header><main>
 <h1>Anyone can check the record</h1>
-<p>Four plain questions, each answered by a check that runs on this page every time it opens. Nothing to install. The one part this page can't prove on its own, the Bitcoin date, can be confirmed anywhere else with the stamp's proof file.</p>
+<p>Four plain questions, each answered by a check that runs on this page every time it opens. Nothing to install. The one part this page can't prove on its own, the Bitcoin date, can be confirmed on another website, <a href="#checkdate">step by step below</a>.</p>
 
 <section class="answers" aria-live="polite">
 <div class="ans" id="a-chain"><span class="mark wait" aria-hidden="true"></span><div><h2>Has anything in the record been changed?</h2><p class="a">Checking…</p>
 <p class="why">Every entry carries a seal made from its exact words and from the entry before it. Change a single letter anywhere and the seals stop matching. A rewrite of the whole record would carry fresh seals of its own, which is what the next answer rules out.</p></div></div>
 <div class="ans" id="a-date"><span class="mark wait" aria-hidden="true"></span><div><h2>Could it have been quietly rewritten later?</h2><p class="a">Checking…</p>
-<p class="why">Once a day the record's newest seal is written into Bitcoin: a public timestamp that nobody, me included, can fake or backdate. It proves the record already read exactly like this on that day. The date comes from Bitcoin itself: anyone can confirm it on <a href="https://opentimestamps.org" rel="noopener">opentimestamps.org</a> with the proof file under Technical details.</p></div></div>
+<p class="why">Once a day the record's newest seal is written into Bitcoin: a public timestamp that nobody, me included, can fake or backdate. It proves the record already read exactly like this on that day. The date comes from Bitcoin itself: anyone can confirm it in about a minute, <a href="#checkdate">with the steps below</a>.</p></div></div>
 <div class="ans" id="a-draw"><span class="mark wait" aria-hidden="true"></span><div><h2>Was the latest company picked by chance?</h2><p class="a">Checking…</p>
 <p class="why">Each pick comes from a public random number that didn't exist yet when the draw was asked for. Worked out again here from the same list and number, it has to land on the same company.</p></div></div>
 <div class="ans" id="a-copies"><span class="mark wait" aria-hidden="true"></span><div><h2>Are dated copies kept that can't be quietly swapped?</h2><p class="a">Checking…</p>
 <p class="why">Each month a dated copy of the whole record is made, and its fingerprint is written into the record itself, which is then stamped into Bitcoin. A copy swapped later would no longer match. Anyone can also download the record below and keep a copy nobody else can touch.</p></div></div>
 </section>
 
+<section id="checkdate"><h2>How anyone can check the date</h2>
+<div id="datesteps"></div>
+</section>
+
 <section><h2>Keep a copy</h2>
-<p><a class="dlbtn" href="data/ledger/tri-record.html" download="tri-record.html">Download the whole record as one page</a></p>
+<p><a class="dlbtn" href="data/ledger/tri-record.html" download>Download the whole record as one page</a></p>
 <p class="note">It opens in any browser without the internet, can be searched, and checks every entry with one button. The record can also be read <a href="ledger.html">entry by entry</a> on this site.</p>
 <p class="note">If anything here ever fails to match, something has gone wrong, quite possibly my own mistake. I'd like to hear about it on the Discussion page.</p>
 </section>
@@ -142,7 +147,7 @@ details.fold{border-top:1px solid #e6dccb;margin:0}details.fold>summary{cursor:p
 
 <section><h2>Every file</h2>
 <ul class="dl">
-<li><a href="data/ledger/tri-record.html" download="tri-record.html">The whole record as one page</a>: every entry exactly as stored, in one file that opens in any browser, works without the internet and checks itself.<span id="recfp" class="note"></span> <span class="note">To be sure a copy is genuine, compare its newest fingerprint with the one here, <code id="headfp"></code>, and with the Bitcoin stamps above. A changed copy can be made to pass its own check, but it can't end on the same fingerprint.</span></li>
+<li><a href="data/ledger/tri-record.html" download>The whole record as one page</a>: every entry exactly as stored, in one file that opens in any browser, works without the internet and checks itself.<span id="recfp" class="note"></span> <span class="note">To be sure a copy is genuine, compare its newest fingerprint with the one here, <code id="headfp"></code>, and with the Bitcoin stamps above. A changed copy can be made to pass its own check, but it can't end on the same fingerprint.</span></li>
 <li><a href="ledger.html">Read the record entry by entry</a>, with search and filters, or <a href="data/ledger.jsonl" download>download the full record</a>: every entry, one per line, exactly as checked above.</li>
 <li><a href="data/site.json" download>What the site shows</a>, in one file. Once the record is a few years old, companies from before last year that are no longer held, and positions closed in those years, sit in one file per year in data/years/.</li>
 <li>The Random Portfolio: <a href="data/trades-random.csv" download>every trade</a> and <a href="data/values-random.csv" download>its value each day</a> (open in any spreadsheet).</li>
@@ -163,6 +168,8 @@ details.fold{border-top:1px solid #e6dccb;margin:0}details.fold>summary{cursor:p
 </main>
 <script src="data/verify.js"></script>
 <script src="data/draw.js" onerror="window.TRI_DRAW=null"></script>
+<script src="data/downloads.js" onerror="window.TRI_DOWNLOADS=null"></script>
+<script src="js/downloads.js"></script>
 <script>
 const V = window.TRI_VERIFY || {archives: [], proofs: []}, $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pr = (V.proofs || []).slice().reverse(), day = t => new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
@@ -177,7 +184,7 @@ const stampCard = p => `<li class="${p.bitcoin ? "" : "wait"}"><b>The record up 
   <div class="kv"><span>Fingerprint</span><span><code title="${esc(p.hash || "")}">${esc((p.hash || p.hash12).slice(0, 16))}…</code></span></div>
   <div class="kv"><span>In Bitcoin</span><span>${p.bitcoin && p.block ? blockLinks(p) : p.bitcoin ? "confirmed" : "waiting for the next Bitcoin block (usually a few hours)"}</span></div>
   ${(p.calendars || []).length ? `<div class="kv"><span>Sent through</span><span>${p.calendars.map(esc).join(", ")}</span></div>` : ""}
-  <div class="kv"><span>Files</span><span><a href="data/proofs/${esc(p.proof)}" download>proof</a> · <a href="data/proofs/${esc(p.text)}" download>text file</a></span></div>
+  <div class="kv"><span>Files</span><span><a href="data/proofs/${esc(p.proof)}" download="${esc(p.save_as)}.ots">proof</a> · <a href="data/proofs/${esc(p.text)}" download="${esc(p.save_as)}">text file</a></span></div>
   <div class="kv chk" id="chk-${pr.indexOf(p)}" hidden></div></li>`;
 const drawStamps = () => {
   const last = pr.find(p => p.bitcoin), test = pr.some(p => p.dir === "proofs/test-run");
@@ -189,12 +196,26 @@ const drawStamps = () => {
     const ul = d.querySelector("ul"); if (d.open && !ul.childElementCount) ul.innerHTML = older().find(([y]) => y === d.dataset.y)[1].map(stampCard).join("");
   }));
 };
+// The steps for an ordinary visitor. opentimestamps.org treats whatever is put in first as a new file to stamp unless it is the
+// .ots proof, so the order is spelled out; the wording of a good result is what that site really shows.
+{ const p = pr.find(x => x.bitcoin && x.block_time), box = $("#datesteps");
+  box.innerHTML = p ? `<p>This uses opentimestamps.org, a website I have no hand in. It needs two small files and about a minute, on a computer or a phone.</p>
+  <ol class="steps">
+  <li><b>Save both files.</b> They have the same name except for the ending.<br><a class="dlbtn" href="data/proofs/${esc(p.proof)}" download="${esc(p.save_as)}.ots">Save the proof (.ots)</a><a class="dlbtn" href="data/proofs/${esc(p.text)}" download="${esc(p.save_as)}">Save the text file (.txt)</a></li>
+  <li><b>Open <a href="https://opentimestamps.org/" target="_blank" rel="noopener">opentimestamps.org</a></b> and find the box under “Stamp &amp; verify”.</li>
+  <li><b>Put the proof in first</b>, the file ending in .ots. Drop it on the box, or press the box and choose it. The order matters: with the text file first, that website makes a new stamp dated today instead of checking mine.</li>
+  <li><b>Then put the text file in the second box</b>, which appears by itself.</li>
+  <li><b>Read the answer.</b> A good one says “SUCCESS!” and that a Bitcoin block “attests existence as of ${esc(p.block_time.slice(0, 10))} GMT”. So the text file existed by that day. If even one letter of it had changed, the answer would be “FAILURE! File does not match original!”</li>
+  <li><b>See that it is this record.</b> Open the text file: the long code at its end is the seal of entry ${num(p.seq)}. <a href="ledger.html#e${esc(p.seq)}">Entry ${num(p.seq)} on this site</a> must show the same code after “hash”. Each seal covers everything before it, so that one match covers every earlier entry too.</li>
+  </ol>
+  <p class="note">This is the newest stamp Bitcoin has confirmed. A new one takes a few hours, so the latest entries may not be covered yet. Any other answer is worth telling me about on the Discussion page.</p>`
+  : `<p>${pr.length ? "The first stamp is still waiting for Bitcoin, which takes a few hours." : "There is no stamp yet. The first is made within a day of the first entry."} The files and the steps to check it appear here once it is confirmed.</p>`; }
 const older = () => { const m = new Map(); pr.slice(5).forEach(p => { const y = String(p.entry_date || p.block_time || "").slice(0, 4) || "Undated"; m.has(y) || m.set(y, []); m.get(y).push(p); }); return [...m.entries()]; };
 if (pr.length) { drawStamps(); $("#stampcheck").hidden = false; }
 else $("#proofs").innerHTML = `<p class="note">No stamps yet. The first is made within a day of the first entry.</p>`;
 $("#headfp").textContent = V.head || "";
 if (V.record) $("#recfp").innerHTML = ` Fingerprint: <code>${esc(V.record.sha256)}</code>`;
-const archRow = a => `<tr><td>${esc(a.month)}</td><td>${a.url ? `<a href="${esc(a.url)}" rel="noopener">${esc(a.file)}</a>` : `<a href="${esc(a.file)}" download>${esc(a.file)}</a>`}${a.note ? `<div class="note">${esc(a.note)}</div>` : ""}</td><td><code>${esc(a.sha256)}</code></td></tr>` + (a.record ? `<tr><td></td><td><a href="${esc(a.record)}" download>The record as one page</a></td><td><code>${esc(a.record_sha256)}</code></td></tr>` : "");
+const archRow = a => `<tr><td>${esc(a.month)}</td><td>${a.url ? `<a href="${esc(a.url)}" rel="noopener">${esc(a.file)}</a>` : `<a href="${esc(a.file)}" download="${esc(a.save_as || "")}">${esc(a.file)}</a>`}${a.note ? `<div class="note">${esc(a.note)}</div>` : ""}</td><td><code>${esc(a.sha256)}</code></td></tr>` + (a.record ? `<tr><td></td><td><a href="${esc(a.record)}" download="${esc(a.record_save_as || "")}">The record as one page</a></td><td><code>${esc(a.record_sha256)}</code></td></tr>` : "");
 { // monthly copies fold by year: the newest year open
   const m = new Map(); V.archives.slice().reverse().forEach(a => { const y = String(a.month).slice(0, 4); m.has(y) || m.set(y, []); m.get(y).push(a); });
   const g = [...m.entries()], tb = $("#arch"), tbl = tb.closest("table");
