@@ -29,6 +29,7 @@ AI verdicts (research.yml) ──> inbox/ ───────┘     (checks, 
 | `tests.yml` | every pull request | the same checks, before the merge |
 | `research.yml` | started by a draw or by hand | the AI verdict |
 | `archive.yml` | the 1st, 06:00 | the monthly copy, and a seal for each finished year that has none yet |
+| `backup.yml` | Sunday 04:00, and right after Go live | a backup of both repositories (see Backups) |
 | `crosscheck.yml` | Saturday 15:30 | every holding against a second price source |
 | `watchdog.yml` | after each run, and four times a day | opens an issue for a failed, cancelled or missed run |
 
@@ -87,6 +88,21 @@ and splits (`jobs/pricesources.py`). Tiingo leads both. Each needs its key; Yaho
   agree is missing is added as a dated correction. Stored closes and entries are never rewritten; differences open an issue.
 - After adding a key, run the **Price sources check** workflow. It compares every source with Tiingo and writes nothing.
   With `ALL` as the tickers, it compares each source with the stored closes of every holding.
+
+## Backups
+
+`jobs/backup.py` starts at Go live. Each backup is a release named `backup-<date>-<time>` in the private repository, with one
+git bundle per repository (every branch and tag). It is downloaded again, restored, checked and used to build the site
+before it counts, and must contain everything the last one held. Only then are all but the newest three deleted. If any
+step fails, the older backups stay and the watchdog opens an issue.
+
+- **To restore**: download the backup's files, then `git clone -b main tri-public.bundle site` (or `-b comments
+  tri-private.bundle private`). To put it back on GitHub, push every branch and tag from that copy to an empty repository.
+- **Not in a backup**: the keys in GitHub and Vercel, GitHub's issues and pull requests, and files attached to releases.
+- The backups are on GitHub too, so they guard against a damaged or deleted repository, not against losing the account.
+  Download one now and then and keep it elsewhere.
+- The monthly copies and yearly seals belong to the permanent record and are never deleted.
+- After rewriting a repository's history on purpose, run **Weekly backup** by hand with `accept_rewrite` ticked.
 
 ## Changing things safely
 
