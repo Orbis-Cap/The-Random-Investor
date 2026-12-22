@@ -100,7 +100,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 
 <section id="onepage"><h2>The whole record as one page</h2>
 <p>One file holds every entry, exactly as stored, inside a page that opens in any browser, with no internet and nothing to install. It has the same search and filters as this page, and a button that checks every entry's fingerprint on the spot, so a copy that was changed after download gives itself away.</p>
-<p><a class="dlbtn" id="recdl" href="data/ledger/tri-record.html" download="tri-record.html">Download the record as one page</a></p>
+<p><a class="dlbtn" id="recdl" href="data/ledger/tri-record.html" download>Download the record as one page</a></p>
 <p id="recinfo" class="note"></p>
 <p class="note">A dated copy is also kept on the first of each month and never replaced. Those are listed on <a href="verify.html#copies">the page about checking the record</a>, each with its fingerprint.</p>
 </section>
@@ -113,6 +113,8 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 </main>
 <script src="data/ledger/index.js" onerror="window.TRI_LEDGER_INDEX=null"></script>
 <script src="data/verify.js" onerror="window.TRI_VERIFY=null"></script>
+<script src="data/downloads.js" onerror="window.TRI_DOWNLOADS=null"></script>
+<script src="js/downloads.js"></script>
 <script>
 (() => {   // the newest Bitcoin stamp, in one line; every stamp with its proof is on the verify page
   const pr = ((window.TRI_VERIFY || {}).proofs || []).slice().reverse(), c = pr.find(p => p.bitcoin), n = document.getElementById("stampnote");
