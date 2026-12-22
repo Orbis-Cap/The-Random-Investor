@@ -243,6 +243,17 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
   </div>
 </section>
 
+<section class="card" id="price">
+  <header><h2>Look up a price</h2>
+  <p class="lead">Any U.S. stock or fund: the price now, or the official close on a past date. It is only for me to read. Nothing here goes on the record.</p></header>
+  <form id="pForm" class="fields">
+    <label class="field"><span>Ticker</span><input id="pTk" placeholder="KO" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="10" required></label>
+    <label class="field"><span>Date (optional)</span><input id="pDate" type="date"><small>Leave it empty for the price now.</small></label>
+    <div class="actions field wide"><button class="btn" id="pGo" type="submit">Look up</button></div>
+    <div class="status field wide" id="pRes" role="status"></div>
+  </form>
+</section>
+
 <section class="card" id="events">
   <header><h2>Record company news</h2>
   <p class="lead">When a company I hold is bought out, merges, splits off a business, changes its ticker or stops trading, I record it here. It applies to both portfolios. The site opens a reminder for me when it spots one.</p></header>
@@ -555,6 +566,23 @@ $("#drawNow").addEventListener("click", async () => {
     if (!r.ok) throw new Error(j.error || ("the server answered " + r.status));
     status(out, "ok", "<b>Started.</b> The pick appears on the site in about ten minutes, after the five-minute wait for the random number. If there has already been a draw today, nothing happens.");
   } catch (e) { status(out, "err", "<b>Didn't start.</b> " + esc(e.message)); b.disabled = false; }
+});
+
+// ---------- Price look-up (read only)
+$("#pDate").max = today;
+$("#pForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const b = $("#pGo"), out = $("#pRes"), date = $("#pDate").value; b.disabled = true; status(out, "wait", "Looking…");
+  try {
+    const r = await fetch("/api/admin?action=price&ticker=" + encodeURIComponent($("#pTk").value.trim()) + "&date=" + date, {credentials: "same-origin"});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ("the server answered " + r.status));
+    const px = "$" + Number(j.price).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 4});
+    const when = j.at ? "as of " + new Date(j.at).toLocaleString("en-GB", {day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "America/New_York"}) + " New York time"
+      : "close on " + fmt(j.date) + (j.date === j.asked ? "" : `, the last one before ${fmt(j.asked)}`);
+    status(out, "ok", `<b>${esc(j.ticker)}: ${px}</b> ${when}. Source: ${esc(j.source)}.` + (j.at ? "" : " This is the price as it was that day, before any later stock split."));
+  } catch (e) { status(out, "err", "<b>No price.</b> " + esc(e.message)); }
+  b.disabled = false;
 });
 
 // ---------- Held comments

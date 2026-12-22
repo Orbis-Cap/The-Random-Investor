@@ -10,6 +10,7 @@ T-bill: FRED DTB3 (3-month, secondary market), no key needed.
 The night, step by step (main):
   benchmarks()    SPY and RSP total-return levels
   waiting_buys()  what still has to be bought: draws for Random, Pass decisions for Warren-Charlie
+  tiingo_latest() tonight's close, dividend and split for every company, in one request per 100
   read_company()  one company's new closes, and the entries they call for
   record()        those entries, on time or as late ones
   *_check()       alerts for the owner; tbill() the cash rate
@@ -28,6 +29,30 @@ def tiingo(ticker, start):
     """Tiingo's daily rows for a ticker from a date on: close, divCash and splitFactor for each trading day."""
     t = ticker.replace(".", "-")
     return get(f"https://api.tiingo.com/tiingo/daily/{t}/prices?startDate={start}&token={KEY}")
+
+
+BATCH = 100   # tickers in one request
+
+
+def tiingo_latest(tickers):
+    """{ticker: its newest daily row}, the same row tiingo() ends with, for many tickers in one request. Tiingo's
+    documentation doesn't describe this form of the request, so it may change: whatever it leaves out, or everything if
+    it fails, is read one company at a time as before."""
+    out = {}
+    if not KEY:
+        return out
+    for i in range(0, len(tickers), BATCH):
+        name = {t.replace(".", "-").upper(): t for t in tickers[i:i + BATCH]}
+        try:
+            rows = get(f"https://api.tiingo.com/tiingo/daily/prices?tickers={','.join(name)}&token={KEY}")
+        except (OSError, ValueError) as ex:
+            print(f"latest closes in one request: no answer ({type(ex).__name__})")
+            continue
+        for r in rows if isinstance(rows, list) else []:   # a refusal comes as {"detail": ...}
+            t = name.get(str(r.get("ticker", "")).upper())
+            if t and r.get("close") and str(r.get("date", ""))[:1].isdigit():
+                out[t] = r
+    return out
 
 
 def merge_csv(path, rows, header):
@@ -133,6 +158,8 @@ def first_seen(evs, cid, default):
     return min(ds) if ds else default
 
 
+READS = os.path.join("data", "price-reads.json")   # {company: the day its last LOOKBACK days were last read one by one}
+SYMBOLS_WARN = 400   # Tiingo's free plan covers 500 different tickers a month
 ALERTS = os.path.join("data", "alerts.json")   # alerts already sent, {key: day}: each is sent once
 
 
@@ -234,12 +261,18 @@ def wc_entry(evs, dcs, row):
                            f"(value per share {t7['conservative_value_per_share']}, multiple {t7['price_multiple']} vs {t7['peer_multiple_p25']}).", test7=t7)
 
 
-def read_company(evs, cid, start0, seen_div, draws, passes):
-    """Fetch one company's new closes, store them, and return the entries they call for (dividends, splits, buys)."""
+def follows_on(last, day, sessions):
+    """True if a row for `day` leaves no trading day missing after the last stored close (sessions: SPY's days)."""
+    return day == last or (last in sessions and day in sessions and sessions.index(day) == sessions.index(last) + 1)
+
+
+def read_company(evs, cid, start0, seen_div, draws, passes, rows=None):
+    """Store one company's new closes and return the entries they call for (dividends, splits, buys).
+    rows: its new daily rows if they were fetched already; otherwise they are read here, with the LOOKBACK days before."""
     path = os.path.join(PDIR, cid + ".csv")
     since = first_seen(evs, cid, start0)
     last = last_date(path, since)
-    wide = tiingo(company(evs, cid)["ticker"], look_back(last, min(since, last)))
+    wide = tiingo(company(evs, cid)["ticker"], look_back(last, min(since, last))) if rows is None else rows
     data = [r for r in wide if r["date"][:10] >= last and r.get("close")]   # the days before are read for late dividends and splits only
     merge_csv(path, {r["date"][:10]: r["close"] for r in data}, "date,close")
     new = []
@@ -304,22 +337,40 @@ def main():
     draws, passes = waiting_buys(evs)
     pending = {e["id"] for e in draws + passes}
     ids = held(evs, "random") | held(evs, "wc") | pending
-    # Tiingo's free plan allows about 50 requests an hour. Each run spends at most TRI_TIINGO_BUDGET
-    # requests: buys waiting for a close first, then the holdings with the oldest prices.
-    # Every fetch fills all missing days since that holding's last close, so nothing is lost; with
-    # many holdings a few just refresh on a later run (the daily workflow runs five times a night).
-    budget = int(os.environ.get("TRI_TIINGO_BUDGET", "45")) - 2   # SPY and RSP already used two
-    order = sorted(ids, key=lambda c: (c not in pending, last_date(os.path.join(PDIR, c + ".csv"), "0000")))
-    if order[budget:]:
-        print(f"price budget reached: {len(order[budget:])} holding(s) refresh on the next run")
+    path = lambda cid: os.path.join(PDIR, cid + ".csv")
     seen_div = {(e["id"], ledger.ex_date(e, "dividend")) for e in evs if ledger.ex_date(e, "dividend")}
+    ticker = {cid: company(evs, cid).get("ticker") or "" for cid in ids}
+    # Tonight's close for every holding, in one request per BATCH. It is enough for a company with no day missing.
+    latest = tiingo_latest(sorted({t for t in ticker.values() if t}))
+    sessions = [d for d, _ in closes(os.path.join(PDIR, "SPY.csv"))]
+    tonight = {cid: latest[t] for cid, t in ticker.items() if t in latest and os.path.exists(path(cid))
+               and follows_on(last_date(path(cid), None), latest[t]["date"][:10], sessions)}
+    # The rest of the hour's requests read companies one by one: first those with days missing (a new draw has no close
+    # yet), buys waiting for a price before the others, then the ones read this way longest ago. That second reading goes
+    # LOOKBACK days back, which is how a dividend or split the feed reported late is found, so each company needs one
+    # at least every LOOKBACK days; five passes a night give more than that for every holding the plan allows.
+    # Tiingo's free plan allows about 50 requests an hour; each run spends at most TRI_TIINGO_BUDGET.
+    reads = load_json(os.path.join(ROOT, READS), {})
+    budget = int(os.environ.get("TRI_TIINGO_BUDGET", "45")) - 2 - -(-len(ticker) // BATCH)   # SPY, RSP and tonight's closes
+    order = sorted(ids, key=lambda c: (c in tonight, c not in pending, reads.get(c, ""), last_date(path(c), "0000"), c))
+    one_by_one = set(order[:max(budget, 0)])
+    missing = [c for c in ids if c not in one_by_one and c not in tonight]
+    if missing:
+        print(f"price budget reached: {len(missing)} holding(s) refresh on the next run")
     new = []
-    for cid in sorted(order[:budget]):
-        try:
-            new += read_company(evs, cid, start0, seen_div, draws, passes)
-        except Exception as ex:   # noqa: BLE001 (one bad ticker never stops the others; a long gap opens an issue below)
-            print(f"{company(evs, cid).get('ticker')}: no prices this run ({type(ex).__name__}: {ex})")
+    for cid in sorted(one_by_one | set(tonight)):
+        # The longer reading where there is one tonight; if it fails, tonight's close still counts
+        tries = ([None] if cid in one_by_one else []) + ([[tonight[cid]]] if cid in tonight else [])
+        for rows in tries:
+            try:
+                new += read_company(evs, cid, start0, seen_div, draws, passes, rows)
+                if rows is None:
+                    reads[cid] = today()
+                break
+            except Exception as ex:   # noqa: BLE001 (one bad ticker never stops the others; a long gap opens an issue below)
+                print(f"{ticker[cid]}: no prices this run ({type(ex).__name__}: {ex})")
     record(new)
+    save_text(os.path.join(ROOT, READS), json.dumps({c: d for c, d in reads.items() if c in ids}, indent=1, sort_keys=True))
     evs = events()   # with tonight's entries: a split just recorded explains its own price jump
     sent, holding = load_json(os.path.join(ROOT, ALERTS), {}), held(evs, "random") | held(evs, "wc")
     draws, passes = waiting_buys(evs)
