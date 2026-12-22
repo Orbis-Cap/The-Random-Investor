@@ -87,6 +87,7 @@ jobs:
             [ -n "$ok" ] || { echo "::error::The draw couldn't be saved. The request stays open: press Draw now on the desk (or run this with step=draw) to complete it with the same pick."; exit 1; }
           fi
       - name: Start Warren–Charlie research for the new pick
-        if: steps.draw.outputs.drawn != ''
+        # A company Warren–Charlie already holds is reviewed instead (M1): jobs/deadlines.py opens the reminder
+        if: steps.draw.outputs.drawn != '' && steps.draw.outputs.review != '1'
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", ID: "${{ steps.draw.outputs.drawn }}" }
         run: gh workflow run research.yml -f id="$ID" -f kind=entry && echo "research started for $ID"

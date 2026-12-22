@@ -125,7 +125,8 @@ def to_site(res, evs, sample, as_of, head, data):
         # The owner's decision is final: each test shows the owner's call where one was recorded, else the AI's.
         one = card_lines(base) if base else {}
         crit = {k: [own_t.get(k, ai_t.get(k)), one.get(k, "")] for k in TEST_KEYS if (base and k in base["tests"]) or k in own_t}
-        wc_exit = next((p["exit"] for p in res["portfolios"]["wc"]["positions"] if p["id"] == cid and p["exit"]), None)
+        # the latest Warren–Charlie sale (a company sold, drawn again and bought again can have more than one)
+        wc_exit = next((p["exit"] for p in reversed(res["portfolios"]["wc"]["positions"]) if p["id"] == cid and p["exit"]), None)
         revs = [dict(date=r["date"], type=("Annual review (10-K)" if r["kind"] == "annual" else "Event review (8-K)" if r["kind"] == "event" else r["kind"].capitalize() + " review"),
                      result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(cid, [])]
         corp = [dict(date=x["date"], type=deal_name(x["action"]), rule={"cash_takeover": "RW2", "stock_merger": "RW3", "delisting": "RW4", "bankruptcy": "RW4"}.get(x["action"], ""),
@@ -186,7 +187,17 @@ def to_site(res, evs, sample, as_of, head, data):
     research_queue = [dict(id=r["id"], ticker=r.get("ticker"), drawn=r.get("drawn"), tries=r.get("tries", []), next_try=r.get("next_try"), stopped=bool(r.get("stopped")), why=r.get("why", ""),
                            last_stop=last_stop(r["id"]), chosen=r.get("chosen"))
                       for r in rq.get("waiting", []) if r.get("id") in undecided]
-    return dict(stats=stats, letters=letters, research_queue=research_queue, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+    # Warren-Charlie reviews waiting (jobs/edgar.py, jobs/deadlines.py), for the owner desk; answered ones are left out
+    reviews_due = []
+    rd_f = os.path.join(ROOT, "data", "reviews-due.json")
+    if os.path.exists(rd_f) and not sample:
+        sys.path.insert(0, os.path.join(ROOT, "jobs"))
+        import common as _common
+        tick = {p["id"]: p.get("ticker") for p in picks}
+        for pos in res["portfolios"]["wc"]["positions"]:
+            tick.setdefault(pos["id"], pos.get("ticker"))
+        reviews_due = [dict(d, ticker=tick.get(d["id"]) or d["id"]) for d in _common.reviews_still_due(evs, json.load(open(rd_f)))]
+    return dict(stats=stats, letters=letters, research_queue=research_queue, reviews_due=reviews_due, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                           events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
                 picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"]), "positions": [{**x, "name": display_name(x["name"])} for x in v["positions"]]} for k, v in res["portfolios"].items()})
@@ -841,8 +852,10 @@ def write_draw(evs, out, sample):
 def replaced_verdicts(evs, cid, base):
     """Every earlier entry verdict this one replaced, oldest first, each with the reason it was replaced (the
     reason given for the run that came after it), so no re-run is shown without its why."""
+    # only verdicts on the same draw: one from an earlier draw of a company drawn again answered that draw (M1)
+    drawn = max((e["seq"] for e in evs if e["type"] == "draw" and e["id"] == cid and e["seq"] < base.get("seq", -1)), default=-1)
     vs = sorted((v for v in evs if v["type"] == "ai_verdict" and v["id"] == cid and v.get("kind", "entry") == "entry"
-                 and v["seq"] <= base.get("seq", -1)), key=lambda v: v["seq"])
+                 and drawn < v["seq"] <= base.get("seq", -1)), key=lambda v: v["seq"])
     return [dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), why=vs[i + 1].get("rerun_reason"))
             for i, v in enumerate(vs[:-1])]
 
@@ -1090,11 +1103,15 @@ def cmd_go_live(args):
     cjs = os.path.join(ROOT, "site", "data", "comments.js")
     if os.path.exists(cjs):
         open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS={};\n")
-    for f in ("notified.json", "alerts.json", "edgar-seen.json", "live-failures.txt", "price-reads.json", "price-rechecks.json", "price-notes.csv"):
+    for f in ("notified.json", "alerts.json", "edgar-seen.json", "live-failures.txt", "price-reads.json", "price-rechecks.json", "price-notes.csv",
+              "research-queue.json", "reviews-due.json"):
         try:
             os.remove(os.path.join(ROOT, "data", f))
         except FileNotFoundError:
             pass
+    # why test-run research stopped, and retry presses not yet used: a company drawn again after Go live starts clean
+    for d in (os.path.join(ROOT, "data", "research-stops"), os.path.join(ROOT, "requests", "research")):
+        shutil.rmtree(d, ignore_errors=True)
     tidy_test_run()
     json.dump({"mode": "live", "since": dt.date.today().isoformat(), "note": "Live. events/YYYY.jsonl is permanent and append-only."},
               open(os.path.join(ROOT, "config", "mode.json"), "w"), indent=1)
