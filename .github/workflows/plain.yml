@@ -9,7 +9,7 @@ on:
       redo: { description: "Rewrite even where plain words exist (yes/no)", required: false, default: "no" }
       sources_only: { description: "Only refresh filing links and page numbers (yes/no)", required: false, default: "no" }
   schedule:
-    - cron: "30 1 * * *"
+    - cron: "0 23 * * *"   # 23:00 UTC: after the day's research (Gemini resets 08:00 UTC), before OpenRouter's free allowance resets at 00:00 UTC, so a morning research run starts with both fresh
 permissions: { contents: write }
 concurrency: { group: plain, cancel-in-progress: false }
 jobs:
