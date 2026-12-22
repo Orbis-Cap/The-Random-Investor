@@ -60,13 +60,13 @@ pip install pytest && python3 -m pytest -q tests
    CNAME for `www`, or switch nameservers to Vercel). HTTPS is automatic.
 4. **Secrets.** GitHub repo → Settings → Secrets and variables → Actions:
    - `SEC_CONTACT` – an email for the SEC's User-Agent rule (required by SEC fair access)
-   - `PRICE_API_KEY` – Tiingo (free) for closes, dividends, splits
+   - `TIINGO_API_KEY` – Tiingo (free; the old name `PRICE_API_KEY` still works) for closes, dividends, splits
    - `FINNHUB_API_KEY` – Finnhub (free) for company profiles
    - `GEMINI_API_KEY` (free tier) and optionally `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`
    - optional: `GITLAB_TOKEN` + variable `GITLAB_PROJECT` (e.g. `name/the-random-investor`) for the second archive copy on GitLab.com
    - `OPENROUTER_API_KEY` (free) so OpenRouter's free models step in when Gemini is busy
    - Models are chosen automatically: each run lists Gemini's and OpenRouter's free models and uses the most capable ones first (Gemini, then OpenRouter). The choice is saved in `research/models-in-use.json`, every verdict records the model that answered, and calibration re-runs by itself when the best model changes. To force a model, set variable `TRI_MODELS` to `pin:gemini:MODEL` (any other value is ignored).
-   Vercel project → Settings → Environment Variables: `PRICE_API_KEY` (Tiingo, live prices for every holding) and `FINNHUB_API_KEY` (a backup). More backups, all optional and with the same names in GitHub: `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY`, `MASSIVE_API_KEY`, `TWELVE_DATA_API_KEY`; in GitHub only: `FMP_API_KEY`, `ALPHAVANTAGE_API_KEY` (docs/BACKEND.md, Price sources).
+   Vercel project → Settings → Environment Variables: `TIINGO_API_KEY` (live prices for every holding) and `FINNHUB_API_KEY` (a backup). More backups, all optional and with the same names in GitHub: `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY`, `MASSIVE_API_KEY`, `TWELVE_DATA_API_KEY`; in GitHub only: `FMP_API_KEY`, `ALPHAVANTAGE_API_KEY` (docs/BACKEND.md, Price sources).
    Keys never go in the code or the browser.
 5. Set `site/config.js` → `repo: "YOU/REPO"` so the owner desk can save entries in one click.
 6. Settings → Actions → General → Workflow permissions: **Read and write**.
