@@ -127,6 +127,17 @@ def test_simfin_supplies_only_next_to_a_source_that_reports_splits(net):
     assert not pricesources.gives_events("simfin")                # so a full recheck doesn't lean on it
 
 
+def test_alpacas_after_tax_dividends_are_not_used(net, monkeypatch):
+    def foreign(url, headers=None, **k):
+        j = service(url, headers)
+        for x in (j.get("corporate_actions") or {}).get("cash_dividends", []) if isinstance(j, dict) else []:
+            x.update(foreign=True, rate=0.375)
+        return j
+    monkeypatch.setattr(pricesources, "get", foreign)
+    assert pricesources.fetch("alpaca", "AAA", DAYS[0], DAYS[-1]) is None
+    assert pricesources.backup("AAA", "2026-03-06", 20.0, DAYS[0], DAYS[-1])[1] == "massive"
+
+
 def test_simfin_checks_dividends(net):
     rows = pricesources.fetch("simfin", "AAA", DAYS[0], DAYS[-1])
     less = [dict(r, divCash=0.0) for r in rows]
@@ -253,7 +264,7 @@ def test_one_source_alone_changes_nothing(repo, net, monkeypatch):
 def test_one_sources_mistake_is_no_finding(repo, net, monkeypatch):
     root, told = repo
     held(root, monkeypatch)
-    real = pricesources.SOURCES["alpaca"]                         # Alpaca had JCI's dividend of 21 Dec 2026 at 0.3, everyone else at 0.4
+    real = pricesources.SOURCES["alpaca"]                       
     monkeypatch.setitem(pricesources.SOURCES, "alpaca", (*real[:3], lambda t, a, b: [dict(r, divCash=r["divCash"] * 0.75) for r in real[3](t, a, b)]))
     monkeypatch.setattr(pricesources, "ready", lambda: ["alpaca", "simfin", "yahoo"])
     recheck.main(["CIK1"])

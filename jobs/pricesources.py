@@ -61,6 +61,8 @@ def alpaca(t, start, end):
     divs, splits = [], []
     # Asked by processing day, which can come weeks after the ex-date
     for a in pages(f"https://data.alpaca.markets/v1/corporate-actions?symbols={q}&types=cash_dividend,forward_split,reverse_split,stock_dividend&start={start}&end={shift(end, 90)}&limit=1000", "corporate_actions"):
+        if any(x.get("foreign") for x in a.get("cash_dividends", [])):   # these come after foreign tax (Johnson Controls' 0.40 as 0.30)
+            raise ValueError("a foreign company's dividend, which it lists after tax")
         divs += [(x["ex_date"], x["rate"]) for x in a.get("cash_dividends", [])]
         splits += [(x["ex_date"], x["new_rate"] / x["old_rate"]) for k in ("forward_splits", "reverse_splits") for x in a.get(k, [])]
         splits += [(x["ex_date"], 1 + x["rate"]) for x in a.get("stock_dividends", [])]
@@ -144,9 +146,9 @@ def twelvedata(t, start, end):
 
 
 def simfin(t, start, end):
-    """Free plan: 2 requests a second, U.S. companies from late 2019, up to the day before. It gives dividends but never
+    """Free plan: 2 requests a second at most (it refuses some at that rate, so one a second), U.S. companies from late 2019, up to the day before. It gives dividends but never
     says when a stock split: its older closes are simply restated. backup() has the rules that follow from that."""
-    paced("simfin", 0.6)
+    paced("simfin", 1.1)
     j = get(f"https://backend.simfin.com/api/v3/companies/prices/compact?ticker={urllib.parse.quote(t)}&start={start}&end={end}",
             {"Authorization": "api-key " + env("SIMFIN_API_KEY"), "Accept": "application/json"})
     closes, divs = {}, []
