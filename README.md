@@ -81,9 +81,10 @@ lines in `.github/workflows/`. Bot pushes carry `[skip ci]` so they don't loop.
 
 | When | Job | What it writes |
 |---|---|---|
+| With every draw | universe | the live list of eligible common stocks, fetched when the draw is asked for + `universe` event |
 | Whenever the owner asks (desk "Draw now" or Weekly step=draw); Monday 14:15 UTC only if no draw in 7 days | draw | `draw_request` (a drand round ~5 min ahead, pushed first; voided in public if GitHub's push log shows it landed after the round), then the `draw` seeded by that round; CIK is the permanent id; at most one a day |
-| Weekdays 21:45 UTC | daily | closes, dividends, splits, T-bill; Random `buy` at the first close after the draw; yearly `random_review`; EDGAR issues for reviews |
-| On demand | research | evidence pack (script) → 3 AI runs on 2+ models → `ai_verdict` in a pull request |
+| Weekdays 21:45 UTC, then four more passes to 01:59 | daily | closes, dividends, splits, T-bill; Random `buy` at the first close after the draw; yearly `random_review`; EDGAR issues for reviews |
+| On demand | research | evidence pack (script) → 3 AI runs on 2+ models → `ai_verdict` through `inbox/` and one record job |
 | Owner | owner desk | `owner_decision` (accept or override with a written reason); the nightly daily job then makes the W–C `buy` at the first close after the decision; W–C `review` events; held comments |
 | Monthly | archive | offline site zip + ledger zip (GitHub release; GitLab package and repo mirror when its token is set), yearly seal |
 | Live | api/live.js | quotes for held tickers, cached 10 minutes; display only, never in the ledger |
