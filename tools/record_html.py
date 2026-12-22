@@ -85,12 +85,13 @@ if (META.mode === "staging") $("#test").hidden = false;
 const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought", ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review", random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split", ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made", letter: "Letter", seal: "Year sealed", config_change: "Settings change"};
 const CO = META.companies || {}, tick = id => (CO[id] || {}).ticker || id, num = n => Number(n || 0).toLocaleString();
 const r1 = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
+const splitWords = r => { r = Number(r); const n = 1 / r, w = x => String(+x.toFixed(3)); return !(r > 0) ? "stock split" : r >= 1 ? `${w(r)}-for-1 split` : Math.abs(n - Math.round(n)) < 0.01 * n ? `1-for-${Math.round(n)} reverse split` : `${w(r)}-for-1 split`; };   // 0.04 -> "1-for-25 reverse split"
 function says(e) {
   const t = e.id ? `<b>${esc(e.ticker || tick(e.id))}</b>` : "";
   return ({universe: () => `${num(e.count)} U.S.-listed stocks`, draw_request: () => `Random number to come from drand round ${esc(e.round)}`, draw_void: () => `Cancelled: ${esc(e.reason)}`,
     draw: () => `${t}, ${esc(e.name)}`, buy: () => `${t} at $${esc(e.price)}`, ai_verdict: () => `${t}: ${r1(e.result)}`, ai_no_consensus: () => `${t}: the two AIs disagreed`,
     owner_decision: () => `${t}: ${r1(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`, exit: () => `${t} sold (rule ${esc(e.rule)})`, review: () => `${t}: ${esc(e.result)}`,
-    random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, seal: () => `${esc(e.year)} closed for good`, archive: () => esc(e.file),
+    random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, split: () => `${t}: ${esc(splitWords(e.ratio))}`, seal: () => `${esc(e.year)} closed for good`, archive: () => esc(e.file),
     correction: () => `Corrects entry ${esc(e.target_seq)}`, note: () => esc(e.text)}[e.type] || (() => t))();
 }
 const types = {}; ALL.forEach(e => types[e.type] = (types[e.type] || 0) + 1);
