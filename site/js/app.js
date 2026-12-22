@@ -17,7 +17,7 @@ const ABOUT = {
 }[MODE];
 if (MODE === "live") $$(".preview-badge, .sample-flag").forEach(el => el.remove());
 else { $("#previewBadge span").textContent = ABOUT[0];
-  if (MODE === "staging") $("#previewBadge")?.remove(); /* owner (12 Dec): no test-run badge by the logo; the record stays a resettable test until Go live */ $$(".sample-flag").forEach(el => el.textContent = MODE === "staging" ? "Test run" : "Sample numbers"); }
+  if (MODE === "staging") $("#previewBadge")?.remove(); /* no test-run badge by the logo; the record stays a resettable test until Go live */ $$(".sample-flag").forEach(el => el.textContent = MODE === "staging" ? "Test run" : "Sample numbers"); }
 $("#aboutBody").innerHTML = ABOUT[1] + `<p class="note">Nothing on this site is investment advice. All portfolios are virtual.</p>`;
 const CRITERIA = [
   ["understand","Understandability","Can I explain how the company makes money in plain language?"],
@@ -356,8 +356,8 @@ function perf(pf) {
 const C_PF = "#00806a", C_BM = "#b07a2a", C_EW = "#5a64a8";
 // Chart view, kept when switching portfolios: "pct" = return per unit (the default), "gain" = gain or loss in dollars
 // (value minus the money put in, so new money doesn't make the lines jump). No value-in-dollars view: it steps up with
-// every new position and can't be compared (owner, 18 Dec). Range: the last month, 3 months, year, 5 years, or all.
-const CH = {mode: "pct", range: "all"};   // compared on returns (owner, 18 Dec): holdings and money put in differ, so % per unit leads
+// every new position and can't be compared. Range: the last month, 3 months, year, 5 years, or all.
+const CH = {mode: "pct", range: "all"};   // compared on returns: holdings and money put in differ, so % per unit leads
 const RANGES = [["1m", "1M", 31], ["3m", "3M", 92], ["1y", "1Y", 366], ["5y", "5Y", 1827], ["all", "All", Infinity]];
 function niceTicks(lo, hi, n = 5) {
   const span = hi - lo || Math.abs(hi) || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -698,7 +698,7 @@ function mdLite(t) {
 }
 renderStats();
 
-/* Long lists (TODO 5.1–5.5): grouped by year, a year's rows render only when it is opened,
+/* Long lists: grouped by year, a year's rows render only when it is opened,
    and long years render 120 rows at a time as the list scrolls. */
 const YEARS_OPEN = new Set();
 let ioArchive = null;
@@ -813,9 +813,9 @@ function openCompany(id, as_is = false) {
   if (p.ai && p.ai_review?.research) loadResearch(p.ai_review.research, r => fillBotReview(r));
 }
 /* The bots' newest review of a company already held or decided (protocol section 3): each test with
-   Warren Bot, Munger Bot, Abacus Bot and Review Bot side by side (owner, 19 Dec). Advice only. */
-/* A company I decided before any AI verdict existed: the bots' later review IS its AI side, shown once in the verdict
-   section (owner, 19 Dec: "the entire section is empty ... while the entire section is again duplicated below"). */
+   Warren Bot, Munger Bot, Abacus Bot and Review Bot side by side. Advice only. */
+/* A company I decided before any AI verdict existed: the bots' later review IS its AI side, shown once, in the
+   verdict section, and not a second time below it. */
 const mergedAi = p => p.ai || (p.owner && p.ai_review ? {...p.ai_review, kind: "review"} : null);
 function botReviewBlock(p) {
   const V = p.ai_review; if (!V || mergedAi(p) === V || !p.ai) return "";
@@ -903,7 +903,7 @@ function votesHtml(votes) {
   const ord = ["1st", "2nd", "3rd", "4th", "5th"], n = ["once", "twice", "three times", "four times", "five times"][votes.length - 1] || votes.length + " times";
   return `<span class="vs-runs-h">The AI was asked ${n}:</span> ` + votes.map((v, i) => `<span class="run ${v === "fail" ? "fail" : "pass"}">${ord[i]} ${v === "fail" ? "Fail" : "Pass"}</span>`).join("");
 }
-/* Protocol 0e: each bot's own call and one-liner, then what the Review Bot made of it (owner, 19 Dec). */
+/* Protocol 0e: each bot's own call and one-liner, then what the Review Bot made of it. */
 const BOT_ABOUT = {"Warren Bot": "thinks like Warren Buffett", "Munger Bot": "thinks like Charlie Munger", "Abacus Bot": "purely mechanical: numbers, rules, base rates", "Review Bot": "checks the other three against the evidence and the rules"};
 /* Every source keeps its own footnote: the link, the place in the document, and the page(s). */
 function srcItems(list) {
@@ -925,7 +925,7 @@ function numbersHtml(rows) {
   return `<details class="nums"><summary>The numbers behind it <span class="src-n">(${rows.length})</span></summary><div class="nums-wrap"><table class="nums-t"><thead><tr><th>Measure</th><th>The company</th><th>Competitors' median</th><th>Competitors' top quarter</th><th>Meets the rule</th></tr></thead><tbody>${
     rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.value)}</td><td>${r.peer_median ? esc(r.peer_median) : "–"}</td><td>${r.peer_top ? esc(r.peer_top) : "–"}</td><td>${ok(r)}</td></tr>`).join("")}</tbody></table></div><p class="note">Worked out from the company's and its competitors' annual reports filed with the SEC. Competitors are companies in the same industry with sales between a quarter and four times the company's.</p></details>`;
 }
-/* Protocol 0e: each bot's full view under each heading (owner, 19 Dec): verdict and plain words, the long version,
+/* Protocol 0e: each bot's full view under each heading: verdict and plain words, the long version,
    what the filings didn't show and numbered sources; then the Review Bot's own review and every question it asked. */
 function botsHtml(bots, rb, numbers) {
   const call = r => `<span class="run ${r === "fail" ? "fail" : "pass"}">${r === "fail" ? "Fail" : "Pass"}</span>`;
@@ -1222,7 +1222,7 @@ $("#coDialog").addEventListener("close", () => { if (location.hash.startsWith("#
 // For anyone checking a draw in the browser console: TRI.pick(randomness, date, listSha256, listSize) gives the index
 window.TRI = {sha256, data: LEDGER, pick: (rnd, date, usha, n) => Number(BigInt("0x" + sha256(`${rnd}|TRI|draw|${date}|${usha}`)) % BigInt(n))};
 
-/* ---------------- View controls (TODO 1.17, 1.18) ---------------- */
+/* ---------------- View controls ---------------- */
 const store = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 function setBgOnly(on) {
   root.classList.toggle("bg-only", on); $("#viewBtn").setAttribute("aria-pressed", on);
@@ -1264,7 +1264,7 @@ document.addEventListener("keydown", e => {
 });
 $$(".nav [role=tab], .nav button").forEach(b => b.addEventListener("click", () => { if (focused) toggleFocus(focused); if (root.classList.contains("bg-only")) setBgOnly(false); }));
 
-/* ---------------- Live prices (TODO 4.11–4.14) ---------------- */
+/* ---------------- Live prices ---------------- */
 function marketState(now = new Date()) {
   const ny = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"}));
   const mins = ny.getHours() * 60 + ny.getMinutes(), wd = ny.getDay();

@@ -1,4 +1,4 @@
-"""Owner, 19 Dec 2026: "Name J, Name H" and "**" on the page, and boxes missing the long version. A reader sees real names,
+"""Blind labels ("Name J") and "**" never reach the page, and no box misses its long version. A reader sees real names,
 no markdown, and every bot has its long version under every heading."""
 import json, os, sys, subprocess, tempfile, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -51,7 +51,7 @@ def test_every_label_maps_back_to_the_real_name():
 
 
 def test_labels_are_the_same_in_every_process():
-    code = ("import sys,json; sys.path.insert(0,'jobs'); sys.path.insert(0,'tests'); import research, test_readers_19dec as t; "
+    code = ("import sys,json; sys.path.insert(0,'jobs'); sys.path.insert(0,'tests'); import research, test_readers as t; "
             "print(json.dumps(research.defined_terms(t.pack())))")
     outs = {subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
                            env={**os.environ, "PYTHONHASHSEED": str(seed)}).stdout for seed in (1, 2, 3, 4)}
@@ -69,7 +69,6 @@ def test_the_public_research_files_have_no_labels_or_markdown():
     """Every research file the page loads, as tri builds it today."""
     import tri, glob, re
     bad = re.compile(r"\*\*|__|`|\b(?:Name|Project) [A-Z]\b|\b(?:Peer|Competitor|Insider|Large holder) \d+\b|\bthe Company\b")
-    ev = [json.loads(l) for l in open(os.path.join(ROOT, "data", "ledger.jsonl"))] if os.path.exists(os.path.join(ROOT, "data", "ledger.jsonl")) else []
     files = sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-review*.json")) + glob.glob(os.path.join(ROOT, "research", "CIK*", "*-entry*.json")))
     files = [f for f in files if not re.search(r"-(pack|pack-blinded|plain|plain-\w+)\.json$", f)]
     try:
@@ -197,4 +196,4 @@ def test_backup_services_switch_on_with_their_key_and_come_last(monkeypatch):
     monkeypatch.setattr(models, "openrouter_ranked", lambda: ["openrouter:o"])
     monkeypatch.setattr(models, "ROOT", tempfile.mkdtemp())
     assert models.choose()["chain"] == ["gemini:g", "openrouter:o", "mistral:mistral-large-latest"]
-    assert set(models.BACKUPS) == {"mistral"}   # owner, 22 Dec: "only use mistral"
+    assert set(models.BACKUPS) == {"mistral"}   # the owner's choice: Mistral only

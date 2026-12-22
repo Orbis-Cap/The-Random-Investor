@@ -1,4 +1,4 @@
-"""Site review, 22 Dec: company names without the share type, the AI-and-me numbers, and split alerts."""
+"""Company names without the share type, the AI-and-me numbers, and split alerts."""
 import csv
 import os
 import sys

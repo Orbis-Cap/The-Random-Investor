@@ -1,4 +1,4 @@
-"""One buy rule for both portfolios (owner, 18 Dec): the first U.S. close after the pick or decision became known."""
+"""One buy rule for both portfolios: the first U.S. close after the pick or decision became known."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
 from common import buy_session

@@ -331,7 +331,7 @@ def run(events, data, params, as_of):
                 new_money = kind in ("entry", "redraw")
                 fresh = 0.0
                 if new_money:
-                    # Cash first (owner, 18 Dec 2026): a new position is paid from Cash, and fresh money comes in
+                    # Cash first: a new position is paid from Cash, and fresh money comes in
                     # only for what Cash can't cover. The benchmarks get exactly the fresh money, on the same day.
                     stake = params["stake"]
                     fresh = round(max(0.0, stake - p.cash), 2) if params.get("entry_funding") == "cash_first" else stake
@@ -415,7 +415,7 @@ def run(events, data, params, as_of):
                     elif a == "spinoff":
                         # The spin-off is a separate holding. The parent's cost is split by the issuer's
                         # published basis allocation (cost_share, Form 8937); its yearly review counts from
-                        # the parent's opening date (approved 9 Dec).
+                        # the parent's opening date.
                         nid, par = ev["new_id"], p.pos[cid]
                         companies.setdefault(nid, {"id": nid, "ticker": ev.get("new_ticker"), "name": ev.get("new_name")})
                         moved = par["cost"] * ev["cost_share"]

@@ -1,4 +1,4 @@
-// Live check of the comment moderator with the real models (owner, 18 Dec: "ensure AI is working properly").
+// Live check of the comment moderator with the real models.
 // Nothing is posted or stored: each case goes through the same check() and moderate() the comments API uses,
 // and the result is printed. Run with GEMINI_API_KEY / OPENROUTER_API_KEY set: node tools/live_moderator_check.mjs
 import { check, moderate } from "../api/comments.js";

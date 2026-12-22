@@ -15,92 +15,17 @@ ollama (local), claude (paid, Anthropic SDK). Keys come only from environment se
 
   python3 jobs/research.py CIK0000320193 [--kind entry|review] [--date YYYY-MM-DD] [--pack-only]
 """
-import argparse, collections, datetime as dt, json, os, re, statistics, sys, time, urllib.error, urllib.request
-from common import ROOT, get, add, events, company, PROTOCOL_VERSION, protocol_sha256
+import argparse, collections, datetime as dt, json, os, re, sys, time, urllib.error, urllib.request
+from common import ROOT, add, events, company, PROTOCOL_VERSION, protocol_sha256
 
 PROTOCOL = open(os.path.join(ROOT, "research", "PROTOCOL.md"), encoding="utf-8").read()
-DEFAULT_MODELS = "auto"   # see jobs/models.py
 LAST_MODEL = {}
 TEST_NAMES = ["Understandability", "Durable competitive advantage (moat)", "Business economics", "Management",
               "Balance sheet", "Predictability", "Valuation and margin of safety"]
 TEST_KEYS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
-FACTS = {"revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet"],
-         "net_income": ["NetIncomeLoss"], "equity": ["StockholdersEquity"], "assets": ["Assets"],
-         "op_cash": ["NetCashProvidedByUsedInOperatingActivities"], "capex": ["PaymentsToAcquirePropertyPlantAndEquipment"],
-         "debt": ["LongTermDebt", "LongTermDebtNoncurrent"], "cash": ["CashAndCashEquivalentsAtCarryingValue"],
-         "shares": ["CommonStockSharesOutstanding", "WeightedAverageNumberOfDilutedSharesOutstanding"]}
 
 
 # ---------------------------------------------------------------- evidence pack
-def annual(facts, names, asof):
-    for n in names:
-        units = facts.get("us-gaap", {}).get(n, {}).get("units", {})
-        rows = units.get("USD") or units.get("shares") or []
-        out = {}
-        for r in rows:
-            if r.get("form", "").startswith("10-K") and r.get("fp") == "FY" and r.get("filed", "9") <= asof and r.get("fy"):
-                out[r["fy"]] = r["val"]   # later filings for the same year overwrite (restated values)
-        if out:
-            return dict(sorted(out.items())[-10:])
-    return {}
-
-
-def pct_rank(values, x):
-    v = sorted(values)
-    return round(100 * sum(1 for y in v if y <= x) / len(v)) if v else None
-
-
-def peers(sic, revenue, year, asof, limit=150):
-    """Same 4-digit SIC, revenue between 0.25x and 4x, from SEC frames (all filers)."""
-    try:
-        frame = get(f"https://data.sec.gov/api/xbrl/frames/us-gaap/Revenues/USD/CY{year}.json")["data"]
-    except Exception:
-        return []
-    import math
-    cands = sorted((r for r in frame if revenue and 0.25 * revenue <= r["val"] <= 4 * revenue),
-                   key=lambda r: abs(math.log(r["val"] / revenue)))[:limit]   # nearest in size first
-    out = []
-    for r in cands:
-        try:
-            sub = get(f"https://data.sec.gov/submissions/CIK{str(r['cik']).zfill(10)}.json")
-            time.sleep(0.12)  # SEC fair-access: under 10 requests a second
-        except Exception:
-            continue
-        if str(sub.get("sic")) == str(sic):
-            out.append(dict(cik=str(r["cik"]).zfill(10), name=sub.get("name"), revenue=r["val"]))
-    return out
-
-
-def metrics(series):
-    yrs = sorted(series.get("revenue", {}))
-    def avg(f):
-        v = [f(y) for y in yrs if f(y) is not None]
-        return round(statistics.mean(v), 4) if v else None
-    g = lambda k, y: series.get(k, {}).get(y)
-    roe = lambda y: g("net_income", y) / g("equity", y) if g("net_income", y) is not None and g("equity", y) else None
-    margin = lambda y: g("net_income", y) / g("revenue", y) if g("net_income", y) is not None and g("revenue", y) else None
-    fcf = lambda y: (g("op_cash", y) - (g("capex", y) or 0)) if g("op_cash", y) is not None else None
-    last = yrs[-1] if yrs else None
-    return dict(years=yrs, roe_avg=avg(roe), margin_avg=avg(margin),
-                margin_sd=round(statistics.pstdev([m for m in map(margin, yrs) if m is not None]), 4) if len(yrs) > 2 else None,
-                loss_years=sum(1 for y in yrs if (g("net_income", y) or 0) < 0),
-                fcf_last=fcf(last) if last else None, fcf_avg=avg(fcf),
-                debt_to_equity=round(g("debt", last) / g("equity", last), 3) if last and g("debt", last) and g("equity", last) else None,
-                net_cash=(g("cash", last) or 0) - (g("debt", last) or 0) if last else None)
-
-
-def valuation(m, shares, price):
-    """Test 7, computed: owner-earnings proxy = average free cash flow over up to 10 years,
-    capitalised at 10% (no growth). Conservative value; margin of safety vs today's price."""
-    if not (m.get("fcf_avg") and shares and price):
-        return dict(result="fail", reason="Missing free cash flow, share count or price; missing evidence is a Fail.")
-    value = m["fcf_avg"] / 0.10 + max(0, m.get("net_cash") or 0)
-    per_share = value / shares
-    mos = 1 - price / per_share if per_share > 0 else -1
-    return dict(conservative_value_per_share=round(per_share, 2), price=price, margin_of_safety=round(mos, 3),
-                rule="margin_of_safety >= 0.25 (TRI working threshold, not Buffett's number)", result="pass" if mos >= 0.25 else "fail")
-
-
 def evidence_pack(cid, date, price, comp=None):
     """Full protocol evidence pack (jobs/evidence.py, pack 2.0)."""
     import evidence
@@ -109,7 +34,7 @@ def evidence_pack(cid, date, price, comp=None):
 
 
 # ---------------------------------------------------------------- providers
-PATIENT = [None]   # set while asking one of the best models: wait longer for it before falling back (owner, 19 Dec)
+PATIENT = [None]   # set while asking one of the best models: wait longer for it before falling back
 
 
 def best_models(chain):
@@ -131,8 +56,8 @@ def patient(ask_fn, best):
     return wrapped
 
 
-# Every AI request this process makes, by model and outcome, printed when it ends (owner, 22 Dec: "how does free AI run out
-# so fast.. it's just 1 company"), so each run's log gives the real count.
+# Every AI request this process makes, by model and outcome, printed when it ends: the free daily allowances are small, so
+# each run's log gives the real count.
 REQUESTS = collections.Counter()
 
 
@@ -270,7 +195,7 @@ def check(run, kind, corpus=None):
                 break
         if t.get("id") in (1, 2, 4) and not t.get("method_answers"):
             errs.append(f"test {t.get('id')}: method_answers required")
-        # Section 0a item 9 (owner, 19 Dec 2026): exhaustive. Every decision step answered by number, every method question
+        # Section 0a item 9, exhaustive. Every decision step answered by number, every method question
         # answered, and enough words to cover the figure rows and the lens factors.
         rs = str(t.get("reasoning", ""))
         if tid in STEPS:
@@ -473,7 +398,7 @@ def blind(pack):
     return scrub(b)
 
 
-# ---- Unblinding for readers (owner, 19 Dec: "Name J, Name H" on the page) ---------------------------------------------------
+# ---- Unblinding for readers ---------------------------------------------------------------------------------------------
 # The researcher works blind (rule 6). A visitor reads the write-ups with the real names back: "the Company", "Peer n",
 # "Competitor n", "Insider n", "Large holder n" and the defined-term labels ("Name J", "Project A") are mapped back from the
 # full pack. Anything that still looks like a label after that is refused by the write-up checks and never shown.
@@ -590,7 +515,7 @@ def clean_text(s):
 
 
 def round_numbers(s):
-    """Presentation (owner, 19 Dec: "must round the numbers ... presentation is everything"): a figure written with three or more
+    """House style: numbers a reader sees are rounded. A figure written with three or more
     decimals (1.5414 years, 14.5584 times) shows one (1.5, 14.6); a percentage with two or more shows one (85.54% -> 85.5%)."""
     s = re.sub(r"(?<![\w.,/-])(-?\d+\.\d{2,})%", lambda m: f"{float(m.group(1)):.1f}%", s)
     return re.sub(r"(?<![\w.,/$-])(-?\d+\.\d{3,})(?![\d.%])", lambda m: (f"{float(m.group(1)):.2g}" if abs(float(m.group(1))) < 1 else f"{float(m.group(1)):.1f}"), s)
@@ -689,9 +614,9 @@ BUSY = set()   # models that were busy (429) during the runs: skipped for the la
 def run_models(prompt, kind, with_specs=False):
     """Three independent runs, one per lens (section 0e: Buffett, Munger, mechanical). Each walks the chain of
     free models in the same order, best first (Gemini, then OpenRouter), so the other provider's strong models
-    stay free to review (owner, 19 Dec: keep one strong model free for review; section 4d item 1)."""
+    stay free to review: the reviewer must be a different strong model (section 4d item 1)."""
     import models
-    # the best free models only: no small model, and not the "any free model" router (owner, 19 Dec)
+    # the best free models only: no small model, and not the "any free model" router
     chain = [c for c in models.choose()["chain"] if not c.endswith("openrouter/free")
              and (not c.startswith("openrouter:") or models.capable(c.split(":", 1)[1]))]
     asker = patient(ask, best_models(chain))
@@ -736,8 +661,8 @@ def run_models(prompt, kind, with_specs=False):
     return (runs, used) if with_specs else runs
 
 
-# ---- Saved runs and the early check (22 Dec: three VeriSign runs ended with all three bots' work thrown away because
-# no reviewer model had allowance left). ----
+# ---- Saved runs and the early check: when no reviewer model has allowance left, the three bots' work is kept for the next
+# job instead of being thrown away. ----
 PENDING_REPO = "Orbis-Cap/TRI-private"
 PENDING_DAYS = 2   # saved runs older than this are not reused: the verdict would be dated too long before it is posted
 
@@ -798,7 +723,7 @@ def pending_ok(rec, kind, today):
 def pending_save(cid, kind, date, price, prompt, runs, used):
     import base64
     rec = dict(kind=kind, date=date, price=price, protocol_sha256=protocol_sha256(), prompt_sha256=_sha(prompt), runs=runs, used=used,
-               saved_at=dt.datetime.utcnow().isoformat(timespec="seconds") + "Z")
+               saved_at=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     try:
         old = _pending_api(pending_path(cid, kind))
         body = dict(message=f"Runs kept for a later review: {cid} {kind} {date}", content=base64.b64encode(json.dumps(rec).encode()).decode())

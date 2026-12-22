@@ -1,6 +1,6 @@
 """The exchange's original files behind a draw's list are served by the site (the repo is private),
 listed in draw.js with their fingerprints from the record."""
-import gzip, hashlib, json, os, sys, tempfile, unittest
+import gzip, hashlib, os, sys, tempfile, unittest
 from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "tools")]
