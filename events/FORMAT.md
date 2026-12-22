@@ -28,7 +28,7 @@ Each line is a JSON object with at least these fields:
 | `v` | format version (1) |
 | `seq` | entry number: 0, 1, 2 … with no gaps, across all files |
 | `type` | what happened (the list is below) |
-| `date` | the day it joined the record, `YYYY-MM-DD`; it never goes backwards |
+| `date` | the day it happened; for one that arrived after a newer entry, that newer entry's date, `YYYY-MM-DD`. It never goes backwards |
 | `prev` | the `hash` of the entry before (64 zeros for entry 0) |
 | `hash` | this entry's fingerprint (below) |
 
@@ -93,7 +93,7 @@ instead of `amount`, but it counts from its `ex_date`: the closes since then are
 
 Some things reach the record after the day they happened: a closing price that arrives a night late, or a takeover
 entered a week after it took effect. Such an entry (`draw`, `buy`, `random_review`, `corporate`, `ticker_change` or
-`config_change`) keeps the day it was written in `date` and carries the day it really happened in `counts_from`. Values
+`config_change`) takes the newest entry's date in `date` and carries the day it really happened in `counts_from`. Values
 are worked out as if it had been written on that day, after that day's own entries, so arriving late changes nothing but
 the date of writing. An AI verdict, an owner decision and a Warren–Charlie review never carry it: they count from the
 day they are on the record.

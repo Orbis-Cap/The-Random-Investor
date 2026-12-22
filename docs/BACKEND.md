@@ -28,7 +28,7 @@ AI verdicts (research.yml) ──> inbox/ ───────┘     (checks, 
 | `build.yml` | every push to main | desk entries, verification, tests, build, Bitcoin stamp |
 | `tests.yml` | every pull request | the same checks, before the merge |
 | `research.yml` | started by a draw or by hand | the AI verdict |
-| `archive.yml` | the 1st, 06:00 | the monthly copy, and in January the seal of the year before |
+| `archive.yml` | the 1st, 06:00 | the monthly copy, and a seal for each finished year that has none yet |
 | `crosscheck.yml` | Saturday 15:30 | every holding against a second price source |
 | `watchdog.yml` | after each run, and four times a day | opens an issue for a failed, cancelled or missed run |
 
@@ -37,7 +37,7 @@ and none is dropped, and starts from `ref: main`, so it works on the record as i
 
 ## Late entries
 
-`date` is the day an entry joined the record, and it never goes backwards. When something happened earlier (a close
+`date` never goes backwards: it is the day something happened or, if a newer entry is already there, that entry's date. When something happened earlier (a close
 that arrived a night late, a takeover typed in a week later), the entry also carries `counts_from`.
 
 - Writing: `common.add` and the inbox call `ledger.place`, which sets both.
