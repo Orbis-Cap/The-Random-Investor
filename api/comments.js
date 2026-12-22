@@ -212,7 +212,8 @@ async function chain() {
     const c = m.chain || [];
     // Every model in the chain, Gemini first: on a busy day the first few are often out of quota while
     // later ones still answer (live check, 18 Dec: only the 3rd Gemini and the 4th+ OpenRouter models replied).
-    return [...c.filter(x => x.startsWith("gemini:")), ...c.filter(x => x.startsWith("openrouter:"))];
+    const can = [...c.filter(x => x.startsWith("gemini:")), ...c.filter(x => x.startsWith("openrouter:"))];
+    return can.length ? can : ["openrouter:openrouter/free"];
   } catch { return ["openrouter:openrouter/free"]; }
 }
 
@@ -378,6 +379,7 @@ export default async function handler(req, res) {
   let voter;
   try { voter = createHash("sha256").update(ip0 + "|" + await voterSalt()).digest("hex").slice(0, 16); }
   catch { return res.status(503).json({ error: "The comment box couldn't reach its storage. It usually clears in a minute." }); }
+  if (!b || typeof b !== "object") return res.status(400).json({ error: "That didn't arrive as a comment." });
   if (b.action === "vote") return vote(req, res, b, voter);
   const c = check(b, await threads());
   if (c.err === "spam" || c.err === "too fast") return res.status(200).json({ status: "held", message: "Thanks. It will appear once it has been read." }); // tell bots nothing
@@ -399,7 +401,7 @@ export default async function handler(req, res) {
     if (daily.sha) body.sha = daily.sha;
     await gh(`/repos/${DATA_REPO}/contents/${dayPath}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }).catch(() => {});
   };
-  await count();
+  await count().catch(() => {});                      // the tally is a limit, not the comment: storage trouble shows below
 
   // A reply answers an approved comment in the same thread, one level deep (a reply to a reply joins its comment)
   let parent = null;

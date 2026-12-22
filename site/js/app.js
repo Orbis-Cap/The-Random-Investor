@@ -328,7 +328,7 @@ const ppFmt = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + 
 const RULE_NAMES = {RW1:"yearly random draw", X1:"thesis wrong", X2:"moat or economics eroded", X3:"management", X4:"balance sheet", RW2:"cash takeover", RW3:"stock merger", RW4:"delisting or bankruptcy"};
 
 const PF = LEDGER.portfolios;
-let LIVE = null; // live/snapshot.json, refreshed every 10 minutes when served over http(s)
+let LIVE = null; // /api/live, asked every 10 minutes when served over http(s)
 function perf(pf) {
   const P = PF[pf];
   const pos = P.positions.map(x => {
@@ -1256,9 +1256,7 @@ let liveFails = 0;
 async function loadLive() {
   if (location.protocol === "file:") return;
   let j = null;
-  for (const u of ["/api/live", "live/snapshot.json"]) {
-    try { const r = await fetch(u, {cache: "no-store"}); if (r.ok) { j = await r.json(); if (j.quotes && Object.keys(j.quotes).length) break; } } catch {}
-  }
+  try { const r = await fetch("/api/live", {cache: "no-store"}); if (r.ok) j = await r.json(); } catch {}
   const ok = j && j.asOf && j.quotes && Object.keys(j.quotes).length;
   const had = LIVE;
   liveFails = ok ? 0 : liveFails + 1;

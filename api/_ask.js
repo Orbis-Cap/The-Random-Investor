@@ -64,6 +64,10 @@ ${answer}
 </answer>`;
 }
 
+// The services the desk and the comment moderator can call. The research jobs' list (research/models-in-use.json) may
+// also name others, whose keys live only in GitHub Actions; those are left out here rather than tried and failed.
+export const callable = chain => (chain || []).filter(x => /^(gemini|openrouter):/.test(x));
+
 // Friendly names for the model list on the desk
 export function modelLabel(spec) {
   const i = spec.indexOf(":"), prov = spec.slice(0, i), m = spec.slice(i + 1);

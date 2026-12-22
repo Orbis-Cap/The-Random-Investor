@@ -1,0 +1,101 @@
+# Backend guide
+
+How the parts behind the site fit together, what happens when one of them fails, and how to change them safely.
+The rules themselves are in `REQUIREMENTS.md` and `TODO.md`; the record's format is in `events/FORMAT.md`.
+
+## The one idea
+
+The record (`events/`) is the only source of truth. Everything else is worked out from it again on every build.
+
+```
+owner desk (api/admin.js) ──> inbox/*.json ──┐
+draw, prices, reviews (jobs/) ───────────────┼──> tools/ledger.py ──> events/ ──> tools/engine.py ──> site/data/
+AI verdicts (research.yml) ──> inbox/ ───────┘     (checks, writes)               (replays)          (tools/tri.py build)
+```
+
+- Only `ledger.append` and `ledger.append_many` write to the record. They refuse anything that would fail
+  verification later, because one bad line in an append-only file can't be taken back.
+- `engine.run` is a pure replay: same entries and prices, same result.
+- `site/data/` is generated. Never edit it by hand.
+
+## What runs when (UTC)
+
+| Workflow | When | What it does |
+|---|---|---|
+| `daily.yml` | weekdays 21:45, then four more passes | desk entries still waiting, closes, dividends, splits, buys, yearly reviews, SEC filings, reminders |
+| `weekly.yml` | Monday 14:15, or the desk's Draw now | one draw |
+| `draw-sweep.yml` | every 15 minutes | restarts a draw whose request was left open |
+| `build.yml` | every push to main | desk entries, verification, tests, build, Bitcoin stamp |
+| `tests.yml` | every pull request | the same checks, before the merge |
+| `research.yml` | started by a draw or by hand | the AI verdict |
+| `archive.yml` | the 1st, 06:00 | the monthly copy, and in January the seal of the year before |
+| `crosscheck.yml` | Saturday 15:30 | every holding against a second price source |
+| `watchdog.yml` | after each run, and four times a day | opens an issue for a failed, cancelled or missed run |
+
+Every workflow that writes to the record is in the concurrency group `ledger` with `queue: max`, so they take turns
+and none is dropped, and starts from `ref: main`, so it works on the record as it is when its turn comes.
+
+## Late entries
+
+`date` is the day an entry joined the record, and it never goes backwards. When something happened earlier (a close
+that arrived a night late, a takeover typed in a week later), the entry also carries `counts_from`.
+
+- Writing: `common.add` and the inbox call `ledger.place`, which sets both.
+- Reading: `ledger.effective` puts the entry back on its real day. `engine.run` and `common.holdings` use that
+  order, so arriving late gives exactly the result of arriving on time.
+- Dividends and splits do it through `correction` entries (`prices.late_entry`), as decided on 22 December 2026: a late
+  dividend is paid on the day it is added, a late split counts from its own day.
+- AI verdicts, owner decisions and Warren–Charlie reviews never count from an earlier day, so nobody can pick a
+  price that is already known.
+
+## Decisions after the window
+
+`jobs/deadlines.py` warns 7 days before a company's 30-day research window closes, and again once it has. The ledger does
+not refuse an override made after that (the owner's choice, 22 December 2026), although protocol rule 10 sets the limit.
+
+## When something fails
+
+| What | What happens | What to do |
+|---|---|---|
+| Tiingo has no price for one company | the others go on; an issue opens after a week | record a ticker change or a corporate event |
+| SPY, RSP, drand, EDGAR or the mail service is down | the rest of the night is saved, then the run fails so it is seen | nothing: the next pass picks it up |
+| FRED (T-bill) is down | cash keeps the last rate; an issue opens after 10 days | nothing, or check FRED |
+| A draw's job dies after its request | `draw-sweep.yml` finishes the same request: same list, same round, same company | nothing |
+| A desk entry breaks a rule | it moves to `inbox/rejected/` with the reason, and an issue opens | correct it and save it again |
+| The nightly job's own entry is refused | an issue shows the entry and the reason | fix the cause; the next run adds it |
+| The record fails verification | nothing is written by anyone, and desk entries wait | find the line `tri.py verify` names; restore the file from git |
+| An issue can't be opened | the job goes on and tries again next run | nothing |
+
+## Changing things safely
+
+1. **A calculation** (`tools/engine.py`): it changes every past figure too. Build before and after with
+   `python3 tools/tri.py build --as-of <date>` and compare `site/data/site.json`.
+2. **What opens or closes a holding**: `engine.run` and `common.holdings` both replay it. Change both.
+3. **A check on entries**: a rule every stored entry already meets can go in `ledger.validate`. A stricter rule for new
+   entries only goes in `ledger.new_entry_errors`, or old entries would stop verifying.
+4. **A fee or another setting**: add a `config_change` entry
+   (`python3 tools/tri.py add config_change '{"date": "...", "params": {"sec_fee_per_million": ...}, "note": "..."}'`)
+   and change `config/params.json` to match. It applies from its own date; earlier trades keep the old rate. An issue
+   asks for this check each January, April and October.
+5. **A new kind of entry**: `REQUIRED` in `tools/ledger.py`, the engine if it moves money, and `events/FORMAT.md`.
+6. **A schedule**: change `WATCHED` in `jobs/watchdog.py` with it. A test compares the two.
+7. **A new workflow that writes to the record**: the `ledger` group with `queue: max` and `ref: main`. A test checks.
+8. **NYSE half days**: `common.close_hour` holds the exchange's rules as of December 2026.
+
+## Small state files
+
+None of these hold results. Deleting one repeats some work at worst.
+
+| File | What it remembers |
+|---|---|
+| `data/alerts.json` | reminders already sent |
+| `data/edgar-seen.json` | per company, the newest filing date seen and the last 30 days' filings |
+| `data/notified.json` | the last entry mailed out |
+| `data/live-failures.txt` | live price checks failed in a row |
+
+## Known limits
+
+- `api/live.js` asks Finnhub for at most 50 tickers (free plan: 60 calls a minute). Past 50 holdings, the rest show the
+  last official close. The record never uses live quotes.
+- Tiingo's free plan allows about 50 requests an hour, so five nightly passes cover about 215 companies. Beyond that, a
+  holding's price refreshes every second night; nothing is lost, since each fetch fills every missing day.

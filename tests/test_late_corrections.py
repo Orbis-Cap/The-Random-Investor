@@ -62,7 +62,7 @@ def test_ledger_checks_late_dividends():
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
-    import common, edgar
+    import common
     for d in ("config", "events", "data/prices", "data/rates"):
         os.makedirs(tmp_path / d)
     (tmp_path / "config" / "mode.json").write_text(json.dumps(dict(mode="live")))
@@ -73,7 +73,7 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setattr(prices, "jump_check", lambda *a: None)
     monkeypatch.setattr(prices, "stale_check", lambda *a: None)
     issues = []
-    monkeypatch.setattr(edgar, "issue", lambda *a: issues.append(a))
+    monkeypatch.setattr(prices, "issue_once", lambda *a, **k: issues.append(a) or True)
     for e in (DRAW, BUY, dict(type="note", date="2027-03-09", text="a later entry")):
         ledger.append(str(tmp_path), e)
     (tmp_path / "data" / "prices" / "A.csv").write_text("date,close\n2027-03-02,10.0\n2027-03-05,10.0\n2027-03-08,10.0\n")

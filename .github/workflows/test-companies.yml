@@ -11,7 +11,7 @@ on:
       repair: { description: "1 = only repair test companies' missed splits from Tiingo (audit, 18 Dec)", default: "0", required: true }
       pass_pct: { description: "Long record only: share of owner decisions that Pass, in %", default: "20", required: true }
 permissions: { contents: write }
-concurrency: { group: ledger, cancel-in-progress: false }
+concurrency: { group: ledger, cancel-in-progress: false, queue: max }
 jobs:
   fill:
     runs-on: ubuntu-latest
@@ -28,6 +28,7 @@ jobs:
       TEST_REPAIR: ${{ inputs.repair }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # main as it is now, not as it was when this run joined the queue
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: python3 jobs/testfill.py
