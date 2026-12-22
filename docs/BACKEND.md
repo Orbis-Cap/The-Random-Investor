@@ -72,19 +72,20 @@ not refuse an override made after that (the owner's choice, 22 December 2026), a
 `config/price-sources.json` lists the sources, best first, for live quotes (`api/_prices.js`) and for closes, dividends
 and splits (`jobs/pricesources.py`). Tiingo leads both. Each needs its key; Yahoo has none.
 
-- **`signed_off`** names the sources the owner has permission to show in public. Only those can put a price on the site or
-  the record. The others may still check prices, and answer the desk's look-up, which only the owner sees.
+- **`signed_off`** names the sources that can put a price on the site or the record. The owner signed off all of them on
+  22 Dec 2026, for this non-commercial site; if it ever earns money, look at this again. A name taken out only checks prices.
 - **Live**: each source is asked only for the tickers the ones above it left out. The record never uses live quotes.
 - **Closes**: a backup is asked only once the day is over in UTC, for what Tiingo still lacks. It must agree with the last
-  stored close and with a second source; a company with nothing stored yet waits until two sources agree. A disagreement
-  records nothing and opens an issue. The entry's `source` and `data/price-notes.csv` say where a price came from.
-- **SimFin** agreed to non-commercial use (owner, 22 Dec 2026); if the site ever earns money, ask again. It covers about three in four holdings, up to the day before, and never says when a stock split. So it supplies a
+  stored close and with a second source; if two differ, more are asked until two agree, so one source's mistake is
+  outvoted. A company with nothing stored yet always waits for two. If no two agree, nothing is recorded and an issue opens. The entry's `source` and `data/price-notes.csv` say where a price came from.
+- **SimFin** covers about three in four holdings, up to the day before, and never says when a stock split. So it supplies a
   close only next to a source that does report splits, is passed over when a split has restated its last close, and takes
   no part in the full recheck.
 - **Full recheck** (`jobs/recheck.py`): a holding's whole history against Tiingo and a second source, after a split,
   merger, spin-off, ticker change, special dividend or a backup's close, and otherwise every 90 days. What both sources
   agree is missing is added as a dated correction. Stored closes and entries are never rewritten; differences open an issue.
 - After adding a key, run the **Price sources check** workflow. It compares every source with Tiingo and writes nothing.
+  With `ALL` as the tickers, it compares each source with the stored closes of every holding.
 
 ## Changing things safely
 

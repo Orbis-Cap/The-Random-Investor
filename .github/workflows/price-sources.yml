@@ -29,6 +29,9 @@ jobs:
         with: { python-version: "3.12" }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
+      - name: TEMP
+        run: |
+          for q in "corporate-actions?symbols=JCI&types=cash_dividend&start=2026-01-01&end=2027-01-31&limit=1000"; do curl -s -H "APCA-API-KEY-ID: $ALPACA_KEY_ID" -H "APCA-API-SECRET-KEY: $ALPACA_SECRET_KEY" "https://data.alpaca.markets/v1/$q"; echo; done
       - name: Live quotes, source by source
         run: node tools/live_sources_check.mjs
       - name: Closes, dividends and splits, side by side

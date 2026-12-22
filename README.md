@@ -87,7 +87,7 @@ lines in `.github/workflows/`. Bot pushes carry `[skip ci]` so they don't loop.
 | On demand | research | evidence pack (script) → 3 AI runs on 2+ models → `ai_verdict` through `inbox/` and one record job |
 | Owner | owner desk | `owner_decision` (accept or override with a written reason); the nightly daily job then makes the W–C `buy` at the first close after the decision; W–C `review` events; held comments |
 | Monthly | archive | offline site zip + ledger zip (GitHub release; GitLab package and repo mirror when its token is set), yearly seal |
-| Live | api/live.js | quotes for every held ticker (Tiingo, then the backups), cached 10 minutes, market hours only; display only, never in the ledger |
+| Live | api/live.js | quotes for every held ticker (Tiingo, then the backups), cached 5 minutes, market hours only; display only, never in the ledger |
 
 The page reloads its data every 15 minutes and polls live quotes every 10.
 

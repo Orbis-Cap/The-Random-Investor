@@ -5,6 +5,7 @@ Every source gives the same rows Tiingo does, oldest first: {date, close, divCas
 that day (never adjusted for later splits or dividends) and the dividend or split whose ex-date is that day.
 
   python3 jobs/pricesources.py [TICKER ...]    try every source once and compare them (the "Price sources check" workflow)
+  python3 jobs/pricesources.py ALL             every source against the last stored closes of every holding
 
 To add a source: write its function, list it in SOURCES, and put its name in config/price-sources.json."""
 import datetime as dt, json, os, sys, time, urllib.parse
@@ -46,14 +47,16 @@ def rows_of(closes, divs=(), splits=()):
 def alpaca(t, start, end):
     """Free account: 200 requests a minute, whole-market daily bars from 2016 once they are 15 minutes old."""
     head = {"APCA-API-KEY-ID": env("ALPACA_KEY_ID"), "APCA-API-SECRET-KEY": env("ALPACA_SECRET_KEY")}
+    upto = min(end, shift(dt.datetime.now(dt.timezone.utc).date().isoformat(), -1))   # asked for today, the free plan refuses everything
     def pages(url, key):
         page = ""
         while page is not None:
+            paced("alpaca", 0.31)
             j = get(url + (f"&page_token={page}" if page else ""), head)
             yield j.get(key) or {}
             page = j.get("next_page_token")
     q = urllib.parse.quote(t)
-    closes = {b["t"][:10]: b["c"] for bars in pages(f"https://data.alpaca.markets/v2/stocks/bars?symbols={q}&timeframe=1Day&adjustment=raw&start={start}&end={end}&limit=10000", "bars")
+    closes = {b["t"][:10]: b["c"] for bars in pages(f"https://data.alpaca.markets/v2/stocks/bars?symbols={q}&timeframe=1Day&adjustment=raw&start={start}&end={upto}&limit=10000", "bars")
               for b in bars.get(t, [])}
     divs, splits = [], []
     # Asked by processing day, which can come weeks after the ex-date
@@ -209,15 +212,29 @@ def difference(a, b, events=True):
     return None
 
 
+def settle(one, two, last, allowed):
+    """(rows, supplier, checker) when two answers agree on every day both have, or a text saying where they don't; None
+    if together they can't be used. Of the two, the one that also reports splits supplies the rows."""
+    pair = sorted((one, two), key=lambda a: (not gives_events(a[0]), a[0] not in allowed))
+    (name, rows), (other, others) = pair if pair[0][0] in allowed else pair[::-1]
+    if name not in allowed or not SOURCES[name][2] or not (gives_events(name) or gives_events(other)):
+        return None
+    gap = difference(rows, others, events=SOURCES[other][2] if gives_events(name) else True)
+    if gap:
+        return f"{label(name)} and {label(other)} disagree on the {gap}"
+    shared = {r["date"] for r in rows} & {r["date"] for r in others}       # a day only one of them has waits for the next run
+    return [r for r in rows if r["date"] in shared], name, other
+
+
 def backup(ticker, last, close, start, end):
     """(rows, supplier, checker, trouble) for a company Tiingo has no prices for.
     last, close: its last stored day and close (None for a company with nothing stored); start: the day to read from.
-    Two things must agree before anything is used: the supplier's close on the last stored day with the stored one, and
-    the supplier with a second source on every day both have. With no second source, the match with the stored close is
-    enough; a company with nothing stored yet waits for two sources. trouble: what disagreed, for the owner.
-    SimFin doesn't report splits, so it supplies only next to a source that does, and is passed over when its close on
-    the last stored day differs: a split since then restates that close, so the difference proves nothing wrong."""
-    allowed, supplier, answers = signed_off(), None, []
+    Sources are asked in turn until two agree with the stored close and with each other on every day both have, so one
+    source's mistake is outvoted. With only one answer, its match with the stored close is enough; a company with nothing
+    stored yet waits for two. trouble: what disagreed, when no two agree, for the owner.
+    SimFin doesn't report splits, so it counts only next to a source that does, and is passed over when its close on the
+    last stored day differs: a split since then restates that close, so the difference proves nothing wrong."""
+    allowed, answers, doubts, best = signed_off(), [], [], None
     for name in ready():
         rows = fetch(name, ticker, last or start, end)
         if not rows:
@@ -225,33 +242,50 @@ def backup(ticker, last, close, start, end):
         if last:
             same = next((r for r in rows if r["date"] == last), None)
             if not same or not close_enough(same["close"], close):
-                if SOURCES[name][2] == "dividends":
-                    continue
-                return None, None, None, f"{label(name)} has {same['close'] if same else 'no close'} on {last}, and the stored close is {close:g}"
+                if SOURCES[name][2] != "dividends":
+                    doubts.append(f"{label(name)} has {same['close'] if same else 'no close'} on {last}, and the stored close is {close:g}")
+                continue
             if SOURCES[name][2] == "dividends":
                 rows = [r for r in rows if r["date"] > last]      # a split on the last stored day itself is already dealt with
                 if not rows:
                     continue
+        for earlier in answers:
+            got = settle(earlier, (name, rows), last, allowed)
+            if isinstance(got, str):
+                doubts.append(got)
+            elif got and got[0] and (not best or got[0][-1]["date"] > best[0][-1]["date"]):
+                best = got
         answers.append((name, rows))
-        if supplier is None and name in allowed and SOURCES[name][2]:
-            supplier = (name, rows)
-        if supplier and len(answers) > 1 and any(gives_events(n) for n, _ in answers):
-            break
-    if not supplier:
-        return None, None, None, None
-    name, rows = supplier
-    other = next((a for a in answers if a[0] != name and (gives_events(name) or gives_events(a[0]))), None)
-    if not other and not gives_events(name):
-        return None, None, None, None
-    if other:
-        gap = difference(rows, other[1], events=gives_events(other[0]) or gives_events(name) and SOURCES[other[0]][2])
-        if gap:
-            return None, None, None, f"{label(name)} and {label(other[0])} disagree on the {gap}"
-        shared = {r["date"] for r in rows} & {r["date"] for r in other[1]}
-        rows = [r for r in rows if r["date"] in shared]        # a day only one of them has waits for the next run
-    elif not last:
-        return None, None, None, None
-    return rows, name, other[0] if other else None, None
+        if best and best[0][-1]["date"] == max(r[-1]["date"] for _, r in answers):
+            break                                                 # nothing newer to be had
+    if best:
+        return *best, None
+    alone = [a for a in answers if a[0] in allowed and gives_events(a[0])]
+    if doubts and any(n in allowed and SOURCES[n][2] for n in ready()):
+        return None, None, None, doubts[0]
+    if last and len(alone) == 1:
+        return alone[0][1], alone[0][0], None, None
+    return None, None, None, None
+
+
+def against_stored():
+    """Every source against the last stored closes of every holding: how many it covers and where it differs."""
+    import prices
+    from common import closes, company, events, held
+    evs = events()
+    bad, want = 0, {}
+    for cid in held(evs, "random") | held(evs, "wc"):
+        want[company(evs, cid).get("ticker") or cid] = dict(closes(os.path.join(prices.PDIR, cid + ".csv"))[-10:])
+    for name in ready():
+        if name in ("fmp", "alphavantage", "twelvedata"):         # their daily or minute limits don't stretch to every holding
+            continue
+        got = {t: {r["date"]: r["close"] for r in fetch(name, t, min(w), max(w)) or []} for t, w in sorted(want.items()) if w}
+        off = [f"{t} {d}: {got[t][d]:g}, stored {want[t][d]:g}" for t in got for d in got[t] if d in want[t] and not close_enough(got[t][d], want[t][d])]
+        newest = sum(max(want[t]) in got[t] for t in got)
+        print(f"{label(name)}: {sum(bool(g) for g in got.values())} of {len(want)} holdings, {newest} with the newest stored day; {len(off)} close(s) differ {off[:8]}")
+        print("  without an answer:", " ".join(t for t in got if not got[t]) or "none")
+        bad += len(off)
+    return bad
 
 
 def main(tickers):
@@ -281,4 +315,4 @@ def main(tickers):
 
 
 if __name__ == "__main__":
-    sys.exit(1 if main(sys.argv[1:] or ["KO", "AAPL"]) else 0)
+    sys.exit(1 if (against_stored() if sys.argv[1:] == ["ALL"] else main(sys.argv[1:] or ["KO", "AAPL"])) else 0)

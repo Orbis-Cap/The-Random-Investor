@@ -1,6 +1,6 @@
 {
- "about": "Backup price sources, best first. A source supplies prices to the public site or the record only when its name is in signed_off: the owner has that source's permission to show its prices. Without it, a source with a key (or that needs none) is still used to check prices, which shows nothing. Names: jobs/pricesources.py and api/_prices.js.",
- "live": ["tiingo", "alpaca", "yahoo", "finnhub", "twelvedata"],
- "history": ["tiingo", "alpaca", "massive", "simfin", "yahoo", "fmp", "alphavantage", "twelvedata"],
- "signed_off": ["tiingo", "finnhub", "simfin"]
+ "about": "Backup price sources, best first. A source supplies prices to the public site or the record only when its name is in signed_off. The owner signed off every source here on 22 Dec 2026, for this non-commercial site. Take a name out to stop showing that source: it then only checks prices. Names: jobs/pricesources.py and api/_prices.js.",
+ "live": ["tiingo", "alpaca", "finnhub", "twelvedata", "yahoo"],
+ "history": ["tiingo", "alpaca", "massive", "simfin", "fmp", "alphavantage", "twelvedata", "yahoo"],
+ "signed_off": ["tiingo", "alpaca", "massive", "simfin", "finnhub", "fmp", "alphavantage", "twelvedata", "yahoo"]
 }
