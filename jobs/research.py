@@ -725,7 +725,7 @@ def run_models(prompt, kind, with_specs=False):
                     break
                 except urllib.error.HTTPError as e:
                     print(f"  {spec}: HTTP {e.code}", flush=True)
-                    if e.code in (400, 401, 403, 404):   # not available to this key
+                    if e.code in (400, 401, 402, 403, 404):   # not available to this key (402: the service wants a paid plan)
                         DEAD.add(spec); break
                     if e.code == 429:   # busy or out of free quota for now; minutes later, at review time, it may answer
                         BUSY.add(spec); break
