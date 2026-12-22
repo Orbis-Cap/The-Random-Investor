@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Random Investor: the complete record, 2026-12-22</title>
 <style>
-:root{--sea:#0f4a40;--ink:#1d2b28;--ink2:#3f4843;--muted:#5d655f;--line:#e7dfcd;--paper:#faf6ee;--gold:#8a7650}
+:root{--sea:#0f4a40;--ink:#1d2b28;--ink2:#3f4843;--muted:#5d655f;--line:#e7dfcd;--paper:#faf6ee;--gold:#6d5a33}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
 main{max-width:980px;margin:0 auto;padding:28px 18px 60px}h1,h2{font-family:Georgia,"Times New Roman",serif;line-height:1.2}h1{font-size:34px;margin:.2em 0 .3em}h2{font-size:22px;margin:0 0 8px}
 section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:16px 0}
@@ -17,7 +17,7 @@ details.e[open]>summary{background:var(--paper);border-bottom:1px solid var(--li
 .seq{font:700 13px ui-monospace,Menlo,monospace;color:var(--gold)}.when{color:var(--muted);font-size:14px}.tag{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin-right:8px}
 table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #f0eadc;vertical-align:top;font-size:14px;word-break:break-word}td:first-child{width:30%;color:var(--muted);font-weight:700}
 pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;border-radius:6px;font-size:13px;margin:0}
-.fields{padding:8px 13px 12px}.more{margin-top:10px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:var(--sea);border:1px solid var(--sea)}
+.fields{padding:8px 13px 12px}.fields dl.sub{margin:0}.fields dl.sub>div{padding:3px 0;border-bottom:1px solid #f3eddf}.fields dl.sub>div:last-child{border:0}.fields dt{display:inline;color:var(--muted)}.fields dt::after{content:": "}.fields dd{display:inline;margin:0;overflow-wrap:anywhere}.fields dd>dl.sub,.fields dd>ol{margin:2px 0 2px 14px}.rawl{margin-top:10px;font-size:14px}.rawl summary{cursor:pointer;color:var(--sea)}.more{margin-top:10px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}@media (max-width:760px){.lnk{padding:7px 0}summary{min-height:34px;align-content:center}}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:var(--sea);border:1px solid var(--sea)}
 .kpis{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px}.kpis b{color:var(--sea);font-size:18px}
 @media (max-width:560px){details.e>summary{grid-template-columns:44px 1fr}details.e>summary .what{grid-column:1/-1}h1{font-size:28px}}
 .fmt h3{font-family:Georgia,"Times New Roman",serif;font-size:19px;margin:26px 0 6px}.fmt ul,.fmt ol{padding-left:22px;margin:8px 0}.fmt li{margin:6px 0}
@@ -118,10 +118,63 @@ function sha256(str) {
   return h.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
 }
 
+/* One entry of the record in plain words: a name for every field and a readable value, never raw code.
+   Used by ledger.html, and written into the one-page record by tools/record_html.py, so it stands on its own. */
+window.TRI_ENTRY = (() => {
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const LABEL = {seq: "Entry number", v: "Format version", prev: "Previous entry's fingerprint", hash: "This entry's fingerprint", id: "Company number", cik: "SEC company number",
+    file_sha256: "File's fingerprint", sha256: "Fingerprint", record_sha256: "Fingerprint of the one-page record", protocol_sha256: "Research rules' fingerprint", calibration_sha256: "Practice cases' fingerprint", universe_sha256: "Stock list's fingerprint",
+    requested_at: "Asked for", request_on_record_at: "Request on the record", round_published_at: "Random number published", decided_at: "Decided", fetched_at: "List fetched", created: "Last refreshed by the exchange",
+    round: "Random number's round", randomness: "The public random number", chain: "Which public random source", public_key: "The source's public key", signature: "The source's signature", signature_checked: "Signature checked",
+    digest: "Result of the sum", index: "Place in the list, counting from zero", n: "Stocks in the list", method: "How it was picked", seed: "What the random choice started from", timing: "Timing",
+    accepts_ai: "Agrees with the AI", tests_overridden: "Tests I changed", test_notes: "My notes on the tests", drafted_with_ai: "Drafted with AI help", model: "AI model", calibrated: "Tested on past companies first", protocol: "Version of the research rules",
+    disagreements: "Tests the answers split on", votes: "Each answer", one_liner: "In one line", test7: "Test 7, the price", tests: "The seven tests", rerun_reason: "Why it was run again", supersedes: "The verdict it replaces", prompt_edits: "Changed instructions",
+    review: "The second AI's check", reviewer: "Checked by", reviewers: "Checked by", rounds: "Rounds of questions", objections: "Questions raised", disputed: "Still disputed", changed: "Changed after questions", outcome: "Outcome", overall_before: "Verdict before the check",
+    market_cap: "Company's market value", ex_date: "Ex-dividend or split date", ratio: "New shares for each old share", amount: "Amount per share", topup_max: "Most that could be added", margin_of_safety: "Margin of safety", rule: "Reason", counts_from: "Counts from",
+    target_seq: "About entry", universe_seq: "Stock list (entry number)", request_seq: "Request (entry number)", universe_count: "Stocks in the list", universe_source: "Where the list came from", count: "Number of stocks", redraw: "Drawn before", test_fixture: "Made-up test entry",
+    replaces: "Right figures", cancels: "Never happened", adds: "Adds a late", cash_per_share: "Cash per share", new_price: "Buyer's closing price", cost_share: "Share of the cost that moves", head: "Last fingerprint of the year", kept_as: "Kept as", bytes: "Size in bytes",
+    cross_check: "Compared with a second list", against: "Compared with", in_both: "In both lists", only_in_list: "Only in this list", only_in_other: "Only in the other list", filter_version: "Version of the list rules", live: "Fetched live",
+    params: "The money rules", stake: "Each position", commission: "Commission", taxes: "Taxes", taf_per_share: "FINRA fee per share sold", taf_max: "Most the FINRA fee can be", taf_note: "About the FINRA fee", sec_fee_per_million: "SEC fee per $1 million sold", sec_fee_note: "About the SEC fee",
+    spread_tiers: "Trading cost by company size", half_spread: "Cost of a trade", benchmark_half_spread: "Cost of an index trade", min_cap: "From a market value of", label: "Company size", cash_rate: "Interest on Cash", wc_topup: "Adding to a Warren–Charlie holding", random_review: "Random yearly review", entry_funding: "How a purchase is paid", entry_funding_note: "About paying for a purchase", rules_version: "Version of the money rules",
+    diluted_shares: "Shares, all dilution counted", base_owner_earnings: "Yearly owner earnings", conservative_value_per_share: "Careful value per share", discount_rate: "Discount rate", growth_used: "Growth used", growth_company: "The company's growth", growth_peer_median: "Competitors' middle growth", growth_note: "About growth", price_at_or_below_value: "Price at or below that value",
+    multiple_at_or_below_peer_p25: "Cheaper than three in four competitors", multiple_comparison_basis: "What the price is compared by", peer_multiple_p25: "Price multiple of the cheapest quarter of competitors", peer_multiples_n: "Competitors compared", own_history_multiples_n: "Past years compared", price_multiple: "Price multiple", missing: "Not available",
+    understand: "Understandability", moat: "Durable advantage", economics: "Business economics", management: "Management", balance: "Balance sheet", predict: "Predictability", valuation: "Valuation"};
+  const WORD = {pass: "Pass", fail: "Fail", hold: "Hold", sell: "Sell", exit: "Sold", random: "Random Portfolio", wc: "Warren–Charlie Portfolio", entry: "First purchase", topup: "Added to a holding", redraw: "Drawn again", owner: "Asked for by the owner", weekly: "Weekly draw", annual: "Yearly", event: "After news", quarterly: "Quarterly",
+    drand: "drand, a public random number", secrets: "This computer's own random number", "test-fixture": "Made up for a test entry", cash_first: "From Cash first", agreed: "Agreed", disputed: "Still disputed", cash_takeover: "Cash takeover", stock_merger: "Stock merger", spinoff: "Spin-off", delisting: "Delisting", bankruptcy: "Bankruptcy",
+    X1: "The original reasoning was wrong", X2: "The moat or the business economics wore away", X3: "Management could no longer be trusted", X4: "The balance sheet put survival in doubt", RW1: "The yearly random draw said Sell", RW2: "The company was bought out for cash", RW3: "It merged into another company", RW4: "It was delisted or went bankrupt"};
+  const WORDED = new Set(["result", "decision", "portfolio", "kind", "rule", "action", "method", "outcome", "votes", "overall_before", "entry_funding", "adds"]), MONEY = new Set(["price", "stake", "market_cap", "min_cap", "new_price", "cash_per_share", "topup_max", "conservative_value_per_share", "base_owner_earnings", "taf_max", "sec_fee_per_million", "taf_per_share", "commission", "taxes"]),
+    SHARE = new Set(["half_spread", "benchmark_half_spread", "margin_of_safety", "discount_rate", "growth_used", "growth_company", "growth_peer_median", "cost_share"]), COUNT = new Set(["diluted_shares", "count", "universe_count", "n", "index", "bytes", "in_both", "only_in_list", "only_in_other"]);
+  const label = k => LABEL[k] || (/\./.test(k) ? k : (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, " "));
+  const day = s => new Date(String(s).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", {day: "numeric", month: "short", year: "numeric", timeZone: "UTC"});
+  const DAY = /^\d{4}-\d\d-\d\d$/, TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?/;
+  // openrouter:nvidia/nemotron-3-ultra-550b-a55b:free -> Nemotron 3 Ultra
+  const model = m => String(m).replace(/^[a-z]+:/, "").replace(/:free$/, "").split("/").pop().split("-").filter(w => !/^(a?\d+(\.\d+)?[bm]|reasoning|instruct|it|preview|latest|exp|\d{3,})$/i.test(w))
+    .map(w => /^(glm|gpt|lfm|oss)$/i.test(w) ? w.toUpperCase() : /^\d/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  function word(k, v) {
+    if (k === "random_review" && /SHA-256/.test(v)) return "Once a year from each holding's first purchase, a public random number decides: odd means Sell, even means Hold";
+    if (v === null || v === undefined || v === "") return "Not available";
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    if (/^(model|reviewers?)$/.test(k)) return [...new Set(String(v).split(",").map(model))].join(", ");
+    if (typeof v === "number") return MONEY.has(k) ? "$" + v.toLocaleString("en-US", {maximumFractionDigits: 6, minimumFractionDigits: v % 1 ? 2 : 0}) : SHARE.has(k) ? +(v * 100).toFixed(4) + "%" : COUNT.has(k) ? v.toLocaleString("en-US") : String(v);
+    if (WORDED.has(k)) return WORD[v] || v;
+    if (DAY.test(v)) return day(v);
+    if (TIME.test(v)) return `${day(v)}, ${v.slice(11, 16)} UTC`;
+    return LABEL[v] && /^(disputed|changed|disagreements|tests_overridden)$/.test(k) ? LABEL[v] : v;
+  }
+  function value(k, v) {
+    if (Array.isArray(v)) return !v.length ? "None" : v.some(x => x && typeof x === "object") ? `<ol>${v.map(x => `<li>${value(k, x)}</li>`).join("")}</ol>` : v.map(x => esc(word(k, x))).join(", ");
+    if (v && typeof v === "object") return Object.keys(v).length ? `<dl class="sub">${Object.entries(v).map(([n, x]) => `<div><dt>${esc(label(n))}</dt><dd>${value(n, x)}</dd></div>`).join("")}</dl>` : "None";
+    return esc(word(k, v));
+  }
+  const TAIL = ["seq", "v", "prev", "hash"];
+  const rows = e => ["date", ...Object.keys(e).filter(k => k !== "type" && k !== "date" && !TAIL.includes(k)).sort(), ...TAIL].filter(k => k in e).map(k => `<tr><td>${esc(label(k))}</td><td>${value(k, e[k])}</td></tr>`).join("");
+  return {rows, day, label, model};
+})();
+
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LINES = JSON.parse($("#rows").textContent), META = JSON.parse($("#meta").textContent), ALL = LINES.map(l => JSON.parse(l));
 const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought", ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review", random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split", ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made", letter: "Letter", seal: "Year sealed", config_change: "Settings change"};
-const CO = META.companies || {}, tick = id => (CO[id] || {}).ticker || id, num = n => Number(n || 0).toLocaleString();
+const CO = META.companies || {}, tick = id => (CO[id] || {}).ticker || id, num = n => Number(n || 0).toLocaleString("en-US"), day = TRI_ENTRY.day;
 const r1 = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
 const splitWords = r => { r = Number(r); const n = 1 / r, w = x => String(+x.toFixed(3)); return !(r > 0) ? "stock split" : r >= 1 ? `${w(r)}-for-1 split` : Math.abs(n - Math.round(n)) < 0.01 * n ? `1-for-${Math.round(n)} reverse split` : `${w(r)}-for-1 split`; };   // 0.04 -> "1-for-25 reverse split"
 const WHY = {X1: "the original reasoning was wrong", X2: "the moat or the business economics wore away", X3: "management could no longer be trusted", X4: "the balance sheet put survival in doubt", RW1: "the yearly random draw said Sell", RW2: "the company was bought out for cash", RW3: "it merged into another company", RW4: "it was delisted or went bankrupt"};   // as RULE_WORDS in tools/ledger.py
@@ -130,23 +183,21 @@ function says(e) {
   return ({universe: () => `${num(e.count)} U.S.-listed stocks`, draw_request: () => `Random number to come from drand round ${esc(e.round)}`, draw_void: () => `Cancelled: ${esc(e.reason)}`,
     draw: () => `${t}, ${esc(e.name)}`, buy: () => `${t} at $${esc(e.price)}`, ai_verdict: () => `${t}: ${r1(e.result)}`, ai_no_consensus: () => `${t}: the two AIs disagreed`,
     owner_decision: () => `${t}: ${r1(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`, exit: () => `${t} sold, because ${esc(WHY[e.rule] || e.rule)}`, review: () => `${t}: ${e.result === "exit" ? `sold, because ${esc(WHY[e.rule] || e.rule)}` : "hold"}`,
-    random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, split: () => `${t}: ${esc(splitWords(e.ratio))}`, seal: () => `${esc(e.year)} closed for good`, archive: () => esc(e.file),
-    correction: () => e.adds === "dividend" ? `${t}: late dividend of $${esc(e.amount)} a share added, ex-dividend date ${esc(e.ex_date)}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(e.ex_date)}` : `Corrects entry ${esc(e.target_seq)}: ${esc(e.reason)}`, note: () => esc(e.text), post_mortem: () => `${t}: ${esc(e.lesson)}`, letter: () => `The ${esc(e.year)} letter`}[e.type] || (() => t))();
+    random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, split: () => `${t}: ${esc(splitWords(e.ratio))}`, seal: () => `${esc(e.year)} closed for good`, config_change: () => esc(e.note || "The money rules in force"), archive: () => esc(e.file),
+    correction: () => e.adds === "dividend" ? `${t}: late dividend of $${esc(e.amount)} a share added, ex-dividend date ${esc(day(e.ex_date))}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(day(e.ex_date))}` : `Corrects entry ${esc(e.target_seq)}: ${esc(e.reason)}`, note: () => esc(e.text), post_mortem: () => `${t}: ${esc(e.lesson)}`, letter: () => `The ${esc(e.year)} letter`}[e.type] || (() => t))();
 }
 const types = {}; ALL.forEach(e => types[e.type] = (types[e.type] || 0) + 1);
 $("#type").innerHTML = `<option value="">Every kind</option>` + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<option value="${esc(k)}">${esc(KIND[k] || k)} (${num(n)})</option>`).join("");
 $("#yr").innerHTML = `<option value="">Every year</option>` + [...new Set(ALL.map(e => String(e.date).slice(0, 4)))].sort().reverse().map(y => `<option>${y}</option>`).join("");
 let shown = 100;
-const val = v => v && typeof v === "object" ? `<pre>${esc(JSON.stringify(v, null, 2))}</pre>` : esc(typeof v === "boolean" ? (v ? "yes" : "no") : v);
 function render() {
   const q = $("#q").value.trim().toLowerCase(), ty = $("#type").value, yr = $("#yr").value;
   let rows = ALL.map((e, i) => [e, i]).filter(([e, i]) => (!ty || e.type === ty) && (!yr || String(e.date).startsWith(yr)) && (!q || (LINES[i] + " " + (KIND[e.type] || "") + " " + (e.id ? tick(e.id) + " " + ((CO[e.id] || {}).name || "") : "")).toLowerCase().includes(q)));
   if ($("#ord").value === "new") rows.reverse();
   $("#count").textContent = rows.length === ALL.length ? (rows.length === 1 ? "Showing the one entry." : `Showing all ${num(rows.length)} entries.`) : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
-  const META_K = ["seq", "v", "prev", "hash"];
-  $("#list").innerHTML = rows.slice(0, shown).map(([e, i]) => `<li><details class="e"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(e.date)}</span><span class="what"><span class="tag">${esc(KIND[e.type] || e.type)}</span>${says(e)}</span></summary>
-    <div class="fields"><table>${["date", ...Object.keys(e).filter(k => !["type", "date", ...META_K].includes(k)).sort(), ...META_K].filter(k => k in e).map(k => `<tr><td>${esc(r1(k).replace(/_/g, " "))}</td><td>${val(e[k])}</td></tr>`).join("")}</table>
-    <p class="note" style="margin:10px 0 4px">The line exactly as stored:</p><pre>${esc(LINES[i])}</pre></div></details></li>`).join("") || `<li class="note">Nothing matches.</li>`;
+  $("#list").innerHTML = rows.slice(0, shown).map(([e, i]) => `<li><details class="e"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(day(e.date))}</span><span class="what"><span class="tag">${esc(KIND[e.type] || e.type)}</span>${says(e)}</span></summary>
+    <div class="fields"><table>${TRI_ENTRY.rows(e)}</table>
+    <details class="rawl"><summary>The line exactly as stored, for checking</summary><pre>${esc(LINES[i])}</pre></details></div></details></li>`).join("") || `<li class="note">Nothing matches.</li>`;
   $("#more").hidden = rows.length <= shown;
 }
 ["q", "type", "yr", "ord"].forEach(id => $("#" + id).addEventListener(id === "q" ? "input" : "change", () => { shown = 100; render(); }));
