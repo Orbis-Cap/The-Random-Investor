@@ -4,7 +4,11 @@ portfolios with the approved mechanics (see TODO.md, "Portfolio mechanics").
 - $1,000 per entry, fractional shares. One buy rule for both (jobs/common.buy_session): the first
   U.S. close after the pick or the owner's decision became known.
 - A visible Cash line in each portfolio. Cash earns the 3-month T-bill rate
-  (daily accrual, actual/365). Dividends are paid into Cash in both portfolios.
+  (daily accrual, actual/365). Dividends are paid into Cash in both portfolios on the ex-dividend date,
+  on the shares held at the close before it (GIPS 2.B.3; the S&P total return indices do the same).
+- A dividend that reached the record late comes as a `correction` entry. It is paid on the shares held
+  before its ex-dividend date, into Cash on the correction's own date: earlier days are never restated
+  (S&P Dow Jones Indices' rule for dividend adjustments after the ex-date).
 - Warren–Charlie reviews: an exit sells everything (X1–X4 only). A Hold where
   the business still passes and Test 7 passes at today's price is topped up
   from Cash, up to the whole Cash balance, largest margin of safety first.
@@ -33,6 +37,11 @@ def add_shares(p, nid, shares, cost, lots, opened):
 
 def day(s):
     return D(s) if isinstance(s, str) else s
+
+
+def late_dividend(ev):
+    """True for a correction entry that adds a dividend the record missed on its ex-dividend date."""
+    return ev["type"] == "correction" and ev.get("adds") == "dividend"
 
 
 class Series:
@@ -241,6 +250,20 @@ def run(events, data, params, as_of):
             if lvl:
                 p.bench_units[k] += amount * (1 - params["benchmark_half_spread"]) / lvl
 
+    # Who is owed a dividend: the shares held at the close before its ex-dividend date. A buy at that day's close
+    # comes too late for it; a sale at that day's close still gets it. Kept only for the ex-dates needed.
+    ex_dates = {day(e["date"]) for e in events if e["type"] == "dividend"} | {day(e["ex_date"]) for e in events if late_dividend(e)}
+    entitled = {}
+
+    def pay_dividend(cid, ex, amount):
+        for k, p in pf.items():
+            pos, shares = entitled.get(ex, {}).get(k, {}).get(cid, (None, 0.0))
+            if pos:
+                amt = shares * amount
+                p.cash += amt
+                pos["dividends"] += amt
+                p.totals["dividends"] += amt
+
     start = min(by_day) if by_day else as_of
     d = start
     while d <= as_of:
@@ -252,6 +275,8 @@ def run(events, data, params, as_of):
                 p.cash += i
                 p.totals["interest"] += i
         todays = by_day.get(d, [])
+        if d in ex_dates:
+            entitled[d] = {k: {cid: (pos, pos["shares"]) for cid, pos in p.pos.items()} for k, p in pf.items()}
         # events are processed in log order; buys carry their recorded close
         for ev in todays:
             t = ev["type"]
@@ -302,14 +327,12 @@ def run(events, data, params, as_of):
                        " (same verdict as the AI, with a test changed: " + ev["reason"] + ")")
                 hist(cid, d, f"Owner's decision (final): {word}" + how)
             elif t == "dividend":
-                for p in pf.values():
-                    pos = p.pos.get(cid)
-                    if pos:
-                        amt = pos["shares"] * ev["amount"]
-                        p.cash += amt
-                        pos["dividends"] += amt
-                        p.totals["dividends"] += amt
+                pay_dividend(cid, d, ev["amount"])
                 dividends.setdefault(cid, []).append(dict(date=str(d), amount=ev["amount"]))
+            elif late_dividend(ev):
+                pay_dividend(cid, day(ev["ex_date"]), ev["amount"])
+                dividends.setdefault(cid, []).append(dict(date=ev["ex_date"], amount=ev["amount"], recorded=str(d)))
+                hist(cid, d, f"Late dividend added to Cash: ${ev['amount']:g} a share, ex-dividend date {ev['ex_date']}")
             elif t == "split":
                 for p in pf.values():
                     if cid in p.pos:

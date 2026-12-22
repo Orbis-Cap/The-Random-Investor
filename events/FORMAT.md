@@ -15,6 +15,9 @@ read and check it decades from now without any of this project's code.
 - Until the owner types GO LIVE, the record is a test run kept in `events/staging/`, which can be wiped.
   After that, files are only ever added to at the end. A line is never edited or removed. Mistakes are fixed
   by a new `correction` entry.
+- At GO LIVE the test run's entries are removed and its Bitcoin stamps move to `proofs/test-run/`. Research files
+  written for test-run companies (`research/CIK…/`) and test-run draw lists (`data/universe/`) stay in the repository
+  but nothing in the permanent record points to them.
 
 ## An entry
 
@@ -81,4 +84,10 @@ print(n, "entries check out; newest fingerprint", prev)
 `config_change`, `universe` (the list of stocks a draw picks from), `draw_request`, `draw_void`, `draw`, `buy`,
 `ai_verdict`, `ai_no_consensus`, `owner_decision`, `review`, `random_review`, `exit`, `corporate`,
 `dividend`, `split`, `ticker_change`, `note`, `post_mortem`, `correction`, `archive`, `letter`, `seal`.
+
+A `dividend` is dated on its ex-dividend date and counts for the shares held at the close before it. A dividend that
+reached the record late is a `correction` with `adds` set to `dividend`: `id`, `amount` per share and `ex_date` say which
+dividend it is, `target_seq` is the entry it would have followed, and `date` is the day it was added, which is also the day
+it goes into Cash.
+
 Required fields for each are listed in `tools/ledger.py` (`REQUIRED`).
