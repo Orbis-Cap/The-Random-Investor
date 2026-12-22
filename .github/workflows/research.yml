@@ -25,6 +25,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+      TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}   # failed reviews keep their runs privately (pending-runs/ in TRI-private)
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       TRI_MODELS: ${{ inputs.models || vars.TRI_MODELS }}
     steps:
