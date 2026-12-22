@@ -92,7 +92,7 @@ function says(e) {
     draw: () => `${t}, ${esc(e.name)}`, buy: () => `${t} at $${esc(e.price)}`, ai_verdict: () => `${t}: ${r1(e.result)}`, ai_no_consensus: () => `${t}: the two AIs disagreed`,
     owner_decision: () => `${t}: ${r1(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`, exit: () => `${t} sold (rule ${esc(e.rule)})`, review: () => `${t}: ${esc(e.result)}`,
     random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, split: () => `${t}: ${esc(splitWords(e.ratio))}`, seal: () => `${esc(e.year)} closed for good`, archive: () => esc(e.file),
-    correction: () => e.adds === "dividend" ? `${t}: late dividend of $${esc(e.amount)} a share added, ex-dividend date ${esc(e.ex_date)}` : `Corrects entry ${esc(e.target_seq)}`, note: () => esc(e.text)}[e.type] || (() => t))();
+    correction: () => e.adds === "dividend" ? `${t}: late dividend of $${esc(e.amount)} a share added, ex-dividend date ${esc(e.ex_date)}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(e.ex_date)}` : `Corrects entry ${esc(e.target_seq)}`, note: () => esc(e.text)}[e.type] || (() => t))();
 }
 const types = {}; ALL.forEach(e => types[e.type] = (types[e.type] || 0) + 1);
 $("#type").innerHTML = `<option value="">Every kind</option>` + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<option value="${esc(k)}">${esc(KIND[k] || k)} (${num(n)})</option>`).join("");

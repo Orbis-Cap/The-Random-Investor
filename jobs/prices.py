@@ -29,27 +29,43 @@ def merge_csv(path, rows, header):
         fh.write(header + "\n" + "".join(f"{d},{v}\n" for d, v in sorted(old.items())))
 
 
-LOOKBACK = 14   # days before the last stored close that are read again, for dividends the feed reported late
+LOOKBACK = 14   # days before the last stored close that are read again, for dividends and splits the feed reported late
 
 
 def look_back(last, floor):
     return max((dt.date.fromisoformat(last) - dt.timedelta(days=LOOKBACK)).isoformat(), floor)
 
 
-def late_dividend(evs, div):
-    """The correction entry for a dividend found after its ex-dividend date, or None if neither portfolio held the
-    shares at the close before that date. It carries the record's newest date, so earlier days and entries stay
-    exactly as they were; the engine pays it into Cash on that date."""
-    before = [e for e in evs if e["date"] < div["date"]]
-    if div["id"] not in held(before, "random") | held(before, "wc"):
+def late_entry(evs, e):
+    """The correction entry for a dividend or split found after its ex-date, or None if neither portfolio held the
+    shares at the close before that date (nothing to pay or adjust). It carries the record's newest date, so no
+    earlier entry changes. The engine pays a late dividend on that date, and counts a late split from its ex-date."""
+    before = [x for x in evs if x["date"] < e["date"]]
+    if e["id"] not in held(before, "random") | held(before, "wc"):
         return None
-    after = max((e["seq"] for e in evs if e["date"] <= div["date"]), default=0)
-    name = company(evs, div["id"]).get("ticker", div["id"])
-    return dict(type="correction", adds="dividend", date=max(e["date"] for e in evs), id=div["id"], ex_date=div["date"],
-                amount=div["amount"], source=div["source"], target_seq=after,
-                reason=f"{name} paid a dividend of ${div['amount']:g} a share with the ex-dividend date {div['date']}, and it reached "
-                       f"the record late. It belongs after entry {after}. It is paid into Cash on this entry's date, for the shares "
-                       "held at the close before the ex-dividend date. No earlier entry or value changes.")
+    after = max((x["seq"] for x in evs if x["date"] <= e["date"]), default=0)
+    name = company(evs, e["id"]).get("ticker", e["id"])
+    fix = dict(type="correction", adds=e["type"], date=max(x["date"] for x in evs), id=e["id"], ex_date=e["date"],
+               source=e["source"], target_seq=after)
+    if e["type"] == "dividend":
+        return dict(fix, amount=e["amount"], reason=
+                    f"{name} paid a dividend of ${e['amount']:g} a share with the ex-dividend date {e['date']}, and it reached "
+                    f"the record late. It belongs after entry {after}. It is paid into Cash on this entry's date, for the shares "
+                    "held at the close before the ex-dividend date. No earlier entry or value changes.")
+    return dict(fix, ratio=e["ratio"], reason=
+                f"{name} had a stock split on {e['date']} (each share became {e['ratio']:g}), and it reached the record late. It "
+                f"belongs after entry {after}. The share count is corrected from that date, so the values worked out for the days "
+                "since then are corrected too. No earlier entry changes.")
+
+
+def same_split(evs, cid, d, ratio, days=7):
+    """True if this split is on the record already: that day, or the same ratio within a week of it (sources can
+    date one split a day or two apart, and counting it twice would double the shares)."""
+    for e in evs:
+        x = ledger.ex_date(e, "split") if e.get("id") == cid else None
+        if x and (x == d or (abs((dt.date.fromisoformat(x) - dt.date.fromisoformat(d)).days) <= days and abs(e["ratio"] / ratio - 1) < 0.01)):
+            return True
+    return False
 
 
 BENCH_HEAD = "date,tr_level,close,div,split"
@@ -114,7 +130,7 @@ def jump_check(evs, ids, factor=2.5):
     import json
     path = os.path.join(ROOT, "data", "alerts.json")
     sent = json.load(open(path)) if os.path.exists(path) else {}
-    splits = {(e["id"], e["date"]) for e in evs if e["type"] == "split"}
+    splits = {(e["id"], ledger.ex_date(e, "split")) for e in evs if ledger.ex_date(e, "split")}
     opened = {}
     for e in evs:
         if e["type"] == "buy" and e["id"] in ids:
@@ -191,8 +207,7 @@ def main():
         if not done and cid not in held(evs, "wc"):
             wc_pending.append(dcs)
     ids |= {e["id"] for e in wc_pending}
-    seen_div = {(e["id"], ledger.dividend_date(e)) for e in evs if ledger.dividend_date(e)}
-    seen_split = {(e["id"], e["date"]) for e in evs if e["type"] == "split"}
+    seen_div = {(e["id"], ledger.ex_date(e, "dividend")) for e in evs if ledger.ex_date(e, "dividend")}
     new_events = []
     # Tiingo's free plan allows about 50 requests an hour. Each run spends at most TRI_TIINGO_BUDGET
     # requests: Random buys waiting for a close first, then the holdings with the oldest prices.
@@ -205,7 +220,7 @@ def main():
     if skipped:
         print(f"price budget reached: {len(skipped)} holding(s) refresh on the next run")
     newest = max((e["date"] for e in evs), default="")
-    late, late_splits = [], []
+    late = []
     for cid in sorted(order[:budget]):
         c = company(evs, cid)
         path = os.path.join(PDIR, cid + ".csv")
@@ -215,7 +230,7 @@ def main():
             wide = tiingo(c["ticker"], look_back(last, min(since, last)))
         except Exception as ex:   # one bad ticker never stops the others; a long gap opens an issue below
             print(f"{c.get('ticker')}: no prices this run ({ex})"); continue
-        data = [r for r in wide if r["date"][:10] >= last]   # the days before are read for late dividends only
+        data = [r for r in wide if r["date"][:10] >= last]   # the days before are read for late dividends and splits only
         merge_csv(path, {r["date"][:10]: r["close"] for r in data}, "date,close")
         for r in wide:
             d = r["date"][:10]
@@ -223,7 +238,7 @@ def main():
                 continue
             if r.get("divCash") and (cid, d) not in seen_div:
                 new_events.append(dict(type="dividend", date=d, id=cid, amount=r["divCash"], source="Tiingo divCash (ex-date)"))
-            if d >= last and r.get("splitFactor", 1) not in (1, 1.0) and (cid, d) not in seen_split:
+            if r.get("splitFactor", 1) not in (1, 1.0) and not same_split(evs, cid, d, r["splitFactor"]):
                 new_events.append(dict(type="split", date=d, id=cid, ratio=r["splitFactor"], source="Tiingo splitFactor"))
         for e in pending:
             if e["id"] == cid:
@@ -257,20 +272,13 @@ def main():
                                             f"(value per share {t7['conservative_value_per_share']}, multiple {t7['price_multiple']} vs {t7['peer_multiple_p25']}).", test7=t7))
     for e in sorted(new_events, key=lambda e: e["date"]):
         if e["date"] < newest and e["type"] in ("dividend", "split"):
-            (late if e["type"] == "dividend" else late_splits).append(e); continue
+            late.append(e); continue
         add(e)
     evs = events()
-    for e in late:   # a dividend that missed its day: a new correction entry, dated now (owner, 22 Dec 2026)
-        fix = late_dividend(evs, e)
+    for e in late:   # a dividend or split that missed its day: a new correction entry, dated now (owner, 22 Dec 2026)
+        fix = late_entry(evs, e)
         if fix:
             add(fix)
-    if late_splits:
-        from edgar import issue
-        issue(f"{len(late_splits)} split{'' if len(late_splits) == 1 else 's'} found late",
-              "These came in after the record already had later entries, so they were not added: a back-dated entry would make "
-              "the record fail its date check and stop every later job. Until each one is dealt with, the holding's share count, "
-              "and so its value, is off by the split ratio:\n\n" +
-              "\n".join(f"- {company(evs, e['id']).get('ticker', e['id'])} ({e['id']}) {e['date']}: {e['ratio']}" for e in late_splits))
     evs = events()   # with tonight's entries: a split just recorded explains its own price jump
     jump_check(evs, held(evs, "random") | held(evs, "wc"))
     stale_check(evs, held(evs, "random") | held(evs, "wc"))

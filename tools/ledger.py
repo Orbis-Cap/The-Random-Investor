@@ -51,9 +51,10 @@ ENUMS = {
     ("exit", "portfolio"): {"random", "wc"},
     ("owner_decision", "decision"): {"pass", "fail"},
     ("ai_verdict", "result"): {"pass", "fail"},
-    ("correction", "adds"): {"dividend"},
+    ("correction", "adds"): {"dividend", "split"},
     ("corporate", "action"): {"cash_takeover", "stock_merger", "spinoff", "delisting", "bankruptcy"},
 }
+LATE = {"dividend": "amount", "split": "ratio"}   # what a correction can add, and the figure it must carry
 RULES = {"X1", "X2", "X3", "X4", "RW1", "RW2", "RW3", "RW4"}
 
 
@@ -99,10 +100,10 @@ def validate(ev):
             errs.append("owner_decision: tests must map test names to pass or fail")
         elif ev.get("decision") == "pass" and any(v == "fail" for v in tests.values()):
             errs.append("owner_decision: a Pass needs every test to pass (one fatal weakness is a Fail)")
-    if t == "correction" and ev.get("adds") == "dividend":   # a dividend that reached the record after its ex-dividend date
-        for f in ("id", "amount", "ex_date"):
+    if t == "correction" and ev.get("adds") in LATE:   # a dividend or split that reached the record after its ex-date
+        for f in ("id", LATE[ev["adds"]], "ex_date"):
             if ev.get(f) in (None, "", 0):
-                errs.append(f"correction: a late dividend needs {f}")
+                errs.append(f"correction: a late {ev['adds']} needs {f}")
         if ev.get("ex_date") and not (DATE.match(str(ev["ex_date"])) and str(ev["ex_date"]) <= str(ev.get("date", ""))):
             errs.append("correction: ex_date must be YYYY-MM-DD, on or before the entry's own date")
     for f in ("price", "amount", "ratio"):
@@ -111,11 +112,11 @@ def validate(ev):
     return errs
 
 
-def dividend_date(ev):
-    """The ex-dividend date of a dividend on the record, whether it arrived on time or later as a correction; else None."""
-    if ev.get("type") == "dividend":
+def ex_date(ev, kind):
+    """The ex-date of a dividend or split (kind) on the record, on time or added later as a correction; else None."""
+    if ev.get("type") == kind:
         return ev.get("date")
-    return ev.get("ex_date") if ev.get("type") == "correction" and ev.get("adds") == "dividend" else None
+    return ev.get("ex_date") if ev.get("type") == "correction" and ev.get("adds") == kind else None
 
 
 def context_errors(prev_events, ev):
@@ -123,9 +124,9 @@ def context_errors(prev_events, ev):
     errs, t, cid = [], ev.get("type"), ev.get("id")
     if t == "corporate":
         return corporate_errors(ev)
-    if t == "correction" and ev.get("adds") == "dividend":
-        if any(e.get("id") == cid and dividend_date(e) == ev.get("ex_date") for e in prev_events):
-            errs.append("correction: this dividend is already on the record")
+    if t == "correction" and ev.get("adds") in LATE:
+        if any(e.get("id") == cid and ex_date(e, ev["adds"]) == ev.get("ex_date") for e in prev_events):
+            errs.append(f"correction: this {ev['adds']} is already on the record")
         return errs
     if t == "ai_verdict" and ev.get("source") == "chatbot":
         # P8: a hand-asked verdict may not replace one already on record, or the owner could re-ask until

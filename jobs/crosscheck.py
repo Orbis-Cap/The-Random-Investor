@@ -12,7 +12,7 @@ used only to check, never as a price source.
   python3 jobs/crosscheck.py [--max N]
 """
 import csv, datetime as dt, json, os, sys, time, urllib.request
-from common import ROOT, events, holdings, company
+from common import ROOT, events, holdings, company, ledger
 
 TOL = 0.02
 
@@ -45,7 +45,7 @@ def compare(evs, cid, opened, fetch=yahoo):
     a, b = days[0], days[-1]
     splits = 1.0
     for e in evs:
-        if e["type"] == "split" and e["id"] == cid and a < e["date"] <= b:
+        if e.get("id") == cid and a < (ledger.ex_date(e, "split") or "") <= b:
             splits *= float(e["ratio"])
     y = fetch(company(evs, cid).get("ticker") or "", a, b)
     if a not in y or b not in y:
