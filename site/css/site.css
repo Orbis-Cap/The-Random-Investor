@@ -924,3 +924,59 @@ details.yr>summary{position:static}
 /* The unselected portfolio's small heading was gold on beige, too faint to read */
 .pf-switch button[aria-selected="false"] .eyebrow{color:#6d4c10}
 .portrait .day .tks .tk.rev{letter-spacing:0;padding:0 2px}
+
+/* ==== Readability pass: gold text dark enough to read, nothing tiny on phones, the chart before the figures ==== */
+:root{--gold-ink:#7f5a16}
+.eyebrow,.criterion b span,.step::before,.rule-card ol b,.ld-left,.port-card li::before{color:var(--gold-ink)}
+.finish .eyebrow,.pf-switch button[aria-selected="true"] .eyebrow{color:var(--gold-soft)}
+.day.weekend{color:#5f635b}
+.chart .ax{fill:#565d57}.chart .readout .ro-n{color:#565d57}
+.dock-t{font:700 12px var(--sans);padding:0 2px 0 8px;color:#fff}.portrait .dock-t{display:none}
+/* On the home page the big button already opens the story */
+#stage:has(#experiment:not([hidden])) .life-btn{visibility:hidden}
+/* The home heading lines up with the text under it */
+.hero h1{margin-left:4%}.portrait .hero h1{margin-left:0}
+/* Performance: one figure, the chart, then the rest */
+.pf-lead{margin:2px 0 10px;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.pf-lead .big{font:600 28px/1.1 var(--serif);color:var(--ink);margin-right:4px}.pf-lead .up{color:var(--pass)}.pf-lead .down{color:var(--fail)}
+.pf-empty .pf-lead{font-size:17px;max-width:60ch;padding:14px 2px}
+.pane .chart{margin-top:6px}
+.pane .kpis{margin-top:14px}#pfDesc{margin-top:14px}
+/* Rules and facts fill their rows, with no holes */
+.rule-grid{display:block;columns:320px;column-gap:14px}.rule-card{break-inside:avoid;margin-bottom:14px}
+.rule-card ol b{display:inline;min-width:0}
+.facts{display:flex;flex-wrap:wrap}.facts div{flex:1 1 150px}
+/* The comment box sits above the comments */
+.disc form{flex:none;margin:12px 0 16px;padding-bottom:16px;border-bottom:1px solid #ddd3bf}.disc textarea.field{flex:none;min-height:84px}
+.c-rbtn{min-height:36px;padding:6px 10px;font-size:14px}
+/* The random numbers behind a pick */
+dl.proof{margin:10px 0;font-size:13px}dl.proof dt{font-weight:700;color:var(--muted)}dl.proof dd{margin:0 0 8px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+/* The numbers behind a test: on phones and tablets each measure is a small card, so no column is cut off */
+@media (max-width:1024px){
+  .nums-t thead{display:none}.nums-t,.nums-t tbody{display:block}
+  .nums-t tr{display:block;padding:9px 0;border-bottom:1px solid var(--line,#e6dfd3)}
+  .nums-t td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 2px;text-align:right}
+  .nums-t td:first-child{display:block;min-width:0;text-align:left;font-weight:700}
+  .nums-t td[data-label]::before{content:attr(data-label);color:var(--muted);text-align:left}
+}
+/* Short laptop screens: the chart is in view without scrolling */
+@media (max-height:780px){
+  html:not(.portrait) #portfolios .tab-head p:not(.rec-links),html:not(.portrait) .chart .ro-n{display:none}
+  html:not(.portrait) #portfolios .sample-flag{position:absolute;margin:-38px 0 0 260px}
+  html:not(.portrait) .chart{padding:8px 12px 6px}html:not(.portrait) .chart-ctl{margin-bottom:2px}
+  html:not(.portrait) .chart .readout{min-height:0;margin-bottom:2px}html:not(.portrait) .chart .readout .ro-d{flex-basis:auto}
+  html:not(.portrait) .pf-lead{margin-bottom:6px}
+}
+/* Nothing smaller than 11px to read (10px inside calendar squares), and nothing too small to tap */
+.verdict small,.sample-flag,.vs-changed,.src-h,.src-n,.nums .src-n,.src-d .src-n,.vs-row small,.vs-runs small{font-size:11px}.day .tk{letter-spacing:0}
+.portrait .hero-kicker{font-size:11px;letter-spacing:.18em}
+.portrait .tab-tag,.portrait .cal-grid .dow,.portrait .pf-switch button small,.portrait .pf-switch .eyebrow,.portrait table.cards td::before{font-size:11px}
+.portrait .tab-tag,.portrait .pf-switch .eyebrow{letter-spacing:.14em}.portrait .cal-grid .dow{letter-spacing:.04em}
+.portrait .day .tk{font-size:10px;line-height:14px;min-height:14px;padding:0 2px}.portrait .day{padding:3px 2px 2px 4px}
+.portrait .nav button,.portrait .seg button,.portrait .chart-ctl button,.portrait .btn-small,.portrait .filters button{min-height:36px}
+.portrait select,.portrait .icon-btn,.portrait .cal-tools input[type=date]{min-height:36px}.portrait .icon-btn{width:36px;height:36px}
+.portrait .dock button{width:32px;height:32px}
+.portrait .chart-ctl button{padding:6px 10px;min-width:34px}
+.portrait .linkish,.portrait .pos-tg{padding-top:7px;padding-bottom:7px;margin-top:-7px;margin-bottom:-7px}.portrait .thread.linkish{margin:0}
+.portrait .dlg-body summary,.portrait .pane summary{min-height:34px;align-content:center}
+.portrait .day .ev-w{display:none}   /* a phone's calendar square has room for the number only */

@@ -248,11 +248,11 @@ $("#rangeNote").textContent = `The record starts on ${shortDate(iso(minDate))}. 
 // first ticker and "+N" for the rest (on a phone, where one ticker barely fits, "N picks"); the day's panel lists them all.
 function dayChips(recs, evs) {
   const chips = recs.map(r => `<span class="tk ${r.decision}">${esc(r.ticker)}</span>`);
-  if (evs.length) chips.push(`<span class="tk rev">${evs.length > 1 ? evs.length + " events" : evs[0].r.result === "exit" ? "Exit" : "Review"}</span>`);
+  if (evs.length) chips.push(`<span class="tk rev">${evs.length > 1 ? `${evs.length}<span class="ev-w"> events</span>` : evs[0].r.result === "exit" ? "Exit" : "Review"}</span>`);
   const n = recs.length + evs.length;
   if (!n) return "";
   if (chips.length === 1) return `<span class="tks">${chips[0]}</span>`;
-  return `<span class="tks multi">${chips[0]}<span class="tk more">+${n - 1}</span><span class="tk more ph">${n} ${evs.length ? "on record" : "picks"}</span></span>`;
+  return `<span class="tks multi">${chips[0]}<span class="tk more">+${n - 1}</span><span class="tk more ph">${n}<span class="ev-w"> ${evs.length ? "on record" : "picks"}</span></span></span>`;
 }
 function renderCalendar(focusSel = false) {
   const g = $("#calGrid");
@@ -287,7 +287,7 @@ function renderEntry() {
   const evs = REVIEWS_BY_DATE[k] || [];
   h += evs.map(({p, r}) => `<div class="entry-item"><div class="row"><span class="tick">${esc(p.ticker)}</span><span class="chip ${r.result}">${r.result === "exit" ? "Exit" : "Hold"}</span></div><div style="font-weight:700;margin-top:4px">${esc(r.type)}</div><p class="note" style="margin:6px 0 10px">${esc(r.note)}</p><button class="btn btn-plain btn-small" type="button" data-open="${esc(p.id)}">Company record →</button></div>`).join("");
   if (!recs.length && !evs.length) {
-    h += `<div class="entry-empty">${future ? "I haven’t drawn a pick for this date yet." : wk ? "I don’t draw on weekends, when U.S. markets are closed." : "I added no company to the ledger on this date."}</div>`;
+    h += `<div class="entry-empty">${future ? "I haven’t drawn a pick for this date yet." : wk ? "No company was drawn on this date. U.S. markets are closed on weekends, so a weekend draw is bought at the next trading day’s close." : "I added no company to the ledger on this date."}</div>`;
   }
   const inMonth = PICKS.filter(p => { const d = parseISO(p.date); return d.getFullYear() === vy && d.getMonth() === vm; });
   h += `<div class="month-list"><h4>${inMonth.length} pick${inMonth.length === 1 ? "" : "s"} this month</h4>${inMonth.map(p => `<button type="button" data-jump="${p.date}"><span><b>${esc(p.ticker)}</b> · ${esc(shortDate(p.date))}</span>${chip(p.decision)}</button>`).join("") || `<p class="note">I recorded nothing this month.</p>`}</div>`;
@@ -332,8 +332,9 @@ function seriesAt(points, t) {
   const f = (dnum(t) - dnum(prev[0])) / (dnum(next[0]) - dnum(prev[0]));
   return prev[1] + (next[1] - prev[1]) * f;
 }
-const pctFmt = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + "%";
-const ppFmt = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + " pts";
+const signed = (v, unit) => { const t = Math.abs(v * 100).toFixed(1); return (t === "0.0" ? "" : v > 0 ? "+" : "−") + t + unit; };   // never "−0.0%"
+const pctFmt = v => v == null || !isFinite(v) ? "—" : signed(v, "%");
+const ppFmt = v => v == null || !isFinite(v) ? "—" : signed(v, " points");
 // Each rule's reason in plain words: visitors read these, never the codes. Same list as RULE_WORDS in tools/ledger.py.
 const RULE_NAMES = {X1:"the original reasoning was wrong", X2:"the moat or the business economics wore away", X3:"management could no longer be trusted", X4:"the balance sheet put survival in doubt",
   RW1:"the yearly random draw said Sell", RW2:"the company was bought out for cash", RW3:"it merged into another company", RW4:"it was delisted or went bankrupt"};
@@ -388,7 +389,8 @@ function drawChart(el, rowsAll, pfName) {
   const SER = [["v", "Portfolio", C_PF, "", 2.75], ["b", "S&P 500", C_BM, "", 2], ["r", "Equal-weight S&P", C_EW, "1 4", 2]].filter(([k]) => rows.every(r => r[k] != null));
   const hasB = SER.some(([k]) => k === "b");
   // Phones get the whole width for the lines; the figures sit in the readout above, not beside the lines.
-  const W = P ? 360 : 900, H = P ? 250 : 320, m = P ? {l:42, r:12, t:12, b:26} : {l:58, r:168, t:14, b:30};
+  // Computers: drawn at its real size, so its words never shrink with it; short screens get a lower chart.
+  const W = P ? 360 : Math.max(560, el.clientWidth - 30 || 900), H = P ? 250 : Math.min(340, Math.max(190, innerHeight - 470)), m = P ? {l:42, r:12, t:12, b:26} : {l:58, r:168, t:14, b:30};
   const xs = rows.map(r => dnum(r.d)), x0 = xs[0], x1 = xs[xs.length - 1];
   const vals = rows.flatMap(r => SER.map(([k]) => val(r, k))).concat([0]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
@@ -476,35 +478,47 @@ function drawChart(el, rowsAll, pfName) {
   svg.addEventListener("keydown", e => { if (e.key === "Escape") leave(); });
 }
 
-let pfSel = "random";
+let pfSel = "random", chartW = 0;
+new ResizeObserver(([e]) => {   // the tab opened or the window changed: draw the chart again at its new width
+  const w = Math.round(e.contentRect.width); if (!w || Math.abs(w - chartW) < 2) return;
+  chartW = w; const P = perf(pfSel); if (P.pos.length) drawChart($("#pfChart"), P.rows, PF_META[pfSel].title);
+}).observe($("#pfChart"));
 const PF_META = {
   random: {title:"The Random Portfolio", desc:"Every draw is bought at the first market close after it, paid from Cash first. Once a year an unweighted random draw decides Hold or Sell for each holding, whatever its size or result. Sale proceeds and dividends wait in Cash, earning the T-bill rate, until the next pick spends them."},
   wc: {title:"The Warren–Charlie Portfolio", desc:"Only companies that pass all seven of Buffett and Munger’s tests are entered. Each is looked at again when a new annual report or material news arrives. A business that still passes, at a price that still passes Test 7, gets topped up from Cash. Sales happen only for one of their four reasons, listed under Rules; a falling price is never one."}
 };
 function renderPortfolios() {
   const R = perf("random"), WC = perf("wc");
-  $("#pfSubRandom").textContent = `${R.pos.filter(x => !x.exit).length} held · ${pctFmt(R.ret)} vs S&P ${pctFmt(R.bret)}`;
+  const sub = P => P.pos.length || olderCount(P) ? `${P.pos.filter(x => !x.exit).length} held · ${pctFmt(P.ret)}, S&P 500 ${pctFmt(P.bret)}` : "Nothing bought yet";
+  $("#pfSubRandom").textContent = sub(R);
   const jvc = WC.ret != null && R.ret != null ? WC.ret - R.ret : null;
   $("#jvc").innerHTML = jvc == null ? "" : `<b>Judgment vs Chance: ${ppFmt(jvc)}</b> · Warren–Charlie ${pctFmt(WC.ret)} against Random ${pctFmt(R.ret)}. ${jvc >= 0 ? "So far, reading the annual report beats throwing the dart." : "So far, the dart is winning. It happens."}`;
-  $("#pfSubWc").textContent = `${WC.pos.filter(x => !x.exit).length} held · ${pctFmt(WC.ret)} vs S&P ${pctFmt(WC.bret)}`;
+  $("#pfSubWc").textContent = sub(WC);
   $$(".pf-switch [role=tab]").forEach(b => { const on = b.dataset.pf === pfSel; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
   $("#pfPanel").setAttribute("aria-labelledby", "pf-" + pfSel);
   const P = pfSel === "random" ? R : WC, meta = PF_META[pfSel];
+  orderRules();
   $("#pfTitle").textContent = meta.title; $("#pfDesc").textContent = meta.desc;
   const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held + olderCount(P), diff = P.ret != null && P.bret != null ? P.ret - P.bret : NaN;
   const T = P.totals;
+  // Day one: one plain sentence, not a wall of dashes
+  const empty = !P.pos.length && !olderCount(P);
+  $$("#pfChart, #pfKpis, #chartCap, #liveState, .pf-panel .table-wrap, #costNote").forEach(e => { e.hidden = empty; });
+  $("#pfPanel").classList.toggle("pf-empty", empty);
+  $("#pfLead").innerHTML = empty ? `<b>${PICKS.length ? "Nothing bought yet." : "Nothing drawn yet."}</b> ${pfSel === "random" ? "The first company chance picks is bought here at the first market close after its draw." : "The first company that passes all seven tests is bought here at the first market close after my decision."} From then on this page shows the return, the S&amp;P 500 beside it and every holding.`
+    : `<b class="big">${pctFmt(P.ret)}</b> <span>return since the first purchase${P.ann != null ? `, or ${pctFmt(P.ann)} a year` : ""}. The S&amp;P 500 made ${pctFmt(P.bret)} over the same time, so the portfolio is <b class="${diff >= 0 ? "up" : "down"}">${signed(Math.abs(diff), " points").replace("+", "")} ${diff >= 0 ? "ahead" : "behind"}</b>.</span>`;
+  $("#posFold").innerHTML = "";
+  if (empty) { if (!$("#holdEmpty")) $("#posFold").insertAdjacentHTML("beforebegin", '<p class="pf-lead" id="holdEmpty"></p>'); $("#holdEmpty").innerHTML = $("#pfLead").innerHTML; $("#holdEmpty").hidden = false; return; }
+  if ($("#holdEmpty")) $("#holdEmpty").hidden = true;
   $("#pfKpis").innerHTML = `
-    <div class="kpi"><b>${pctFmt(P.ret)}</b><span>Return per $1 invested, like a fund's price${P.ann != null ? ` · ${pctFmt(P.ann)} a year` : ""}</span></div>
-    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} put in${P.gain != null ? `, gain on all money put in ${pctFmt(P.gain)}` : ""}</span></div>
-    <div class="kpi"><b>${pctFmt(P.bret)}</b><span>S&amp;P 500 over the same time${P.bann != null ? ` · ${pctFmt(P.bann)} a year` : ""}</span></div>
-    <div class="kpi ${diff >= 0 ? "up" : "down"}"><b>${ppFmt(diff)}</b><span>${isNaN(diff) ? "Compared with" : diff >= 0 ? "Ahead of" : "Behind"} the S&amp;P 500</span></div>
-    <div class="kpi"><b>${pctFmt(P.rret)}</b><span>Equal-weight S&amp;P (RSP)</span></div>
+    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} put in</span></div>
+    <div class="kpi"><b>${pctFmt(P.rret)}</b><span>The S&amp;P 500 with every company counted equally (RSP)</span></div>
     <div class="kpi"><b>${held}${exited ? ` <small>+ ${exited} closed</small>` : ""}</b><span>Positions held</span></div>
     <div class="kpi"><b>${fmtUSD(P.cash)}</b><span>${P.value > 0 ? `Cash (${pctFmt(P.cash / P.value).replace("+","")} of value)` : "Cash"}</span></div>
     <div class="kpi"><b>${P.value > 0 ? pctFmt(P.mdd) : "—"}</b><span>Largest fall from a high</span></div>`;
   drawChart($("#pfChart"), P.rows, meta.title);
   if (!$("#liveState")) $("#pfKpis").insertAdjacentHTML("afterend", '<p class="note live-state" id="liveState"></p>');
-  $("#chartCap").textContent = `The portfolios are compared on returns, not size, because they hold different companies and different amounts. Return is worked out per unit, like a fund's price: new money buys units at that day's value, so it never moves the line. Each new position is $1,000, paid from Cash first; only money that Cash can't cover is new, and exactly that new money buys the S&P 500 and the equal-weight S&P on the same day, never sold. Gain on money put in: ${pctFmt(P.gain)} (S&P ${pctFmt(P.bgain)}). The shading shows the gap to the S&P 500: green where the portfolio is ahead, red where it is behind. Gain in $ is the value minus the money put in, for the portfolio and for the same dollars in each index. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
+  $("#chartCap").textContent = `The portfolios are compared on returns, not size, because they hold different companies and different amounts. Return is worked out per unit, like a fund's price: new money buys units at that day's value, so it never moves the line. Each new position is $1,000, paid from Cash first; only money that Cash can't cover is new, and exactly that new money buys the S&P 500 and the equal-weight S&P on the same day, never sold. Divided simply by all the money ever put in, the gain is ${pctFmt(P.gain)} (S&P ${pctFmt(P.bgain)}); that figure is lower or higher because much of the money arrived later and had less time to work. The two portfolios have slightly different S&P 500 figures because their money went in on different days. The shading shows the gap to the S&P 500: green where the portfolio is ahead, red where it is behind. Gain in $ is the value minus the money put in, for the portfolio and for the same dollars in each index. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
   let firstPos = true;
   const posMore = x => `<tr class="pos-more"${firstPos ? "" : " hidden"}><td colspan="12"><div class="pos-detail">
     <b>${esc(x.ticker)}</b>: ${x.lots.map(l => l.kind === "spinoff" ? `received in a spin-off, with ${fmtUSD(l.amount)} of the cost of the shares bought ${esc(shortDate(l.date))}` : `${l.kind === "entry" ? "bought" : "topped up"} ${l.of ? "as " + esc(l.of) + " on " : ""}${esc(shortDate(l.date))}, ${fmtUSD(l.amount)} at ${fmtUSD(l.price)} a share (${Number(l.shares).toLocaleString("en-US", {maximumFractionDigits: 4})} shares)`).join("; ")}.
@@ -534,6 +548,10 @@ function renderPortfolios() {
   labelCells(tbl.parentNode);
   const nStale = P.pos.filter(stale).length;
   $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC Section 31 fee ${fmtUSD(T.sec)}, FINRA TAF ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
+}
+function orderRules() {   // the rules of the portfolio on show come first, then the shared ones
+  const g = $("#rules .rule-grid"), rank = c => [pfSel, "both", pfSel === "random" ? "wc" : "random", "last"].indexOf(c.dataset.for);
+  [...g.children].map((c, i) => [rank(c), i, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(x => g.append(x[2]));
 }
 $(".pf-switch").addEventListener("click", e => { const b = e.target.closest("[data-pf]"); if (b) { pfSel = b.dataset.pf; renderPortfolios(); } });
 $(".pf-switch").addEventListener("keydown", e => { if (["ArrowLeft","ArrowRight"].includes(e.key)) { pfSel = pfSel === "random" ? "wc" : "random"; renderPortfolios(); $("#pf-" + pfSel).focus(); } });
@@ -572,7 +590,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
   const draw = list => {
     // Unfinished replies survive a redraw
     const drafts = [...$$("#cList .c-rform")].filter(f => f.elements.body.value.trim()).map(f => [f.closest(".c-item").dataset.cid, f]);
-    const top = list.filter(c => !c.parent || !list.some(x => x.id === c.parent));
+    const top = list.filter(c => !c.parent || !list.some(x => x.id === c.parent)).reverse();   // newest first, right under the box
     const kids = id => list.filter(c => c.parent === id);
     $("#cList").innerHTML = list.length ? top.map(c => { const k = kids(c.id); return item(c, k.length ? `<div class="c-replies">${k.map(x => item(x)).join("")}</div>` : ""); }).join("")
       : `<p class="note">No comments here yet. The floor is open.</p>`;
@@ -657,7 +675,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
 })();
 
 /* ---------------- Companies archive ---------------- */
-const FILTERS = [["all","All"],["pass","Pass"],["fail","Fail"]];
+const FILTERS = [["all","All"],["pass","Pass"],["fail","Fail"],["pending","Pending"]];
 let filter = "all";
 $("#filters").innerHTML = FILTERS.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${k === filter}">${t} <span class="note" style="color:inherit;opacity:.7">${k === "all" ? PICKS.length : PICKS.filter(p => p.decision === k).length}</span></button>`).join("");
 $("#filters").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; filter = b.dataset.f; $$("#filters button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderArchive(); });
@@ -670,7 +688,7 @@ function renderStats() {
   const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
   $("#statsPane").innerHTML = `
     <div class="kpis kpis-4">
-      <div class="kpi"><b>${S.decided}</b><span>Companies judged</span></div>
+      <div class="kpi"><b>${S.decided}</b><span>Companies judged${PICKS.length > S.decided ? `, of ${PICKS.length} drawn. ${PICKS.length - S.decided} still wait for my decision` : ""}</span></div>
       <div class="kpi"><b>${pct(S.passes, S.decided)}</b><span>Passed all seven tests (${S.passes})</span></div>
       <div class="kpi"><b>${S.overrides} of ${S.with_ai ?? S.decisions}</b><span>Decisions where I changed the AI's verdict or a test</span></div>
       <div class="kpi"><b>${S.got_away.length}</b><span>Rejects that then beat the S&amp;P by 10+ points</span></div>
@@ -684,12 +702,12 @@ function renderStats() {
     <div class="flag-row">${["agreed", "tests_differ", "overridden", "awaiting"].map(k => `<div>${flag(k)}<b>${(S.flags || {})[k] || 0}</b></div>`).join("")}</div>
     <p class="note">My decision is final. The AI's verdict is advice, recorded beside mine so anyone can see where we differed and how it turned out.</p>
     <h4 class="sub-h">Where I differed from the AI</h4>
-    ${S.override_list.length ? foldYears(S.override_list.slice().sort((a, b) => b.date.localeCompare(a.date)), o => o.date, xs => `<table class="stats cards"><thead><tr><th>Date</th><th>Company</th><th>AI said</th><th>I decided</th><th>Tests changed</th><th class="num">Since, vs S&amp;P</th></tr></thead><tbody>${xs.map(o => `<tr><td>${esc(shortDate(o.date))}</td><td><button class="linkish" data-open="${esc(o.id)}">${esc(o.ticker)}</button><br>${flag(o.flag)}</td><td>${esc(o.ai || "—")}</td><td>${esc(o.owner)}</td><td>${o.tests.map(k => esc(T[k] || k)).join(", ") || "Overall only"}</td><td class="num">${ppFmt(o.later)}</td></tr><tr><td></td><td colspan="5" class="note">${esc(o.reason)}${o.commentary ? "<br>" + esc(o.commentary) : ""}</td></tr>`).join("")}</tbody></table>`, plural("decision", "decisions")) : `<p class="note">None so far. Every decision that differs from the AI's, overall or on a single test, will be listed here with its reason and how it turned out.</p>`}
+    ${S.override_list.length ? foldYears(S.override_list.slice().sort((a, b) => b.date.localeCompare(a.date)), o => o.date, xs => `<table class="stats cards"><thead><tr><th>Date</th><th>Company</th><th>AI said</th><th>I decided</th><th>Tests changed</th><th class="num">Since, vs S&amp;P</th></tr></thead><tbody>${xs.map(o => `<tr><td>${esc(shortDate(o.date))}</td><td><button class="linkish" data-open="${esc(o.id)}">${esc(o.ticker)}</button><br>${flag(o.flag)}</td><td>${esc(DECISION[o.ai] || o.ai || "—")}</td><td>${esc(DECISION[o.owner] || o.owner)}</td><td>${o.tests.map(k => esc(T[k] || k)).join(", ") || "Overall only"}</td><td class="num">${ppFmt(o.later)}</td></tr><tr><td></td><td colspan="5" class="note">${esc(o.reason)}${o.commentary ? "<br>" + esc(o.commentary) : ""}</td></tr>`).join("")}</tbody></table>`, plural("decision", "decisions")) : `<p class="note">None so far. Every decision that differs from the AI's, overall or on a single test, will be listed here with its reason and how it turned out.</p>`}
     <h4 class="sub-h">By sector</h4>
     <table class="stats cards"><thead><tr><th>Sector</th><th class="num">Pass</th><th class="num">Fail</th><th></th></tr></thead><tbody>
     ${Object.entries(S.sectors).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td></tr>`).join("")}
     </tbody></table>
-    ${S.got_away.length ? `<h4 class="sub-h">The ones that got away</h4>${foldYears(S.got_away, g => (PICKS.find(p => p.id === g.id) || {}).date, xs => `<ul class="plain">${xs.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}. Their rules don’t promise to catch every winner, only to avoid the big losers.</li>`).join("")}</ul>`, plural("company", "companies"))}` : ""}
+    ${S.got_away.length ? `<h4 class="sub-h">The ones that got away</h4><p class="note">Companies turned down that then beat the S&amp;P 500 by more than 10 points. Buffett and Munger’s rules don’t promise to catch every winner, only to avoid the big losers.</p>${foldYears(S.got_away, g => (PICKS.find(p => p.id === g.id) || {}).date, xs => `<ul class="plain">${xs.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}.</li>`).join("")}</ul>`, plural("company", "companies"))}` : ""}
     ${IS_SAMPLE ? '<p class="note">Fictional sample data.</p>' : ""}`;
   labelCells($("#statsPane"));
   const fixes = cs => (cs || []).map(c => `<p class="note"><b>Put right on ${esc(shortDate(c.date))}:</b> ${esc(c.text)}</p>`).join("");
@@ -779,17 +797,23 @@ renderArchive();
    when the drand round it named was published. The first two must come before the third. */
 function drawHtml(p) {
   const sd = p.seed; if (!sd || !sd.round) return "";
-  const t = p.timing || {}, tm = x => x ? new Date(x).toLocaleString(undefined, {dateStyle: "medium", timeStyle: "medium"}) : "not shown";
+  const t = p.timing || {}, tm = x => x ? new Date(x).toLocaleString("en-US", {dateStyle: "medium", timeStyle: "medium"}) : "not shown";
   return `<details class="src-d draw-proof"><summary><span class="src-h">How chance picked it</span></summary>
     ${t.requested_at ? `<ul class="long"><li><b>Asked for.</b> ${esc(tm(t.requested_at))}</li><li><b>On the record.</b> ${esc(tm(t.request_on_record_at))}, by GitHub's own clock</li><li><b>Random number published.</b> ${esc(tm(t.round_published_at))}, drand round ${esc(sd.round)}</li></ul>
     <p class="note">The request was on the record before the number existed, so nobody could know the company when it was asked for.</p>` : ""}
-    <pre class="receipt">${esc(JSON.stringify({round: sd.round, randomness: sd.randomness, digest: sd.digest, index: sd.index, of: sd.n}, null, 2))}</pre></details>`;
+    <p><b>The sum.</b> The random number was scrambled together with the date and the stock list's fingerprint, using SHA-256, a public formula. The result, divided by ${Number(sd.n).toLocaleString("en-US")} stocks, left a remainder of ${Number(sd.index).toLocaleString("en-US")}. Counting from zero down the A-to-Z list, that is ${esc(p.ticker)}.</p>
+    <dl class="proof"><dt>The random number</dt><dd>${esc(sd.randomness)}</dd><dt>Result of the sum</dt><dd>${esc(sd.digest)}</dd></dl></details>`;
 }
 function openCompany(id, as_is = false) {
   const p = PICKS.find(x => x.id === id);
   if (!p) {   // shares received in a merger or spin-off: their story is on the page of the company they came from
     const x = Object.values(PF).flatMap(q => q.positions).find(q => q.id === id && q.from);
-    if (x) openCompany(x.from);
+    if (x) return openCompany(x.from);
+    $("#coDialog").classList.remove("wide");
+    $("#coEyebrow").textContent = "Not on the record"; $("#coTitle").textContent = "Company not found";
+    $("#coBody").innerHTML = `<p>No company on the record has the address “${esc(id)}”. The link may be mistyped, or the company hasn't been drawn. Every company drawn so far is in the list behind this box.</p><p><button type="button" class="btn btn-primary btn-small" data-close>See the companies</button></p>`;
+    history.replaceState(null, "", "#companies");
+    openDialog($("#coDialog"));
     return;
   }
   if (p.stub && !as_is) { loadYear(p.date.slice(0, 4)).then(() => openCompany(id), () => openCompany(id, true)); return; }
@@ -808,7 +832,7 @@ function openCompany(id, as_is = false) {
     </div>
     ${crit}${botReviewBlock(p)}
     ${drawHtml(p)}
-    ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${foldYears(RANDOM_REVIEWS[p.id].slice().reverse(), x => x.date, xs => xs.map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}<pre class="receipt" style="margin-top:10px">${esc(JSON.stringify({seed: x.seed, seedSha256: x.digest, rule: "last hex digit even = Hold, odd = Sell"}, null, 2))}</pre></div>`).join(""), plural("review", "reviews"))}</div>` : ""}
+    ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${foldYears(RANDOM_REVIEWS[p.id].slice().reverse(), x => x.date, xs => xs.map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}${x.digest ? `<details class="src-d"><summary><span class="src-h">How chance decided</span></summary><p class="note">That day's public random number was joined with the company's number and the date, then scrambled with SHA-256, a public formula. The result ends in “${esc(x.digest.slice(-1))}”, an ${parseInt(x.digest.slice(-1), 16) % 2 ? "odd digit, which means Sell" : "even digit, which means Hold"}. Letters count too: a is 10, b is 11, up to f, which is 15.</p><dl class="proof"><dt>What was scrambled</dt><dd>${esc(x.seed)}</dd><dt>Result</dt><dd>${esc(x.digest)}</dd></dl></details>` : ""}</div>`).join(""), plural("review", "reviews"))}</div>` : ""}
     ${(p.corporate || []).length ? `<h4 class="sub-h">Deals, splits and spin-offs</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed" : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
     ${(p.received || []).map(c => `<h4 class="sub-h">${esc(c.name)} (${esc(c.ticker)}), received for these shares</h4><div style="margin:10px 0 22px">${c.events.length ? c.events.slice().reverse().map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Closed" : "Hold"}</span></div>${esc(r.note)}</div>`).join("") : `<p class="note">Nothing has happened to it since.</p>`}</div>`).join("")}
     ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).length ? foldYears(p.reviews.slice().reverse(), r => r.date, xs => xs.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Sold" : "Hold"}</span></div>${r.result === "exit" ? soldWhy(r.rule) : ""}${esc(r.note)}</div>`).join(""), plural("review", "reviews")) : `<p class="note">${p.held?.wc ? "No review yet. The next annual report (10-K) brings the first one." : p.in_wc ? "It left the portfolio before its first review." : "Not held by the Warren–Charlie Portfolio, so there is nothing to review."}</p>`}</div>` : ""}
@@ -867,9 +891,7 @@ function verdictBlock(p) {
     </article>`;
   }).join("");
   // "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free" -> "Nemotron 3 Ultra"
-  const niceModel = m => m.replace(/^[a-z]+:/, "").replace(/:free$/, "").split("/").pop().split("-")
-    .filter(w => !/^(a?\d+(\.\d+)?[bm]|reasoning|instruct|it|preview|latest|exp|\d{3,})$/i.test(w))
-    .map(w => /^\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(" ");
+  const niceModel = TRI_ENTRY.model;
   const models = A ? [...new Set(String(A.model || "").split(",").map(niceModel).filter(Boolean))] : [];
   const head = `<div class="verdict-head">
     <div class="vh-calls">${mini(RV ? "AI's latest review" : "AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${RV ? "" : flag(p.agreement)}</div>
@@ -931,7 +953,7 @@ function numbersHtml(rows) {
   if (!(rows || []).length) return "";
   const ok = r => r.context ? '<span class="note">context</span>' : r.met === true ? '<span class="run pass">Yes</span>' : r.met === false ? '<span class="run fail">No</span>' : '<span class="note">not judged</span>';
   return `<details class="nums"><summary>The numbers behind it <span class="src-n">(${rows.length})</span></summary><div class="nums-wrap"><table class="nums-t"><thead><tr><th>Measure</th><th>The company</th><th>Competitors' median</th><th>Competitors' top quarter</th><th>Meets the rule</th></tr></thead><tbody>${
-    rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.value)}</td><td>${r.peer_median ? esc(r.peer_median) : "–"}</td><td>${r.peer_top ? esc(r.peer_top) : "–"}</td><td>${ok(r)}</td></tr>`).join("")}</tbody></table></div><p class="note">Worked out from the company's and its competitors' annual reports filed with the SEC. Competitors are companies in the same industry with sales between a quarter and four times the company's.</p></details>`;
+    rows.map(r => `<tr><td>${esc(r.name)}</td><td data-label="The company">${esc(r.value)}</td><td data-label="Competitors' median">${r.peer_median ? esc(r.peer_median) : "–"}</td><td data-label="Competitors' top quarter">${r.peer_top ? esc(r.peer_top) : "–"}</td><td data-label="Meets the rule">${ok(r)}</td></tr>`).join("")}</tbody></table></div><p class="note">Worked out from the company's and its competitors' annual reports filed with the SEC. Competitors are companies in the same industry with sales between a quarter and four times the company's.</p></details>`;
 }
 /* Protocol 0e: each bot's full view under each heading: verdict and plain words, the long version,
    what the filings didn't show and numbered sources; then the Review Bot's own review and every question it asked. */
@@ -1036,8 +1058,8 @@ function sha256(str) {
   const cv = $("#ldGrid"), ctx = cv.getContext("2d"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const C = {dot: "rgba(15,74,64,.42)", dim: "rgba(15,74,64,.08)", live: "#b58a3d", win: "#a2412b", sweep: "rgba(181,138,61,.95)"};
   let G = {cols: 1, cell: 4, n: 0}, S = {shown: 0, lo: 0, hi: 0, sweep: -1, win: -1, pulse: 0};
-  const when = t => t ? new Date(t).toLocaleString(undefined, {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short"}) : "";
-  const num = n => Number(n || 0).toLocaleString();
+  const when = t => t ? new Date(t).toLocaleString("en-US", {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short"}) : "";
+  const num = n => Number(n || 0).toLocaleString("en-US");
   const U = () => (D?.open?.universe) || (cur || D?.last)?.universe || null;
   function layout() {
     const n = list ? list.length : (U()?.count || 0); if (!n) return;
