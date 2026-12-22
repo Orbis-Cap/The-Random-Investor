@@ -367,3 +367,50 @@ def test_every_deal_gives_the_hand_worked_value_on_time_and_late(repo, kind):
     assert res[0]["value"] == pytest.approx(WORTH[kind], abs=0.01)
     assert {k: v for k, v in res[0].items() if k != "rows"} == {k: v for k, v in res[1].items() if k != "rows"}
     assert tri.received_from(on_time) == ({"N": "A"} if "new_id" in deal else {})
+
+
+# ---------------------------------------------------------------- a company drawn again (M1)
+T7 = {k: {"result": "fail"} for k in ("understand", "moat", "economics", "management", "balance", "predict", "valuation")}
+P7 = {k: {"result": "pass"} for k in T7}
+VERDICT = dict(type="ai_verdict", id="A", model="m", protocol="4.0", kind="entry")
+DECIDE = dict(type="owner_decision", id="A", accepts_ai=True, reason="As the AI found.")
+
+
+def test_redrawn_company_not_held_gets_a_fresh_entry_review(repo, monkeypatch):
+    start(repo, DRAW, BUY, {**VERDICT, "date": "2026-03-04", "result": "fail", "tests": T7},
+          {**DECIDE, "date": "2026-03-05", "decision": "fail", "tests": {k: "fail" for k in T7}})
+    redraw = {**DRAW, "date": "2026-06-01", "redraw": True}
+    start(repo, redraw)
+    import research_queue
+    evs = log(repo)
+    assert [w["id"] for w in research_queue.waiting(evs)] == ["A"]          # the retry job sees it as waiting again
+    assert [p["id"] for p in deadlines.pending(evs, "2026-06-02")] == ["A"]   # and the reminders count from the new draw
+    assert deadlines.redraw_reviews(evs, "2026-06-02") == []
+    res = engine.run(evs, dict(prices={"A": S(("2026-03-02", 10.0))}, SPY=S(("2026-03-02", 1.0)), RSP=S(("2026-03-02", 1.0)), TBILL=S()), PARAMS, "2026-06-02")
+    assert "A" not in res["decisions"] and "A" not in res["verdicts"]       # the site and the desk show it as awaiting a decision
+    # A new verdict needs no re-run reason: it answers a new draw, not the old one
+    start(repo, {**VERDICT, "date": "2026-06-03", "result": "pass", "tests": P7},
+          {**DECIDE, "date": "2026-06-04", "decision": "pass", "tests": {k: "pass" for k in T7}, "decided_at": "2026-06-04T15:00:00Z"},
+          dict(type="buy", date="2026-06-04", portfolio="wc", id="A", price=11.0, kind="entry"))
+    evs = log(repo)
+    assert research_queue.waiting(evs) == [] and deadlines.pending(evs, "2026-06-05") == []
+
+
+def test_redrawn_company_held_by_warren_charlie_is_a_review(repo):
+    start(repo, DRAW, BUY, {**VERDICT, "date": "2026-03-04", "result": "pass", "tests": P7},
+          {**DECIDE, "date": "2026-03-05", "decision": "pass", "tests": {k: "pass" for k in T7}},
+          dict(type="buy", date="2026-03-06", portfolio="wc", id="A", price=10.0, kind="entry"),
+          {**DRAW, "date": "2026-06-01", "redraw": True})
+    import research_queue
+    evs = log(repo)
+    assert research_queue.waiting(evs) == [] and deadlines.pending(evs, "2026-06-02") == []   # no new decision is asked for
+    assert [r["id"] for r in deadlines.redraw_reviews(evs, "2026-06-02")] == ["A"]            # a review is
+    res = engine.run(evs, dict(prices={"A": S(("2026-03-02", 10.0))}, SPY=S(("2026-03-02", 1.0)), RSP=S(("2026-03-02", 1.0)), TBILL=S()), PARAMS, "2026-06-02")
+    assert res["decisions"]["A"]["decision"] == "pass"
+    start(repo, dict(type="review", date="2026-06-03", portfolio="wc", id="A", kind="redraw", result="hold", note="still good"))
+    assert deadlines.redraw_reviews(log(repo), "2026-06-04") == []
+    # and a second Warren–Charlie buy is still refused while it is held
+    with pytest.raises(ValueError):
+        ledger.append(str(repo), {**DECIDE, "date": "2026-06-04", "decision": "pass", "accepts_ai": False, "reason": "x" * 25,
+                                  "tests": {k: "pass" for k in T7}})
+        ledger.append(str(repo), dict(type="buy", date="2026-06-05", portfolio="wc", id="A", price=11.0, kind="entry"))

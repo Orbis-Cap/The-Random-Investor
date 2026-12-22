@@ -212,9 +212,19 @@ def ex_date(ev, kind):
     return ev.get("ex_date") if ev.get("type") == "correction" and ev.get("adds") == kind else None
 
 
+def since_last_draw(prev_events, cid):
+    """The entries after a company's latest draw (all of them if it was never drawn). A company drawn again while the
+    Warren-Charlie Portfolio doesn't hold it gets a fresh entry review (M1): the verdicts and the decision that answered
+    an earlier draw don't stand in the way of the new one, and the record keeps them."""
+    last = max((n for n, e in enumerate(prev_events) if e.get("type") == "draw" and e.get("id") == cid), default=-1)
+    return prev_events[last + 1:]
+
+
 def context_errors(prev_events, ev):
     """Rules that depend on earlier events (P8, M1, M2)."""
     errs, t, cid = [], ev.get("type"), ev.get("id")
+    if t in ("ai_verdict", "ai_no_consensus", "owner_decision"):
+        prev_events = since_last_draw(prev_events, cid)   # each draw is judged on its own (M1)
     if t == "corporate":
         return corporate_errors(ev)
     if t == "correction" and ev.get("adds") in LATE:
