@@ -159,3 +159,23 @@ def test_format_pass_keeps_the_voice_and_is_checked(monkeypatch):
         assert not plain.format_incomplete(f)
     finally:
         shutil.rmtree(d)
+
+
+def test_models_out_of_quota_are_skipped_and_odd_shapes_are_read(monkeypatch):
+    import plain, models
+    calls = []
+    def ask(prov, model, text):
+        calls.append(model); raise RuntimeError("HTTP Error 429: Too Many Requests")
+    monkeypatch.setattr(research, "ask", ask)
+    monkeypatch.setattr(models, "choose", lambda: {"chain": ["gemini:a", "openrouter:b"]})
+    plain._DEAD.clear()
+    for m in ("a", "b", "a", "b"):
+        try:
+            plain._ask("gemini" if m == "a" else "openrouter", m, "x")
+        except RuntimeError:
+            pass
+    assert calls == ["a", "b"] and plain._out_of_time()
+    plain._DEAD.clear()
+    assert plain._part({"long": [{"point": "p"}]}, "long", "moat") == [{"point": "p"}]
+    assert plain._part({"long": {"moat": [1]}}, "long", "moat") == [1]
+    assert plain._part(["not a dict"], "long", "moat") is None
