@@ -971,14 +971,12 @@ dl.proof{margin:10px 0;font-size:13px}dl.proof dt{font-weight:700;color:var(--mu
   .nums-t td:first-child{display:block;min-width:0;text-align:left;font-weight:700}
   .nums-t td[data-label]::before{content:attr(data-label);color:var(--muted);text-align:left}
 }
-/* Short laptop screens: the chart is in view without scrolling */
-@media (max-height:780px){
-  html:not(.portrait) #portfolios .tab-head p:not(.rec-links),html:not(.portrait) .chart .ro-n{display:none}
-  html:not(.portrait) #portfolios .sample-flag{position:absolute;margin:-38px 0 0 260px}
-  html:not(.portrait) .chart{padding:8px 12px 6px}html:not(.portrait) .chart-ctl{margin-bottom:2px}
-  html:not(.portrait) .chart .readout{min-height:0;margin-bottom:2px}html:not(.portrait) .chart .readout .ro-d{flex-basis:auto}
-  html:not(.portrait) .pf-lead{margin-bottom:6px}
-}
+/* Computer screens (html.compact, set in app.js): the whole chart is in view without scrolling */
+html.compact #portfolios .tab-head p:not(.rec-links),html.compact .chart .ro-n{display:none}
+html.compact #portfolios .sample-flag{position:absolute;margin:-38px 0 0 340px}
+html.compact .chart{padding:8px 12px 6px}html.compact .chart-ctl{margin-bottom:2px}
+html.compact .chart .readout{min-height:0;margin-bottom:2px}html.compact .chart .readout .ro-d{flex-basis:auto}
+html.compact .pf-lead{margin-bottom:6px}
 /* Nothing smaller than 11px to read (10px inside calendar squares), and nothing too small to tap */
 .verdict small,.sample-flag,.vs-changed,.src-h,.src-n,.nums .src-n,.src-d .src-n,.vs-row small,.vs-runs small{font-size:11px}.day .tk{letter-spacing:0}
 .portrait .hero-kicker{font-size:11px;letter-spacing:.18em}
@@ -1019,3 +1017,8 @@ picture{display:contents}
 }
 /* The numbers table fits its box on a laptop: headings wrap instead of pushing the last column out */
 @media screen and (min-width:1025px){.nums-t th{letter-spacing:.02em;text-transform:none;white-space:normal;font-size:12px}.nums-t td:first-child{min-width:10em}}
+/* Links and sliders tall enough to tap */
+.portrait .rec-links a{display:inline-block;padding:8px 0;margin:-4px 0}
+.portrait .scrub input{height:36px;margin:0}.portrait .dock .op input{height:32px}
+/* Print: the numbers table keeps inside its box */
+@media print{#coDialog .nums-t{table-layout:fixed;font-size:11px}#coDialog .nums-t th{letter-spacing:0;text-transform:none;white-space:normal;font-size:11px}#coDialog .nums-t td:first-child{min-width:0}#coDialog .nums-t th:first-child{width:30%}#coDialog .nums-t td,#coDialog .nums-t th{overflow-wrap:break-word}}

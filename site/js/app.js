@@ -388,7 +388,12 @@ function niceTicks(lo, hi, n = 5) {
   for (let v = a; v <= b + step / 2; v += step) out.push(+v.toFixed(10));
   return out;
 }
-function drawChart(el, rowsAll, pfName) {
+// On a computer the chart takes the height its panel has left, so its dates never fall below the edge.
+let chartOver = 130;   // what else is in the chart's box: buttons and figures, measured after each drawing
+const chartRoom = el => { const pane = el.closest(".pane"); return pane.clientHeight - (el.getBoundingClientRect().top - pane.getBoundingClientRect().top) / (stageScale() || 1) - pane.scrollTop - 4; };
+const stageScale = () => +getComputedStyle(document.documentElement).getPropertyValue("--s") || 1;
+const chartH = el => el.closest(".pane").clientHeight ? Math.round(Math.min(340, Math.max(170, chartRoom(el) - chartOver))) : 260;
+function drawChart(el, rowsAll, pfName, again = false) {
   rowsAll = (rowsAll || []).filter(r => r.dep > 0);
   if (rowsAll.length < 2) { el.innerHTML = `<div class="empty">${rowsAll.length ? "The chart starts once a second closing price is recorded." : "Nothing bought yet, so there is nothing to chart."}</div>`; return; }
   const DAY = 864e5, lastT = dnum(rowsAll[rowsAll.length - 1].d), spanDays = (lastT - dnum(rowsAll[0].d)) / DAY;
@@ -407,7 +412,7 @@ function drawChart(el, rowsAll, pfName) {
   const hasB = SER.some(([k]) => k === "b");
   // Phones get the whole width for the lines; the figures sit in the readout above, not beside the lines.
   // Computers: drawn at its real size, so its words never shrink with it; short screens get a lower chart.
-  const W = P ? 360 : Math.max(560, el.clientWidth - 30 || 900), H = P ? 250 : Math.min(340, Math.max(190, innerHeight - 470)), m = P ? {l:42, r:12, t:12, b:26} : {l:58, r:168, t:14, b:30};
+  const W = P ? 360 : Math.max(560, el.clientWidth - 30 || 900), H = P ? 250 : chartH(el), m = P ? {l:42, r:12, t:12, b:26} : {l:58, r:168, t:14, b:30};
   const xs = rows.map(r => dnum(r.d)), x0 = xs[0], x1 = xs[xs.length - 1];
   const vals = rows.flatMap(r => SER.map(([k]) => val(r, k))).concat([0]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
@@ -479,6 +484,10 @@ function drawChart(el, rowsAll, pfName) {
     <line class="xh" y1="${m.t}" y2="${H - m.b}" x1="-10" x2="-10"/><g class="xdots">${SER.map(([k, , c]) => `<circle r="4" cx="-10" cy="-10" fill="${c}" stroke="#fff" stroke-width="2" data-k="${k}"/>`).join("")}</g>
     <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" class="hit"/>
   </svg>`;
+  if (!P && el.clientWidth) {   // drawn once more if the room was guessed wrong
+    chartOver = el.offsetHeight - el.querySelector("svg").getBoundingClientRect().height / stageScale();
+    if (!again && Math.abs(chartH(el) - H) > 3) return drawChart(el, rowsAll, pfName, true);
+  }
   el.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { CH.mode = b.dataset.mode; drawChart(el, rowsAll, pfName); });
   el.querySelectorAll("[data-range]").forEach(b => b.onclick = () => { CH.range = b.dataset.range; drawChart(el, rowsAll, pfName); });
   const svg = el.querySelector("svg"), ro = el.querySelector(".readout"), xh = el.querySelector(".xh"), dots = el.querySelectorAll(".xdots circle");
@@ -495,11 +504,14 @@ function drawChart(el, rowsAll, pfName) {
   svg.addEventListener("keydown", e => { if (e.key === "Escape") leave(); });
 }
 
-let pfSel = "random", chartW = 0;
-new ResizeObserver(([e]) => {   // the tab opened or the window changed: draw the chart again at its new width
-  const w = Math.round(e.contentRect.width); if (!w || Math.abs(w - chartW) < 2) return;
-  chartW = w; const P = perf(pfSel); if (P.pos.length) drawChart($("#pfChart"), P.rows, PF_META[pfSel].title);
-}).observe($("#pfChart"));
+let pfSel = "random", chartW = 0, paneH = 0;
+const chartFit = new ResizeObserver(() => {   // the tab opened or the window changed: draw the chart again at its new size
+  const box = $("#pfChart"), w = Math.round(box.clientWidth), h = root.classList.contains("portrait") ? 0 : box.closest(".pane").clientHeight;
+  if (!w) { chartW = 0; return; }   // hidden: whatever is drawn meanwhile has the wrong size
+  if (Math.abs(w - chartW) < 2 && Math.abs(h - paneH) < 2) return;
+  chartW = w; paneH = h; const P = perf(pfSel); if (P.pos.length) drawChart(box, P.rows, PF_META[pfSel].title);
+});
+chartFit.observe($("#pfChart")); chartFit.observe($("#pfChart").closest(".pane"));
 const PF_META = {
   random: {title:"The Random Portfolio", desc:"Every draw is bought at the first market close after it, paid from Cash first. Once a year an unweighted random draw decides Hold or Sell for each holding, whatever its size or result. Sale proceeds and dividends wait in Cash, earning the T-bill rate, until the next pick spends them."},
   wc: {title:"The Warren–Charlie Portfolio", desc:"Only companies that pass all seven of Buffett and Munger’s tests are entered. Each is looked at again when a new annual report or material news arrives. A business that still passes, at a price that still passes Test 7, gets topped up from Cash. Sales happen only for one of their four reasons, listed under Rules; a falling price is never one."}
@@ -572,8 +584,12 @@ function renderPortfolios() {
     <tr class="total-row"><td><b>TOTAL</b></td><td>Capital in ${fmtUSD(P.dep)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${fmtUSD(P.value)}</b></td><td class="num"><b>${pctFmt(P.ret)}</b></td><td class="num">${pctFmt(P.bret)}</td><td class="num ${diff >= 0 ? "pos" : "neg"}">${ppFmt(diff)}</td><td class="num">${fmtUSD(T.fees)}</td><td></td></tr></tbody>`);
   labelCells(tbl.parentNode);
   const nStale = P.pos.filter(stale).length;
+<<<<<<< HEAD
   $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC Section 31 fee ${fmtUSD(T.sec)}, FINRA TAF ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
   filterPositions();
+=======
+  $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC fee on sales ${fmtUSD(T.sec)}, FINRA fee on sales ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
+>>>>>>> origin/main
 }
 /* Search in Holdings. Closed positions of older years load first, so a company sold long ago is found too. */
 let posFailed = false;
@@ -1204,7 +1220,7 @@ function sha256(str) {
     const created = u?.created && Object.values(u.created)[0];
     const none = !u;                                       // day one: nothing drawn, no list yet
     [".ld-count", ".ld-stage", ".ld-legend", ".ld-reel", "#ldTry", "#ldCheck"].forEach(q => { $("#drawDialog " + q).hidden = none; });
-    $("#ldSrc").textContent = none ? "Nothing has been drawn yet. The first draw fetches that day's full list of U.S.-listed common stocks, puts it on the record, and only then picks one company from it. Every draw can be watched again here." : `${u.live ? "Fetched live" : "A list taken"}${u.fetched_at ? " " + when(u.fetched_at) : ""} from ${/^Nasdaq Trader/.test(u.source) ? "Nasdaq Trader's symbol directory, the list the U.S. exchanges publish themselves" : u.source.replace(/\s*\(.*$/, "")}${created ? `, a list the exchanges last refreshed ${created}` : ""}. Funds, foreign share receipts (ADRs), warrants, preferred shares, bonds, shell companies (SPACs) and test lines are left out.`;
+    $("#ldSrc").textContent = none ? "Nothing has been drawn yet. The first draw fetches that day's full list of U.S.-listed common stocks, puts it on the record, and only then picks one company from it. Every draw can be watched again here." : `${u.live ? "Fetched live" : "A list taken"}${u.fetched_at ? " " + when(u.fetched_at) : ""} from ${/^Nasdaq Trader/.test(u.source) ? "Nasdaq Trader's symbol directory, the list the U.S. exchanges publish themselves" : u.source.replace(/\s*\(.*$/, "")}${created ? `, a list the exchanges last refreshed ${TRI_ENTRY.dates(created)}` : ""}. Funds, foreign share receipts (ADRs), warrants, preferred shares, bonds, shell companies (SPACs) and test lines are left out.`;
     $("#ldFind").hidden = $("#ldReplay").hidden = !draws().length || !!D?.open;
     $("#ldEyebrow").textContent = o ? "A real draw is under way" : kind === "pretend" ? "A pretend draw" : l ? `The draw of ${shortDate(l.date)}` : "The draws";
     $("#ldHowTitle").textContent = kind === "pretend" ? "How this pretend draw worked, and why it counts for nothing" : "How anyone can check this draw";
@@ -1294,6 +1310,8 @@ function fitStage() {
   document.documentElement.classList.toggle("portrait", portrait); document.documentElement.classList.toggle("flat", flat);
   const minW = flat ? W : portrait ? (W >= 700 ? 640 : 400) : 1280, minH = flat ? H : portrait ? 700 : 760;   // tablets get more room, not giant type
   const s = Math.min(W / minW, H / minH);
+  // Most computer screens, big ones too, are this low once scaled: Portfolios drops its spare lines so the whole chart shows
+  document.documentElement.classList.toggle("compact", !portrait && H / s < 900);
   const st = $("#stage"); st.style.width = W / s + "px"; st.style.height = H / s + "px";
   st.style.transform = `scale(${s})`;
   document.documentElement.style.setProperty("--s", s.toFixed(4));
