@@ -233,6 +233,9 @@ def figure_errors(prev_events, ev):
         elif f == "date":
             if not real_date(v) or v > today_utc():
                 errs.append(f"correction: {v!r} is not a day that has happened")
+            elif not any(e["date"] <= v and (e["type"] == "buy" and e["id"] == raw["id"] or e["type"] == "corporate" and e.get("new_id") == raw["id"])
+                         for e in effective(prev_events)):   # news dated before the shares arrived would never reach the holding
+                errs.append(f"correction: on {v} no shares of {raw['id']} had been bought or received yet")
         elif isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or (v == 0 and raw.get("action") != "delisting"):
             errs.append(f"correction: the right {f} must be a number above 0")
     if errs:

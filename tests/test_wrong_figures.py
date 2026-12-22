@@ -114,7 +114,7 @@ def test_the_newest_correction_counts():
 
 @pytest.mark.parametrize("target,change", [
     (4, dict(replaces=dict(price=0))), (4, dict(replaces=dict(price=True))), (4, dict(replaces=dict(price="45"))), (4, dict(replaces=dict(price=float("nan")))),
-    (4, dict(replaces=dict(ratio=2))), (4, dict(replaces=dict(date="2026-02-30"))), (4, dict(replaces=dict(date="2027-01-04"))), (4, dict(replaces=dict(note="x"))),
+    (4, dict(replaces=dict(ratio=2))), (4, dict(replaces=dict(date="2026-02-30"))), (4, dict(replaces=dict(date="2027-01-04"))), (4, dict(replaces=dict(date="2026-02-02"))), (4, dict(replaces=dict(note="x"))),
     (4, dict(replaces={})), (4, dict(replaces=dict(price=1.0), cancels=True)), (4, dict(cancels=False)),
     (2, dict(replaces=dict(decision="fail"))), (2, dict(cancels=True)), (1, dict(cancels=True)), (0, dict(replaces=dict(date="2026-01-05"))), (99, dict(cancels=True))])
 def test_what_a_correction_cannot_do(target, change):
