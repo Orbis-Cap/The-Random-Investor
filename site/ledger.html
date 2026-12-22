@@ -133,7 +133,7 @@ const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw
   ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review",
   random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split",
   ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made",
-  letter: "Letter", seal: "Year sealed", config_change: "Settings change"};
+  letter: "Letter", seal: "Year sealed", config_change: "Costs and rules"};
 const PF = {random: "Random Portfolio", wc: "Warren–Charlie Portfolio"};
 const day = d => d ? new Date(d + (d.length === 10 ? "T12:00:00Z" : "")).toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"}) : "";
 const num = n => Number(n || 0).toLocaleString();
@@ -141,6 +141,15 @@ const tick = id => (IX.companies[id] || {}).ticker || id;
 const usd = x => "$" + Number(x).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const splitWords = r => { r = Number(r); const n = 1 / r, w = x => String(+x.toFixed(3)); return !(r > 0) ? "stock split" : r >= 1 ? `${w(r)}-for-1 split` : Math.abs(n - Math.round(n)) < 0.01 * n ? `1-for-${Math.round(n)} reverse split` : `${w(r)}-for-1 split`; };   // 0.04 -> "1-for-25 reverse split"
 const WHY = {X1: "the original reasoning was wrong", X2: "the moat or the business economics wore away", X3: "management could no longer be trusted", X4: "the balance sheet put survival in doubt", RW1: "the yearly random draw said Sell", RW2: "the company was bought out for cash", RW3: "it merged into another company", RW4: "it was delisted or went bankrupt"};   // as RULE_WORDS in tools/ledger.py
+// Settings entries: the one that starts the permanent record gets its own title; a rules version says which one
+const START = e => e.type === "config_change" && /^The permanent record starts/.test(e.note || "");
+const kindOf = e => START(e) ? "The record starts" : e.type === "config_change" && e.protocol ? "Research rules" : KIND[e.type] || e.type;
+const cfgSays = e => START(e) ? "The permanent record starts here, with the costs and rules it is kept by."
+  : e.protocol ? `Research rules version ${esc(e.protocol)} are used from here on` : "Costs and rules the record is kept by, from this date";
+// The same words as the company page: agreeing, the same verdict with some tests changed, or overruling the AI
+const agreeWords = e => { if (e.accepts_ai) return ", agreeing with the AI";
+  const v = ALL.filter(x => x.type === "ai_verdict" && x.id === e.id && x.seq < e.seq).pop();
+  return !v ? "" : v.result !== e.decision ? ", overriding the AI" : ", the same verdict as the AI but a different call on at least one test"; };
 function says(e) {   // one plain line per entry
   const t = e.id ? `<b>${esc(e.ticker || tick(e.id))}</b>` : "", r = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
   switch (e.type) {
@@ -151,7 +160,7 @@ function says(e) {   // one plain line per entry
     case "buy": return `${t} for the ${PF[e.portfolio] || esc(e.portfolio)} at ${usd(e.price)}`;
     case "ai_verdict": return `${t}: ${r(e.result)}${e.rerun_reason ? " (a re-run)" : ""}`;
     case "ai_no_consensus": return `${t}: the two AIs disagreed on ${esc((e.disputed || []).join(", "))}`;
-    case "owner_decision": return `${t}: ${r(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`;
+    case "owner_decision": return `${t}: ${r(e.decision)}${agreeWords(e)}`;
     case "review": return `${t}: ${e.result === "exit" ? `sold, because ${esc(WHY[e.rule] || e.rule)}` : "hold"} (${esc(e.kind)} review)`;
     case "random_review": return `${t}: ${r(e.result)}, by a random draw`;
     case "exit": return `${t} sold from the ${PF[e.portfolio] || esc(e.portfolio)}, because ${esc(WHY[e.rule] || e.rule)}`;
@@ -164,12 +173,13 @@ function says(e) {   // one plain line per entry
     case "seal": return `${esc(e.year)} closed for good`;
     case "letter": return `The ${esc(e.year)} letter`;
     case "note": return (t ? t + ": " : "") + esc(String(e.text).slice(0, 140));
+    case "config_change": return cfgSays(e);
     case "post_mortem": return `${t}: ${esc(e.lesson)}`;
     default: return "";
   }
 }
 const label = k => ({seq: "Entry number", v: "Format version", prev: "Previous entry's fingerprint", hash: "This entry's fingerprint", id: "Company id (SEC CIK)",
-  file_sha256: "File's fingerprint", requested_at: "Asked for at", round: "drand round", accepts_ai: "Agrees with the AI", ai: "AI",
+  file_sha256: "File's fingerprint", requested_at: "Asked for at", round: "drand round", accepts_ai: "Took every AI call unchanged", ai: "AI",
   file: "File", tests: "Tests", rerun_reason: "Why it was run again", universe_seq: "Stock list (entry number)", request_seq: "Request (entry number)"})[k] || (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, " ");
 const val = v => v && typeof v === "object" ? `<pre>${esc(JSON.stringify(v, null, 2))}</pre>` : esc(typeof v === "boolean" ? (v ? "yes" : "no") : v);
 let ALL = [], shown = 100, loaded = new Set();
@@ -190,7 +200,7 @@ function render() {
     (!q || (JSON.stringify(e) + " " + (KIND[e.type] || "") + " " + (e.id ? tick(e.id) + " " + ((IX.companies[e.id] || {}).name || "") : "")).toLowerCase().includes(q)));
   if ($("#ord").value === "new") rows = rows.slice().reverse();
   $("#count").textContent = rows.length === ALL.length ? (rows.length === 1 ? "Showing the one entry." : `Showing all ${num(rows.length)} entries.`) : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
-  $("#list").innerHTML = rows.slice(0, shown).map(e => `<li><details class="entry" id="e${e.seq}"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(day(e.date))}</span><span class="what"><span class="tag">${esc(KIND[e.type] || e.type)}</span>${says(e)}</span></summary>
+  $("#list").innerHTML = rows.slice(0, shown).map(e => `<li><details class="entry" id="e${e.seq}"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(day(e.date))}</span><span class="what"><span class="tag">${esc(kindOf(e))}</span>${says(e)}</span></summary>
     <div class="fields"><table>${(() => { const META = ["seq", "v", "prev", "hash"]; return ["date", ...Object.keys(e).filter(k => !["type", "date", ...META].includes(k)).sort(), ...META].filter(k => k in e); })().map(k => `<tr><td>${esc(label(k))}</td><td>${val(e[k])}</td></tr>`).join("")}</table>
     <div class="acts">${e.id ? `<a href="./#co/${encodeURIComponent(e.id)}">Open ${esc(tick(e.id))}'s page</a>` : ""}<a href="#e${e.seq}">Link to this entry</a><a href="#" data-raw="${e.seq}">Show the line exactly as stored</a></div></div></details></li>`).join("")
     || `<li class="empty">Nothing matches. Try fewer words.</li>`;

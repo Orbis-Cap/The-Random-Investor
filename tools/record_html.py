@@ -79,16 +79,24 @@ __TEST__<section>
 __SHA__
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LINES = JSON.parse($("#rows").textContent), META = JSON.parse($("#meta").textContent), ALL = LINES.map(l => JSON.parse(l));
-const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought", ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review", random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split", ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made", letter: "Letter", seal: "Year sealed", config_change: "Settings change"};
+const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought", ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review", random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split", ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made", letter: "Letter", seal: "Year sealed", config_change: "Costs and rules"};
 const CO = META.companies || {}, tick = id => (CO[id] || {}).ticker || id, num = n => Number(n || 0).toLocaleString();
 const r1 = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
 const splitWords = r => { r = Number(r); const n = 1 / r, w = x => String(+x.toFixed(3)); return !(r > 0) ? "stock split" : r >= 1 ? `${w(r)}-for-1 split` : Math.abs(n - Math.round(n)) < 0.01 * n ? `1-for-${Math.round(n)} reverse split` : `${w(r)}-for-1 split`; };   // 0.04 -> "1-for-25 reverse split"
 const WHY = {X1: "the original reasoning was wrong", X2: "the moat or the business economics wore away", X3: "management could no longer be trusted", X4: "the balance sheet put survival in doubt", RW1: "the yearly random draw said Sell", RW2: "the company was bought out for cash", RW3: "it merged into another company", RW4: "it was delisted or went bankrupt"};   // as RULE_WORDS in tools/ledger.py
+const START = e => e.type === "config_change" && /^The permanent record starts/.test(e.note || "");
+const kindOf = e => START(e) ? "The record starts" : e.type === "config_change" && e.protocol ? "Research rules" : KIND[e.type] || e.type;
+// The same words as the company page: agreeing, the same verdict with some tests changed, or overruling the AI
+const agreeWords = e => { if (e.accepts_ai) return ", agreeing with the AI";
+  const v = ALL.filter(x => x.type === "ai_verdict" && x.id === e.id && x.seq < e.seq).pop();
+  return !v ? "" : v.result !== e.decision ? ", overriding the AI" : ", the same verdict as the AI but a different call on at least one test"; };
 function says(e) {
+  if (e.type === "config_change") return START(e) ? "The permanent record starts here, with the costs and rules it is kept by."
+    : e.protocol ? `Research rules version ${esc(e.protocol)} are used from here on` : "Costs and rules the record is kept by, from this date";
   const t = e.id ? `<b>${esc(e.ticker || tick(e.id))}</b>` : "";
   return ({universe: () => `${num(e.count)} U.S.-listed stocks`, draw_request: () => `Random number to come from drand round ${esc(e.round)}`, draw_void: () => `Cancelled: ${esc(e.reason)}`,
     draw: () => `${t}, ${esc(e.name)}`, buy: () => `${t} at $${esc(e.price)}`, ai_verdict: () => `${t}: ${r1(e.result)}`, ai_no_consensus: () => `${t}: the two AIs disagreed`,
-    owner_decision: () => `${t}: ${r1(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`, exit: () => `${t} sold, because ${esc(WHY[e.rule] || e.rule)}`, review: () => `${t}: ${e.result === "exit" ? `sold, because ${esc(WHY[e.rule] || e.rule)}` : "hold"}`,
+    owner_decision: () => `${t}: ${r1(e.decision)}${agreeWords(e)}`, exit: () => `${t} sold, because ${esc(WHY[e.rule] || e.rule)}`, review: () => `${t}: ${e.result === "exit" ? `sold, because ${esc(WHY[e.rule] || e.rule)}` : "hold"}`,
     random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, split: () => `${t}: ${esc(splitWords(e.ratio))}`, seal: () => `${esc(e.year)} closed for good`, archive: () => esc(e.file),
     correction: () => e.adds === "dividend" ? `${t}: late dividend of $${esc(e.amount)} a share added, ex-dividend date ${esc(e.ex_date)}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(e.ex_date)}` : `Corrects entry ${esc(e.target_seq)}: ${esc(e.reason)}`, note: () => esc(e.text), post_mortem: () => `${t}: ${esc(e.lesson)}`, letter: () => `The ${esc(e.year)} letter`}[e.type] || (() => t))();
 }
@@ -103,7 +111,7 @@ function render() {
   if ($("#ord").value === "new") rows.reverse();
   $("#count").textContent = rows.length === ALL.length ? (rows.length === 1 ? "Showing the one entry." : `Showing all ${num(rows.length)} entries.`) : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
   const META_K = ["seq", "v", "prev", "hash"];
-  $("#list").innerHTML = rows.slice(0, shown).map(([e, i]) => `<li><details class="e"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(e.date)}</span><span class="what"><span class="tag">${esc(KIND[e.type] || e.type)}</span>${says(e)}</span></summary>
+  $("#list").innerHTML = rows.slice(0, shown).map(([e, i]) => `<li><details class="e"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(e.date)}</span><span class="what"><span class="tag">${esc(kindOf(e))}</span>${says(e)}</span></summary>
     <div class="fields"><table>${["date", ...Object.keys(e).filter(k => !["type", "date", ...META_K].includes(k)).sort(), ...META_K].filter(k => k in e).map(k => `<tr><td>${esc(r1(k).replace(/_/g, " "))}</td><td>${val(e[k])}</td></tr>`).join("")}</table>
     <p class="note" style="margin:10px 0 4px">The line exactly as stored:</p><pre>${esc(LINES[i])}</pre></div></details></li>`).join("") || `<li class="note">Nothing matches.</li>`;
   $("#more").hidden = rows.length <= shown;
