@@ -15,7 +15,7 @@ class RecordPage(unittest.TestCase):
             ledger.append(self.root, dict(type="note", date="2027-02-01", text=t))
         self.lines = [l for f in ledger.files(self.root) for l in open(f, encoding="utf-8").read().split("\n") if l.strip()]
         self.evs = ledger.load(self.root)
-        self.page = record_html.make(self.lines, self.evs[-1]["hash"], "2027-02-02", "live", {}, "# Format __ROWS__")
+        self.page = record_html.make(self.lines, self.evs[-1]["hash"], "2027-02-02", "live", {}, "# Format\n\nKept __ROWS__ whole.\n")
 
     def embedded(self, id_):
         m = re.search(r'<script type="application/json" id="%s">(.*?)</script>' % id_, self.page, re.S)
@@ -26,7 +26,7 @@ class RecordPage(unittest.TestCase):
         self.assertEqual(got, self.lines)
         self.assertTrue(ledger.verify([json.loads(l) for l in got])[0])
         self.assertEqual(self.embedded("meta")["head"], self.evs[-1]["hash"])
-        self.assertEqual(self.embedded("meta")["format"], "# Format __ROWS__")
+        self.assertIn("<p>Kept __ROWS__ whole.</p>", self.page)      # the format text is never filled in either
 
     def test_nothing_from_outside(self):
         self.assertNotRegex(self.page, r'<(script|link|img|iframe)[^>]+(src|href)=')
@@ -48,9 +48,60 @@ class RecordPage(unittest.TestCase):
         self.assertIn("Does this copy match the Bitcoin stamp?", self.page)
         self.assertNotIn("would show where", self.page)
 
+    def test_the_test_run_is_named_only_while_it_lasts(self):
+        words = r"(?i)test (run|record)|go.?live|staging|rehears"
+        fmt = open(os.path.join(ROOT, "events", "FORMAT.md"), encoding="utf-8").read()
+        for mode, found in (("live", False), ("staging", True)):
+            page = record_html.make(self.lines, self.evs[-1]["hash"], "2027-02-02", mode, {}, fmt)
+            self.assertEqual(bool(re.search(words, page)), found, mode)
+        self.assertNotRegex(record_html.format_page(fmt), words)
+
     def test_build_stops_on_mismatch(self):
         src = open(os.path.join(ROOT, "tools", "tri.py"), encoding="utf-8").read()
         self.assertIn('sys.exit("Build stopped: the public record page would not match the ledger.")', src)
+
+
+class HowItIsKept(unittest.TestCase):
+    """events/FORMAT.md is shown as a laid-out page, never as raw marks, and what it says is true."""
+    text = open(os.path.join(ROOT, "events", "FORMAT.md"), encoding="utf-8").read()
+
+    def test_no_raw_marks_and_nothing_lost(self):
+        import html
+        title, body = record_html.format_html(self.text)
+        self.assertEqual(title, "How the record is kept")
+        plain = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<pre>.*?</pre>", " ", body, flags=re.S)))
+        self.assertNotRegex(plain, r"[`#|]|\*\*|^- ")
+        said = " ".join(re.findall(r"\w+", html.unescape(re.sub(r"<[^>]+>", " ", body))))
+        for w in set(re.findall(r"\w{3,}", self.text)) - {"python"}:
+            self.assertIn(w, said + title)
+        self.assertEqual(body.count("<details>"), body.count("</details>"))
+        self.assertLess(body.index("Nothing is erased"), body.index("<details>"))   # the plain words come first, outside the fold
+
+    def test_an_unknown_mark_stops_the_build(self):
+        for bad in ("See [this](x)", "a **bold", "a ` tick"):
+            self.assertRaises(ValueError, record_html.format_html, bad)
+
+    def test_every_kind_and_its_fields_are_listed(self):
+        rows = {m[1]: re.findall(r"`(\w+)`", m[2]) for m in re.finditer(r"^\| `(\w+)` \| [^|]+ \| (`[^|]+) \|$", self.text, re.M)}
+        self.assertEqual(rows, ledger.REQUIRED)
+
+    def test_every_figure_a_correction_can_change_is_listed(self):
+        table = self.text.split("| Figure | What it is |")[1].split("\n\n")[0]
+        self.assertEqual(set(re.findall(r"^\| `(\w+)`", table, re.M)), set().union(*ledger.REPLACEABLE.values()))
+
+    def test_the_printed_check_works(self):
+        import subprocess
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "events"))
+        for t in ("one", "zwei ü\u2028", "three"):
+            ledger.append(d, dict(type="note", date="2027-02-01", text=t))
+        prog = os.path.join(d, "check.py")
+        open(prog, "w", encoding="utf-8").write(re.search(r"```python\n(.*?)```", self.text, re.S)[1])
+        f = ledger.files(d)[0]
+        run = lambda: subprocess.run([sys.executable, prog, f], capture_output=True, text=True)
+        self.assertIn("3 entries check out. Newest fingerprint: " + ledger.load(d)[-1]["hash"], run().stdout)
+        s = open(f, encoding="utf-8").read()
+        open(f, "w", encoding="utf-8").write(s.replace("zwei", "drei"))
+        self.assertIn("Entry 1 does not check out", run().stderr)
 
 
 if __name__ == "__main__":
