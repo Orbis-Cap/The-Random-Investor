@@ -363,6 +363,39 @@ const letterPath = y => `desk/letters/${y}.jsonl`;
 const validYear = y => /^(19|20|21)\d\d$/.test(String(y));
 const addNote = n => appendTo(`desk/notes/${n.id}.jsonl`, n, `Desk note (${n.id}) [skip ci]`);
 
+// ---------------------------------------------------------------- finishing research with my own AI, by file (jobs/outside.py)
+// The research and write-up jobs keep each company's unfinished work in TRI-private main:pending-runs/: a status (what is
+// done, what is waiting, the newest upload's result) and one text file with only the unfinished parts. The desk lists them,
+// sends the file, and puts an uploaded answer on the private desk branch; a small request file on main starts the job that
+// checks it. The file holds the prompts, so it is sent only to the signed-in owner and never stored in the public repo.
+const PENDING = "pending-runs", UPLOADS = "desk/uploads", WORK = ["entry", "review", "writeups"], MAX_UPLOAD = 3500000;
+async function privateText(p, ref) {   // raw, because GitHub's ordinary answer leaves out a file over 1 MB
+  const r = await ghc(`/repos/${DATA_REPO}/contents/${p}?ref=${encodeURIComponent(ref)}`, { headers: { Accept: "application/vnd.github.raw+json" } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+  return r.text();
+}
+async function unfinished() {
+  const [files, ups] = await Promise.all([privateFile(PENDING, PROMPT_MAIN), privateFile(UPLOADS, BRANCH)]);
+  const names = (Array.isArray(files) ? files : []).map(f => f.name).filter(n => /^CIK\d{10}-(entry|review|writeups)-status\.json$/.test(n));
+  const jobs = await Promise.all(names.map(async n => { const { files: _codes, ...j } = JSON.parse(await privateText(`${PENDING}/${n}`, PROMPT_MAIN) || "{}"); return j; }));
+  const waiting = (Array.isArray(ups) ? ups : []).map(f => /^(CIK\d{10})-(entry|review|writeups)-(\d+)\.json$/.exec(f.name)).filter(Boolean).map(m => ({ id: m[1], kind: m[2], at: +m[3] }));
+  return { jobs: jobs.filter(j => j.id), waiting };
+}
+// What is wrong with an upload that can be told at once, or null. The job checks the answers themselves (jobs/outside.py).
+export function uploadProblem(b, st) {
+  const ai = String(b.ai || "").trim(), texts = Array.isArray(b.texts) ? b.texts.map(String).filter(t => t.trim()) : [];
+  if (!/[A-Za-z]{2}/.test(ai) || ai.length > 60) return "Say which AI wrote the answer, for example Claude Opus 5.";
+  if (!texts.length) return "Choose the answer file, or paste the answer.";
+  if (texts.reduce((n, t) => n + t.length, 0) > MAX_UPLOAD) return "That is too big for an answer (the limit is 3.5 MB).";
+  if (!st) return "Nothing is waiting for this company any more.";
+  const codes = [...new Set(texts.flatMap(t => [...t.matchAll(/"tri_answer"\s*:\s*"\s*(TRI-[A-Z2-7]{8})\s*"/gi)].map(m => m[1].toUpperCase())))];
+  if (texts.some(t => t.trimStart().startsWith("TRI PENDING WORK FILE"))) return "That is the file I downloaded, not the AI's answer. Give that file to the AI, then upload what it gives back.";
+  if (!codes.length) return "There is no answer in the asked format in it. The AI's answer has to hold \"tri_answer\" and the file's code. Ask the AI: \"Give the answer exactly as HOW TO ANSWER in the file says.\"";
+  if (!codes.some(c => (st.codes || []).includes(c))) return `This answer (${codes[0]}) belongs to another company's file or to one that is no longer open.`;
+  return null;
+}
+
 async function body(req) {
   if (req.body && typeof req.body === "object") return req.body;
   const s = typeof req.body === "string" ? req.body : "";
@@ -484,6 +517,42 @@ export default async function handler(req, res) {
       await writePrivate(`${PROMPT_EDIT}/${name}.txt`, text, cur ? cur.sha : null, `Desk: prompt "${p.title}" edited [skip ci]`);
       return res.status(200).json({ ok: true, edited: true });
     } catch (e) { return res.status(e.code || 502).json({ error: e.code ? e.message : "Couldn't save: " + e.message }); }
+  }
+  if (req.method === "GET" && action === "outside") {
+    try { return res.status(200).json(await unfinished()); }
+    catch (e) { return res.status(502).json({ error: "Couldn't read the unfinished work: " + e.message }); }
+  }
+  if (req.method === "GET" && action === "outside-file") {
+    const id = String(q.id || ""), kind = String(q.kind || "");
+    if (!/^CIK\d{10}$/.test(id) || !WORK.includes(kind)) return res.status(400).json({ error: "bad company" });
+    try {
+      const [st, text] = await Promise.all([privateText(`${PENDING}/${id}-${kind}-status.json`, PROMPT_MAIN), privateText(`${PENDING}/${id}-${kind}-file.txt`, PROMPT_MAIN)]);
+      const file = JSON.parse(st || "{}").file;
+      if (!text || !file) return res.status(404).json({ error: "There is no file for this company right now." });
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="${String(file.name).replace(/[^A-Za-z0-9._-]/g, "-")}"`);
+      return res.status(200).send(text);
+    } catch (e) { return res.status(502).json({ error: "Couldn't read the file: " + e.message }); }
+  }
+  if (req.method === "POST" && action === "outside-upload") {
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
+    const b = await body(req), id = String(b.id || ""), kind = String(b.kind || "");
+    if (!/^CIK\d{10}$/.test(id) || !WORK.includes(kind)) return res.status(400).json({ error: "bad company" });
+    try {
+      const st = JSON.parse(await privateText(`${PENDING}/${id}-${kind}-status.json`, PROMPT_MAIN) || "null");
+      const why = uploadProblem(b, st);
+      if (why) return res.status(400).json({ error: why });
+      const at = new Date();
+      await writePrivate(`${UPLOADS}/${id}-${kind}-${at.getTime()}.json`, JSON.stringify({ ai: String(b.ai).trim(), at: at.toISOString(), texts: b.texts.map(String).filter(t => t.trim()) }), null, `Desk: answer uploaded (${id} ${kind}) [skip ci]`);
+      const ask = kind === "writeups" ? `requests/plain/${id}.json` : `requests/research/${id}-own-${kind}.json`;
+      let started = true;   // a request already there starts the job, which reads every waiting upload
+      if (!await readMain(ask).catch(() => null)) {
+        try { await putNew(ask, JSON.stringify({ id, at: at.toISOString(), ...(kind === "writeups" ? {} : { own: kind }) }) + "\n", `Desk: an answer to read (${id})`); }
+        catch { started = false; }
+      }
+      return res.status(200).json({ ok: true, started });
+    } catch (e) { return res.status(502).json({ error: "Couldn't save the answer: " + e.message }); }
   }
   if (req.method === "POST" && action === "ask") {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });

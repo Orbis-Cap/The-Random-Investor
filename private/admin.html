@@ -96,6 +96,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
 .queue{display:grid;gap:10px}
 .qitem{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .qitem .who{display:grid;gap:2px}.qitem .who b{font-size:17px}.qitem .who small{color:var(--muted)}
+.oitem{display:grid;gap:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.ohead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.ohead b{font-size:17px;display:block}.oitem small{color:var(--muted);font-weight:400}
+.ocols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.oitem ul{margin:4px 0 0;padding-left:18px}.ostep .fields{margin-top:8px}
+.olast{border-top:1px solid var(--line);padding-top:12px}.olast p{margin:4px 0}
 .qitem .right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.qitem .right .btn{white-space:nowrap}
 
 /* The decision form */
@@ -352,6 +356,12 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
     <div class="status field wide" id="cStatus" role="status"></div>
     <details class="field wide notes" id="cNotes" open><summary>My saved notes on this company (<span id="cNoteCount">0</span>)</summary><div id="cNoteList"></div></details>
   </div>
+</section>
+
+<section class="card" id="myai" data-start="closed">
+  <header><h2>Finish the research with my own AI</h2>
+  <p class="lead">When the free AIs run out part way, this gives me one file with only the unfinished parts. I give the file to any AI I use, get one file back, and upload it here. The answer goes through the same checks as a free AI's, everything valid is kept, and the free AIs carry on with whatever is still open. Finished parts are never replaced, and nothing here is on the site.</p></header>
+  <div class="queue" id="oList"><p class="empty">Looking for unfinished research…</p></div>
 </section>
 
 <section class="card" id="prompts" data-start="closed">
@@ -1229,4 +1239,54 @@ document.addEventListener("click", async e => {
   } catch (err) { status($("#pStatus"), "err", "Couldn't load that version: " + esc(err.message)); }
 });
 pList();
+// ---------- Finish the research with my own AI (api/admin.js: outside, outside-file, outside-upload; the work: jobs/outside.py)
+const O_KIND = {entry: "Research after the draw", review: "Review of a holding", writeups: "Plain-words write-ups"};
+const oAgo = t => { const h = (Date.now() - new Date(t)) / 36e5; return h < 1 ? "less than an hour" : h < 24 ? `${Math.floor(h)} hour${Math.floor(h) === 1 ? "" : "s"}` : `${Math.floor(h / 24)} day${Math.floor(h / 24) === 1 ? "" : "s"}`; };
+const oKey = j => `${j.id}-${j.kind}`;
+function oUpload(u) {   // what became of the newest upload
+  if (!u) return "";
+  const ok = u.accepted || [], no = u.refused || [];
+  return `<div class="olast"><b>My last upload${u.ai ? ` (${esc(u.ai)})` : ""}, ${esc(pWhen(u.at))}</b>
+    ${ok.length ? `<p>Kept: ${ok.map(esc).join("; ")}.</p>` : "<p>Nothing in it could be used.</p>"}
+    ${no.length ? `<details${ok.length ? "" : " open"}><summary>Not used (${no.length})</summary><ul>${no.map(x => `<li><b>${esc(x.what)}:</b> ${esc(x.why)}.</li>`).join("")}</ul></details>` : ""}</div>`;
+}
+function oItem(j, waiting) {
+  const p = pickById(j.id) || {name: j.id, ticker: ""}, mine = j.pending.some(x => x.yours), k = esc(oKey(j)), up = waiting.some(w => oKey(w) === oKey(j));
+  const by = d => d.by && d.by.length ? ` <small>by ${esc(d.by.join(" and "))}</small>` : "";
+  return `<div class="oitem" data-okey="${k}" data-oid="${esc(j.id)}" data-okind="${esc(j.kind)}">
+    <div class="ohead"><div><b>${p.ticker ? label(p) : esc(p.name)}</b><small>${esc(O_KIND[j.kind] || j.kind)}, unfinished for ${oAgo(j.since)}</small></div>${up ? '<span class="pill flag">Answer being checked</span>' : ""}</div>
+    <div class="ocols"><div><span class="lbl2">Finished, and kept</span><ul>${j.done.length ? j.done.map(d => `<li>${esc(d.label)}${by(d)}</li>`).join("") : "<li>Nothing yet</li>"}</ul></div>
+    <div><span class="lbl2">Still open</span><ul>${j.pending.map(d => `<li>${esc(d.label)} <small>${d.yours ? `waiting ${oAgo(d.since)}` : esc(d.why || "the free AI does this")}</small></li>`).join("")}</ul></div></div>
+    ${mine && j.file ? `<div class="ostep"><b>1. Download</b> <a class="btn small" href="/api/admin?action=outside-file&id=${encodeURIComponent(j.id)}&kind=${encodeURIComponent(j.kind)}" download="${esc(j.file.name)}">Download the unfinished parts</a> <small>${esc(j.file.name)}, about ${j.file.kb || 1} KB</small></div>
+    <div class="ostep"><b>2. Give it to the AI</b> <small>Attach the file in a new chat and write: “Do what this file says and give me the answer file.” ${j.not_ai && j.not_ai.length ? `This part checks the research, so it needs a different AI from the one that wrote it (${esc(j.not_ai.join(", "))}).` : ""}${j.kind === "writeups" ? "" : " The file hides the company's name; I don't mention it in the chat either."}</small></div>` : ""}
+    ${mine ? `<div class="ostep"><b>${j.file ? "3. " : ""}Upload the answer</b>
+      <div class="fields"><label class="field"><span>Which AI wrote it</span><input data-oai maxlength="60" placeholder="For example: Claude Opus 5"><small>The name and version, as the app shows it. ${j.kind === "writeups" ? "Kept with the write-ups." : "It is named on the record and the company's page."}</small></label>
+      <label class="field"><span>The answer file</span><input type="file" data-ofile multiple accept=".json,.txt,.md,application/json,text/plain"><small>More than one if it came in pieces.</small></label>
+      <label class="field wide"><span>Or paste the answer</span><textarea data-otext placeholder="The whole answer, extra words around it are fine."></textarea></label>
+      <div class="actions field wide"><button class="btn" type="button" data-osend>Upload</button></div></div></div>` : ""}
+    <div class="status" data-ostatus role="status"></div>${oUpload(j.last_upload)}</div>`;
+}
+async function oLoad() {
+  try {
+    const j = await pApi("outside");
+    const open = j.jobs.filter(x => { const p = pickById(x.id); return !(x.kind === "entry" && p && (p.ai || p.owner)); }).sort((a, b) => a.since < b.since ? -1 : 1);   // decided without it: nothing to finish
+    $("#oList").innerHTML = open.length ? open.map(x => oItem(x, j.waiting)).join("") : '<p class="empty">Nothing is unfinished right now. When the free AIs run out part way through a company, it appears here.</p>';
+  } catch (err) { $("#oList").innerHTML = `<p class="empty">Couldn't load it: ${esc(err.message)}</p>`; }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-osend]"); if (!b) return;
+  const it = b.closest(".oitem"), st = it.querySelector("[data-ostatus]"), ai = it.querySelector("[data-oai]").value.trim();
+  const texts = await Promise.all([...it.querySelector("[data-ofile]").files].map(f => f.text())), pasted = it.querySelector("[data-otext]").value;
+  if (pasted.trim()) texts.push(pasted);
+  if (!ai) return status(st, "err", "<b>Not uploaded.</b> Say which AI wrote the answer, for example Claude Opus 5.");
+  if (!texts.length) return status(st, "err", "<b>Not uploaded.</b> Choose the answer file, or paste the answer.");
+  b.disabled = true; status(st, "wait", "Uploading…");
+  try {
+    const j = await pApi("outside-upload", {id: it.dataset.oid, kind: it.dataset.okind, ai, texts});
+    it.querySelector("[data-ofile]").value = ""; it.querySelector("[data-otext]").value = "";
+    status(st, "ok", j.started ? "<b>Uploaded.</b> It is checked within about ten minutes, and the free AIs then carry on. Reload the desk to see what was kept." : "<b>Uploaded and saved,</b> but the check couldn't be started just now. It is read on the next daily try, or as soon as I press Retry now.");
+  } catch (err) { status(st, "err", `<b>Not uploaded.</b> ${esc(err.message)}`); }
+  b.disabled = false;
+});
+oLoad();
 </script></body></html>

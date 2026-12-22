@@ -73,11 +73,32 @@ def allowed(working):
 _DEAD = set()
 
 
+# Write-ups the owner uploaded from an AI of their own (jobs/outside.py): {(research file, part): {"spec", "reply"}}. Each is
+# tried first, like one more model, through the same checks; what a check refuses is noted for the desk.
+_OWN, _NOW, OWN_NOTES = {}, [None], []
+
+
+def _with_own(path, part, chain):
+    own = _OWN.get((path, part))
+    _NOW[0] = (path, part) if own else None
+    return ([own["spec"]] if own else []) + chain
+
+
+def _own_note(spec, part, key, errs):
+    if spec.startswith("own:") and errs:
+        OWN_NOTES.append((part, key, "; ".join(errs[:3])))
+
+
 def _ask(prov, model, text):
     """Ask once; a model that answers 429 (out of quota, after research.ask's own waits) or 400 is skipped for the rest of this
     run. When every model is out, _out_of_time() turns true, so every loop stops asking and saves the clean parts so far."""
     import research
     spec = f"{prov}:{model}"
+    if prov == "own":
+        own = _OWN.pop(_NOW[0], None)
+        if not own:
+            raise RuntimeError("an uploaded answer is read once")
+        return own["reply"] if isinstance(own["reply"], dict) else {}
     if spec in _DEAD:
         raise RuntimeError("skipped: out of quota earlier in this run")
     try:
@@ -377,8 +398,8 @@ def write(path, name=None, keep=True):
         summ = dict(headline=head, points=pts, closer=closer)
         return got, errs, tags, summ, se, longs, gaps
 
-    for spec in ([] if done() else models.choose()["chain"]):
-        if _out_of_time():
+    for spec in ([] if done() else _with_own(path, "short", models.choose()["chain"])):
+        if _out_of_time() and not spec.startswith("own:"):
             print("  time budget spent; saving what is clean", flush=True)
             break
         prov, model = spec.split(":", 1)
@@ -394,6 +415,8 @@ def write(path, name=None, keep=True):
             print(f"  {prov}:{actual} try {attempt}: {len(got)} of {len(tests)} tests clean, {len(tags)} tags" + (f"; summary: {se}" if se else ""), flush=True)
             for k, e in errs.items():
                 print(f"    {k}: {e}", flush=True)
+                _own_note(spec, "short", k, e)
+            _own_note(spec, "short", "summary", se)
             best = best or dict(tests={}, tags={}, summary={}, long={}, gaps={})
             for k, v in gaps.items():
                 best["gaps"].setdefault(k, v)
@@ -836,8 +859,8 @@ def write_bots(path, name=None, keep=True):
         for t in tests:
             t["reasoning"] = for_readers(t["reasoning"], maps)
         whole = bot_prompt(name or "the company", who, tests)
-        for spec in chain:
-            if all(t["key"] in best["tests"] and t["key"] in best["long"] for t in tests) or _out_of_time():
+        for spec in _with_own(path, who, chain):
+            if all(t["key"] in best["tests"] and t["key"] in best["long"] for t in tests) or (_out_of_time() and not spec.startswith("own:")):
                 break
             prov, model = spec.split(":", 1)
             try:
@@ -849,20 +872,28 @@ def write_bots(path, name=None, keep=True):
                 k = t["key"]
                 if k not in best["tests"]:
                     txt = str(_part(out, "tests", k, len(tests)) or "").strip()
-                    if not problems(txt, t["result"], t["reasoning"], max_words=90, sentences=(2, 5), max_numbers=4):
+                    e = problems(txt, t["result"], t["reasoning"], max_words=90, sentences=(2, 5), max_numbers=4)
+                    if not e:
                         best["tests"][k] = txt; used_by.add(spec)
+                    elif txt:
+                        _own_note(spec, who, k, e)
                 if k not in best["long"]:
                     lv = _part(out, "long", k, len(tests))
                     e = long_problems(lv, t["reasoning"], lo=6, hi=14, dmax=40)
                     if not e:
                         best["long"][k] = [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv]; used_by.add(spec)
-                    elif near_miss(lv, e):
-                        near[k] = (len(e), [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv], spec)
+                    else:
+                        if near_miss(lv, e):
+                            near[k] = (len(e), [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv], spec)
+                        if lv:
+                            _own_note(spec, who, k + " long", e)
                 if t.get("missing") and k not in best["gaps"]:
                     gv = _part(out, "gaps", k, len(tests))
                     if not gap_problems(gv, len(t["missing"])):
                         best["gaps"][k] = [str(g).strip() for g in gv]
             print(f"  {BOT_NAMES[who]} all headings {spec}: {sum(t['key'] in best['long'] for t in tests)} of {len(tests)} long versions clean", flush=True)
+            if prov == "own":
+                continue                             # the free models still write what it left out
             break                                    # one answer is enough here; the rest is fixed heading by heading
         for t in tests:
             k = t["key"]
@@ -1155,6 +1186,18 @@ def format_pass(path, name=None, keep=True):
     if not todo:
         return
     maps = readers_map(path, name)
+    own = _OWN.pop((path, "format"), None)
+    for x in todo if own else []:
+        blk = for_readers(own["reply"].get(x["key"]), maps)
+        if not blk:
+            continue
+        e = fmt_problems(blk, for_readers(x["text"], maps))
+        if e:
+            _own_note(own["spec"], "format", x["heading"], e)
+        else:
+            store[x["key"]] = dict(lead=str(blk["lead"]).strip(), points=[dict(point=str(p.get("point", "")).strip(),
+                                   detail=str(p.get("detail", "")).strip()) for p in blk.get("points") or []], by=own["spec"])
+    todo = [x for x in todo if x["key"] not in store]
     chain = models.choose()["chain"]
     rounds = int(os.environ.get("TRI_BOT_ROUNDS", "3"))
     size = int(os.environ.get("TRI_FORMAT_BATCH", "8"))
@@ -1222,6 +1265,31 @@ def company_name(path):
     return n.split(" - ")[0].strip() if n else None   # "NioCorp Developments Ltd. - Common Stock" -> the company
 
 
+def _take_uploads(paths):
+    """Read the uploaded write-ups of these companies into _OWN. Returns {company id: what to say about the upload}."""
+    import outside
+    out = {}
+    for cid in dict.fromkeys(os.path.basename(os.path.dirname(p)) for p in paths):
+        try:
+            got = outside.writeup_uploads(cid)
+        except Exception as e:
+            print(f"  {cid}: uploaded write-ups couldn't be read ({type(e).__name__})", flush=True); continue
+        if got:
+            _OWN.update(got["parts"]); out[cid] = got
+    return out
+
+
+def _hand_over(paths, uploads):
+    """After the free models had their turn: the desk's status and file of the write-ups still missing, per company."""
+    import outside
+    for cid in dict.fromkeys(os.path.basename(os.path.dirname(p)) for p in paths):
+        mine = [p for p in paths if os.path.basename(os.path.dirname(p)) == cid]
+        try:
+            outside.writeup_status(cid, mine, company_name(mine[-1]), uploads.get(cid))
+        except Exception as e:
+            print(f"  {cid}: the desk's file of missing write-ups couldn't be saved ({type(e).__name__}: {str(e)[:80]})", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("path", nargs="?")
@@ -1230,6 +1298,7 @@ def main():
     ap.add_argument("--id", help="with --missing: only this company")
     ap.add_argument("--redo", action="store_true", help="with --missing: rewrite even where plain words exist")
     ap.add_argument("--sources-only", action="store_true", help="refresh only the filing links and page numbers; the words stay")
+    ap.add_argument("--asked", action="store_true", help="with --missing: only the companies named in requests/plain/ (an uploaded answer is waiting)")
     a = ap.parse_args()
     if not a.sources_only:   # the prompts are read from the private repo; stop now, with the reason, if they can't be used
         import prompts
@@ -1238,6 +1307,11 @@ def main():
         except prompts.Unavailable as e:
             sys.exit(str(e))
     paths = [p for p in missing(a.redo or a.sources_only) if not a.id or os.path.basename(os.path.dirname(p)) == a.id] if a.missing else [os.path.abspath(a.path)]
+    if a.asked:
+        import outside
+        ids = outside.asked_writeups()
+        paths = [p for p in paths if os.path.basename(os.path.dirname(p)) in ids]
+    uploads = {} if a.sources_only or not a.missing else _take_uploads(paths)
     for p in paths:
         if a.sources_only:
             out = re.sub(r"\.json$", "-plain.json", p)
@@ -1248,6 +1322,8 @@ def main():
         write(p, a.name or company_name(p), keep=not a.redo)
         write_bots(p, a.name or company_name(p), keep=not a.redo)
         format_pass(p, a.name or company_name(p), keep=not a.redo)   # last: it formats whatever is still raw after the write-ups
+    if a.missing and not a.sources_only:
+        _hand_over(paths, uploads)
 
 
 if __name__ == "__main__":

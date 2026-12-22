@@ -1150,7 +1150,7 @@ def cmd_go_live(args):
         except FileNotFoundError:
             pass
     # why test-run research stopped, and retry presses not yet used: a company drawn again after Go live starts clean
-    for d in (os.path.join(ROOT, "data", "research-stops"), os.path.join(ROOT, "requests", "research")):
+    for d in (os.path.join(ROOT, "data", "research-stops"), os.path.join(ROOT, "requests", "research"), os.path.join(ROOT, "requests", "plain")):
         shutil.rmtree(d, ignore_errors=True)
     tidy_test_run()
     json.dump({"mode": "live", "since": dt.date.today().isoformat(), "note": "Live. events/YYYY.jsonl is permanent and append-only."},

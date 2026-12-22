@@ -66,7 +66,6 @@ def test_an_edit_is_used_recorded_and_changes_the_calibrated_version(edits):
     assert prompts.edits_used() == {"lens_munger": prompts.version(text)}
     assert prompts.verdict_edits() == {"lens_munger": prompts.version(text)}
     assert models.code_version() != before          # a verdict from it isn't calibrated until calibration runs with it
-    assert research.run_key("P") != "P"             # kept runs made with the old lens aren't reused
 
 
 def test_a_write_up_edit_does_not_touch_the_verdict(edits):

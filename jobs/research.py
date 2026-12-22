@@ -13,10 +13,13 @@ The script calculates; the model only judges. Steps:
 Providers (free first): gemini (Google AI Studio free tier), openrouter (":free" models),
 ollama (local), claude (paid, Anthropic SDK). Keys come only from environment secrets.
 
+A run that stops half way keeps every finished part privately until the company is complete (jobs/outside.py); the next run,
+or an AI the owner uses, does only what is left.
+
   python3 jobs/research.py CIK0000320193 [--kind entry|review] [--date YYYY-MM-DD] [--pack-only]
 """
 import argparse, collections, datetime as dt, json, os, re, sys, time, urllib.error, urllib.request
-from common import ROOT, add, events, company, PROTOCOL_VERSION, protocol_sha256
+from common import ROOT, add, events, company, PROTOCOL_VERSION
 
 PROTOCOL = open(os.path.join(ROOT, "research", "PROTOCOL.md"), encoding="utf-8").read()
 LAST_MODEL = {}
@@ -565,16 +568,19 @@ def pack_order(path):
     return (m.group(1), int(m.group(2) or 1)) if m else (os.path.basename(path), 0)
 
 
-def reviewed(pack, combo, used, kind, prompt, runs=None):
+def reviewed(pack, combo, used, kind, prompt, runs=None, tape=None, writers=None, nobody=False):
     """Section 4d: a second model questions the verdict, up to review.MAX_ROUNDS rounds, before it is posted.
-    Returns (final combo, review record); raises review.Incomplete (a RuntimeError) when either AI can't be reached."""
+    Returns (final combo, review record); raises review.Incomplete (a RuntimeError) when either AI can't be reached.
+    tape, writers: see review.review. nobody: no free reviewer is answering, so only finished steps are read."""
     import models, review, style
     corpus = style._norm(prompt.replace("\\n", " "))
     chain = [c for c in models.choose()["chain"] if c not in DEAD]
     if chosen("TRI_REVIEW_MODEL"):
         chain = [chosen("TRI_REVIEW_MODEL")]   # chosen on the desk: that model alone
+    if nobody:
+        chain = []
     return review.review(PROTOCOL, blind(pack), combo, used, kind, chain, patient(ask, best_models(chain)), parse_json, check, corpus,
-                         pause=float(os.environ.get("TRI_PAUSE", "4")), runs=runs)
+                         pause=float(os.environ.get("TRI_PAUSE", "4")), runs=runs, tape=tape, writers=writers)
 
 
 def _rounds(rec):
@@ -600,14 +606,6 @@ def build_prompt(pack, kind):
 ROLES = ("buffett", "munger", "mechanical")
 
 
-def run_key(prompt):
-    """What saved runs are matched on: the shared prompt, plus the lens lines when one of them was edited on the desk
-    (with no edits this is the prompt itself, so runs saved before the editor existed still match)."""
-    import prompts
-    lens = [n for n in ("lens_" + r for r in ROLES) if n in prompts.verdict_edits()]
-    return prompt + "".join(prompts.text(n) for n in lens)
-
-
 # ---- The AI chosen on the desk for a retry (research.yml inputs research_model / review_model). Blank = automatic.
 # A chosen model is used alone: if it doesn't answer, the job says so and stops; it never quietly uses another one.
 def chosen(var):
@@ -630,11 +628,13 @@ DEAD = set()   # models that refused this job for good (no access, not found); s
 BUSY = set()   # models that were busy (429) during the runs: skipped for the later runs, but the reviewer may still try them
 
 
-def run_models(prompt, kind, with_specs=False):
+def run_models(prompt, kind, with_specs=False, st=None):
     """Three independent runs, one per lens (section 0e: Buffett, Munger, mechanical). Each walks the chain of
     free models in the same order, best first (Gemini, then OpenRouter), so the other provider's strong models
-    stay free to review: the reviewer must be a different strong model (section 4d item 1)."""
-    import models
+    stay free to review: the reviewer must be a different strong model (section 4d item 1).
+    st: the kept research of a live run (jobs/outside.py). Finished tests are never asked for again or replaced, and when no
+    model gives a bot a clean answer to every test, the tests that did pass are kept for the next try."""
+    import models, outside
     # the best free models only: no small model, and not the "any free model" router
     chain = [c for c in models.choose()["chain"] if not c.endswith("openrouter/free")
              and (not c.startswith("openrouter:") or models.capable(c.split(":", 1)[1]))]
@@ -652,7 +652,10 @@ def run_models(prompt, kind, with_specs=False):
     stop = time.time() + 60 * float(os.environ.get("TRI_RESEARCH_MINUTES", "75"))
     for n in range(3):
         role = ROLES[n]
+        if st is not None and not outside.missing_tests(st, role):
+            continue
         role_prompt = with_role(prompt, role)
+        partial = []   # answers with some faulty tests: (answer, model)
         for spec in chain:
             if spec in DEAD or spec in BUSY:
                 continue
@@ -664,11 +667,15 @@ def run_models(prompt, kind, with_specs=False):
                 try:
                     time.sleep(float(os.environ.get("TRI_PAUSE", "4")))   # stay under free-tier requests-per-minute
                     run = parse_json(asker(prov, model, role_prompt))
+                    actual = LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
                     errs = check(run, kind, corpus)
+                    if errs and st is not None:
+                        partial.append((run, f"{prov}:{actual}"))
                     if errs:
                         raise ValueError("; ".join(errs))
+                    if st is not None:   # fills in what is still missing (everything, on a first try)
+                        outside.add_tests(st, role, run, f"{prov}:{actual}", check, corpus)
                     run["role"] = role   # set by the script, never by the model
-                    actual = LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
                     runs.append(run); used.append(f"{prov}:{actual}"); ok = True
                     print(f"  run {n + 1} ({role}) answered by {prov}:{actual}", flush=True)
                     break
@@ -682,95 +689,14 @@ def run_models(prompt, kind, with_specs=False):
                     print(f"  {spec} attempt {attempt + 1} failed: {e}", flush=True)
             if ok:
                 break
+        for run, spec in (partial if st is not None and outside.missing_tests(st, role) else []):
+            outside.add_tests(st, role, run, spec, check, corpus)
     return (runs, used) if with_specs else runs
 
 
-# ---- Saved runs and the early check: when no reviewer model has allowance left, the three bots' work is kept for the next
-# job instead of being thrown away. ----
-PENDING_REPO = "Orbis-Cap/TRI-private"
-PENDING_DAYS = 2   # saved runs older than this are not reused: the verdict would be dated too long before it is posted
 
 
-def _sha(text):
-    import hashlib
-    return hashlib.sha256(text.encode()).hexdigest()
-
-
-def _pending_api(path, method="GET", body=None):
-    tok = os.environ.get("TRI_PRIVATE_TOKEN")
-    if not tok:
-        return None
-    req = urllib.request.Request(f"https://api.github.com/repos/{PENDING_REPO}/contents/{path}", method=method,
-                                 data=json.dumps(body).encode() if body is not None else None,
-                                 headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return json.loads(r.read() or b"{}")
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return None
-        raise
-
-
-def pending_path(cid, kind):
-    return f"pending-runs/{cid}-{kind}.json"
-
-
-def pending_load(cid, kind):
-    """The runs a failed review left behind for this company and kind, or None. Kept in the PRIVATE repo, never posted
-    anywhere, until a later job finishes the review and records them with everything else."""
-    try:
-        meta = _pending_api(pending_path(cid, kind))
-        if not meta or not meta.get("content"):
-            return None
-        import base64
-        rec = json.loads(base64.b64decode(meta["content"]))
-        rec["_sha"] = meta.get("sha")
-        return rec
-    except Exception as e:
-        print("saved runs unavailable:", e, flush=True)
-        return None
-
-
-def pending_ok(rec, kind, today):
-    """Reusable only when it is for the same kind, the same protocol text and at most PENDING_DAYS old. The prompt itself
-    (pack + protocol) is compared later, after the pack is rebuilt for the saved date and price."""
-    if not rec or rec.get("kind") != kind or rec.get("protocol_sha256") != protocol_sha256():
-        return False
-    try:
-        age = (dt.date.fromisoformat(today) - dt.date.fromisoformat(rec["date"])).days
-    except Exception:
-        return False
-    return 0 <= age <= PENDING_DAYS and len(rec.get("runs") or []) >= 2
-
-
-def pending_save(cid, kind, date, price, prompt, runs, used):
-    import base64
-    rec = dict(kind=kind, date=date, price=price, protocol_sha256=protocol_sha256(), prompt_sha256=_sha(run_key(prompt)), runs=runs, used=used,
-               saved_at=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
-    try:
-        old = _pending_api(pending_path(cid, kind))
-        body = dict(message=f"Runs kept for a later review: {cid} {kind} {date}", content=base64.b64encode(json.dumps(rec).encode()).decode())
-        if old and old.get("sha"):
-            body["sha"] = old["sha"]
-        if _pending_api(pending_path(cid, kind), "PUT", body) is not None:
-            print(f"The {len(runs)} runs are kept privately; the next job for this company within {PENDING_DAYS} days starts at the review "
-                  "if the evidence and protocol are unchanged.", flush=True)
-            return True
-    except Exception as e:
-        print("couldn't keep the runs for later:", e, flush=True)
-    return False
-
-
-def pending_drop(cid, kind):
-    try:
-        old = _pending_api(pending_path(cid, kind))
-        if old and old.get("sha"):
-            _pending_api(pending_path(cid, kind), "DELETE", dict(message=f"Runs used: {cid} {kind}", sha=old["sha"]))
-    except Exception as e:
-        print("couldn't remove the used runs:", e, flush=True)
-
-
+# ---- The early check: which free models are answering at all, before anything long is asked. ----
 PING = 'Reply with the JSON object {"ok": true} and nothing else.'
 
 
@@ -803,9 +729,11 @@ def stop(msg):
 
 
 def main():
+    global PROTOCOL
     ap = argparse.ArgumentParser()
     ap.add_argument("id"); ap.add_argument("--kind", default="entry"); ap.add_argument("--date", default=dt.date.today().isoformat())
     ap.add_argument("--price", type=lambda v: float(v) if str(v).strip() else None); ap.add_argument("--pack-only", action="store_true")
+    ap.add_argument("--fresh", action="store_true", help="start again with new evidence; the parts kept from an earlier try are dropped")
     ap.add_argument("--rerun-reason", default=os.environ.get("TRI_RERUN_REASON", ""))
     a = ap.parse_args()
     # A company that already has an entry verdict is researched again only to fix data or code (P8), before the owner
@@ -818,6 +746,7 @@ def main():
             stop("This company already has an AI verdict. A re-run needs a reason of 20+ characters naming the data or code fix (rerun_reason).")
         if any(e.get("type") == "owner_decision" and e.get("id") == a.id for e in since):
             stop("The owner has already decided on this company, so its verdict can't be re-run.")
+    import review
     if not a.pack_only:   # the prompts are read from the private repo; stop now, with the reason, if they can't be used
         import prompts
         try:
@@ -833,101 +762,133 @@ def main():
         if spec and (spec.endswith("openrouter/free") or (spec.startswith("openrouter:") and not _m.capable(_model(spec)))):
             stop(f"The AI chosen for the {who}, {spec}, is too small to write or check a verdict under the rules (section 4d), "
                  "so nothing was started. Pick a larger model or Automatic.")
-    saved, pack, no_reviewer = None, None, False
-    if not a.pack_only:
-        saved = pending_load(a.id, a.kind)
-        if saved and rm and any(_model(u) != _model(rm) for u in saved.get("used") or []):
-            print(f"Kept runs not reused: they were written by {', '.join(saved['used'])}, and {rm} was chosen for this retry.", flush=True)
-            saved = None
-        if saved and vm and _model(vm) in {_model(u) for u in saved.get("used") or []}:
-            print(f"Kept runs not reused: {vm}, chosen as reviewer, wrote some of them.", flush=True)
-            saved = None
-        if pending_ok(saved, a.kind, a.date):
-            # Rebuild the pack for the saved date and price; the runs are reused only if the prompt is the same to the byte
-            p2 = evidence_pack(a.id, saved["date"], saved["price"])
-            if _sha(run_key(build_prompt(p2, a.kind))) == saved.get("prompt_sha256"):
-                pack, a.date, a.price = p2, saved["date"], saved["price"]
-                print(f"Reusing the {len(saved['runs'])} runs kept from {saved['date']} ({', '.join(saved['used'])}): same evidence, "
-                      "same protocol; only the review is left.", flush=True)
-            else:
-                print("Kept runs not reused: the evidence or protocol changed since they were written.", flush=True)
-                saved = None
-        else:
-            saved = None
-        # Early check: the runs need one model and the review a second, different one. Stop now, before any long request,
-        # if the free services can't supply that.
-        chain0 = [c for c in _m.choose()["chain"] if not c.endswith("openrouter/free")
-                  and (not c.startswith("openrouter:") or _m.capable(c.split(":", 1)[1]))]
-        busy = ("isn't answering right now: its free allowance is probably used up (it resets daily), or it isn't available "
-                "to this key. Nothing was started and no other AI was used in its place. Pick another model or Automatic.")
-        if saved:
-            ok = ready_models([vm] if vm else chain0, 1, exclude_models={u.split(":", 1)[1] for u in saved["used"]})
-            if not ok:
-                stop(f"The Review Bot's chosen AI, {vm}, {busy}" if vm else
-                         "No reviewer model has free allowance left right now; the kept runs stay for the next job. Nothing recorded.")
-        elif rm or vm:
-            first_ok = ready_models([rm] if rm else [c for c in chain0 if _model(c) != _model(vm)], 1)
-            if not first_ok:
-                stop(f"The research bots' chosen AI, {rm}, {busy}" if rm else
-                         "No free model is answering for the research bots right now, so nothing was asked. Nothing recorded.")
-            if not ready_models([vm] if vm else chain0, 1, exclude_models={_model(first_ok[0])}):
-                if vm:
-                    stop(f"The Review Bot's chosen AI, {vm}, {busy}")
-                no_reviewer = True
-        else:
-            n_ready = len(ready_models(chain0, 2))
-            if n_ready == 0:
-                stop("No free model is answering right now, so nothing was asked. Nothing recorded; run it again after the free allowances reset.")
-            no_reviewer = n_ready < 2   # the bots can still run and be kept; only the review waits for the next job
-    if pack is None:
+    import irsite, outside
+    st = None
+    if not a.pack_only and not a.fresh:
+        try:
+            st = outside.load(a.id, a.kind)
+        except Exception as e:
+            stop(f"The finished parts of this research couldn't be read from the private repo ({type(e).__name__}), so nothing was started: "
+                 "starting afresh would throw them away. Run it again once GitHub answers.")
+    old = outside.outdated(st, _evs(), a.id, dt.date.today().isoformat()) if st else None
+    if old:
+        print(f"The research kept from {st['date']} is not used: {old}. Starting with new evidence.", flush=True)
+        st = None
+    outdir = os.path.join(ROOT, "research", a.id)
+    os.makedirs(outdir, exist_ok=True)
+    if st:
+        # Everything stays as it was on the first try: the evidence, the judging date, the price and the research rules
+        pack, a.date, a.price = st["pack"], st["date"], st["price"]
+        PROTOCOL = st["protocol"]
+        try:
+            outside.restore_web(a.id, pack, outdir)
+        except Exception as e:
+            stop(f"The company's website documents couldn't be read back ({e if isinstance(e, RuntimeError) else type(e).__name__}). Nothing recorded.")
+        print(f"Going on from the research kept on {st['saved_at'][:10]}: same evidence, judging date and rules.", flush=True)
+    else:
         if a.price is None:   # automatic runs: the last close on or before the research date (raw, as traded)
             import evidence
             from common import company, events as _events
             a.price = evidence.close_price(company(_events(), a.id).get("ticker"), a.date)
             print("price for Test 7: last close", a.price)
         pack = evidence_pack(a.id, a.date, a.price)
-    outdir = os.path.join(ROOT, "research", a.id)
-    os.makedirs(outdir, exist_ok=True)
-    import irsite
-    irsite.save(outdir)   # the website documents read for the pack: text kept here, originals to the release
+        irsite.save(outdir)   # the website documents read for the pack: text kept here, originals to the release
     pack_f, blind_f = pack_names(outdir, a.date)
     json.dump(pack, open(os.path.join(outdir, pack_f), "w"), indent=1)
     json.dump(blind(pack), open(os.path.join(outdir, blind_f), "w"), indent=1)   # the one to paste into a chatbot
     if a.pack_only:
         print("packs written; paste PROTOCOL.md + the BLINDED pack into any chatbot (manual path)"); return
+    import prompts, style
+    if not st:
+        st = outside.new_state(a.kind, a.date, a.price, pack, PROTOCOL, PROTOCOL_VERSION, _m.code_version())
+    elif _m.code_version() not in st["code_versions"]:
+        st["code_versions"].append(_m.code_version())
     prompt = build_prompt(pack, a.kind)
-    if saved:
-        runs, used = saved["runs"], saved["used"]
-    else:
-        runs, used = run_models(prompt, a.kind, with_specs=True)
-    if len(runs) < 3 and (len(runs) < 2 or len({u.split(':', 1)[1] for u in used}) < 2):
-        stop("Not enough valid runs (need 3 valid runs, or 2 on different models). Nothing recorded."
-             + (f" The chosen AI, {rm}, stopped answering part way; no other AI was used in its place." if rm else ""))
-    if len({u.split(':', 1)[1] for u in used}) < 2:
-        print("Note: all three runs used one model; the reviewer is a different model, from another provider when one answers (section 4d).")
+    corpus = style._norm(prompt.replace("\\n", " "))
+    shown = [None]   # the newest upload's result, for the desk
+
+    def take(pending=None):
+        """Read any answers the owner uploaded; True when one added something."""
+        last, paths = outside.apply_uploads(a.id, st, check, corpus, pending) or (None, [])
+        if not last:
+            return False
+        outside.keep(a.id, st)
+        outside.settle(paths)
+        shown[0] = last
+        return bool(last["accepted"])
+
+    def keep_and_stop(why, pending=None):
+        """Nothing can go on now: keep what is finished, write the file of what isn't, and say why."""
+        st["prompt_edits"].update(prompts.verdict_edits())
+        st["open"] = {"key": pending.key} if pending else {}
+        file = None
+        try:
+            if pending is None or pending.who == "reviewer" or outside.is_own(outside.runs_of(st)[1][0]):
+                file = outside.write_file(a.id, st, *outside.research_parts(st, pending, PROTOCOL, build_prompt, with_role)) if outside.STORE.on() else None
+            if outside.keep(a.id, st):
+                outside.research_status(a.id, st, pending, file, why, shown[0])
+        except Exception as e:
+            print("couldn't keep the finished parts:", type(e).__name__, getattr(e, "code", ""), flush=True)
+        stop(why)
+
+    take()
+    chain0 = [c for c in _m.choose()["chain"] if not c.endswith("openrouter/free")
+              and (not c.startswith("openrouter:") or _m.capable(c.split(":", 1)[1]))]
+    busy = ("isn't answering right now: its free allowance is probably used up (it resets daily), or it isn't available "
+            "to this key. No other AI was used in its place. Pick another model or Automatic.")
+    nobody = False   # no free AI is answering for the review
+    if outside.missing_roles(st):
+        # Early check: the bots need one model and the review a second, different one. The bots can still run and be kept
+        # when only one answers; the review then waits.
+        first_ok = ready_models([rm] if rm else [c for c in chain0 if not vm or _model(c) != _model(vm)], 1)
+        if first_ok:
+            nobody = not ready_models([vm] if vm else chain0, 1, exclude_models={_model(first_ok[0])})
+            if vm and nobody:
+                keep_and_stop(f"The Review Bot's chosen AI, {vm}, {busy}")
+            run_models(prompt, a.kind, st=st)
+            take()
+        runs, used, writers = outside.runs_of(st)
+        if len(runs) < 3 and (len(runs) < 2 or len({_model(u) for u in used}) < 2):
+            why = (f"The research bots' chosen AI, {rm}, {busy}" if rm and not first_ok else
+                   "No free AI is answering for the research bots right now." if not first_ok else
+                   "The free AIs stopped answering before the research bots were finished."
+                   + (f" The chosen AI, {rm}, stopped part way; no other AI was used in its place." if rm else ""))
+            keep_and_stop(why + " Nothing is recorded yet; every finished part is kept for the next try.")
+    runs, used, writers = outside.runs_of(st)
+    outside.keep(a.id, st)   # the bots' work is safe before the review starts
+    if len({_model(u) for u in writers}) < 2:
+        print("Note: all runs used one model; the reviewer is a different model, from another provider when one answers (section 4d).")
     first = combine(runs, pack, a.kind)
-    if no_reviewer:
-        # Only one model answered the early check: keep the runs now rather than spend an hour asking busy reviewers
-        pending_save(a.id, a.kind, a.date, a.price, prompt, runs, used)
-        stop("No second free model was answering for the review, so the runs are kept for the next job and nothing is recorded.")
-    try:
-        combo, rev = reviewed(pack, first, used, a.kind, prompt, runs)
-    except RuntimeError as e:
-        if not saved:
-            pending_save(a.id, a.kind, a.date, a.price, prompt, runs, used)
-        stop(f"Review (section 4d) incomplete: {e}. Nothing recorded; run the research again later.")
-    if saved:
-        pending_drop(a.id, a.kind)   # used: the research file below holds them now
-    import models
+    if vm and any(outside.same_ai(vm, u) for u in writers):
+        keep_and_stop(f"The Review Bot's chosen AI, {vm}, wrote some of the research, and a model can't check its own work. Pick another for the review.")
+    if not nobody:
+        nobody = not ready_models([vm] if vm else chain0, 1, exclude_models={_model(u) for u in writers})
+    while True:
+        try:
+            combo, rev = reviewed(pack, first, used, a.kind, prompt, runs, tape=st["tape"], writers=writers, nobody=nobody)
+            break
+        except review.Incomplete as e:
+            if take(e):   # an answer arrived meanwhile
+                continue
+            who = ("No second free AI is answering for the Review Bot right now." if e.who == "reviewer" else
+                   f"The Review Bot has questions, and {outside.nice(used[0])}, which wrote the research, has to answer them"
+                   + (" by file." if outside.is_own(used[0]) else " but isn't answering right now."))
+            if vm and e.who == "reviewer":
+                who = f"The Review Bot's chosen AI, {vm}, {busy}"
+            keep_and_stop(who + " Nothing is recorded yet; every finished part is kept for the next try.", e)
     in_use = json.load(open(os.path.join(ROOT, "research", "models-in-use.json")))
-    rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=PROTOCOL_VERSION, protocol_sha256=protocol_sha256(), kind=a.kind, judged_at=dict(date=a.date, price=a.price),
+    rules = dict(protocol=st["protocol_version"], protocol_sha256=outside.sha(st["protocol"]))   # the rules it was judged under
+    edits = {**st["prompt_edits"], **prompts.edits_used()}
+    rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=rules["protocol"], protocol_sha256=rules["protocol_sha256"], kind=a.kind, judged_at=dict(date=a.date, price=a.price),
                models=used, runs=runs, combined=combo, combined_before_review=first, review=rev, consensus=rev["outcome"] == "agreed", pack_file=pack_f,
-               runs_kept_from=(saved.get("saved_at") if saved else None))   # the runs were written by an earlier job whose review couldn't run
-    import prompts
+               parts_kept_from=(st["saved_at"] if st["saved_at"][:10] != dt.date.today().isoformat() else None))   # parts finished on an earlier day
+    own = outside.own_parts(st)   # section 4e: the parts an AI the owner uses finished, named on the record
+    if own:
+        rec["own_ai"] = own
     if rm or vm:   # chosen on the desk for this retry (only written when chosen, so other records keep their shape)
         rec["chosen_models"] = {"research": rm or "automatic", "review": vm or "automatic"}
-    if prompts.edits_used():   # the version (a fingerprint) of each edited prompt used; the text stays private
-        rec["prompt_edits"] = prompts.edits_used()
+    if edits:   # the version (a fingerprint) of each edited prompt used; the text stays private
+        rec["prompt_edits"] = edits
     fname = f"{a.date}-{a.kind}.json"
     n = 2
     while os.path.exists(os.path.join(outdir, fname)):   # never overwrite an earlier verdict's research file
@@ -936,7 +897,7 @@ def main():
     import hashlib
     rec_sha = hashlib.sha256(open(os.path.join(outdir, fname), "rb").read()).hexdigest()   # the record pins the research file
     if rev["outcome"] != "agreed":   # the owner's rule: no consensus, no verdict (section 4d)
-        ev = dict(type="ai_no_consensus", date=a.date, id=a.id, kind=a.kind, protocol=PROTOCOL_VERSION, protocol_sha256=protocol_sha256(), model=",".join(used),
+        ev = dict(type="ai_no_consensus", date=a.date, id=a.id, kind=a.kind, **rules, model=",".join(used), research_state=st["state_id"], **({"own_ai": own} if own else {}),
                   file=f"research/{a.id}/{fname}", file_sha256=rec_sha, disputed=[TEST_KEYS[i - 1] for i in rev["disputed"]],
                   reviewers=rev.get("reviewers") or [rev["reviewer"]], rounds=_rounds(rev))
         if earlier and a.kind == "entry":   # a re-run that stalls sets the earlier verdict aside too (the owner sees no AI verdict)
@@ -949,13 +910,16 @@ def main():
             add(ev)
         print(f"No consensus after {_rounds(rev)} rounds of questions on {ev['disputed']}: no verdict posted; the stalemate is recorded.")
         return
-    ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use, used), protocol=PROTOCOL_VERSION, protocol_sha256=protocol_sha256(), kind=a.kind, result=combo["overall"],
+    ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=len(st["code_versions"]) == 1 and not own and _m.calibrated(in_use, writers), **rules, research_state=st["state_id"], kind=a.kind, result=combo["overall"],
              tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"],
                                             **({"revised_from": t["revised_from"]} if t.get("revised_from") else {}), **({"disputed": True} if t.get("disputed") else {})}
                     for t in combo["tests"]},
              disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}", file_sha256=rec_sha, review=review_summary(rev))
-    if prompts.verdict_edits():
-        ev["prompt_edits"] = prompts.verdict_edits()   # versions only (the text stays private); part of the calibrated code version
+    if own:
+        ev["own_ai"] = own
+    vedits = {n: v for n, v in {**edits, **prompts.verdict_edits()}.items() if prompts.PROMPTS[n]["verdict"]}
+    if vedits:
+        ev["prompt_edits"] = vedits   # versions only (the text stays private); part of the calibrated code version
     if earlier and a.kind == "entry":
         ev.update(rerun_reason=a.rerun_reason.strip(), supersedes=dict(date=earlier[-1]["date"], file=earlier[-1].get("file"), result=earlier[-1].get("result")))
     if os.environ.get("TRI_INBOX") == "1":   # CI: the workflow appends it after pulling the latest log (no chain conflicts)

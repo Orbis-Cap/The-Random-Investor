@@ -45,6 +45,8 @@ PINS = {
     "lens_mechanical.txt": "27faec02bd59a0235e2566facc5ee907dbbf73697c6fb009897587a9d1bc27a2",
     "lens_munger.txt": "58b31ae1528c6fc75dddee6b3277ef72755b561cf32b80a23f1cb066e867b8c2",
     "moderator.txt": "cc60c92b462a1debfd318b82815be3fd1676f647b3c1662c97c08e59ace2a0db",
+    "outside_research.txt": "b649ed5c2efdedc860f28f4875555a8220d6758e0d4c9e2acd879fc3acdd5524",
+    "outside_writeup.txt": "bca800ac237706476bb4fe969f3227ee5b90c740edffea079c9605cbf5ce8047",
     "research_task.txt": "8d04fb3cc5ccbd975e4933ac89835650142018e95d01ab9dfeb0493aa946bbbd",
     "review.txt": "8bbdc5a5098bc7238ed1529dcb0237b799bc812585610abde46f23497abf236f",
     "voices.json": "7057ef362cfcab7e1756d89f1ee3080d6ec13979dfc24db653067b6de9507747",
@@ -85,6 +87,11 @@ FIELDS = {
     "QUESTION": "your question",
     "STYLE": "the kind of rewrite you picked (tidy, plainer, shorter, Buffett and Munger's voice)",
     "ANSWER": "the answer being rewritten",
+    "CODE": "the file's code, which ties the answer to this company and evidence",
+    "PART_LIST": "the unfinished parts, one line each",
+    "PART_NAMES": "the names of the parts, as they stand in the answer",
+    "MATERIAL": "the research rules and the evidence the parts share",
+    "TASKS": "each unfinished part, with the exact prompt a free AI gets for it",
 }
 VERDICT_SHAPE = ['"tests"', '"agree"', '"objections"', '"assessment"', '"checked"', '"summary"']
 
@@ -120,6 +127,10 @@ _add("moderator", "Comment moderator", "Reads each visitor comment before it is 
 _add("desk_question", "Desk: Ask the AI a question", "The desk's Ask the AI box, for a question on one heading",
      ["RULES_AND_EVIDENCE", "TOPIC", "QUESTION"], ["RULES_AND_EVIDENCE", "QUESTION"])
 _add("desk_rephrase", "Desk: Rephrase an answer", "The desk's Rephrase button", ["STYLE", "ANSWER"], ["ANSWER"])
+_add("outside_research", "My own AI: the file for unfinished research", "The file I download from the desk for my own AI, when the bots or the Review Bot aren't finished",
+     ["CODE", "PART_LIST", "PART_NAMES", "MATERIAL", "TASKS"], ["CODE", "PART_LIST", "PART_NAMES", "MATERIAL", "TASKS"], ['"tri_answer"', '"parts"'])
+_add("outside_writeup", "My own AI: the file for unfinished write-ups", "The file I download from the desk for my own AI, when only plain-words write-ups are missing",
+     ["CODE", "PART_LIST", "PART_NAMES", "TASKS"], ["CODE", "PART_LIST", "PART_NAMES", "TASKS"], ['"tri_answer"', '"parts"'])
 
 
 def validate(name, text):
