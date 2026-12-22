@@ -1,8 +1,7 @@
 import os
-import datetime as dt, json, os, sys, tempfile, unittest
+import datetime as dt, json, sys, tempfile, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "jobs")]
-import importlib
 import ledger, engine
 from engine import Series
 
@@ -209,7 +208,7 @@ class Evidence(unittest.TestCase):
     def facts(self):
         def d(y, v, filed, fy_end="09-30"):
             return dict(start=f"{y - 1}-10-01", end=f"{y}-{fy_end}", val=v, form="10-K", filed=filed, fy=y, fp="FY")
-        rev = [d(2013, 100, "2013-11-01"), d(2014, 110, "2014-11-01"), d(2013, 95, "2014-11-01"),   # 2013 restated later: use 95 (owner: restated values)
+        rev = [d(2013, 100, "2013-11-01"), d(2014, 110, "2014-11-01"), d(2013, 95, "2014-11-01"),   # 2013 restated later: use 95 (the restated value)
                d(2015, 120, "2015-11-01"), d(2016, 130, "2016-11-01"), d(2017, 999, "2017-11-01")]  # 2017 filed after as_of
         q = dict(start="2015-07-01", end="2015-09-30", val=30, form="10-K", filed="2015-11-01")       # a quarter inside a 10-K: ignored
         sh = [d(2014, 10, "2014-11-01"), d(2014, 70, "2015-11-01"), d(2015, 69, "2015-11-01"), d(2016, 68, "2016-11-01")]  # 7:1 split
@@ -236,7 +235,7 @@ class Evidence(unittest.TestCase):
         self.assertIsNone(m["diluted_share_change_3y"])           # needs 4 years
 
     def test_royalty_company_owner_earnings(self):
-        # TRI working rules (owner, 12 Dec 2026): with no PP&E figure, purchases of mineral, stream and royalty
+        # TRI working rules: with no PP&E figure, purchases of mineral, stream and royalty
         # interests are the capital spending; if any year lacks D&A, owner earnings = cash flow - capital spending
         # for every year (one basis for the window), or the years without D&A are data gaps
         import evidence
@@ -285,7 +284,7 @@ class Evidence(unittest.TestCase):
                  operating_income={2009: 5.0, 2010: 6.0, 2011: 7.0})
         m = evidence.metrics(h)
         self.assertEqual((m["operating_income_positive_years"], m["operating_income_years_known"]), (3, 3))
-        self.assertEqual(m["operating_income_profitable_share"], 1.0)    # 3 of 3 known: enough to judge (owner, 19 Dec)
+        self.assertEqual(m["operating_income_profitable_share"], 1.0)    # 3 of 3 known: enough to judge
         h["operating_income"] = {2010: 6.0, 2011: 7.0}
         self.assertIsNone(evidence.metrics(h)["operating_income_profitable_share"])   # 2 known: a data gap, not losses
         h["operating_income"] = {y: (5.0 if y != 2004 else -1.0) for y in yrs[2:]}   # 8 known, 7 profitable
@@ -358,7 +357,7 @@ class Evidence(unittest.TestCase):
         self.assertFalse(m["owner_earnings_gap"]); self.assertEqual(m["owner_earnings_positive_years"], 9)
         self.assertEqual(m["owner_earnings_positive_share"], 1.0)
         self.assertEqual(m["owner_earnings_last5_known"], 4)
-        h["owner_earnings"] = {2009: 8.0, 2010: -1.0, 2011: 9.0}       # owner, 19 Dec: 3 years is enough to judge
+        h["owner_earnings"] = {2009: 8.0, 2010: -1.0, 2011: 9.0}       # 3 years is enough to judge
         m = evidence.metrics(h)
         self.assertFalse(m["owner_earnings_gap"]); self.assertEqual(m["owner_earnings_positive_share"], 0.6667)
 
@@ -884,7 +883,7 @@ class LongVersion(unittest.TestCase):
         self.assertTrue(plain.long_problems(good[:2], w))
 
     def test_no_machinery_or_filler(self):
-        """Owner, 11 Dec: never write like this. No scripts, packs, field names, JSON, section
+        """House style: never write like this. No scripts, packs, field names, JSON, section
         numbers, restated verdicts or stubs like "Neither exists." in what a visitor reads."""
         import plain
         w = "Fewer than 5 years of history (section 1). years_of_history: 0. Owner earnings 2025 and 2026 negative."
@@ -910,7 +909,7 @@ class LongVersion(unittest.TestCase):
 
 
 class FigureSources(unittest.TestCase):
-    """Owner, 11 Dec: every figure keeps its own source. Each year's figure names the filing it
+    """Every figure keeps its own source. Each year's figure names the filing it
     was taken from (the latest filed on or before the judging date), with the statement's page."""
 
     def test_each_year_names_its_filing(self):
@@ -932,7 +931,7 @@ class FigureSources(unittest.TestCase):
 
 
 class DrawOnRequest(unittest.TestCase):
-    """Owner, 11 Dec: draws happen whenever the owner has time, at most one a day, at least one a
+    """Draws happen whenever the owner has time, at most one a day, at least one a
     week. A request naming a future drand round goes on the record first; a retry completes it."""
 
     def test_open_request_and_limits(self):
@@ -954,7 +953,7 @@ class DrawOnRequest(unittest.TestCase):
             draw.happened = saved
 
     def test_request_must_land_before_its_round(self):
-        """Reviewer, 11 Dec: a request that reached the record after its round was published (or
+        """A request that reached the record after its round was published (or
         whose arrival can't be shown) is voided in public, never quietly re-rolled."""
         import draw
         info = {"genesis_time": 1000, "period": 3}
@@ -969,7 +968,7 @@ class DrawOnRequest(unittest.TestCase):
 
 
 class ForeignFilers(unittest.TestCase):
-    """Reviewer, 12 Dec: a 20-F or 40-F has no 10-K Items, so map its own parts to the same four
+    """A 20-F or 40-F has no 10-K Items, so map its own parts to the same four
     kinds of text, skipping contents lines, instead of reporting them missing."""
 
     def test_20f_parts(self):

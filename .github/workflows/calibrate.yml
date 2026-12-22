@@ -5,7 +5,7 @@ on:
     inputs:
       models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x (blank = best free models automatically)", required: false }
       cases: { description: "Cases to run, e.g. 1-4 (blank = all 12)", required: false }
-      set: { description: "calibration (the 12 cases), holdout (the 3 pre-registered hold-outs) or trial (the owner's 10 companies); the last two are scored only", required: false, default: "calibration" }
+      set: { description: "calibration (the 12 cases) or holdout (the 3 pre-registered hold-outs, scored only)", required: false, default: "calibration" }
   schedule:
     - cron: "0 12 15 1 *"
 permissions: { contents: write }
@@ -18,7 +18,7 @@ jobs:
       TRI_CASES: ${{ inputs.cases }}
       TRI_SET: ${{ inputs.set }}
       TRI_PAUSE: "8"
-      TRI_RESEARCH_MINUTES: "40"   # per case: room to wait for the best models (owner, 19 Dec); run cases one at a time
+      TRI_RESEARCH_MINUTES: "40"   # per case: room to wait for the best models; run cases one at a time
       TRI_TIINGO_STOP: "1"         # on Tiingo's hourly limit, save and stop rather than sleep on a billed runner
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}   # PRICE_API_KEY: the old name

@@ -75,8 +75,7 @@ jobs:
           if ! tools/push.sh "Weekly job [skip ci]" events data site/data site/feed.xml proofs research/models-in-use.json; then
             # Another entry (a desk decision, prices) reached the record while this draw ran, so the log clashed.
             # The draw is fixed by its request (same list, same drand round, same pick): redo it on the latest
-            # record and push again, so a requested draw is never left open (18 Dec: a desk decision 4 minutes
-            # into a draw left it unrecorded).
+            # record and push again, so a requested draw is never left open.
             ok=
             for t in 1 2 3; do
               echo "The record moved while drawing: drawing again on the latest record (same request, same round, same pick)."

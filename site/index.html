@@ -394,12 +394,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<!-- ==========================================================================
-     THE LEDGER: append-only source of truth for calendar, portfolios, archive.
-     To record a real pick, add an object; never delete or rewrite old ones.
-     A changed decision is a NEW history event, not an edit.
-     decision: "pass" | "fail"   (criteria: each "pass" or "fail" with a one-line reason)
-     ========================================================================== -->
+<!-- The page's data, built from the ledger by tools/tri.py. Never edited by hand. -->
 <script src="config.js"></script>
 <script src="data/site.js"></script>
 <script src="data/draw.js" onerror="window.TRI_DRAW=null"></script>

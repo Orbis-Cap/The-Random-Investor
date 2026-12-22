@@ -121,7 +121,7 @@ BENCH_HEAD = "date,tr_level,close,div,split"
 
 
 def bench_rows(path):
-    """Stored benchmark rows; a file from before 18 Dec (adjusted levels, no close column) counts as empty and is rebuilt."""
+    """Stored benchmark rows; an older form of the file (adjusted levels, no close column) counts as empty and is rebuilt."""
     if not os.path.exists(path):
         return []
     rows = [r for r in csv.reader(open(path)) if r and r[0][:1].isdigit()]
@@ -171,7 +171,6 @@ def first_seen(evs, cid, default):
 
 
 READS = os.path.join("data", "price-reads.json")   # {company: the day its last LOOKBACK days were last read one by one}
-SYMBOLS_WARN = 400   # Tiingo's free plan covers 500 different tickers a month
 ALERTS = os.path.join("data", "alerts.json")   # alerts already sent, {key: day}: each is sent once
 
 
@@ -376,7 +375,7 @@ def read_company(evs, cid, start0, draws, passes, rows=None, source="Tiingo"):
 
 def record(new):
     """Put the night's entries on the record. One whose day has passed on the record (its price or its news came late)
-    still joins it: a dividend or split as a dated correction (owner, 22 Dec 2026), a buy counting from its own day.
+    still joins it: a dividend or split as a dated correction, a buy counting from its own day.
     An entry the record refuses is reported and left out, so it can't hold back the others."""
     newest = max((e["date"] for e in events()), default="")
     late = [e for e in new if e["type"] in ("dividend", "split") and e["date"] < newest]
@@ -467,7 +466,7 @@ def main():
 def tbill():
     """3-month T-bill (FRED DTB3). A refused or failed fetch never stops the nightly record: the engine keeps using
     the last known rate, and an issue opens only if the rate goes 10 days without an update (FRED answered 403
-    to GitHub's runners on 18-19 Dec and that one line stopped four nightly runs)."""
+    to GitHub's runners for days at a time, and one refused line must not stop the nightly run)."""
     path = os.path.join(ROOT, "data", "rates", "tbill.csv")
     try:
         txt = get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", raw=True).decode()

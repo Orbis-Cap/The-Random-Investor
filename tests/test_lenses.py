@@ -54,7 +54,7 @@ class Lenses(unittest.TestCase):
 
 
     def test_runs_leave_the_other_provider_free_to_review(self):
-        """Owner, 19 Dec: keep one strong model free for review. A busy model is skipped by later runs only."""
+        """Keep one strong model free for review. A busy model is skipped by later runs only."""
         import urllib.error
 
         def fake_ask(prov, model, prompt):

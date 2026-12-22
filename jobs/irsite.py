@@ -1,4 +1,4 @@
-"""The company's own investor-relations website, as a source beside its SEC filings (owner, 12 Dec 2026).
+"""The company's own investor-relations website, as a source beside its SEC filings.
 
 The owner's request: when the annual report or other documents aren't available on SEC EDGAR (or are
 incomplete), find the company's website by search, go through its whole investor-relations site, and

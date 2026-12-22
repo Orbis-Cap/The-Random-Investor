@@ -1,5 +1,5 @@
 """Everything visitors can download (the served site and the monthly archive) must hold no keys, secret values,
-emails, private comments, desk files or company-website documents (owner, 18 Dec). tools/public_check.py
+emails, private comments, desk files or company-website documents. tools/public_check.py
 also runs in the Vercel build and before the archive is packed; this keeps it honest."""
 import json
 import os

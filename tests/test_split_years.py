@@ -1,4 +1,4 @@
-"""The site's data splits by year (owner, 18 Dec): older companies no longer held keep a short entry in the main
+"""The site's data splits by year: older companies no longer held keep a short entry in the main
 file, and their full entries and closed positions move to that year's file, with nothing lost."""
 import copy, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))

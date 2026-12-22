@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""House-style checker (RESEARCH-PROTOCOL 0d, TODO 4.19).
+"""House-style checker (research/PROTOCOL.md, section 0d).
 Checks site copy, letters and research output for the rules a script can check:
   - one-liners under 20 words
   - no hype words; no hedging filler

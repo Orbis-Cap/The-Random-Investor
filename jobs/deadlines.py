@@ -1,4 +1,4 @@
-"""Decision reminders (TODO 3.20).
+"""Decision reminders.
 
 Each draw waits for the Warren-Charlie decision. The aim is to decide within 30 days, but there is no deadline
 (protocol rule 10). This job opens one GitHub issue when 7 of those days are left without an owner decision, and one

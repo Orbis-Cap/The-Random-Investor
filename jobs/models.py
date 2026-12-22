@@ -57,14 +57,14 @@ def score_openrouter(m):
 
 
 MIN_PARAMS_B = 20   # a free model smaller than this (by its name) never writes or reviews a verdict
-MIN_ACTIVE_B = 10   # mixture-of-experts models: parameters active per word (the "a3b" in a name), owner 19 Dec
+MIN_ACTIVE_B = 10   # mixture-of-experts models: parameters active per word (the "a3b" in a name)
 
 
 def capable(mid):
     """Big enough to judge a business: a named size of at least MIN_PARAMS_B billion parameters, or, with no size
     in the name, one of the known strong families. A 1.7B model signing off a verdict is no audit."""
     mid = mid.lower()
-    # A mixture-of-experts name gives the parameters used per word as "a3b" (owner, 19 Dec: use the best free AI):
+    # A mixture-of-experts name gives the parameters used per word as "a3b":
     # a 30B model that thinks with 3B at a time is a small model, so the active size must also clear MIN_ACTIVE_B.
     active = [float(x) for x in re.findall(r"\ba(\d+(?:\.\d+)?)b\b", mid)]
     if active and max(active) < MIN_ACTIVE_B:
@@ -90,7 +90,7 @@ def openrouter_ranked():
     return [f"openrouter:{m['id']}" for m in ranked[:6]] + ["openrouter:openrouter/free"]
 
 
-# Backup free service (owner, 22 Dec: "add backup free good AIs", then "only use mistral"). It switches on only when its key is
+# Backup free service: Mistral only, by the owner's choice. It switches on only when its key is
 # saved as a GitHub Actions secret, and comes after Gemini and OpenRouter, so it is used only when those are out or busy. It
 # speaks the OpenAI chat format. max_chars: the largest prompt a service's free plan takes in one request (None = no limit).
 # SambaNova and Groq were wired in and taken out at the owner's word; don't add other services without the owner's word.

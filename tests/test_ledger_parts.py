@@ -1,7 +1,7 @@
 """The record scales without limit: a year past the size limit carries on in numbered parts, files are
 read in chain order, an entry is never written into an earlier file than the newest, the year's head is
 found across parts, and attached files are checked against their fingerprints."""
-import hashlib, json, os, sys, tempfile, unittest
+import hashlib, os, sys, tempfile, unittest
 from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "tools")]
@@ -31,7 +31,7 @@ class Parts(unittest.TestCase):
 
     def test_never_into_an_earlier_file(self):
         self.add("2028-01-02")
-        e = ledger.append(self.root, dict(type="correction", date="2027-12-31", target_seq=0, reason="a late fix, dated last year"))
+        ledger.append(self.root, dict(type="correction", date="2027-12-31", target_seq=0, reason="a late fix, dated last year"))
         self.assertEqual([os.path.basename(f) for f in ledger.files(self.root)], ["2028.jsonl"])
         self.assertTrue(ledger.verify(ledger.load(self.root))[0])
 

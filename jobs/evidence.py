@@ -2,7 +2,7 @@
 
 The script gathers and calculates; the model only reads and judges. Point in time: only filings
 filed on or before the judging date are used, and each yearly figure is the latest value reported by then
-(restated where the company restated it; owner's choice, 11 Dec 2026). Nothing filed after the date is used.
+(restated where the company restated it). Nothing filed after the date is used.
 
   python3 jobs/evidence.py 0000320193 2016-05-16 [--price 90.52] [--out pack.json]
 
@@ -69,7 +69,7 @@ C = {   # name: (kind, [(taxonomy, concept, unit), ...] in priority order)
     "capex": (D, [("us-gaap", c, "USD") for c in ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets",
                   "PaymentsForCapitalImprovements")] + [("ifrs-full", "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", "USD")]),
     # Royalty, streaming and mining companies: buying mineral, stream and royalty interests is their capital
-    # spending when no property-and-equipment figure is reported (TRI working rule, owner, 12 Dec 2026)
+    # spending when no property-and-equipment figure is reported (TRI working rule)
     "capex_mineral": (D, [("ifrs-full", "PurchaseOfExplorationAndEvaluationAssets", "USD")] +
                       [("us-gaap", c, "USD") for c in ("PaymentsToAcquireMiningAssets", "PaymentsToAcquireMineralRights",
                                                         "PaymentsToAcquireRoyaltyInterestsInMiningProperties")]),
@@ -138,9 +138,6 @@ def fiscal_label(end):
     return (dt.date.fromisoformat(end) - dt.timedelta(days=92)).year
 
 
-LATEST = {"diluted_shares", "eps_diluted"}   # share counts: latest restated value, so stock splits don't look like issuance
-
-
 FILED = {}   # (id(facts), name) -> {year: filed date} for share counts
 
 
@@ -148,7 +145,7 @@ def yearly(facts, name, asof):
     """{fiscal_year: value} for up to 10 years, each value as LAST reported (restated) in an annual
     report filed on or before `asof`. Concepts are merged in priority order per year."""
     kind, specs = C[name]
-    latest = True   # owner, 11 Dec 2026: restated values (as known on the judging date)
+    latest = True   # restated values, as known on the judging date
     out = {}
     if latest:
         FILED[(id(facts), name)] = {}
@@ -270,7 +267,7 @@ def eps_agree(docs, asof):
             continue
         seen = [(fd, ys[y][0], ys[y][1]) for fd, ys in docs if y in ys]
         fd, v, n_in = seen[-1]                                   # the latest filing's figure
-        others = [w for f2, w, _ in seen[:-1] if abs(w - v) <= 0.01 * max(abs(v), 0.01)]
+        others = [w for _, w, _ in seen[:-1] if abs(w - v) <= 0.01 * max(abs(v), 0.01)]
         if others or n_in >= 2:
             out[y] = v
             notes.append(f"diluted EPS {y}: {v} from the 10-K filed {fd}, confirmed by " +
@@ -317,7 +314,7 @@ def history(facts, asof, cik=None):
             mineral.append(y)
             h.setdefault("_source", {}).setdefault("capex", {})[y] = ("purchases of mineral, stream and royalty interests, new ones included "
                                                                        "(no property-and-equipment figure reported; TRI working rule)")
-    # One basis for the whole window (TRI working rule, owner, 12 Dec 2026): net income + D&A - capital spending;
+    # One basis for the whole window (TRI working rule): net income + D&A - capital spending;
     # if any year lacks a D&A figure, operating cash flow - capital spending for every year, when cash flow is there
     # for all of them; otherwise the years without D&A are data gaps. Never a mix of the two.
     with_cx = [y for y in years if h["capex"].get(y) is not None]
@@ -414,8 +411,8 @@ def _cagr(series):
     return (b / a) ** (1 / n) - 1
 
 
-MIN_KNOWN = 3   # Tests 3 and 6: years (of up to 10) with a figure needed to judge (owner, 19 Dec 2026: 3 years is enough)
-MIN_HISTORY = 3   # section 1: fewer years of history than this fails Tests 3, 6 and 7 (owner, 19 Dec 2026; was 5)
+MIN_KNOWN = 3   # Tests 3 and 6: years (of up to 10) with a figure needed to judge (the owner's rule: 3 years is enough)
+MIN_HISTORY = 3   # section 1: fewer years of history than this fails Tests 3, 6 and 7
 
 
 def _tax_rate(h, y):
@@ -433,7 +430,7 @@ def _yr_change(a, b):
 
 
 def extra_metrics(h, yrs, last, oe, avg_oe5, net_debt, due2, cash_last, roe):
-    """Protocol 3.2 (owner, 19 Dec 2026: every heading checked exhaustively, with a fallback wherever a measure can break)."""
+    """The measures beyond the basic ones: every heading is checked exhaustively, with a fallback wherever a measure can break."""
     G = lambda k: h.get(k) or {}   # tests build partial histories
     ni, eq, rev, opi = G("net_income"), G("equity"), G("revenue"), G("operating_income")
     # Return on invested capital: after-tax operating income / (debt + equity - cash). Unlike ROE it does not break when
@@ -815,7 +812,7 @@ def market_share(cik, sic, year, revenue):
                      "competitors are not counted, so read it as a floor, together with the filings' own market-share statements.")
 
 
-def peer_set(cik, sic, revenue, year, asof, own_metrics):
+def peer_set(cik, sic, revenue, year, asof):
     """Rule 1b. Returns (members, level, figures-per-peer)."""
     if not (sic and revenue and revenue > 0):
         return [], None, {}
@@ -1168,7 +1165,7 @@ def doc_url(cik, f):
 def filing_text(cik, f, pages=False):
     try:
         return to_text(sec(doc_url(cik, f), raw=True), pages=pages)
-    except Exception as e:
+    except Exception:
         return ""
 
 
@@ -1232,7 +1229,6 @@ def foreign_sections(cik, f, t):
     aif = max((x for n, x in ex if re.search(r"annual\s+information\s+form", x[:6000], re.I)), key=len, default="")
     mda = max((x for n, x in ex if re.search(r"management.{0,3}s\s+discussion\s+and\s+analysis", x[:6000], re.I)), key=len, default="")
     fs = max((x for n, x in ex if re.search(r"consolidated\s+(balance\s+sheets?|statements?\s+of\s+financial\s+position)", x[:20000], re.I)), key=len, default="")
-    nxt = [r"[a-z][a-z ,&']{2,60}\n"]   # an AIF's next heading: a short title line
     return {
         "1": next((x for x in (span(aif, h, [r"risk\s+factors", r"dividends", r"description\s+of\s+capital"])
                                for h in (r"(general\s+)?description\s+of\s+(the|our)\s+business", r"general\s+development\s+of\s+the\s+business",
@@ -1277,8 +1273,8 @@ def ten_k_sections(cik, f):
                                         r"|material weakness(es)? (was|were|has been|have been|existed|exists) (identified|reported|in our)", limit=3),
         non_gaap_adjusted=find_snippets(secs["7"] or "", r"(adjusted|non-gaap|non gaap)\s+(net income|earnings|ebitda|operating income|eps)", width=200, limit=4),
     )
-    # Generous, so a clause near the end of a long Item 1 (a contract's renewal terms, say) is never cut off (owner, 19 Dec:
-    # exhaustive). About 60k tokens in all, inside every model the chain allows (100k+ context).
+    # Generous, so a clause near the end of a long Item 1 (a contract's renewal terms, say) is never cut off.
+    # About 60k tokens in all, inside every model the chain allows (100k+ context).
     budget = {"1": 45000, "1a": 35000, "3": 60000, "7": 60000, "9a": 6000}
     return dict(doc=f.get("form") if foreign else "10-K", filed=f["filingDate"], period=f.get("reportDate"), length=len(t),
                 labels=FOREIGN_LABEL.get(f.get("form", "")[:4]) if foreign else None,
@@ -1368,7 +1364,7 @@ def build(cik, date, price=None, ticker=None):
     yrs = m["years"]
     last = yrs[-1] if yrs else int(date[:4]) - 1
     rev = h["revenue"].get(last)
-    members, level, peer_mets = peer_set(cik, sub.get("sic"), rev, last, date, m)
+    members, level, peer_mets = peer_set(cik, sub.get("sic"), rev, last, date)
     try:
         share = market_share(cik, sub.get("sic"), last, rev)
     except Exception as e:
@@ -1587,7 +1583,7 @@ def build(cik, date, price=None, ticker=None):
         proxy=proxy_sections(cik, proxy) if proxy else None,
         eight_k_items_10y=eightks[:400],
         item_4_02_restatements_10y=[e for e in eightks if "4.02" in (e["items"] or "")],
-        # Test 4 step 1 counts only these (TRI working rule, owner, 11 Dec 2026); the 10-year list stays as context
+        # Test 4 step 1 counts only these (TRI working rule); the 10-year list stays as context
         item_4_02_restatements_5y=[e for e in eightks if "4.02" in (e["items"] or "") and e["date"] >= (dt.date.fromisoformat(date) - dt.timedelta(days=1826)).isoformat()],
         ten_qs_since_annual=tenqs,
         form_10_registration=spin_off, spin_off_within_5y=bool(spin_off and spin_off >= (dt.date.fromisoformat(date) - dt.timedelta(days=1826)).isoformat()),

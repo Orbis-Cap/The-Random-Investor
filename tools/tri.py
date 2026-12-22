@@ -184,7 +184,7 @@ def ai_basis(evs, cid, dec):
 
 
 def latest_review(evs, cid, name=None):
-    """The newest AI review of a company already decided (protocol section 3), with each bot's calls (owner, 19 Dec)."""
+    """The newest AI review of a company already decided (protocol section 3), with each bot's calls."""
     v = next((e for e in reversed(evs) if e["type"] == "ai_verdict" and e["id"] == cid and e.get("kind") == "review"), None)
     if not v:
         return None
@@ -239,7 +239,7 @@ def research_detail(cid, ver, name=None):
                         votes=t.get("votes", []), missing=t.get("missing", []),
                         **({"revised_from": t["revised_from"]} if t.get("revised_from") else {}),
                         **({"disputed": t["disputed"]} if t.get("disputed") else {}))
-    # Section 0e: each run's own call per test, under its bot's name (owner, 19 Dec). Only the one-liner is shown:
+    # Section 0e: each run's own call per test, under its bot's name. Only the one-liner is shown:
     # it passed the same checks as every one-liner (plain words, under 20 words, no inside words).
     for n, run in enumerate(runs):
         role = run.get("role")
@@ -254,7 +254,7 @@ def research_detail(cid, ver, name=None):
                 tests[k].setdefault("bots", []).append(dict(bot=BOTS[role], role=role, result=t.get("result"), one_liner=t.get("one_liner", ""),
                                                             working=t.get("reasoning", ""),
                                                             model=(models[n] if n < len(models) else "") or ""))
-    # Each bot's full write-up (owner, 19 Dec: "that is how it should be for all bots, along with sources"): the plain
+    # Each bot's full write-up: the plain
     # short version, the long version, what the filings didn't show and numbered sources, from research/..-plain-<bot>.json
     for k, t in tests.items():
         for b in t.get("bots", []):
@@ -298,7 +298,7 @@ def research_detail(cid, ver, name=None):
             t["missing"] = [m for m in t["missing"] if "withheld" not in m.lower()]
     # one file per verdict, so a same-day re-run never shares a name with the verdict it replaced
     name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + re.sub(r"[^A-Za-z0-9_-]", "_", os.path.basename(f)[:-5]) + ".js"
-    # The format pass (owner, 19 Dec: "the output must be for a lay person"): every raw text the page shows (the Review Bot's
+    # The format pass, for lay readers: every raw text the page shows (the Review Bot's
     # review, its questions and the answers, a bot's working while its long version is missing) is shown as the AI-formatted
     # lead and bullets from <file>-plain-format.json, or, if none was written, as plain.lay_format's rule-based version.
     sys.path.insert(0, os.path.join(ROOT, "jobs"))
@@ -327,7 +327,7 @@ def research_detail(cid, ver, name=None):
                 e["questions_f"] = [fmt(q) for q in e.pop("questions", None) or []]
                 for a in e.get("answers") or []:
                     a["reply_f"] = fmt(a.pop("reply", ""))
-    # The researcher worked blind; a reader sees the real names, and no markdown (owner, 19 Dec: "Name J, Name H", "**")
+    # The researcher worked blind; a reader sees the real names, and no markdown
     readable = for_readers(dict(summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
                                 plain_summary=plain.get("summary", ""), review=r.get("review")), f, r, pack, name)
     RESEARCH_OUT[name] = dict(id=cid, date=ver["date"], file=f, models=[m for m in models if m], calibrated=ver.get("calibrated"),
@@ -533,7 +533,7 @@ def comment_files():
     if names:
         return [(os.path.basename(n)[:-6], git("show", f"origin/comments:{n}").stdout) for n in names if n.endswith(".jsonl")]
     if os.environ.get("GITHUB_ACTIONS") == "true":
-        # Comments are stored in the private repo (owner, 18 Dec); approved ones are public, so the jobs read them
+        # Comments are stored in the private repo; approved ones are public, so the jobs read them
         # from the site's own comments API. Any failure returns nothing, and the build keeps the copy it had.
         try:
             base = (os.environ.get("SITE_URL") or "https://the-random-investor.vercel.app").rstrip("/") + "/api/comments"
@@ -759,7 +759,7 @@ PICK_HEAVY = ("override", "history", "seed", "timing", "dividends", "security", 
 
 
 def split_years(site, as_of, before=None):
-    """Keeps the main data file small as the record grows (owner, 18 Dec: split the site's data by year).
+    """Keeps the main data file small as the record grows, by splitting it by year.
     Drops what the page never shows (each company's daily closes, the benchmark's levels, the trade list: the
     price files and the trades CSVs hold those). Then, for years before last year: companies no longer held
     become short entries, and positions closed in those years (by entry date) move out. Both go to
@@ -927,7 +927,7 @@ def cmd_reset_staging(args):
 
 
 def tidy_test_run(root=None):
-    """Go live (owner, 18 Dec: "delete every test stuff... spic and span"): the test run's own files leave the
+    """Go live: the test run's own files leave the
     repository's current files. Git history keeps them, as it keeps everything. Kept: SPY/RSP and the T-bill
     rate (the benchmarks and cash interest), the calibration set, the protocol and the sample data the tests use."""
     root = root or ROOT

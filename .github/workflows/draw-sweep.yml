@@ -1,5 +1,5 @@
 name: Draw safety net
-# A requested draw must never stay open (owner, 18 Dec: "must be fool proof"). Every 15 minutes: if the
+# A requested draw must never stay open. Every 15 minutes: if the
 # record holds a draw request whose random number came out more than 10 minutes ago and no draw or void
 # followed it, start the draw job again. It completes the same request: same list, same drand round, so
 # the same company. Nothing else is touched.
