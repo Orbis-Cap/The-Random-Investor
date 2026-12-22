@@ -87,7 +87,7 @@ jobs:
             done
             [ -n "$ok" ] || { echo "::error::The draw couldn't be saved. The request stays open: press Draw now on the desk (or run this with step=draw) to complete it with the same pick."; exit 1; }
           fi
-      - name: Start Warren–Charlie research for the new pick (30-day window opens)
+      - name: Start Warren–Charlie research for the new pick
         if: steps.draw.outputs.drawn != ''
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", ID: "${{ steps.draw.outputs.drawn }}" }
         run: gh workflow run research.yml -f id="$ID" -f kind=entry && echo "research started for $ID"

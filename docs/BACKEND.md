@@ -48,10 +48,10 @@ that arrived a night late, a takeover typed in a week later), the entry also car
 - AI verdicts, owner decisions and Warren–Charlie reviews never count from an earlier day, so nobody can pick a
   price that is already known.
 
-## Decisions after the window
+## Decision reminders
 
-`jobs/deadlines.py` warns 7 days before a company's 30-day research window closes, and again once it has. The ledger does
-not refuse an override made after that (the owner's choice, 22 December 2026), although protocol rule 10 sets the limit.
+`jobs/deadlines.py` opens an issue when a drawn company has waited 23 days for the owner's decision, and another once 30
+days have passed. They are reminders only: a decision or an override has no deadline (protocol rule 10).
 
 ## When something fails
 
