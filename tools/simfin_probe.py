@@ -11,27 +11,34 @@ def ask(**q):
     except urllib.error.HTTPError as e: return [], (e.code, e.read()[:300])
 site = json.load(open("site/data/site.json"))
 held = sorted({p["ticker"] for f in site["portfolios"].values() for p in f["positions"] if not p.get("exit") and p.get("ticker")})
-for q in ({}, {"asreported": "true"}):
-    j, h = ask(ticker="NVDA", start="2024-06-03", end="2024-06-13", **q)
-    print("NVDA split 10:1 on 2024-06-10", q, h, [c for x in j for c in x["columns"]])
-    for x in j:
-        for r in x["data"]: print("  ", r[:4], r[-6:])
-j, h = ask(ticker="AAPL", start="2015-01-01", end="2026-12-31"); print("AAPL span", h, [(x["data"][0][0], x["data"][-1][0], len(x["data"])) for x in j if x["data"]])
-if j:
-    c = j[0]["columns"]; print([(r[0], r[c.index("Dividend Paid")]) for r in j[0]["data"] if "Dividend Paid" in c and r[c.index("Dividend Paid")]][-6:])
 got = {}
-for i in range(0, len(held), 20):
-    j, h = ask(ticker=",".join(held[i:i+20]), start="2026-11-20", end="2026-12-31")
+for i in range(0, len(held), 10):
+    j, h = ask(ticker=",".join(held[i:i+10]), start="2026-11-20", end="2026-12-31")
     if not j: print(h)
     for x in j:
         if x.get("data"): got[x["ticker"]] = (x["columns"], x["data"])
 print("holdings", len(held), "answered", len(got), "missing", sorted(set(held) - set(got)))
 from collections import Counter
 print("last day", Counter(d[-1][0] for _, d in got.values()).most_common(6), h)
-for t in ["KO", "AAPL", "JCI", "OLB", "RNST"]:
-    j, h = ask(ticker=t, start="2026-08-01", end="2026-12-31")
-    T = {r["date"][:10]: r for r in prices.tiingo(t, "2026-08-01")}
-    if not j or not j[0].get("data"): print(t, "none", h); continue
-    c, d = j[0]["columns"], j[0]["data"]; C, D = c.index("Last Closing Price"), c.index("Dividend Paid")
-    bad = [r[0] for r in d if r[0] in T and abs(r[C] - T[r[0]]["close"]) > .005 * T[r[0]]["close"]]
-    print(t, len(d), "days", d[0][0], d[-1][0], "closes that differ", bad[:5], "| SimFin divs", [(r[0], r[D]) for r in d if r[D]], "| Tiingo divs", [(k, r["divCash"]) for k, r in T.items() if r["divCash"]])
+
+start = "2026-11-20"; same = off = 0
+ck = []
+for t, (c, d) in sorted(got.items()):
+    f = "site/data/prices/%s.json" % t
+    C, D = c.index("Last Closing Price"), c.index("Dividend Paid"); ck.append((t, {r[0]: (r[C], r[D] or 0) for r in d}))
+import glob, csv
+store = {}
+ids = {p["ticker"]: p["id"] for f in site["portfolios"].values() for p in f["positions"] if p.get("ticker")}
+for t, i in ids.items():
+    try: store[t] = {r["date"]: r for r in csv.DictReader(open(f"data/prices/{i}.csv"))}
+    except OSError: pass
+bad = []; dv = []
+for t, m in ck:
+    for day, (cl, dvd) in m.items():
+        r = store.get(t, {}).get(day)
+        if not r: continue
+        if abs(cl - float(r["close"])) <= max(.005 * float(r["close"]), .0051): same += 1
+        else: bad.append((t, day, cl, r["close"]))
+print("against stored: same", same, "differ", len(bad), bad[:12])
+for t in ("BRK.B", "BRK-B", "SPY", "RSP"):
+    j, h = ask(ticker=t, start="2026-12-15", end="2026-12-31"); print(t, [(x["ticker"], len(x["data"])) for x in j], h)
