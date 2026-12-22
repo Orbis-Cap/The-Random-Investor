@@ -37,6 +37,11 @@ def wanted(spec, n):
 
 
 def main():
+    import prompts   # read from the private repo; stop now, with the reason, if they can't be used
+    try:
+        prompts.ready()
+    except prompts.Unavailable as e:
+        sys.exit(str(e))
     kind = os.environ.get("TRI_SET", "") or "calibration"
     holdout = kind == "holdout"                 # hold-outs are scored only, never tuned on
     cfg = json.load(open(HOLDOUT if holdout else CASES))

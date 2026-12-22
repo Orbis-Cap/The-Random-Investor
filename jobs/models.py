@@ -147,12 +147,15 @@ def choose():
 
 
 def code_version():
-    """Hash of the code and protocol that build a research pack and judge it. Calibration certifies
-    this version only: a change to any of these files needs a new calibration."""
+    """Hash of the code and protocol that build a research pack and judge it, and of any research or review prompt edited
+    on the desk. Calibration certifies this version only: a change to any of these needs a new calibration."""
     import hashlib
     h = hashlib.sha256()
-    for f in ("jobs/evidence.py", "jobs/backfill.py", "jobs/research.py", "jobs/review.py", "jobs/irsite.py", "tools/style.py", "research/PROTOCOL.md"):
+    for f in ("jobs/evidence.py", "jobs/backfill.py", "jobs/research.py", "jobs/review.py", "jobs/prompts.py", "jobs/irsite.py", "tools/style.py", "research/PROTOCOL.md"):
         h.update(open(os.path.join(ROOT, f), "rb").read())
+    import prompts   # a research or review prompt edited on the desk is new code too: it needs its own calibration
+    for name, v in prompts.verdict_edits().items():
+        h.update(f"edited prompt {name} {v}".encode())
     return h.hexdigest()[:12]
 
 

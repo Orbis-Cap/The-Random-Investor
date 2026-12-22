@@ -13,10 +13,12 @@ This job runs once a day, just after the free allowances reset, and:
   so plainly and one GitHub issue is opened;
 - starts at once a retry the owner asked for with the desk's "Retry now" button (a file in requests/research/, written
   by api/admin.js after its own sign-in check). Each press allows one try, even past MAX_AUTO_TRIES. A press for a
-  company whose research is already running is dropped.
+  company whose research is already running is dropped. A press may name the AI for the research bots and for the
+  Review Bot (passed to research.yml as research_model / review_model; blank = automatic). The reviewer must be a
+  different AI from the researchers, so a press naming the same one for both is dropped.
 
 It never changes a prompt, a test or the record: it only starts the same research job the draw starts."""
-import datetime as dt, glob, json, os, sys
+import datetime as dt, glob, json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from common import ROOT, events, github, issue_once
 
@@ -25,6 +27,23 @@ RETRY_UTC = "08:30"   # the daily run (research-retry.yml): Gemini's free allowa
 MAX_AUTO_TRIES = 5   # automatic tries per company; after that only the desk's button starts one
 REQUESTS = os.path.join(ROOT, "requests", "research")
 ACTIVE = ("queued", "in_progress", "waiting", "requested", "pending")
+SPEC = re.compile(r"(gemini|openrouter):[A-Za-z0-9._/:-]{1,120}")
+
+
+def model_choice(req):
+    """The AIs a press asked for: {"research_model": spec or "", "review_model": spec or ""}, or None when the choice can't be
+    used (not a model name, or the same model for both)."""
+    out = {}
+    for k in ("research_model", "review_model"):
+        v = str(req.get(k) or "").strip()
+        if v in ("", "auto", "automatic"):
+            v = ""
+        elif not SPEC.fullmatch(v):
+            return None
+        out[k] = v
+    if out["research_model"] and out["review_model"] and out["research_model"].split(":", 1)[1] == out["review_model"].split(":", 1)[1]:
+        return None
+    return out
 
 
 def waiting(evs):
@@ -104,7 +123,7 @@ def main():
     evs = events()
     queue = json.load(open(QUEUE)) if os.path.exists(QUEUE) else {}
     req_files = sorted(glob.glob(os.path.join(REQUESTS, "*.json")))
-    asked, asked_at = [], {}
+    asked, asked_at, choice = [], {}, {}
     for f in req_files:
         try:
             req = json.load(open(f))
@@ -112,7 +131,11 @@ def main():
             req = {}
         cid = req.get("id")
         if isinstance(cid, str) and cid.startswith("CIK") and cid not in asked:
-            asked.append(cid); asked_at[cid] = str(req.get("at") or "")[:30]
+            ch = model_choice(req)
+            if ch is None:
+                print(f"{cid}: the press named an AI that can't be used (or the same AI for the bots and the Review Bot); dropped")
+                continue
+            asked.append(cid); asked_at[cid] = str(req.get("at") or "")[:30]; choice[cid] = ch
     try:
         runs = research_runs()
     except Exception as e:
@@ -123,10 +146,14 @@ def main():
     start, notes, new = plan(queue, waiting(evs), runs, today, asked, scheduled)
     for r in new["waiting"]:
         if r["id"] in asked_at:
-            r["asked_at"] = asked_at[r["id"]]   # the desk refuses another press for 30 minutes after this
+            r["asked_at"] = asked_at[r["id"]]
+            ch = choice.get(r["id"]) or {}
+            r["chosen"] = {"research": ch.get("research_model") or "automatic", "review": ch.get("review_model") or "automatic"}
     for cid in start:
-        github("actions/workflows/research.yml/dispatches", "POST", {"ref": "main", "inputs": {"id": cid, "kind": "entry"}})
-        print("research started for", cid)
+        inputs = {"id": cid, "kind": "entry"}
+        inputs.update({k: v for k, v in (choice.get(cid) or {}).items() if v})   # only when the owner chose one
+        github("actions/workflows/research.yml/dispatches", "POST", {"ref": "main", "inputs": inputs})
+        print("research started for", cid, "with the AIs chosen on the desk" if len(inputs) > 2 else "")
     for n in notes:
         print(n)
     for f in req_files:   # every press is answered (started or dropped) and removed
@@ -137,6 +164,10 @@ def main():
                        f"{r['name']} ({r['id']}) was drawn on {r['drawn']}. The research was tried on {', '.join(r['tries'])} without a "
                        "verdict, usually because the free AI services were out of allowance. Automatic tries have stopped; press "
                        "Retry now on the desk to try again, and check the research job logs.", label="research")
+    still = {r["id"] for r in new["waiting"]}
+    for f in glob.glob(os.path.join(ROOT, "data", "research-stops", "*.json")):   # a company that got its verdict needs no reason
+        if os.path.basename(f)[:-5] not in still:
+            os.remove(f)
     os.makedirs(os.path.dirname(QUEUE), exist_ok=True)
     json.dump(new, open(QUEUE, "w"), indent=1)
 

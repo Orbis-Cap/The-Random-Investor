@@ -1,0 +1,5 @@
+{{RULES_AND_EVIDENCE}}STAND-IN: the owner asks one question.
+Topic: {{TOPIC}}.
+<question>
+{{QUESTION}}
+</question>

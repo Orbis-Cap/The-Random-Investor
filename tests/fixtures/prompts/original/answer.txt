@@ -1,0 +1,6 @@
+{{RULES_AND_EVIDENCE}}STAND-IN: a reviewer has questioned your verdict
+{{PANEL_NOTE}}
+{{EARLIER_ROUNDS}}
+{{VERDICT}}
+{{OBJECTIONS}}
+Reply with JSON: "answers" "revised_tests"

@@ -1,0 +1,7 @@
+{{RULES_AND_EVIDENCE}}STAND-IN: review another AI's verdict ({{TITLE}})
+{{THREE_RESEARCHERS}}
+{{EARLIER_ROUNDS}}
+{{OBJECTION_KINDS}}
+{{VERDICT}}
+{{RESEARCHERS}}
+Reply with JSON: "tests" "agree" "objections" "assessment" "checked" "summary"

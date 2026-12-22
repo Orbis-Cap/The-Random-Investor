@@ -1,0 +1,4 @@
+STAND-IN for the moderator prompt.
+{{NAME}}
+{{COMMENT}}
+Reply with JSON: "decision" "approve" "reject" "hold"

@@ -1,0 +1,976 @@
+"""Warren–Charlie research (RESEARCH-PROTOCOL, version in common.PROTOCOL_VERSION).
+
+The script calculates; the model only judges. Steps:
+ 1. Evidence pack from SEC EDGAR (point in time: filings on or before the draw date):
+    10 years of company facts, ratios, and a peer set (same SIC code, revenue 0.25x–4x)
+    with medians and percentiles. Test 7 (valuation) is computed here, not by the model.
+ 2. Three runs on at least two models (TRI_MODELS), each returns the protocol's JSON.
+ 3. Schema check, majority vote per test, disagreements listed.
+ 4. Writes research/<id>/<date>-<kind>.json and an ai_verdict event. The workflow opens a
+    pull request; nothing enters the Warren–Charlie Portfolio until the owner records an
+    owner_decision (accept, or override with a written reason).
+
+Providers (free first): gemini (Google AI Studio free tier), openrouter (":free" models),
+ollama (local), claude (paid, Anthropic SDK). Keys come only from environment secrets.
+
+  python3 jobs/research.py CIK0000320193 [--kind entry|review] [--date YYYY-MM-DD] [--pack-only]
+"""
+import argparse, collections, datetime as dt, json, os, re, sys, time, urllib.error, urllib.request
+from common import ROOT, add, events, company, PROTOCOL_VERSION, protocol_sha256
+
+PROTOCOL = open(os.path.join(ROOT, "research", "PROTOCOL.md"), encoding="utf-8").read()
+LAST_MODEL = {}
+TEST_NAMES = ["Understandability", "Durable competitive advantage (moat)", "Business economics", "Management",
+              "Balance sheet", "Predictability", "Valuation and margin of safety"]
+TEST_KEYS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
+
+
+# ---------------------------------------------------------------- evidence pack
+def evidence_pack(cid, date, price, comp=None):
+    """Full protocol evidence pack (jobs/evidence.py, pack 2.0)."""
+    import evidence
+    c = comp or company(events(), cid)
+    return evidence.build(c["cik"], date, price, ticker=c.get("ticker"))
+
+
+# ---------------------------------------------------------------- providers
+PATIENT = [None]   # set while asking one of the best models: wait longer for it before falling back
+
+
+def best_models(chain):
+    """The two best models of each provider. At one company a day, they are worth waiting a few minutes for."""
+    out = []
+    for prov in ("gemini:", "openrouter:", "claude:"):
+        out += [c for c in chain if c.startswith(prov)][:2]
+    return set(out)
+
+
+def patient(ask_fn, best):
+    """ask_fn, but a busy best model is retried for several minutes (TRI_BEST_TRIES) before the next model is tried."""
+    def wrapped(prov, model, prompt):
+        PATIENT[0] = int(os.environ.get("TRI_BEST_TRIES", "5")) if f"{prov}:{model}" in best else None
+        try:
+            return ask_fn(prov, model, prompt)
+        finally:
+            PATIENT[0] = None
+    return wrapped
+
+
+# Every AI request this process makes, by model and outcome, printed when it ends: the free daily allowances are small, so
+# each run's log gives the real count.
+REQUESTS = collections.Counter()
+
+
+def _report_requests():
+    if REQUESTS:
+        ok = sum(v for (m, r), v in REQUESTS.items() if r == "answered")
+        print(f"AI requests this run: {ok} answered, {sum(REQUESTS.values()) - ok} refused or failed; by model: "
+              + "; ".join(f"{m} {r} x{v}" for (m, r), v in sorted(REQUESTS.items())), flush=True)
+
+
+import atexit as _atexit  # noqa: E402
+_atexit.register(_report_requests)
+
+
+def _post(url, body, headers, tries=None):
+    """POST with polite back-off on busy or rate-limited services (429/500/502/503/504)."""
+    tries = tries or PATIENT[0] or int(os.environ.get("TRI_BUSY_TRIES", "2"))
+    import urllib.error
+    who = body.get("model") or url.rsplit("/", 1)[-1].split(":")[0]
+    for n in range(tries):
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                out = json.loads(r.read())
+            REQUESTS[(who, "answered")] += 1
+            return out
+        except urllib.error.HTTPError as e:
+            REQUESTS[(who, f"HTTP {e.code}")] += 1
+            if e.code not in (429, 500, 502, 503, 504) or n == tries - 1:
+                raise
+            wait = min(120, int(e.headers.get("Retry-After") or 0) or 15 * 2 ** n)
+            print(f"  service busy ({e.code}); waiting {wait}s (try {n + 1} of {tries})", flush=True)
+            time.sleep(wait)
+
+
+def ask(provider, model, prompt):
+    if provider == "gemini":
+        r = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                  {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}},
+                  {"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+        return r["candidates"][0]["content"]["parts"][0]["text"]
+    if provider == "openrouter":
+        r = _post("https://openrouter.ai/api/v1/chat/completions",
+                  {"model": model, "temperature": 0, "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]},
+                  {"Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"]})
+        LAST_MODEL["openrouter"] = r.get("model", model)   # the free model actually used
+        return r["choices"][0]["message"]["content"]
+    import models as _models
+    if provider in _models.BACKUPS:   # backup free services, OpenAI chat format (models.BACKUPS)
+        b = _models.BACKUPS[provider]
+        if b["max_chars"] and len(prompt) > b["max_chars"]:
+            raise RuntimeError(f"{provider}: prompt of {len(prompt)} characters is over its free plan's limit; skipped")
+        body = {"model": model, "temperature": 0, "response_format": {"type": "json_object"},
+                "messages": [{"role": "user", "content": prompt}]}
+        r = _post(b["base"] + "/chat/completions", body, {"Authorization": "Bearer " + os.environ[b["key"]]})
+        return r["choices"][0]["message"]["content"]
+    if provider == "ollama":
+        r = _post(os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/generate",
+                  {"model": model, "prompt": prompt, "stream": False, "format": "json", "options": {"temperature": 0}}, {})
+        return r["response"]
+    if provider == "claude":  # paid option; pip install anthropic; ANTHROPIC_API_KEY
+        import anthropic
+        client = anthropic.Anthropic()
+        with client.messages.stream(model=model or "claude-opus-5-5", max_tokens=32000, thinking={"type": "adaptive"},
+                                    messages=[{"role": "user", "content": prompt}]) as s:
+            msg = s.get_final_message()
+        if msg.stop_reason == "refusal":
+            raise RuntimeError("model declined")
+        return "".join(b.text for b in msg.content if b.type == "text")
+    raise ValueError("unknown provider " + provider)
+
+
+def parse_json(text):
+    if not text:
+        raise ValueError("empty answer (the service returned no text)")
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1].rsplit("```", 1)[0]
+    return json.loads(text[text.find("{"): text.rfind("}") + 1])
+
+
+# Decision steps per test (PROTOCOL.md section 2). Test 7 is decided by the script.
+STEPS = {1: 5, 2: 7, 3: 5, 4: 10, 5: 5, 6: 5}   # protocol 3.2 added Test 6 step 5
+METHOD_QS = {1: ["A1", "A2", "A3", "A4"], 2: ["B1", "B2", "B3", "B4", "B5"], 4: ["C1", "C2", "C3", "C4", "C5"]}
+MIN_REASONING_WORDS = 250   # section 0a item 9: every step, method question, figure row and lens factor, by name
+
+
+def failed_steps(t):
+    """The step numbers a Fail names, as ints: accepts 2, "2", "4.2" or "step 2"; None when malformed."""
+    v = t.get("failed_steps")
+    if not isinstance(v, list) or not v:
+        return None
+    out = []
+    for x in v:
+        m = re.fullmatch(r"\s*(?:step\s*)?(?:(\d+)\.)?(\d+)\s*", str(x), re.I)
+        if not m or (m.group(1) and int(m.group(1)) != t.get("id")):
+            return [0]
+        out.append(int(m.group(2)))
+    return out
+
+
+def check(run, kind, corpus=None):
+    """Protocol shape and house-style checks for one run. corpus: the normalised text the model was
+    given (pack and protocol); a quotation found nowhere in it or in the run's evidence is refused."""
+    errs = []
+    if not isinstance(run, dict) or not isinstance(run.get("tests", []), list) or not all(isinstance(t, dict) for t in run.get("tests", [])):
+        return ["the reply is not the protocol's JSON shape (an object with a list of test objects)"]
+    tests = run.get("tests", [])
+    if len(tests) != (7 if kind == "entry" else 6):
+        errs.append(f"expected {7 if kind == 'entry' else 6} tests, got {len(tests)}")
+    for t in tests:
+        if t.get("result") not in ("pass", "fail"):
+            errs.append(f"test {t.get('id')}: result must be pass or fail")
+        if t.get("result") == "pass" and not t.get("evidence"):
+            errs.append(f"test {t.get('id')}: a pass needs evidence")
+        if t.get("result") == "fail" and not (t.get("evidence") or t.get("missing")):
+            errs.append(f"test {t.get('id')}: a fail needs evidence or a missing list")
+        tid = int(t["id"]) if str(t.get("id", "")).isdigit() else None
+        if t.get("result") == "fail" and tid in STEPS:
+            fs = failed_steps({**t, "id": tid})
+            if not fs:
+                errs.append(f"test {t.get('id')}: a fail must name the decision steps that failed (failed_steps)")
+            elif any(not 1 <= n <= STEPS[tid] for n in fs):
+                errs.append(f"test {tid}: failed_steps {fs} are not steps of this test (it has steps 1 to {STEPS[tid]}); "
+                            "only the test's own steps can fail it")
+        if len(str(t.get("one_liner", "")).split()) >= 20 or not t.get("one_liner"):
+            errs.append(f"test {t.get('id')}: one_liner must be under 20 words")
+        import plain   # the one-liner can reach a visitor: no inside words (protocol, pack, step 3, Method C, field_names…)
+        for pat in plain.JARGON + plain.INTERNALS:
+            if pat in (r"\bfield\b", r"\bobject\b"):   # ordinary words in a company's own business (an oil field)
+                continue
+            m = re.search(pat, str(t.get("one_liner", "")), re.I)
+            if m:
+                errs.append(f"test {t.get('id')}: one_liner uses an inside word ({m.group(0)}); say it about the company in plain words")
+                break
+        if t.get("id") in (1, 2, 4) and not t.get("method_answers"):
+            errs.append(f"test {t.get('id')}: method_answers required")
+        # Section 0a item 9, exhaustive. Every decision step answered by number, every method question
+        # answered, and enough words to cover the figure rows and the lens factors.
+        rs = str(t.get("reasoning", ""))
+        if tid in STEPS:
+            if len(rs.split()) < MIN_REASONING_WORDS:
+                errs.append(f"test {tid}: reasoning has {len(rs.split())} words; cover every step, every figure row for this test (value against "
+                            f"the peers) and every factor of the company's lens (section 2b), at least {MIN_REASONING_WORDS} words")
+            skipped = [n for n in range(1, STEPS[tid] + 1) if not re.search(rf"\bstep\s*{n}\b", rs, re.I)]
+            if skipped:
+                errs.append(f"test {tid}: reasoning skips step(s) {skipped}; answer every decision step by number, passed ones too")
+            ma = t.get("method_answers")
+            if tid in METHOD_QS and isinstance(ma, dict):
+                gone = [q for q in METHOD_QS[tid] if not any(str(k).upper().startswith(q) for k in ma)]
+                if gone:
+                    errs.append(f"test {tid}: method_answers lacks {gone}")
+            if tid == 1 and not re.search(r"\blens\b|kind of business", rs, re.I):
+                errs.append("test 1: name the kind of business and its lens (section 2b) at the start")
+        if corpus is not None:
+            import style
+            for q in style.unsourced_quotes(t, corpus):
+                errs.append(f"test {t.get('id')}: quotation found in no source: {q[:40]}")
+    return errs
+
+
+def combine(runs, pack, kind):
+    by, lens = collections.defaultdict(list), collections.defaultdict(list)
+    for r in runs:
+        for t in r["tests"]:
+            by[int(t["id"])].append(t)
+            lens[int(t["id"])].append(r.get("role"))   # which lens cast each vote (section 0e)
+    tests, disagreements = [], []
+    for i in range(1, 8 if kind == "entry" else 7):
+        votes = [t["result"] for t in by[i]]
+        if i == 7:   # the script decides Test 7
+            res = pack["test7"]["result"]
+        else:
+            res = "pass" if votes.count("pass") > len(votes) / 2 else "fail"  # ties fail
+        if len(set(votes)) > 1:
+            disagreements.append(i)
+        best = next((t for t in by[i] if t["result"] == res), by[i][0] if by[i] else {})
+        tests.append({**best, "id": i, "name": TEST_NAMES[i - 1], "result": res, "votes": votes,
+                      **({"vote_roles": lens[i]} if any(lens[i]) else {})})
+    overall = "pass" if all(t["result"] == "pass" for t in tests) else "fail"
+    return dict(tests=tests, overall=overall, disagreements=disagreements)
+
+
+COMMON = set("""business machines general motors american national united first bank financial services energy health healthcare
+technology technologies data systems communications media power capital trust royal standard international global holdings group
+company corporation incorporated limited industries brands products foods pharmaceuticals therapeutics resources partners realty
+properties insurance life mutual home homes car rental motor electric gas water oil petroleum air airlines new old north south east
+west pacific atlantic central southern northern western eastern street square digital network networks solutions software
+entertainment consumer retail stores markets market international""".split())
+
+
+GENERIC_WORDS = set("""a an the of and or for to in on at by with agreement amended amendment restated restatement plan plans rights
+agent board closing date exchange act securities business combination meeting information circular notice internet availability
+materials options option shares share earnout original proposal transaction transactions financing framework notes note credit
+facility facilities loan loans indenture warrants warrant units unit stock common preferred subsidiary subsidiaries merger arrangement
+offering registration statement annual report form proxy committee audit compensation trust trustee directors director officers
+officer chief executive financial operating accounting principles generally accepted internal control reporting code ethics conduct
+policy policies program incentive equity award awards long-term term revolving senior secured convertible debentures bonds purchase
+sale sales services service supply offtake royalty stream lease contract contracts project projects mine mines deposit property
+properties facility plant refinery field mill site operations operation department bank government federal state county city
+fiscal year quarter period effective time record holders holder shareholders stockholders say-on-pay pay vote votes resolution
+amendment restatement ltip lti psu rsu shareholder vested sponsor extension assumed equity standby say nobos obos
+related person persons party parties approval review""".split())
+GENERIC_ACR = set("""SEC GAAP IFRS IRS CEO CFO COO CTO CODM EPS EBITDA MD&A NYSE NASDAQ FASB PCAOB US USA U.S. LLC LP INC ESG EPC
+FEED PEA PFS DFS NI SK S-K S-X ESOP RSU PSU LTIP ROU NOL OTC TSX ASX AMEX OSHA MSHA EPA FDA DOE DOD DOJ FTC FCC NRC
+COSO ERISA FICA ATM IPO SPAC PIPE NAV AI ML LLM IT IP API APIS SAAS PAAS IAAS CPU GPU IOT B2B B2C DNS BGP TLD TLDS GTLD GTLDS CCTLD CCTLDS
+RIR RIRS RPKI DDOS VPN WAN LAN SSL TLS HTTP HTTPS URL URLS EMEA APAC LATAM AMER EU UK UAE OECD GDP CPI HR R&D SG&A M&A ARR MRR KPI KPIS
+ROI ROE ROA ROIC FX LIBOR SOFR ESPP PP&E OEM OEMS SKU SKUS QA QC ISO EBIT ERP CRM CAGR YOY B2G NFT ESG IRA DOC ADR ADS""".split())
+TAILS = ("Project", "Mine", "Deposit", "Property", "Facility", "Plant", "Refinery", "Field", "Mill", "Site", "Brand", "Platform")
+
+
+def defined_terms(pack):
+    """[(term, label)] for names the pack's own text defines or keeps repeating (see blind)."""
+    import re
+    text = json.dumps(pack, ensure_ascii=False).replace("\\n", " ").replace('\\"', '"')
+    found = set(re.findall(r'[(]\s*(?:the\s+)?[“"]([A-Z][^”"]{1,60})[”"]\s*[)]', text))
+    found |= set(re.findall(r'(?:known as|referred to as|called)\s+(?:the\s+)?[“"]([A-Z][^”"]{1,60})[”"]', text))
+    tail = "|".join(TAILS)
+    for m in re.findall(r"\b((?:[A-Z][a-z]+ ){1,3})(" + tail + r")\b", text):
+        phrase = (m[0] + m[1]).strip()
+        if text.count(phrase) >= 3:
+            found.add(phrase)
+
+    def distinctive(w):
+        parts = [x for x in re.split(r"-", w) if x]
+        if len(parts) > 1:
+            return any(distinctive(x) for x in parts)
+        if re.fullmatch(r"[A-Z][A-Za-z&.]*[A-Z][A-Za-z&.]*s?|[A-Z]{2,}", w):      # acronym such as SEG, ECRC, DoW, OTPs
+            return w.upper().rstrip("S") not in GENERIC_ACR and w.upper() not in GENERIC_ACR and w.lower() not in GENERIC_WORDS
+        return w[:1].isupper() and w.lower().strip(".,") not in GENERIC_WORDS and w.lower().strip(".,") not in COMMON
+
+    out, letter_of = {}, {}
+    for term in sorted(found, key=lambda x: (-len(x), x)):   # a fixed order, so the labels are the same in every process
+        words = re.split(r"[\s/]+", term.strip())
+        if not any(distinctive(w) for w in words):
+            continue
+        core = words[:]
+        while core and not distinctive(core[-1]):
+            core.pop()
+        while core and not distinctive(core[0]):
+            core.pop(0)
+        core = " ".join(core)
+        if core not in letter_of:
+            n = len(letter_of)
+            letter_of[core] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[n] if n < 26 else str(n)
+        L = letter_of[core]
+        out.setdefault(term, f"{words[-1]} {L}" if words[-1] in TAILS else f"Name {L}")
+        if len(core) >= 3:
+            out.setdefault(core, f"Name {L}")
+    return sorted(out.items(), key=lambda kv: len(kv[0]), reverse=True)
+
+
+MARKET = re.compile(r"(?i)share\s*price|stock\s*price|closing\s*price|market\s*capitali[sz]ation|market\s*value\s*of|trading\s*(price|range|volume)|price\s*range|"
+                    r"52[- ]week|total\s*shareholder\s*return|\bTSR\b|traded\s*at|per\s*share\s*price|price\s*per\s*(common\s*)?share|enterprise\s*value")
+
+
+def no_market_data(text):
+    """Website documents (annual reports especially) quote the share price; blinding removes every
+    line that does, and web addresses (they name the company)."""
+    out = [("[market data removed]" if MARKET.search(l) else l) for l in text.split("\n")]
+    return re.sub(r"(?i)\b(https?://\S+|www\.\S+)", "[web address]", "\n".join(out))
+
+
+def blind(pack):
+    """Protocol rule 6: the researcher sees no name, ticker, price or market data.
+    Names become "the Company" / "Peer n"; the price and every price-based number are removed and
+    only the script's Test 7 result is passed on. The full pack is kept on file for audit."""
+    import re
+    co = pack.get("company") or {}
+    names = [n for n in [co.get("name")] + list(co.get("former_names") or []) if n]
+    phrases = set()
+    for n in names:
+        base = re.sub(r"[,.]?\s+(inc|corp|corporation|co|company|ltd|limited|plc|n\.?v|s\.?a|holdings?|group|/\w+/?)\.?$", "", n.strip(), flags=re.I)
+        base = re.sub(r"\s*/\w+/?$", "", base)
+        phrases.update({n.strip(), base.strip()})
+        first = re.split(r"[\s,.&-]+", base.strip())[0]
+        if len(first) > 3 and first.lower() not in COMMON:
+            phrases.add(first)
+    tickers = {t for t in ([co.get("ticker")] + list(co.get("tickers") or [])) if t and len(t) >= 3}
+    b = json.loads(json.dumps(pack))
+    b["company"] = dict(label="the Company", sic=co.get("sic"), sic_description=co.get("sic_description"), bank_or_insurer=co.get("bank_or_insurer"))
+    b.pop("price", None)
+    b.pop("audit", None)   # SimFin cross-check: for people only (today's restated data could carry hindsight)
+    t7 = pack.get("test7") or {}
+    b["test7"] = {k: t7.get(k) for k in ("rule", "result", "reason", "price_at_or_below_value", "multiple_at_or_below_peer_p25", "missing", "data_gap",
+                                         "growth_used", "growth_note", "discount_rate", "peer_multiples_n") if k in t7}
+    b["test7"]["note"] = "Decided by the script from the price; the price and every price-based number are withheld."
+    ps = b.get("peer_set") or {}
+    ps["members"] = [dict(label=f"Peer {i + 1}", revenue=m.get("revenue")) for i, m in enumerate(ps.get("members") or [])]
+    ms = b.get("market_share")
+    if isinstance(ms, dict) and ms.get("largest_competitors"):   # rivals by label, like peers
+        ms["largest_competitors"] = [dict(label=f"Competitor {i + 1}", revenue=c.get("revenue"), share=c.get("share"))
+                                     for i, c in enumerate(ms["largest_competitors"])]
+    ins = (b.get("documents") or {}).get("insider_trades_24m")
+    if isinstance(ins, dict):   # names become roles; trade values carry the share price, so only share counts stay
+        for k in [k for k in ins if k.endswith("_value")]:
+            ins.pop(k)
+        ins["by_person"] = [dict(label=f"Insider {i + 1}", title=v.get("title"),
+                                 **{a: c for a, c in v.items() if a != "title" and not a.endswith("_value")})
+                            for i, v in enumerate((ins.get("by_person") or {}).values())]
+        ins["large_holders_not_officers"] = [dict(label=f"Large holder {i + 1}", **v)
+                                             for i, v in enumerate((ins.get("large_holders_not_officers") or {}).values())]
+    web = (b.get("documents") or {}).get("company_website")
+    if isinstance(web, dict):   # protocol 1e: ids, kinds and dates only (titles and addresses name the company)
+        b["documents"]["company_website"] = {k: v for k, v in dict(
+            source=web.get("source"), why=web.get("why"), note=web.get("note"), error=web.get("error"), skipped=web.get("skipped"),
+            documents=[dict(id=d["id"], type=d["type"], year=d.get("year"), published=d.get("published"), pages=d.get("pages"))
+                       for d in web.get("documents") or []],
+            sections={k: [dict(doc=x["doc"], type=x["type"], year=x.get("year"), text=no_market_data(x["text"])) for x in v]
+                      for k, v in (web.get("sections") or {}).items()}).items() if v}
+    if "filings" in b:   # pack 1.x
+        b["filings"] = [dict(doc=f["doc"], date=f["date"]) for f in b.get("filings") or []]
+    pats = []
+    for w in sorted(phrases, key=len, reverse=True):
+        tail = "" if len(w) >= 5 else r"(?![\w])"      # long names also hide brand prefixes ("AppleCare")
+        pats.append(re.compile(r"(?<![\w])" + re.escape(w) + tail, re.I))
+    for t in sorted(tickers, key=len, reverse=True):
+        pats.append(re.compile(r"(?<![\w$])" + re.escape(t) + r"(?![\w])"))
+    # Short tickers too (GE, F, T): whole word, case-sensitive.
+    for t in {t for t in ([co.get("ticker")] + list(co.get("tickers") or [])) if t and len(t) < 3}:
+        pats.append(re.compile(r"(?<![\w$&-])" + re.escape(t) + r"(?![\w&-])"))
+    # Brand-like names the filings define (P7): “Elk Creek Project”, (“SEG”), known as the “X”,
+    # and capitalised names of a project, mine or plant that recur. Each becomes a neutral label
+    # ("Project A"); its distinctive part ("Elk Creek") is hidden everywhere too. Geography and the
+    # commodity stay, since the business has to be understood (protocol, "what can't be fully blinded").
+    for term, label in defined_terms(pack):
+        pats.append((re.compile(r"(?<![\w])" + re.escape(term) + r"(?![\w])"), label))
+    def scrub(o):        # on each string value, so JSON escapes such as \n never hide a word boundary
+        if isinstance(o, str):
+            for p in pats:
+                o = p[0].sub(p[1], o) if isinstance(p, tuple) else p.sub("the Company", o)
+            return o
+        if isinstance(o, dict):
+            return {k: scrub(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [scrub(v) for v in o]
+        return o
+    return scrub(b)
+
+
+# ---- Unblinding for readers ---------------------------------------------------------------------------------------------
+# The researcher works blind (rule 6). A visitor reads the write-ups with the real names back: "the Company", "Peer n",
+# "Competitor n", "Insider n", "Large holder n" and the defined-term labels ("Name J", "Project A") are mapped back from the
+# full pack. Anything that still looks like a label after that is refused by the write-up checks and never shown.
+PLACEHOLDER = re.compile(r"\b(?:Name|" + "|".join(TAILS) + r") (?:[A-Z]|\d{2})\b|\b(?:Peer|Competitor|Insider|Large holder) \d+\b")
+
+
+def nice_name(n, person=False):
+    """'COGNIZANT TECHNOLOGY SOLUTIONS CORP' -> 'Cognizant Technology Solutions'; Form 4 'CALYS JOHN' -> 'John Calys'."""
+    import html as _h
+    n = re.sub(r"\s+", " ", _h.unescape(str(n or ""))).strip()
+    if person and re.search(r"(?i)\b(inc|corp|corporation|llc|l\.?p|ltd|plc|trust|fund|funds|capital|holdings?|partners|management|group|bank|co)\b\.?", n):
+        person = False
+    if person:
+        parts = n.replace(",", " ").split()
+        if len(parts) >= 2:
+            n = " ".join(parts[1:] + parts[:1])
+    else:
+        n = re.sub(r"\s*/\w+/?\s*$", "", n)
+        for _ in range(2):
+            n = re.sub(r"[,.]?\s+(inc|corp|corporation|co|company|ltd|limited|plc|n\.?v|s\.?a|l\.?p|llc|holdings?)\.?$", "", n, flags=re.I).strip()
+    if n.isupper() or n.islower():
+        small = {"and", "of", "the", "for", "&"}
+        n = " ".join(w.lower() if w.lower() in small and i else (w if len(w) <= 3 and not person and w.lower() not in {"the", "new", "one", "red", "big", "sun", "box", "fox"} else w.capitalize()) for i, w in enumerate(n.split()))
+    return n
+
+
+def _term_labels(pack, blinded=None):
+    """{label: real words} for the defined-term labels. The blinded pack on file is the truth: each label is read back
+    from the words that stand just before it in both texts. Without it, the labels are worked out again (a fixed order)."""
+    terms = defined_terms(pack)
+    if blinded is not None:
+        try:
+            if blind(pack) == blinded:   # made with today's fixed order: the worked-out labels are exact and complete
+                blinded = None
+        except Exception:
+            pass
+    if blinded is None:
+        by = {}
+        text = json.dumps(pack, ensure_ascii=False)
+        for t, l in terms:
+            by.setdefault(l, []).append(t)
+        return {l: max(ts, key=lambda t: (len(re.findall(r"(?<![\w])" + re.escape(t) + r"(?![\w])", text)), len(t))) for l, ts in by.items()}
+    votes = {}
+    by_len = sorted({t for t, _ in terms}, key=len, reverse=True)
+    lab = re.compile(r"\b(?:Name|" + "|".join(TAILS) + r") (?:[A-Z]|\d{2})\b")
+    dirty = re.compile(r"\b(?:Name|" + "|".join(TAILS) + r") (?:[A-Z]|\d{2})\b|the Company")
+
+    def walk(f, b):
+        if isinstance(f, dict) and isinstance(b, dict):
+            for k in f:
+                if k in b:
+                    walk(f[k], b[k])
+        elif isinstance(f, list) and isinstance(b, list) and len(f) == len(b):
+            for x, y in zip(f, b):
+                walk(x, y)
+        elif isinstance(f, str) and isinstance(b, str) and f != b:
+            for m in lab.finditer(b):
+                ctx = b[max(0, m.start() - 40):m.start()]
+                cut = list(dirty.finditer(ctx))
+                if cut:
+                    ctx = ctx[cut[-1].end():]
+                if len(ctx) < 12:
+                    continue
+                after = b[m.end():m.end() + 40]
+                cut = list(dirty.finditer(after))
+                if cut:
+                    after = after[:cut[0].start()]
+                for at in [i.start() for i in re.finditer(re.escape(ctx), f)][:3]:
+                    rest = f[at + len(ctx):at + len(ctx) + 200]
+                    end = rest.find(after) if len(after) >= 3 else -1
+                    hit = rest[:end].strip() if end > 0 else next((t for t in by_len if rest.startswith(t)), None)
+                    if hit and len(hit) <= 80 and not dirty.search(hit):
+                        votes.setdefault(m.group(0), {}).setdefault(hit, 0)
+                        votes[m.group(0)][hit] += 1
+                        break
+    walk(pack, blinded)
+    out = {l: max(v.items(), key=lambda kv: (kv[1], len(kv[0])))[0] for l, v in votes.items()}
+    return out
+
+
+def unblind_map(pack, blinded=None, name=None):
+    """[(pattern, real words)], longest label first, for unblind()."""
+    pack = pack or {}
+    co = pack.get("company") or {}
+    pairs = []
+    if name or co.get("name"):
+        pairs.append((r"\b[Tt]he Company\b", nice_name(name or co.get("name"))))
+    for i, m in enumerate((pack.get("peer_set") or {}).get("members") or []):
+        pairs.append((rf"\bPeer {i + 1}\b(?!\d)", nice_name(m.get("name") or m.get("label") or "")))
+    for i, c in enumerate((pack.get("market_share") or {}).get("largest_competitors") or [] if isinstance(pack.get("market_share"), dict) else []):
+        pairs.append((rf"\bCompetitor {i + 1}\b(?!\d)", nice_name(c.get("name") or "")))
+    ins = (pack.get("documents") or {}).get("insider_trades_24m") or {}
+    if isinstance(ins, dict):
+        import html as _h
+        for i, (who, v) in enumerate((ins.get("by_person") or {}).items() if isinstance(ins.get("by_person"), dict) else []):
+            title = _h.unescape(str((v or {}).get("title") or "")).strip()
+            pairs.append((rf"\bInsider {i + 1}\b(?!\d)", nice_name(who, person=True) + (f" ({title})" if title else "")))
+        for i, who in enumerate((ins.get("large_holders_not_officers") or {}).keys() if isinstance(ins.get("large_holders_not_officers"), dict) else []):
+            pairs.append((rf"\bLarge holder {i + 1}\b(?!\d)", nice_name(who)))
+    for l, t in _term_labels(pack, blinded).items():
+        pairs.append((r"\b" + re.escape(l) + r"\b", t))
+    pairs = [(p, r) for p, r in pairs if r]
+    pairs.sort(key=lambda pr: -len(pr[0]))
+    return [(re.compile(p), r) for p, r in pairs]
+
+
+def clean_text(s):
+    """Markdown never reaches a reader: bold/italic marks, code ticks and heading hashes go."""
+    if not isinstance(s, str) or re.match(r"https?://", s):
+        return s
+    s = s.replace("**", "").replace("__", "").replace("`", "")
+    s = re.sub(r"(?m)^[ \t]{0,3}#{1,6}[ \t]+", "", s)
+    return round_numbers(s)
+
+
+def round_numbers(s):
+    """House style: numbers a reader sees are rounded. A figure written with three or more
+    decimals (1.5414 years, 14.5584 times) shows one (1.5, 14.6); a percentage with two or more shows one (85.54% -> 85.5%)."""
+    s = re.sub(r"(?<![\w.,/-])(-?\d+\.\d{2,})%", lambda m: f"{float(m.group(1)):.1f}%", s)
+    return re.sub(r"(?<![\w.,/$-])(-?\d+\.\d{3,})(?![\d.%])", lambda m: (f"{float(m.group(1)):.2g}" if abs(float(m.group(1))) < 1 else f"{float(m.group(1)):.1f}"), s)
+
+
+def unblind(o, maps):
+    """Every string in o with the real names back and markdown removed (keys and web addresses stay as they are)."""
+    if isinstance(o, str):
+        if re.match(r"https?://", o):
+            return o
+        for p, r in maps:
+            o = p.sub(lambda _m, r=r: r, o)
+        return clean_text(o)
+    if isinstance(o, dict):
+        return {k: unblind(v, maps) for k, v in o.items()}
+    if isinstance(o, list):
+        return [unblind(v, maps) for v in o]
+    return o
+
+
+def pack_names(outdir, date):
+    """(pack, blinded pack) file names for this run. A pack that a verdict cites (its pack_file) is never
+    overwritten: a later run the same day writes <date>-2-pack.json, <date>-3-pack.json, and so on (P8)."""
+    import glob as _g
+    cited = set()
+    for f in _g.glob(os.path.join(outdir, "*.json")):
+        if f.endswith("pack.json") or f.endswith("pack-blinded.json"):
+            continue
+        try:
+            pf = json.load(open(f, encoding="utf-8")).get("pack_file")
+        except Exception:
+            continue
+        if pf:
+            cited.add(pf)
+    n = 1
+    while True:
+        name = f"{date}-pack.json" if n == 1 else f"{date}-{n}-pack.json"
+        if name not in cited:
+            return name, name.replace("-pack.json", "-pack-blinded.json")
+        n += 1
+
+
+def pack_order(path):
+    """Sort key for pack files: by date, then by run number (<date>-pack.json is run 1)."""
+    import re as _re
+    m = _re.match(r"(\d{4}-\d{2}-\d{2})(?:-(\d+))?-pack", os.path.basename(path))
+    return (m.group(1), int(m.group(2) or 1)) if m else (os.path.basename(path), 0)
+
+
+def reviewed(pack, combo, used, kind, prompt, runs=None):
+    """Section 4d: a second model questions the verdict, up to review.MAX_ROUNDS rounds, before it is posted.
+    Returns (final combo, review record); raises review.Incomplete (a RuntimeError) when either AI can't be reached."""
+    import models, review, style
+    corpus = style._norm(prompt.replace("\\n", " "))
+    chain = [c for c in models.choose()["chain"] if c not in DEAD]
+    if chosen("TRI_REVIEW_MODEL"):
+        chain = [chosen("TRI_REVIEW_MODEL")]   # chosen on the desk: that model alone
+    return review.review(PROTOCOL, blind(pack), combo, used, kind, chain, patient(ask, best_models(chain)), parse_json, check, corpus,
+                         pause=float(os.environ.get("TRI_PAUSE", "4")), runs=runs)
+
+
+def _rounds(rec):
+    import review
+    return review.rounds_of_questions(rec)
+
+
+def review_summary(rec):
+    """The short form of the review that goes on the ai_verdict event and the company page."""
+    return dict(reviewer=rec["reviewer"], reviewers=rec.get("reviewers") or [rec["reviewer"]], rounds=_rounds(rec), outcome=rec["outcome"],
+                disputed=[TEST_KEYS[i - 1] for i in rec["disputed"]], changed=[TEST_KEYS[i - 1] for i in rec["changed"]],
+                objections=sum(len(o["objections"]) for r in rec["rounds"] for o in r["objections"]),
+                overall_before=rec["overall_before"])
+
+
+def build_prompt(pack, kind):
+    import prompts
+    return prompts.render("research_task", PROTOCOL=PROTOCOL, PACK=json.dumps(blind(pack)), KIND=kind)
+
+
+# Section 0e: run 1 reads as Warren Buffett, run 2 as Charlie Munger, run 3 as the mechanical judge.
+# The lens text lives in the protocol (so it is fingerprinted with it); the prompt only names the lens (jobs/prompts.py).
+ROLES = ("buffett", "munger", "mechanical")
+
+
+def run_key(prompt):
+    """What saved runs are matched on: the shared prompt, plus the lens lines when one of them was edited on the desk
+    (with no edits this is the prompt itself, so runs saved before the editor existed still match)."""
+    import prompts
+    lens = [n for n in ("lens_" + r for r in ROLES) if n in prompts.verdict_edits()]
+    return prompt + "".join(prompts.text(n) for n in lens)
+
+
+# ---- The AI chosen on the desk for a retry (research.yml inputs research_model / review_model). Blank = automatic.
+# A chosen model is used alone: if it doesn't answer, the job says so and stops; it never quietly uses another one.
+def chosen(var):
+    import re
+    spec = os.environ.get(var, "").strip()
+    return spec if re.fullmatch(r"(gemini|openrouter):[A-Za-z0-9._/:-]{1,120}", spec) else None
+
+
+def _model(spec):
+    return spec.split(":", 1)[1] if spec else None
+
+
+def with_role(prompt, role):
+    """The run's prompt: the shared prompt plus one line naming its lens (section 0e). The rules stay the same."""
+    import prompts
+    return prompts.render("lens_" + role, PROMPT=prompt)
+
+
+DEAD = set()   # models that refused this job for good (no access, not found); skipped for the rest of the job
+BUSY = set()   # models that were busy (429) during the runs: skipped for the later runs, but the reviewer may still try them
+
+
+def run_models(prompt, kind, with_specs=False):
+    """Three independent runs, one per lens (section 0e: Buffett, Munger, mechanical). Each walks the chain of
+    free models in the same order, best first (Gemini, then OpenRouter), so the other provider's strong models
+    stay free to review: the reviewer must be a different strong model (section 4d item 1)."""
+    import models
+    # the best free models only: no small model, and not the "any free model" router
+    chain = [c for c in models.choose()["chain"] if not c.endswith("openrouter/free")
+             and (not c.startswith("openrouter:") or models.capable(c.split(":", 1)[1]))]
+    rm, vm = chosen("TRI_RESEARCH_MODEL"), chosen("TRI_REVIEW_MODEL")
+    if rm:
+        chain = [rm]   # chosen on the desk: that model alone
+    elif vm:
+        chain = [c for c in chain if _model(c) != _model(vm)]   # keep the chosen reviewer free to review
+    asker = patient(ask, best_models(chain))
+    import style
+    corpus = style._norm(prompt.replace("\\n", " "))
+    runs, used = [], []
+    # Free models can be slow. The whole job gets TRI_RESEARCH_MINUTES (default 75); when it runs
+    # out, the runs that answered are used and the rest count as missing (fewer than 2 = no verdict).
+    stop = time.time() + 60 * float(os.environ.get("TRI_RESEARCH_MINUTES", "75"))
+    for n in range(3):
+        role = ROLES[n]
+        role_prompt = with_role(prompt, role)
+        for spec in chain:
+            if spec in DEAD or spec in BUSY:
+                continue
+            if time.time() > stop:
+                print(f"  time budget used up; run {n + 1} skipped", flush=True); break
+            prov, model = spec.split(":", 1)
+            ok = False
+            for attempt in range(2):
+                try:
+                    time.sleep(float(os.environ.get("TRI_PAUSE", "4")))   # stay under free-tier requests-per-minute
+                    run = parse_json(asker(prov, model, role_prompt))
+                    errs = check(run, kind, corpus)
+                    if errs:
+                        raise ValueError("; ".join(errs))
+                    run["role"] = role   # set by the script, never by the model
+                    actual = LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
+                    runs.append(run); used.append(f"{prov}:{actual}"); ok = True
+                    print(f"  run {n + 1} ({role}) answered by {prov}:{actual}", flush=True)
+                    break
+                except urllib.error.HTTPError as e:
+                    print(f"  {spec}: HTTP {e.code}", flush=True)
+                    if e.code in (400, 401, 402, 403, 404):   # not available to this key (402: the service wants a paid plan)
+                        DEAD.add(spec); break
+                    if e.code == 429:   # busy or out of free quota for now; minutes later, at review time, it may answer
+                        BUSY.add(spec); break
+                except Exception as e:
+                    print(f"  {spec} attempt {attempt + 1} failed: {e}", flush=True)
+            if ok:
+                break
+    return (runs, used) if with_specs else runs
+
+
+# ---- Saved runs and the early check: when no reviewer model has allowance left, the three bots' work is kept for the next
+# job instead of being thrown away. ----
+PENDING_REPO = "Orbis-Cap/TRI-private"
+PENDING_DAYS = 2   # saved runs older than this are not reused: the verdict would be dated too long before it is posted
+
+
+def _sha(text):
+    import hashlib
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _pending_api(path, method="GET", body=None):
+    tok = os.environ.get("TRI_PRIVATE_TOKEN")
+    if not tok:
+        return None
+    req = urllib.request.Request(f"https://api.github.com/repos/{PENDING_REPO}/contents/{path}", method=method,
+                                 data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
+def pending_path(cid, kind):
+    return f"pending-runs/{cid}-{kind}.json"
+
+
+def pending_load(cid, kind):
+    """The runs a failed review left behind for this company and kind, or None. Kept in the PRIVATE repo, never posted
+    anywhere, until a later job finishes the review and records them with everything else."""
+    try:
+        meta = _pending_api(pending_path(cid, kind))
+        if not meta or not meta.get("content"):
+            return None
+        import base64
+        rec = json.loads(base64.b64decode(meta["content"]))
+        rec["_sha"] = meta.get("sha")
+        return rec
+    except Exception as e:
+        print("saved runs unavailable:", e, flush=True)
+        return None
+
+
+def pending_ok(rec, kind, today):
+    """Reusable only when it is for the same kind, the same protocol text and at most PENDING_DAYS old. The prompt itself
+    (pack + protocol) is compared later, after the pack is rebuilt for the saved date and price."""
+    if not rec or rec.get("kind") != kind or rec.get("protocol_sha256") != protocol_sha256():
+        return False
+    try:
+        age = (dt.date.fromisoformat(today) - dt.date.fromisoformat(rec["date"])).days
+    except Exception:
+        return False
+    return 0 <= age <= PENDING_DAYS and len(rec.get("runs") or []) >= 2
+
+
+def pending_save(cid, kind, date, price, prompt, runs, used):
+    import base64
+    rec = dict(kind=kind, date=date, price=price, protocol_sha256=protocol_sha256(), prompt_sha256=_sha(run_key(prompt)), runs=runs, used=used,
+               saved_at=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    try:
+        old = _pending_api(pending_path(cid, kind))
+        body = dict(message=f"Runs kept for a later review: {cid} {kind} {date}", content=base64.b64encode(json.dumps(rec).encode()).decode())
+        if old and old.get("sha"):
+            body["sha"] = old["sha"]
+        if _pending_api(pending_path(cid, kind), "PUT", body) is not None:
+            print(f"The {len(runs)} runs are kept privately; the next job for this company within {PENDING_DAYS} days starts at the review "
+                  "if the evidence and protocol are unchanged.", flush=True)
+            return True
+    except Exception as e:
+        print("couldn't keep the runs for later:", e, flush=True)
+    return False
+
+
+def pending_drop(cid, kind):
+    try:
+        old = _pending_api(pending_path(cid, kind))
+        if old and old.get("sha"):
+            _pending_api(pending_path(cid, kind), "DELETE", dict(message=f"Runs used: {cid} {kind}", sha=old["sha"]))
+    except Exception as e:
+        print("couldn't remove the used runs:", e, flush=True)
+
+
+PING = 'Reply with the JSON object {"ok": true} and nothing else.'
+
+
+def ready_models(chain, need, exclude_models=()):
+    """Ask each model a one-line question, best first, until `need` different models answer. Costs one tiny request per
+    model tried, and saves the hour a job used to spend before learning that no reviewer had allowance left."""
+    got = []
+    for spec in chain:
+        prov, model = spec.split(":", 1)
+        if model in exclude_models or model in {g.split(":", 1)[1] for g in got} or spec.endswith("openrouter/free"):
+            continue
+        try:
+            ask(prov, model, PING)
+            got.append(spec)
+        except Exception as e:
+            print(f"  check {spec}: {str(e)[:120]}", flush=True)
+        if len(got) >= need:
+            break
+    return got
+
+
+def stop(msg):
+    """End the job with a plain reason. In CI the reason is also written to TRI_STOP_FILE, and research.yml puts it in
+    data/research-stops/<id>.json so the desk can say why the last try stopped."""
+    f = os.environ.get("TRI_STOP_FILE")
+    if f:
+        with open(f, "w") as fh:
+            fh.write(str(msg)[:1000])
+    sys.exit(msg)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("id"); ap.add_argument("--kind", default="entry"); ap.add_argument("--date", default=dt.date.today().isoformat())
+    ap.add_argument("--price", type=lambda v: float(v) if str(v).strip() else None); ap.add_argument("--pack-only", action="store_true")
+    ap.add_argument("--rerun-reason", default=os.environ.get("TRI_RERUN_REASON", ""))
+    a = ap.parse_args()
+    # A company that already has an entry verdict is researched again only to fix data or code (P8), before the owner decides
+    from common import events as _evs
+    earlier = [e for e in _evs() if e.get("type") == "ai_verdict" and e.get("id") == a.id and e.get("kind", "entry") == a.kind == "entry"]
+    if earlier and not a.pack_only:
+        if len(a.rerun_reason.strip()) < 20:
+            stop("This company already has an AI verdict. A re-run needs a reason of 20+ characters naming the data or code fix (rerun_reason).")
+        if any(e.get("type") == "owner_decision" and e.get("id") == a.id for e in _evs()):
+            stop("The owner has already decided on this company, so its verdict can't be re-run.")
+    if not a.pack_only:   # the prompts are read from the private repo; stop now, with the reason, if they can't be used
+        import prompts
+        try:
+            prompts.ready()
+        except prompts.Unavailable as e:
+            stop(str(e))
+    import models as _m
+    rm, vm = chosen("TRI_RESEARCH_MODEL"), chosen("TRI_REVIEW_MODEL")
+    if rm and vm and _model(rm) == _model(vm):
+        stop(f"The research bots and the Review Bot were both set to {rm}. The reviewer has to be a different AI from the one "
+                 "that wrote the verdict (section 4d), so nothing was started. Pick another model for one of them.")
+    for who, spec in (("research bots", rm), ("Review Bot", vm)):
+        if spec and (spec.endswith("openrouter/free") or (spec.startswith("openrouter:") and not _m.capable(_model(spec)))):
+            stop(f"The AI chosen for the {who}, {spec}, is too small to write or check a verdict under the rules (section 4d), "
+                 "so nothing was started. Pick a larger model or Automatic.")
+    saved, pack, no_reviewer = None, None, False
+    if not a.pack_only:
+        saved = pending_load(a.id, a.kind)
+        if saved and rm and any(_model(u) != _model(rm) for u in saved.get("used") or []):
+            print(f"Kept runs not reused: they were written by {', '.join(saved['used'])}, and {rm} was chosen for this retry.", flush=True)
+            saved = None
+        if saved and vm and _model(vm) in {_model(u) for u in saved.get("used") or []}:
+            print(f"Kept runs not reused: {vm}, chosen as reviewer, wrote some of them.", flush=True)
+            saved = None
+        if pending_ok(saved, a.kind, a.date):
+            # Rebuild the pack for the saved date and price; the runs are reused only if the prompt is the same to the byte
+            p2 = evidence_pack(a.id, saved["date"], saved["price"])
+            if _sha(run_key(build_prompt(p2, a.kind))) == saved.get("prompt_sha256"):
+                pack, a.date, a.price = p2, saved["date"], saved["price"]
+                print(f"Reusing the {len(saved['runs'])} runs kept from {saved['date']} ({', '.join(saved['used'])}): same evidence, "
+                      "same protocol; only the review is left.", flush=True)
+            else:
+                print("Kept runs not reused: the evidence or protocol changed since they were written.", flush=True)
+                saved = None
+        else:
+            saved = None
+        # Early check: the runs need one model and the review a second, different one. Stop now, before any long request,
+        # if the free services can't supply that.
+        chain0 = [c for c in _m.choose()["chain"] if not c.endswith("openrouter/free")
+                  and (not c.startswith("openrouter:") or _m.capable(c.split(":", 1)[1]))]
+        busy = ("isn't answering right now: its free allowance is probably used up (it resets daily), or it isn't available "
+                "to this key. Nothing was started and no other AI was used in its place. Pick another model or Automatic.")
+        if saved:
+            ok = ready_models([vm] if vm else chain0, 1, exclude_models={u.split(":", 1)[1] for u in saved["used"]})
+            if not ok:
+                stop(f"The Review Bot's chosen AI, {vm}, {busy}" if vm else
+                         "No reviewer model has free allowance left right now; the kept runs stay for the next job. Nothing recorded.")
+        elif rm or vm:
+            first_ok = ready_models([rm] if rm else [c for c in chain0 if _model(c) != _model(vm)], 1)
+            if not first_ok:
+                stop(f"The research bots' chosen AI, {rm}, {busy}" if rm else
+                         "No free model is answering for the research bots right now, so nothing was asked. Nothing recorded.")
+            if not ready_models([vm] if vm else chain0, 1, exclude_models={_model(first_ok[0])}):
+                if vm:
+                    stop(f"The Review Bot's chosen AI, {vm}, {busy}")
+                no_reviewer = True
+        else:
+            n_ready = len(ready_models(chain0, 2))
+            if n_ready == 0:
+                stop("No free model is answering right now, so nothing was asked. Nothing recorded; run it again after the free allowances reset.")
+            no_reviewer = n_ready < 2   # the bots can still run and be kept; only the review waits for the next job
+    if pack is None:
+        if a.price is None:   # automatic runs: the last close on or before the research date (raw, as traded)
+            import evidence
+            from common import company, events as _events
+            a.price = evidence.close_price(company(_events(), a.id).get("ticker"), a.date)
+            print("price for Test 7: last close", a.price)
+        pack = evidence_pack(a.id, a.date, a.price)
+    outdir = os.path.join(ROOT, "research", a.id)
+    os.makedirs(outdir, exist_ok=True)
+    import irsite
+    irsite.save(outdir)   # the website documents read for the pack: text kept here, originals to the release
+    pack_f, blind_f = pack_names(outdir, a.date)
+    json.dump(pack, open(os.path.join(outdir, pack_f), "w"), indent=1)
+    json.dump(blind(pack), open(os.path.join(outdir, blind_f), "w"), indent=1)   # the one to paste into a chatbot
+    if a.pack_only:
+        print("packs written; paste PROTOCOL.md + the BLINDED pack into any chatbot (manual path)"); return
+    prompt = build_prompt(pack, a.kind)
+    if saved:
+        runs, used = saved["runs"], saved["used"]
+    else:
+        runs, used = run_models(prompt, a.kind, with_specs=True)
+    if len(runs) < 3 and (len(runs) < 2 or len({u.split(':', 1)[1] for u in used}) < 2):
+        stop("Not enough valid runs (need 3 valid runs, or 2 on different models). Nothing recorded."
+             + (f" The chosen AI, {rm}, stopped answering part way; no other AI was used in its place." if rm else ""))
+    if len({u.split(':', 1)[1] for u in used}) < 2:
+        print("Note: all three runs used one model; the reviewer is a different model, from another provider when one answers (section 4d).")
+    first = combine(runs, pack, a.kind)
+    if no_reviewer:
+        # Only one model answered the early check: keep the runs now rather than spend an hour asking busy reviewers
+        pending_save(a.id, a.kind, a.date, a.price, prompt, runs, used)
+        stop("No second free model was answering for the review, so the runs are kept for the next job and nothing is recorded.")
+    try:
+        combo, rev = reviewed(pack, first, used, a.kind, prompt, runs)
+    except RuntimeError as e:
+        if not saved:
+            pending_save(a.id, a.kind, a.date, a.price, prompt, runs, used)
+        stop(f"Review (section 4d) incomplete: {e}. Nothing recorded; run the research again later.")
+    if saved:
+        pending_drop(a.id, a.kind)   # used: the research file below holds them now
+    import models
+    in_use = json.load(open(os.path.join(ROOT, "research", "models-in-use.json")))
+    rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=PROTOCOL_VERSION, protocol_sha256=protocol_sha256(), kind=a.kind, judged_at=dict(date=a.date, price=a.price),
+               models=used, runs=runs, combined=combo, combined_before_review=first, review=rev, consensus=rev["outcome"] == "agreed", pack_file=pack_f,
+               runs_kept_from=(saved.get("saved_at") if saved else None))   # the runs were written by an earlier job whose review couldn't run
+    import prompts
+    if rm or vm:   # chosen on the desk for this retry (only written when chosen, so other records keep their shape)
+        rec["chosen_models"] = {"research": rm or "automatic", "review": vm or "automatic"}
+    if prompts.edits_used():   # the version (a fingerprint) of each edited prompt used; the text stays private
+        rec["prompt_edits"] = prompts.edits_used()
+    fname = f"{a.date}-{a.kind}.json"
+    n = 2
+    while os.path.exists(os.path.join(outdir, fname)):   # never overwrite an earlier verdict's research file
+        fname = f"{a.date}-{a.kind}-{n}.json"; n += 1
+    json.dump(rec, open(os.path.join(outdir, fname), "w"), indent=1)
+    import hashlib
+    rec_sha = hashlib.sha256(open(os.path.join(outdir, fname), "rb").read()).hexdigest()   # the record pins the research file
+    if rev["outcome"] != "agreed":   # the owner's rule: no consensus, no verdict (section 4d)
+        ev = dict(type="ai_no_consensus", date=a.date, id=a.id, kind=a.kind, protocol=PROTOCOL_VERSION, protocol_sha256=protocol_sha256(), model=",".join(used),
+                  file=f"research/{a.id}/{fname}", file_sha256=rec_sha, disputed=[TEST_KEYS[i - 1] for i in rev["disputed"]],
+                  reviewers=rev.get("reviewers") or [rev["reviewer"]], rounds=_rounds(rev))
+        if earlier and a.kind == "entry":   # a re-run that stalls sets the earlier verdict aside too (the owner sees no AI verdict)
+            ev.update(rerun_reason=a.rerun_reason.strip(), supersedes=dict(date=earlier[-1]["date"], file=earlier[-1].get("file"), result=earlier[-1].get("result")))
+        if os.environ.get("TRI_INBOX") == "1":
+            os.makedirs(os.path.join(ROOT, "inbox"), exist_ok=True)
+            json.dump(ev, open(os.path.join(ROOT, "inbox", f"ai-{a.id}-{a.date}-no-consensus.json"), "w"), indent=1)
+        else:
+            protocol_entry(ev)
+            add(ev)
+        print(f"No consensus after {_rounds(rev)} rounds of questions on {ev['disputed']}: no verdict posted; the stalemate is recorded.")
+        return
+    ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=models.calibrated(in_use, used), protocol=PROTOCOL_VERSION, protocol_sha256=protocol_sha256(), kind=a.kind, result=combo["overall"],
+             tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"],
+                                            **({"revised_from": t["revised_from"]} if t.get("revised_from") else {}), **({"disputed": True} if t.get("disputed") else {})}
+                    for t in combo["tests"]},
+             disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}", file_sha256=rec_sha, review=review_summary(rev))
+    if prompts.verdict_edits():
+        ev["prompt_edits"] = prompts.verdict_edits()   # versions only (the text stays private); part of the calibrated code version
+    if earlier and a.kind == "entry":
+        ev.update(rerun_reason=a.rerun_reason.strip(), supersedes=dict(date=earlier[-1]["date"], file=earlier[-1].get("file"), result=earlier[-1].get("result")))
+    if os.environ.get("TRI_INBOX") == "1":   # CI: the workflow appends it after pulling the latest log (no chain conflicts)
+        os.makedirs(os.path.join(ROOT, "inbox"), exist_ok=True)
+        json.dump(ev, open(os.path.join(ROOT, "inbox", f"ai-{a.id}-{a.date}.json"), "w"), indent=1)
+        print("verdict saved to inbox/")
+    else:
+        protocol_entry(ev)
+        add(ev)
+
+
+def protocol_entry(ev):
+    import ledger
+    e = ledger.protocol_entry(ROOT, ev)
+    if e:
+        print("added config_change: protocol", e["protocol"], e["protocol_sha256"][:16])
+
+
+if __name__ == "__main__":
+    main()
