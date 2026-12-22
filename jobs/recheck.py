@@ -162,7 +162,7 @@ def main(argv):
         if say:
             issue_once(f"Stored prices of {ticker} need a look", state="open", body=
                        f"A full recheck of {company(evs, cid).get('name', cid)} since {start}, against Tiingo and {label(name)}, found:\n\n" + "\n".join(f"- {s}" for s in say) +
-                       "\n\nNothing was rewritten. If a dividend or split is missing, check the company's filings and record it on the owner desk or with a correction entry.")
+                       "\n\nNothing was rewritten. If a dividend or split is missing, check the company's filings and add it on the owner desk (Record company news). For anything else, the desk's Put something right card adds a dated correction.")
         evs = events()
         state[cid] = dict(day=day, seq=evs[-1]["seq"])
     if not dry:

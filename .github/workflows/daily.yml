@@ -81,7 +81,7 @@ jobs:
       - name: Commit
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          tools/push.sh "Daily record $(date -u +%F) [skip ci]" events data site/data site/feed.xml proofs inbox research/models-in-use.json
+          tools/push.sh "Daily record $(date -u +%F) [skip ci]" events data site/data site/feed.xml proofs inbox letters research/models-in-use.json
       - name: Report a step that failed (everything that worked is saved above)
         if: always() && (steps.inbox.outcome == 'failure' || steps.prices.outcome == 'failure' || steps.recheck.outcome == 'failure' || steps.reviews.outcome == 'failure' || steps.edgar.outcome == 'failure' || steps.deadlines.outcome == 'failure' || steps.notify.outcome == 'failure')
         run: |
