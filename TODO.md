@@ -11,6 +11,48 @@ Standing rules, checked in every section:
 - The approved look stays: beach art, Lora and Lato, palm logo, four-pillar strip, no page scroll, panels fill the screen.
 - The ledger stays a resettable test record until the owner says the site is finished (Go live needs the owner's word).
 
+## Requirements check, 22 Dec 2026
+
+All 75 numbered requirements, against the code on main, the site in a browser (a local copy of main) and spot checks of the live site.
+
+**Built and checked (64)**
+
+| ID | Evidence |
+|---|---|
+| P1–P11 | Page scan finds no “you”, style check 0 problems, ledger and secret-scan tests pass, art and fonts seen on every page |
+| F1.1–F1.9 | Every page opened at the 12 sizes in F1.2: no page scroll, nothing cut off (one fault found and fixed: the numbers table on company records). View, opacity, expand, keyboard and labels tried on desktop, tablet and phone |
+| F2.1–F2.3, F3.1–F3.2 | Opened and clicked through; calendar keys, picker and month ends tried |
+| F4.1–F4.4, F4.6, F4.7 | Figures match the build, the chain check passes in the browser, a draw replays to the same company |
+| F5.1 | Self-hosted comments replaced Giscus (owner, 11 Dec); posting, replying and voting tried against a stand-in service, moderator tests pass |
+| F6.1–F6.3, F7.1, F7.3 | Search, filters, slider, older years, checking page and record viewer tried; the owner recorded decisions from the desk on 12 and 18 Dec |
+| B1–B5, B3a, B8, B10 | 197 Python and 5 Node test files pass; the build and deploy ran after every merge today |
+| M1–M5, M8–M10 | Unit tests; an independent recount matched to the cent on 18 Dec |
+| D1–D6, D8, D9 | Draws, nightly runs, the filing reader and the Go live rehearsal all ran on Actions (rehearsal 19 Dec) |
+| A1, A2, A4 | Unit tests, and the packs of the three researched companies |
+
+**Built, with a gap or a step not yet seen for real (9)**
+
+| ID | Evidence |
+|---|---|
+| F4.5 | Live quotes cover at most 50 holdings; the rest show the last close, with its date |
+| F4.8 | RSS works. Email alerts are written but off until there is a newsletter key |
+| F7.2 | The page and its YouTube player are built; the owner's own video file is awaited |
+| B6 | The monthly copy is only rehearsed (first real run after Go live) and the yearly seal is only unit tested |
+| B7 | Every researched company so far was a Fail, so a real Pass followed by a buy hasn't happened yet |
+| B9 | The missed-run alert still expects a Friday run that no longer exists, so it raises a false alarm |
+| M6 | Fee rates: a later rate change would re-cost past sales too; it must apply from its own date only |
+| M7 | Takeovers, mergers, spin-offs and delistings are unit tested only. Nothing prompts the 30-day review after a stock merger |
+| D7 | Stamping runs on the test record; permanent archives start at Go live |
+
+**Not done (2)**
+
+| ID | Evidence |
+|---|---|
+| A3 | Calibration has not passed: the last run (19 Dec, Visa) gave Fail where Pass was expected |
+| A5 | The trial on 10 companies was agreed by the owner on 12 Dec and has not been run |
+
+Also open from the protocol (rule 10): an owner override recorded after the 30-day research window is reported but not refused.
+
 ## 1. Site frontend
 
 Done
