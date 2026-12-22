@@ -233,6 +233,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
   <header><h2>Review a Warren–Charlie holding</h2>
   <p class="lead">After each annual report, or big news, I record whether a holding stays or goes. Under their rules a sale needs one of four reasons; a falling price alone is never one.</p></header>
   <p class="empty hide" id="rNone">The Warren–Charlie Portfolio holds nothing yet, so there is nothing to review.</p>
+  <div class="queue" id="rDue" hidden></div>
   <div id="rForm" class="fields">
     <label class="field"><span>Company</span><select id="rId"></select></label>
     <div class="field"><span>Before I decide</span><button class="btn small ghost" id="rRead" type="button" style="justify-self:start">Have the AIs read its newest filings</button><small>Tests 1 to 6 again. Their view appears on the company's page when they are done, which can take a few hours.</small></div>
@@ -716,6 +717,15 @@ loadHeld();
 
 // ---------- Warren–Charlie review
 if (!wcHeld.length) { $("#rNone").classList.remove("hide"); $("#rForm").classList.add("hide"); }
+// Reviews that are due: filings and news on a holding, found by the nightly jobs (site.json reviews_due) and not yet reviewed
+const rDue = (D.reviews_due || []).filter(r => wcHeld.some(p => p.id === r.id)), DUE_KIND = {annual: "New annual report", event: "Big news", quarterly: "New quarterly report", redraw: "Chance drew it again", merger: "Shares from a merger"};
+if (rDue.length) {
+  $("#rDue").hidden = false; $("#tHeld").classList.add("alert"); $("#tHeld span").textContent = `Warren–Charlie holdings, ${rDue.length} due a review`;
+  $("#rDue").innerHTML = rDue.map((r, i) => `<div class="qitem"><div class="who"><b>${label(wcHeld.find(p => p.id === r.id))}</b><small>${esc(DUE_KIND[r.kind] || "Due a review")}, ${fmt(r.date)}. ${esc(r.why)}${/^https:\/\//.test(r.url || "") ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">Read the filing</a>` : ""}</small></div>
+    <div class="right"><button class="btn small" type="button" data-due="${i}">Review</button></div></div>`).join("");
+  $("#rDue").onclick = e => { const b = e.target.closest("[data-due]"); if (!b) return; const r = rDue[+b.dataset.due];
+    $("#rId").value = r.id; $("#rId").dispatchEvent(new Event("change")); $("#rKind").value = r.kind === "merger" ? "event" : r.kind; $("#rForm").scrollIntoView({behavior: "smooth", block: "start"}); };
+}
 $("#rId").innerHTML = wcHeld.map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join("");
 const rSync = () => { const sell = radio("rRes") === "sell"; $("#rRuleBox").classList.toggle("hide", !sell); $("#rT7Box").classList.toggle("hide", sell); $("#rMosBox").classList.toggle("hide", sell); };
 $$('input[name="rRes"]').forEach(x => x.addEventListener("change", rSync)); rSync();
