@@ -737,8 +737,10 @@ ol.src{margin:0 0 6px 18px;padding:0;font-size:12px;color:var(--muted)}ol.src li
 .bot .vs-why{margin:4px 0}
 .rb-ex{padding-left:1.2em}.rb-ex p{margin:4px 0}
 .nums{margin:6px 0 4px}.nums summary{cursor:pointer;font-weight:600}
+.vs{grid-template-columns:minmax(0,1fr)}   /* a wide table scrolls inside its own box; it never widens the company record */
+.vs-runs>*,.nums,.bot{min-width:0;max-width:100%}.vs-row{overflow-wrap:anywhere}
 .nums-wrap{overflow-x:auto}
-.nums-t{border-collapse:collapse;font-size:13px;width:100%;margin:8px 0}
+.nums-t{overflow-wrap:normal;border-collapse:collapse;font-size:13px;width:100%;margin:8px 0}
 .nums-t th,.nums-t td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line,#e6dfd3);vertical-align:top}
 .nums-t th{font-weight:600;color:var(--muted)}
 .nums-t td:first-child{min-width:14em}
