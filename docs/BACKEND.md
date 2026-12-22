@@ -59,12 +59,29 @@ not refuse an override made after that (the owner's choice, 22 December 2026), a
 |---|---|---|
 | Tiingo has no price for one company | the others go on; an issue opens after a week | record a ticker change or a corporate event |
 | SPY, RSP, drand, EDGAR or the mail service is down | the rest of the night is saved, then the run fails so it is seen | nothing: the next pass picks it up |
+| Tiingo has nothing by the next day | the backup sources are asked (see Price sources) | nothing, unless an issue says two sources disagree |
 | FRED (T-bill) is down | cash keeps the last rate; an issue opens after 10 days | nothing, or check FRED |
 | A draw's job dies after its request | `draw-sweep.yml` finishes the same request: same list, same round, same company | nothing |
 | A desk entry breaks a rule | it moves to `inbox/rejected/` with the reason, and an issue opens | correct it and save it again |
 | The nightly job's own entry is refused | an issue shows the entry and the reason | fix the cause; the next run adds it |
 | The record fails verification | nothing is written by anyone, and desk entries wait | find the line `tri.py verify` names; restore the file from git |
 | An issue can't be opened | the job goes on and tries again next run | nothing |
+
+## Price sources
+
+`config/price-sources.json` lists the sources, best first, for live quotes (`api/_prices.js`) and for closes, dividends
+and splits (`jobs/pricesources.py`). Tiingo leads both. Each needs its key; Yahoo has none.
+
+- **`signed_off`** names the sources the owner has permission to show in public. Only those can put a price on the site or
+  the record. The others may still check prices, and answer the desk's look-up, which only the owner sees.
+- **Live**: each source is asked only for the tickers the ones above it left out. The record never uses live quotes.
+- **Closes**: a backup is asked only once the day is over in UTC, for what Tiingo still lacks. It must agree with the last
+  stored close and with a second source; a company with nothing stored yet waits until two sources agree. A disagreement
+  records nothing and opens an issue. The entry's `source` and `data/price-notes.csv` say where a price came from.
+- **Full recheck** (`jobs/recheck.py`): a holding's whole history against Tiingo and a second source, after a split,
+  merger, spin-off, ticker change, special dividend or a backup's close, and otherwise every 90 days. What both sources
+  agree is missing is added as a dated correction. Stored closes and entries are never rewritten; differences open an issue.
+- After adding a key, run the **Price sources check** workflow. It compares every source with Tiingo and writes nothing.
 
 ## Changing things safely
 
@@ -84,21 +101,20 @@ not refuse an override made after that (the owner's choice, 22 December 2026), a
 
 ## Small state files
 
-None of these hold results. Deleting one repeats some work at worst.
+Deleting one repeats some work at worst, except where noted.
 
 | File | What it remembers |
 |---|---|
 | `data/alerts.json` | reminders already sent |
 | `data/edgar-seen.json` | per company, the newest filing date seen and the last 30 days' filings |
 | `data/price-reads.json` | per company, the day its last 14 days were last read again |
+| `data/price-rechecks.json` | per company, the day of its last full recheck |
+| `data/price-notes.csv` | closes that came from a backup source, and what they were checked against (keep this one) |
 | `data/notified.json` | the last entry mailed out |
 | `data/live-failures.txt` | live price checks failed in a row |
 
 ## Known limits
 
-- Live quotes (`api/_prices.js`) come from Tiingo, every holding in one request (`PRICE_API_KEY` in Vercel). Finnhub is
-  the backup, one request a ticker, so without Tiingo only 50 holdings have a live price and the rest show the last
-  official close. The record never uses live quotes.
 - Each nightly pass reads tonight's row for every company in one request per 100 (`prices.tiingo_latest`), and spends the
   rest of Tiingo's 50 requests an hour reading companies one by one: those with a day missing first, then the ones read
   that way longest ago. Tiingo's documentation doesn't describe the many-ticker request. If it stops working, the job goes
