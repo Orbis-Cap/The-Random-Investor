@@ -44,7 +44,7 @@ def main():
         "## What chance handed me",
         "",
         f"- {len(drawn)} companies drawn in {year}; {len(passed)} passed all seven tests: " + (", ".join(p["ticker"] for p in passed) or "none") + ".",
-        f"- Owner overrides of the AI verdict, all years: {S['overrides']} of {S['decisions']}.",
+        f"- Owner overrides of the AI verdict, all years: {S['overrides']} of {S['with_ai']}.",
         "",
         "[One paragraph per Pass: why it passed, in plain words. Verdict first.]",
         "",

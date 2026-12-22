@@ -915,3 +915,10 @@ details.yr>summary{position:static}
   overflow:visible;max-height:none;height:auto;min-height:0;flex:none}
 .portrait .panel .glass>.expand{display:none}
 .portrait .panel .disc{display:flex;flex-direction:column;gap:12px}
+
+/* Drawn, not decided yet */
+.chip.pending,.day .tk.pending{color:#5a5650;background:#e4e1da}
+.facts .chip{display:inline-flex;margin-top:3px;font-size:11px}
+/* The unselected portfolio's small heading was gold on beige, too faint to read */
+.pf-switch button[aria-selected="false"] .eyebrow{color:#6d4c10}
+.portrait .day .tks .tk.rev{letter-spacing:0;padding:0 2px}
