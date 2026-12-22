@@ -39,6 +39,7 @@ window.TRI_ENTRY = (() => {
     if (WORDED.has(k)) return WORD[v] || v;
     if (DAY.test(v)) return day(v);
     if (TIME.test(v)) return `${day(v)}, ${v.slice(11, 16)} UTC`;
+    if (k === "sec_fee_note") return String(v).replace(/; update with a config_change.*/, "");
     return LABEL[v] && /^(disputed|changed|disagreements|tests_overridden)$/.test(k) ? LABEL[v] : v;
   }
   function value(k, v) {
