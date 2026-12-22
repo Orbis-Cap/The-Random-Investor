@@ -256,7 +256,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
     <label class="field" data-for="cash_takeover delisting"><span id="kPxLbl">Price paid per share ($)</span><input id="kPx" type="number" step="0.0001" min="0" inputmode="decimal"></label>
     <label class="field" data-for="stock_merger spinoff ticker_change"><span id="kTkLbl">New ticker</span><input id="kTk" placeholder="ABC" autocapitalize="characters"></label>
     <label class="field" data-for="stock_merger spinoff"><span>New company's name</span><input id="kNm"></label>
-    <label class="field" data-for="stock_merger spinoff"><span>SEC number (optional)</span><input id="kCik" inputmode="numeric"><small>The new company's CIK on sec.gov. It keeps the record straight if the ticker changes later.</small></label>
+    <label class="field" data-for="stock_merger spinoff"><span>SEC number (CIK)</span><input id="kCik" inputmode="numeric"><small>The new company's CIK on sec.gov. It keeps the record straight if the ticker changes later.</small></label>
     <label class="field" data-for="stock_merger spinoff"><span>New shares for each old share</span><input id="kRatio" type="number" step="0.000001" min="0" inputmode="decimal"></label>
     <label class="field" data-for="stock_merger"><span>Cash per share ($)</span><input id="kCash" type="number" step="0.0001" min="0" inputmode="decimal"><small>Only if part of the deal was paid in cash.</small></label>
     <label class="field" data-for="stock_merger"><span>Buyer's closing price ($)</span><input id="kNewPx" type="number" step="0.0001" min="0" inputmode="decimal"><small>On the day it took effect; needed only with cash.</small></label>
@@ -625,8 +625,8 @@ $("#kMake").onclick = () => {
     if (a === "delisting") { if (px === "") return err("Give the last trade price (0 if there was none)."); ev.price = +px; }
     if (a === "stock_merger" || a === "spinoff") {
       if (!tk || !(ratio > 0)) return err("Give the new ticker and how many new shares came for each old share.");
-      Object.assign(ev, {new_id: cik ? "CIK" + cik.padStart(10, "0") : "TICKER-" + tk, new_ticker: tk, new_name: $("#kNm").value.trim() || tk, ratio});
-      if (cik) ev.new_cik = cik.padStart(10, "0");
+      if (!cik) return err("Give the new company's SEC number (CIK), from sec.gov. Without it I'd get no alerts about its filings.");
+      Object.assign(ev, {new_id: "CIK" + cik.padStart(10, "0"), new_cik: cik.padStart(10, "0"), new_ticker: tk, new_name: $("#kNm").value.trim() || tk, ratio});
       if (a === "spinoff") { const cs = +$("#kCs").value / 100; if (!(cs > 0 && cs < 1)) return err("Give the share of the original cost that moved to the new company, between 0% and 100%."); ev.cost_share = cs; }
       if (a === "stock_merger" && +$("#kCash").value > 0) { if (!(+$("#kNewPx").value > 0)) return err("When part of the deal was cash, I also need the buyer's closing price that day."); ev.cash_per_share = +$("#kCash").value; ev.new_price = +$("#kNewPx").value; }
     }
