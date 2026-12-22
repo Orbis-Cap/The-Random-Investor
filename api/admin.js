@@ -179,6 +179,7 @@ export function letterProblem(text) {
   return null;
 }
 
+const FIGURES = new Set(["price", "ratio", "cash_per_share", "new_price", "cost_share", "amount", "date"]);   // as REPLACEABLE in tools/ledger.py
 // Why an entry can't be saved, or null. The record's full checks run in the build job (tools/ledger.py); this catches
 // the slips that can be told apart here, so the owner sees them at once instead of in an issue minutes later.
 export function entryProblem(e, now = new Date()) {
@@ -201,6 +202,15 @@ export function entryProblem(e, now = new Date()) {
   } else if (e.type === "correction") {
     if (!Number.isInteger(e.target_seq) || e.target_seq < 0) return "Pick the entry to put right.";
     const why = words("reason", 20, 5000, "The correction"); if (why) return why;
+    if (e.cancels !== undefined && (e.cancels !== true || e.replaces !== undefined)) return "Either put a figure right or cancel the entry, not both.";
+    if (e.replaces !== undefined) {   // the record checks each one against the entry itself (figure_errors in tools/ledger.py)
+      const r = e.replaces, ks = r && typeof r === "object" && !Array.isArray(r) ? Object.keys(r) : [];
+      if (!ks.length) return "Give the figure that is wrong, and the right one.";
+      for (const k of ks) {
+        if (!FIGURES.has(k)) return "That figure can't be put right from the desk.";
+        if (k === "date" ? !/^\d{4}-\d{2}-\d{2}$/.test(String(r[k])) || r[k] > now.toISOString().slice(0, 10) : !(typeof r[k] === "number" && isFinite(r[k]) && r[k] >= 0)) return k === "date" ? "Give a day that has happened." : "Give the right figure as a number.";
+      }
+    }
   }
   if (e.type === "letter") {
     if (!Number.isInteger(e.year) || e.year >= now.getUTCFullYear()) return "A letter is for a year that has finished.";

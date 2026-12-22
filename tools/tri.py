@@ -79,6 +79,11 @@ def deal_name(action):
     return "Spin-off" if action == "spinoff" else action.replace("_", " ").capitalize()
 
 
+def put_right(x):
+    """The note of a company-news entry, saying so if a figure in it was corrected later."""
+    return (x.get("note", "") + (f" (A figure here was put right on {x['corrected']}.)" if x.get("corrected") else "")).strip()
+
+
 def received_from(evs):
     """{id: the drawn company it came from} for shares received in a merger or spin-off. Such a company was never drawn, so
     it has no record page of its own: its story goes on the page of the company the shares came from."""
@@ -97,7 +102,7 @@ def received_story(res, cid, origin):
         rows = [dict(date=r["date"], type=f"Warren–Charlie {r['kind']} review", result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(nid, [])] + \
                [dict(date=r["date"], type="Random yearly review", result=r["result"], rule="RW1" if r["result"] == "exit" else None,
                      note="The random draw said " + ("Sell." if r["result"] == "exit" else "Hold.")) for r in res["random_reviews"].get(nid, [])] + \
-               [dict(date=x["date"], type=deal_name(x["action"]), result="hold" if x["action"] == "spinoff" else "exit", rule=None, note=x.get("note", "")) for x in res["corporate"].get(nid, [])]
+               [dict(date=x["date"], type=deal_name(x["action"]), result="hold" if x["action"] == "spinoff" else "exit", rule=None, note=put_right(x)) for x in res["corporate"].get(nid, [])]
         out.append(dict(id=nid, ticker=c.get("ticker"), name=display_name(c.get("name")), events=sorted(rows, key=lambda r: r["date"])))
     return out
 
@@ -130,7 +135,7 @@ def to_site(res, evs, sample, as_of, head, data):
         revs = [dict(date=r["date"], type=("Annual review (10-K)" if r["kind"] == "annual" else "Event review (8-K)" if r["kind"] == "event" else r["kind"].capitalize() + " review"),
                      result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(cid, [])]
         corp = [dict(date=x["date"], type=deal_name(x["action"]), rule={"cash_takeover": "RW2", "stock_merger": "RW3", "delisting": "RW4", "bankruptcy": "RW4"}.get(x["action"], ""),
-                     price=x.get("price"), exit=x["action"] != "spinoff", note=x.get("note", "")) for x in res["corporate"].get(cid, [])]
+                     price=x.get("price"), exit=x["action"] != "spinoff", note=put_right(x)) for x in res["corporate"].get(cid, [])]
         old_t = sorted({x["ticker"] for x in evs if x.get("id") == cid and x["type"] in ("draw", "ticker_change")} - {c.get("ticker")})
         held_r = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["random"]["positions"])
         held_w = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["wc"]["positions"])
@@ -1231,6 +1236,39 @@ def late_from_desk(ev):
     return fix
 
 
+FIGURE_WORDS = {"price": "price per share", "ratio": "new shares for each old share", "cash_per_share": "cash per share", "new_price": "buyer's closing price",
+                "cost_share": "share of the cost moving to the new company", "amount": "dividend per share", "date": "day it took effect"}
+
+
+def figure_from_desk(ev):
+    """A wrong figure put right, or an entry that never happened cancelled, from the desk. The reason a visitor reads
+    starts with the figures themselves, so the old one and the right one are always both on the page."""
+    chain = [{k: v for k, v in e.items() if not k.startswith("_")} for e in ledger.load(ROOT)]
+    n = ev["target_seq"]
+    raw = next((e for e in chain if e["seq"] == n), None)
+    if raw is None:
+        raise ValueError(f"there is no entry {n} on the record")
+    if raw["type"] in ("buy", "random_review"):
+        raise ValueError("a price the jobs recorded is checked against two sources and put right by them, never typed in")
+    if ev.get("cancels"):
+        return dict(ev, reason=f"This never happened, so the entry no longer counts. {ev['reason'].strip()}")
+    now, new = ledger.corrected(chain).get(n) or raw, ev.get("replaces")
+    if not isinstance(new, dict) or not new or set(new) - set(FIGURE_WORDS):
+        raise ValueError("say which figure is wrong, and the right one")
+    was = {f: (now.get("counts_from") or now["date"]) if f == "date" else now.get(f) for f in new}
+    if raw["type"] == "corporate" and ledger.real_date(new.get("date")):
+        sys.path.insert(0, os.path.join(ROOT, "jobs"))
+        import common
+        before = [e for e in ledger.effective(chain[:n]) if e["date"] <= new["date"]]
+        if raw["id"] not in common.held(before, "random") | common.held(before, "wc"):
+            raise ValueError(f"neither portfolio held these shares by {new['date']}")
+    show = lambda f, v: "not given" if v is None else v if f == "date" else f"{v:g}" if f == "ratio" else f"{v:.2%}" if f == "cost_share" else f"${v:,.2f}" if round(v, 2) == v else f"${v:,.10g}"
+    if not all(isinstance(v, str) if f == "date" else isinstance(v, (int, float)) for f, v in new.items()):
+        raise ValueError("a figure must be a number, and a day must be a date")
+    words = "; ".join(f"{FIGURE_WORDS[f]}: {show(f, was[f])} was wrong, {show(f, v)} is right" for f, v in new.items())
+    return dict(ev, reason=f"{words[0].upper()}{words[1:]}. {ev['reason'].strip()}")
+
+
 def letter_from_desk(ev):
     """The letter's words become letters/YYYY.md, and the entry carries that file's fingerprint. Returns the entry, the file's path and its bytes."""
     text, year = ev.get("text"), ev.get("year")
@@ -1297,6 +1335,8 @@ def inbox_entry(ev, arrived):
             ev["id"] = about["id"]
         if len(str(ev.get("reason", "")).strip()) < 20:
             raise ValueError("a correction says what was wrong and what is right, in at least 20 characters")
+        if "replaces" in ev or "cancels" in ev:
+            ev = figure_from_desk(ev)
     if ev.get("type") == "corporate" and ev.get("new_id"):
         known = held_as(ev.get("new_ticker"))
         # One company, one id: otherwise its shares would sit in two holdings. Two different SEC numbers are two
