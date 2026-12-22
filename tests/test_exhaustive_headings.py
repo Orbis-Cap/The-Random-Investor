@@ -71,7 +71,13 @@ def test_review_bot_assessments_and_bot_write_ups_reach_the_page():
         t = tri.RESEARCH_OUT[name]["tests"]["moat"]
         wb = t["bots"][0]
         assert wb["plain"] == "Pass. A toll bridge." and wb["long"][0]["point"] == "Toll bridge" and wb["sources"][0]["label"] == "10-K"
-        assert t["review_bot"]["assessment_f"]["lead"] == "Checked every check." or t["review_bot"]["assessment_f"]["lead"].startswith("Checked every")
+        assert "assessment_f" not in t["review_bot"] and t["review_bot"]["assessment_pending"]   # never shown raw or tidied by rule
+        import plain
+        json.dump(dict(blocks={plain.fmt_key("Checked every step."): dict(lead="Checked every step.", points=[])}), open(plain.format_file(f), "w"))
+        tri.RESEARCH_OUT.clear()
+        name = tri.research_detail("CIKTEST", dict(file=os.path.relpath(f, ROOT), date="2026-12-19"))
+        t = tri.RESEARCH_OUT[name]["tests"]["moat"]
+        assert t["review_bot"]["assessment_f"]["lead"] == "Checked every step."   # the format pass's text is shown
         assert t["numbers"][0]["name"].startswith("Gross margin") and t["numbers"][0]["value"] == "85.0%" and t["numbers"][0]["met"] is True
     finally:
         shutil.rmtree(d); tri.RESEARCH_OUT.clear()
