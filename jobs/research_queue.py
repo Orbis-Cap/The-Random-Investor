@@ -1,0 +1,145 @@
+"""Research that stopped after a draw is tried again by itself.
+
+A draw starts the Warren-Charlie research at once. When the free AI services are out of allowance, that run ends with
+no verdict (the bots' finished work is kept privately, see research.py pending_save) and nothing would start it again.
+This job runs once a day, just after the free allowances reset, and:
+
+- lists drawn companies (not test entries) that have no AI verdict, no stalemate and no owner decision;
+- starts the research for ONE of them, the longest waiting, so a day's free allowance is never split between companies;
+- does nothing on a day when any research run is already going or has already started (e.g. a run started by hand),
+  so that run keeps the whole allowance;
+- writes data/research-queue.json, which the desk shows as a plain line (what is waiting, why, when it tries again);
+- stops trying a company by itself after MAX_AUTO_TRIES automatic tries (never an endless loop): the desk then says
+  so plainly and one GitHub issue is opened;
+- starts at once a retry the owner asked for with the desk's "Retry now" button (a file in requests/research/, written
+  by api/admin.js after its own sign-in check). Each press allows one try, even past MAX_AUTO_TRIES. A press for a
+  company whose research is already running is dropped.
+
+It never changes a prompt, a test or the record: it only starts the same research job the draw starts."""
+import datetime as dt, glob, json, os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from common import ROOT, events, github, issue_once
+
+QUEUE = os.path.join(ROOT, "data", "research-queue.json")
+RETRY_UTC = "08:30"   # the daily run (research-retry.yml): Gemini's free allowance resets 08:00 UTC, OpenRouter's at 00:00 UTC
+MAX_AUTO_TRIES = 5   # automatic tries per company; after that only the desk's button starts one
+REQUESTS = os.path.join(ROOT, "requests", "research")
+ACTIVE = ("queued", "in_progress", "waiting", "requested", "pending")
+
+
+def waiting(evs):
+    """Drawn companies whose entry research never produced a verdict, a stalemate or an owner decision, oldest first."""
+    done = {e["id"] for e in evs if e.get("type") in ("ai_verdict", "ai_no_consensus") and e.get("kind", "entry") == "entry"}
+    done |= {e["id"] for e in evs if e.get("type") == "owner_decision"}
+    out, seen = [], set()
+    for e in evs:
+        if e.get("type") == "draw" and not e.get("test_fixture") and e["id"] not in done and e["id"] not in seen:
+            seen.add(e["id"])
+            out.append(dict(id=e["id"], ticker=e.get("ticker"), name=e.get("name"), drawn=e.get("date")))
+    return out
+
+
+def research_runs():
+    """Recent runs of research.yml: [(status, created date, title)]; the title names the company (research.yml run-name)."""
+    got = github("actions/workflows/research.yml/runs?per_page=30")
+    return [(r["status"], r["created_at"][:10], r.get("display_title") or "") for r in got.get("workflow_runs", [])]
+
+
+def running_for(runs, cid):
+    return any(r[0] in ACTIVE and cid in r[2] for r in runs)
+
+
+def next_try(today):
+    return f"{(dt.date.fromisoformat(today) + dt.timedelta(days=1)).isoformat()}T{RETRY_UTC}:00Z"
+
+
+def plan(queue, wait, runs, today, asked=(), scheduled=True):
+    """Decide what to do now. asked: company ids the owner pressed "Retry now" for. scheduled: the daily run (it may
+    start one automatic try). Returns (ids to start, notes, new queue)."""
+    old = {q["id"]: q for q in queue.get("waiting", [])}
+    rows = []
+    for w in wait:
+        q = old.get(w["id"], {})
+        rows.append(dict(w, tries=q.get("tries", []), auto=q.get("auto", 0), first_seen=q.get("first_seen", today), asked_at=q.get("asked_at")))
+    by_id = {r["id"]: r for r in rows}
+    start, notes = [], []
+    for cid in asked:   # the owner's presses: one try each, even past the automatic limit
+        r = by_id.get(cid)
+        if not r:
+            notes.append(f"{cid}: retry asked, but it is no longer waiting (it has a verdict or a decision)")
+        elif running_for(runs, cid):
+            notes.append(f"{cid}: retry asked, but its research is already running; the press is dropped")
+        else:
+            start.append(cid); r["tries"] = r["tries"] + [today]
+    busy = any(r[0] in ACTIVE for r in runs)
+    auto = [r for r in rows if r["auto"] < MAX_AUTO_TRIES and r["id"] not in start]
+    if scheduled:
+        if not auto:
+            notes.append("nothing waiting for an automatic try")
+        elif busy or start:
+            notes.append("a research run is already going; it keeps today's free allowance")
+        elif any(r[1] == today for r in runs):
+            notes.append("a research run already started today; it keeps today's free allowance")
+        else:
+            auto.sort(key=lambda r: (r["tries"][-1] if r["tries"] else "", r["drawn"] or ""))   # never tried, then longest since a try
+            r = auto[0]
+            start.append(r["id"]); r["tries"] = r["tries"] + [today]; r["auto"] += 1
+    for r in rows:
+        r["stopped"] = r["auto"] >= MAX_AUTO_TRIES
+        r["next_try"] = None if (r["id"] in start or r["stopped"]) else next_try(today)
+        if r["stopped"]:
+            r["why"] = (f"The research was tried {len(r['tries'])} times and each time the free AI services were out of allowance "
+                        "or busy, so automatic tries have stopped. Press Retry now to try again.")
+        elif r["tries"] or (r["drawn"] or "") < today:
+            r["why"] = ("The research after the draw stopped because the free AI services were out of allowance for the day. "
+                        "Any part the AIs finished is kept, so a later try picks up from there.")
+        else:
+            r["why"] = "The research started after the draw and is still running."
+    return start, notes, dict(updated=today, retry_utc=RETRY_UTC, max_auto_tries=MAX_AUTO_TRIES, waiting=rows)
+
+
+def main():
+    today = dt.date.today().isoformat()
+    scheduled = os.environ.get("GITHUB_EVENT_NAME", "schedule") in ("schedule", "workflow_dispatch")
+    evs = events()
+    queue = json.load(open(QUEUE)) if os.path.exists(QUEUE) else {}
+    req_files = sorted(glob.glob(os.path.join(REQUESTS, "*.json")))
+    asked, asked_at = [], {}
+    for f in req_files:
+        try:
+            req = json.load(open(f))
+        except Exception:
+            req = {}
+        cid = req.get("id")
+        if isinstance(cid, str) and cid.startswith("CIK") and cid not in asked:
+            asked.append(cid); asked_at[cid] = str(req.get("at") or "")[:30]
+    try:
+        runs = research_runs()
+    except Exception as e:
+        print("couldn't list research runs:", e)
+        runs = [("in_progress", today, "unknown")]   # unsure: start nothing automatic; presses wait for the next run
+        asked = []
+        req_files = []
+    start, notes, new = plan(queue, waiting(evs), runs, today, asked, scheduled)
+    for r in new["waiting"]:
+        if r["id"] in asked_at:
+            r["asked_at"] = asked_at[r["id"]]   # the desk refuses another press for 30 minutes after this
+    for cid in start:
+        github("actions/workflows/research.yml/dispatches", "POST", {"ref": "main", "inputs": {"id": cid, "kind": "entry"}})
+        print("research started for", cid)
+    for n in notes:
+        print(n)
+    for f in req_files:   # every press is answered (started or dropped) and removed
+        os.remove(f)
+    for r in new["waiting"]:
+        if r["stopped"]:
+            issue_once(f"Research for {r['ticker'] or r['id']} stopped after {MAX_AUTO_TRIES} automatic tries",
+                       f"{r['name']} ({r['id']}) was drawn on {r['drawn']}. The research was tried on {', '.join(r['tries'])} without a "
+                       "verdict, usually because the free AI services were out of allowance. Automatic tries have stopped; press "
+                       "Retry now on the desk to try again, and check the research job logs.", label="research")
+    os.makedirs(os.path.dirname(QUEUE), exist_ok=True)
+    json.dump(new, open(QUEUE, "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main()

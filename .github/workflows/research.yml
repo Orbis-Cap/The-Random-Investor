@@ -1,4 +1,5 @@
 name: Warren–Charlie research
+run-name: Research ${{ inputs.id }} (${{ inputs.kind }})   # names the company, so the retry job can tell whose run is going
 # Run by hand after a draw (or for a review). Opens a pull request with the AI verdict.
 # Nothing enters the portfolio until the owner records a decision on the admin page.
 on:

@@ -1,0 +1,28 @@
+name: Research retry (once a day, after the free AI allowances reset)
+# A draw starts the research at once. If the free AI services were out of allowance, that run ends with no verdict and
+# this job starts it again for ONE waiting company a day (jobs/research_queue.py). It does nothing on a day when a
+# research run is already going or has already started, so that run keeps the whole free allowance.
+on:
+  schedule:
+    - cron: "30 8 * * *"   # Gemini's free allowance resets 08:00 UTC; OpenRouter's at 00:00 UTC
+  workflow_dispatch:
+  push:   # the desk's "Retry now" writes requests/research/<id>.json to main
+    branches: [main]
+    paths: ["requests/research/**"]
+permissions: { contents: write, actions: write, issues: write }
+concurrency: { group: ledger, cancel-in-progress: false, queue: max }
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_EVENT_NAME: ${{ github.event_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }   # main as it is now: a queued run sees the latest presses and verdicts
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 jobs/research_queue.py
+      - run: python3 tools/tri.py verify && python3 tools/tri.py build
+      - run: tools/push.sh "Research queue [skip ci]" data/research-queue.json requests site/data

@@ -171,7 +171,12 @@ def to_site(res, evs, sample, as_of, head, data):
         txt = open(f, encoding="utf-8").read()
         title = next((l.lstrip("# ").strip() for l in txt.splitlines() if l.startswith("#")), os.path.basename(f))
         letters.append(dict(year=os.path.basename(f)[:4], title=title, text=txt, draft="DRAFT" in txt[:200]))
-    return dict(stats=stats, letters=letters, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+    rq_f = os.path.join(ROOT, "data", "research-queue.json")   # research waiting for the free AIs (jobs/research_queue.py)
+    rq = json.load(open(rq_f)) if os.path.exists(rq_f) and not sample else {}
+    undecided = {p["id"] for p in picks if not p.get("ai") and not p.get("owner") and not p.get("stalemates")}
+    research_queue = [dict(id=r["id"], ticker=r.get("ticker"), drawn=r.get("drawn"), tries=r.get("tries", []), next_try=r.get("next_try"), stopped=bool(r.get("stopped")), why=r.get("why", ""))
+                      for r in rq.get("waiting", []) if r.get("id") in undecided]
+    return dict(stats=stats, letters=letters, research_queue=research_queue, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                           events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
                 picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"]), "positions": [{**x, "name": display_name(x["name"])} for x in v["positions"]]} for k, v in res["portfolios"].items()})
