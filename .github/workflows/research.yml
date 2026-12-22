@@ -10,7 +10,7 @@ on:
       pack_only: { description: "Pack only, for the chatbot path (yes/no)", required: false, default: "no" }
       rerun_reason: { description: "Only to research a company again after a data or code fix: why (20+ characters). Shown on the record.", required: false, default: "" }
       models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x,openrouter:y (blank = best free models automatically)", required: false }
-permissions: { contents: write, actions: write }
+permissions: { contents: write, actions: write, issues: write }
 jobs:
   research:
     runs-on: ubuntu-latest
@@ -110,7 +110,7 @@ jobs:
     needs: research
     if: inputs.pack_only != 'yes'
     runs-on: ubuntu-latest
-    concurrency: { group: ledger, cancel-in-progress: false }
+    concurrency: { group: ledger, cancel-in-progress: false, queue: max }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -118,15 +118,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: verdict, path: /tmp/verdict }
       - name: Record the AI verdict on the latest log (advice only; the owner decides on the desk)
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           for try in 1 2 3 4; do
             git fetch -q origin main && git reset -q --hard origin/main      # always start from the newest log
             cp -r /tmp/verdict/. .
-            python3 tools/tri.py inbox && python3 tools/tri.py verify && python3 tools/tri.py build
+            # Anything wrong here stops the job before the commit: the verdict stays in this run's "verdict" artifact
+            python3 tools/tri.py inbox || exit 1
+            python3 tools/tri.py verify || exit 1
+            python3 tools/tri.py build || exit 1
             git add -A research events inbox site/data site/feed.xml
             git commit -q -m "AI verdict for ${{ inputs.id }} [skip ci]"
-            git push -q origin HEAD:main && echo "recorded" && exit 0
+            if git push -q origin HEAD:main; then
+              # A verdict the record refused is set aside in inbox/rejected/ and has its own issue: fail so it is seen
+              if git show --name-only --format= HEAD -- inbox/rejected | grep -q .; then echo "::error::The record refused this verdict; the reason is in inbox/rejected/ and in the issue."; exit 1; fi
+              echo "recorded"; exit 0
+            fi
             echo "main moved; retrying ($try)"; sleep $((try * 5))
           done
           exit 1

@@ -4,15 +4,19 @@ Each draw opens a 30-day research window for the Warren-Charlie decision. Overri
 verdict are allowed only inside it (protocol rule 10). This job opens one GitHub issue when
 7 days are left without an owner decision, and one when the window has closed. Each alert is
 sent once; sent alerts are remembered in data/alerts.json.
+
+Two more reminders: a Warren-Charlie holding received in a stock merger is reviewed within 30 days (TODO.md,
+portfolio mechanics), and the SEC and FINRA fee rates are looked up again each January, April and October, when they
+usually change.
 """
 import datetime as dt, json, os
-from common import ROOT, events, today
-from edgar import issue
+from common import ROOT, company, events, happened, held, issue_once, ledger, load_json, save_text, today
 
 WINDOW, WARN = 30, 7
 
 
 def pending(evs, on):
+    """Draws still waiting for the owner's decision, with the days left in each one's research window."""
     out = []
     draws = [e for e in evs if e["type"] == "draw"]
     for d in draws:
@@ -28,11 +32,51 @@ def pending(evs, on):
     return out
 
 
+def merger_reviews(evs, on):
+    """Warren-Charlie holdings that arrived in a stock merger and haven't been reviewed since: [{id, since, closes}].
+    evs: the record as things happened."""
+    out, now = [], held(evs, "wc")
+    for n, e in enumerate(evs):
+        if e["type"] != "corporate" or e["action"] != "stock_merger" or e["new_id"] not in now or e["date"] > on:
+            continue
+        if e["id"] not in held(evs[:n], "wc"):
+            continue                              # only the Random Portfolio held it
+        if any(x["type"] == "review" and x["id"] == e["new_id"] and x["date"] >= e["date"] for x in evs):
+            continue
+        closes = dt.date.fromisoformat(e["date"]) + dt.timedelta(days=WINDOW)
+        out.append(dict(id=e["new_id"], since=e["date"], closes=closes.isoformat(), late=closes.isoformat() < on))
+    return out
+
+
+def reminders(on, params):
+    """[(key, title, body)] due on a day besides the research windows."""
+    out, evs = [], happened()
+    for m in merger_reviews(evs, on):
+        t = company(evs, m["id"]).get("ticker", m["id"])
+        out.append((f"merger|{m['id']}|{m['since']}" + ("|late" if m["late"] else ""),
+                    f"Merger review {'overdue' if m['late'] else 'due'}: {t} (by {m['closes']})",
+                    f"The Warren–Charlie Portfolio received {t} in a stock merger on {m['since']}. It is reviewed within {WINDOW} days, by "
+                    f"{m['closes']}. Run the research job for {m['id']} (kind: review), then record the review on the owner desk."))
+    d = dt.date.fromisoformat(on)
+    quarter = {1: "January", 4: "April", 10: "October"}.get(d.month)
+    if quarter:
+        out.append((f"fees|{d.year}-{d.month:02d}", f"Check the SEC and FINRA fee rates ({quarter} {d.year})",
+                    f"The engine uses an SEC fee of ${params['sec_fee_per_million']:g} per $1 million sold and a FINRA fee of "
+                    f"${params['taf_per_share']:g} a share, at most ${params['taf_max']:g}. Compare them with sec.gov (Section 31 fee rate "
+                    "advisories) and finra.org (Trading Activity Fee). If one has changed, add a config_change entry (its date is the "
+                    "day the new rate started) and change config/params.json to match: earlier sales keep the old rate. If not, close this issue."))
+    return out
+
+
 def main(on=None):
     on = on or today()
     path = os.path.join(ROOT, "data", "alerts.json")
-    sent = json.load(open(path)) if os.path.exists(path) else {}
-    for p in pending(events(), on):
+    sent = load_json(path, {})
+    params = ledger.params_in_force(events(), load_json(os.path.join(ROOT, "config", "params.json"), {}))
+    for key, title, body in reminders(on, params):
+        if key not in sent and issue_once(title, body):
+            sent[key] = on
+    for p in pending(happened(), on):
         ai = "The AI verdict is in; it needs the owner's Accept or Override." if p["has_ai"] else "No AI verdict yet: run the research job, or use the manual path on /admin."
         if p["left"] < 0:
             key, title = f"missed|{p['id']}|{p['drawn']}", f"Research window closed: {p['ticker']} (drawn {p['drawn']})"
@@ -44,11 +88,9 @@ def main(on=None):
             continue
         if key in sent:
             continue
-        issue(title, body)
-        sent[key] = on
-        print("alert:", title)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    json.dump(sent, open(path, "w"), indent=1, sort_keys=True)
+        if issue_once(title, body):
+            sent[key] = on
+    save_text(path, json.dumps(sent, indent=1, sort_keys=True))
 
 
 if __name__ == "__main__":

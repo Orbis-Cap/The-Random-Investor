@@ -84,4 +84,11 @@ print(n, "entries check out; newest fingerprint", prev)
 `config_change`, `universe` (the list of stocks a draw picks from), `draw_request`, `draw_void`, `draw`, `buy`,
 `ai_verdict`, `ai_no_consensus`, `owner_decision`, `review`, `random_review`, `exit`, `corporate`,
 `dividend`, `split`, `ticker_change`, `note`, `post_mortem`, `correction`, `archive`, `letter`, `seal`.
+
+A `dividend` is dated on its ex-dividend date and counts for the shares held at the close before it. A dividend that
+reached the record late is a `correction` with `adds` set to `dividend`: `id`, `amount` per share and `ex_date` say which
+dividend it is, `target_seq` is the entry it would have followed, and `date` is the day it was added, which is also the day
+it goes into Cash. A split that reached the record late is recorded the same way, with `adds` set to `split` and `ratio`
+instead of `amount`, but it counts from its `ex_date`: the closes since then are already per new share.
+
 Required fields for each are listed in `tools/ledger.py` (`REQUIRED`).

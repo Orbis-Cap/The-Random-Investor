@@ -10,7 +10,7 @@ on:
     inputs:
       step: { description: "draw, check (dry run, records nothing) or universe (a reference list only)", required: true, default: "draw" }
 permissions: { contents: write, actions: write }
-concurrency: { group: ledger, cancel-in-progress: false }
+concurrency: { group: ledger, cancel-in-progress: false, queue: max }
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -19,7 +19,7 @@ jobs:
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }   # the draw finds the commit that put its request on the record
+        with: { ref: main, fetch-depth: 0 }   # the draw finds the commit that put its request on the record
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - uses: actions/setup-node@v4
@@ -41,6 +41,7 @@ jobs:
           if [ -n "$(git status --porcelain events)" ]; then tools/push.sh "Draw requested, with the live list it draws from [skip ci]" events data/universe; fi
       - name: Keep the list's original source files (release "draw-sources"; their hashes are in the record)
         if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw' || inputs.step == 'universe'
+        continue-on-error: true   # only a second copy: it must not stop a draw whose request is already public
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           shopt -s nullglob; f=(data/universe/sources/*.gz)
@@ -53,8 +54,9 @@ jobs:
         if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: git fetch -q origin main && python3 jobs/draw.py
-      - name: Email alert (optional)
+      - name: Email alert (optional; a mail that can't be sent never costs the draw, and the nightly job sends it later)
         if: inputs.step != 'check'
+        continue-on-error: true
         env: { BUTTONDOWN_API_KEY: "${{ secrets.BUTTONDOWN_API_KEY }}", SITE_URL: "${{ vars.SITE_URL }}" }
         run: python3 jobs/notify.py
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
