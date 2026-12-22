@@ -317,7 +317,7 @@ def test_watchdog_watches_the_schedule_the_workflows_have():
             if s[0] == "monthly":
                 assert [str(s[3]), str(s[2]), str(s[1]), "*", "*"] in crons, f
             else:
-                days = f"{s[0][0] + 1}-{s[0][-1] + 1}" if len(s[0]) > 1 else str(s[0][0] + 1)
+                days = f"{s[0][0] + 1}-{s[0][-1] + 1}" if len(s[0]) > 1 else str((s[0][0] + 1) % 7)
                 assert [str(s[2]), str(s[1]), "*", "*", days] in crons, f
 
 
