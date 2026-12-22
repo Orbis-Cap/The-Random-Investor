@@ -5,12 +5,13 @@ on:
     inputs:
       confirm: { description: "Type RESET to confirm", required: true }
 permissions: { contents: write }
-concurrency: { group: ledger, cancel-in-progress: false }
+concurrency: { group: ledger, cancel-in-progress: false, queue: max }
 jobs:
   reset:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # main as it is now, not as it was when this run joined the queue
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: python3 tools/tri.py reset-staging "${{ inputs.confirm }}"

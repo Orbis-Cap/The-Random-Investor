@@ -1,0 +1,330 @@
+"""Edge cases of the backend: entries that arrive late, broken or in the future must never stop the record, and
+arriving late must give the same result as arriving on time (owner, 22 Dec 2026: "functionality should be fool proof")."""
+import json, os, re, sys, urllib.error
+import pytest
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "jobs")]
+import common, deadlines, draw, edgar, engine, ledger, notify, prices, random_review, tri, watchdog
+
+S = lambda *p: engine.Series(p)
+PARAMS = dict(stake=1000, entry_funding="cash_first", benchmark_half_spread=0.0, spread_tiers=[dict(min_cap=0, half_spread=0.0)],
+              sec_fee_per_million=0.0, taf_per_share=0.0, taf_max=0.0)
+DRAW = dict(type="draw", date="2026-03-02", id="A", ticker="AAA", name="A Co", seed="x")
+BUY = dict(type="buy", date="2026-03-03", portfolio="random", id="A", price=10.0)
+NOTE = dict(type="note", date="2026-03-09", text="a later entry")
+TAKEOVER = dict(type="corporate", date="2026-03-05", id="A", action="cash_takeover", price=20.0)
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    for d in ("config", "events", "inbox", "data/prices", "data/rates"):
+        os.makedirs(tmp_path / d)
+    (tmp_path / "config" / "mode.json").write_text('{"mode": "live"}')
+    (tmp_path / "config" / "params.json").write_text(json.dumps(PARAMS))
+    for m in (common, prices, tri, random_review, deadlines):
+        monkeypatch.setattr(m, "ROOT", str(tmp_path))
+    monkeypatch.setattr(prices, "PDIR", str(tmp_path / "data" / "prices"))
+    monkeypatch.setattr(prices, "tbill", lambda: None)
+    monkeypatch.setattr(ledger, "today_utc", lambda: "2026-12-22")
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    return tmp_path
+
+
+def start(root, *evs):
+    for e in evs:
+        ledger.append(str(root), e)
+
+
+def log(root):
+    evs = ledger.load(str(root))
+    ok, probs, _ = ledger.verify(evs)
+    assert ok, probs
+    return [{k: v for k, v in e.items() if not k.startswith("_")} for e in evs]
+
+
+# ---------------------------------------------------------------- the record's door
+def test_nothing_that_would_stop_the_record_gets_in(repo):
+    start(repo, DRAW, BUY, NOTE)
+    before = open(repo / "events" / "2026.jsonl").read()
+    for bad in (TAKEOVER, {**NOTE, "date": "2099-01-01"}, {**NOTE, "date": "2026-13-45"}, {**NOTE, "date": "2026-03-10\n"},
+                {**BUY, "date": "2026-03-10", "price": 0}, {**BUY, "date": "2026-03-10", "price": float("nan")},
+                dict(type="split", date="2026-03-10", id="A", ratio=0), {**TAKEOVER, "date": "2026-03-10", "id": "NOPE"},
+                {**NOTE, "date": "2026-03-10", "counts_from": "2026-03-04"}, {**TAKEOVER, "date": "2026-03-10", "counts_from": "2026-03-11"}):
+        with pytest.raises(ValueError):
+            ledger.append(str(repo), bad)
+    assert open(repo / "events" / "2026.jsonl").read() == before
+
+
+def test_append_many_writes_all_or_nothing(repo):
+    start(repo, DRAW)
+    with pytest.raises(ValueError):
+        ledger.append_many(str(repo), [BUY, TAKEOVER, {**NOTE, "text": ""}])
+    assert len(log(repo)) == 1
+    ledger.append_many(str(repo), [BUY, TAKEOVER, NOTE])
+    assert [e["seq"] for e in log(repo)] == [0, 1, 2, 3]
+
+
+def test_a_lost_line_break_is_mended(repo):
+    start(repo, DRAW)
+    p = repo / "events" / "2026.jsonl"
+    p.write_text(p.read_text().rstrip("\n"))
+    start(repo, BUY)
+    assert len(log(repo)) == 2
+
+
+# ---------------------------------------------------------------- late is the same as on time
+def series():
+    days = [("2026-03-02", 10.0), ("2026-03-03", 10.0), ("2026-03-04", 11.0), ("2026-03-05", 12.0), ("2026-03-09", 13.0)]
+    flat = S(*[(d, 100.0 + i) for i, (d, _) in enumerate(days)])
+    return dict(prices={"A": S(*days), "B": S(*days)}, SPY=flat, RSP=flat, TBILL=S(("2026-03-01", 3.0)))
+
+
+@pytest.mark.parametrize("late", [BUY, TAKEOVER, dict(type="random_review", date="2026-03-05", id="A", result="sell", seed="s", digest="1", price=12.0),
+                                  dict(type="corporate", date="2026-03-05", id="A", action="stock_merger", new_id="B", new_ticker="B", ratio=1.0)])
+def test_a_late_entry_gives_the_same_result_as_one_on_time(repo, late):
+    div = dict(type="dividend", date="2026-03-06", id="A", amount=0.5)
+    rest = [e for e in (DRAW, BUY, div, NOTE) if e is not late]
+    on_time = sorted(rest + [late], key=lambda e: e["date"])
+    start(repo, *rest)
+    common.add(late)
+    got = log(repo)
+    assert (got[-1]["date"], got[-1]["counts_from"]) == ("2026-03-09", late["date"])
+    a = engine.run([dict(e, seq=n) for n, e in enumerate(on_time)], series(), PARAMS, "2026-03-09")
+    b = engine.run(ledger.effective(got), series(), PARAMS, "2026-03-09")
+    assert a["portfolios"] == b["portfolios"]
+    assert common.holdings(on_time, "random") == common.holdings(got, "random") == {p["id"]: p["opened"] for p in b["portfolios"]["random"]["positions"] if not p["exit"]}
+
+
+def test_judgements_never_count_from_an_earlier_day(repo):
+    start(repo, DRAW, BUY, NOTE)
+    common.add(dict(type="review", date="2026-03-04", portfolio="wc", id="A", kind="event", result="hold"))
+    e = log(repo)[-1]
+    assert e["date"] == "2026-03-09" and "counts_from" not in e
+
+
+def test_the_record_as_written_is_untouched_when_nothing_is_late(repo):
+    start(repo, DRAW, BUY, NOTE)
+    evs = common.events()
+    assert ledger.effective(evs) is evs
+
+
+# ---------------------------------------------------------------- the owner's inbox
+def drop(repo, name, items):
+    (repo / "inbox" / name).write_text(items if isinstance(items, str) else json.dumps(items))
+
+
+def test_a_refused_desk_entry_steps_aside_for_the_rest(repo, monkeypatch):
+    told = []
+    monkeypatch.setattr(common, "issue_once", lambda t, b, **k: told.append(t) or True)
+    start(repo, DRAW, BUY, NOTE)
+    drop(repo, "1.json", "{not json")
+    drop(repo, "2.json", {**TAKEOVER, "date": "2099-01-01"})
+    drop(repo, "3.json", {"type": "seal", "year": 2026, "head": "x"})
+    drop(repo, "4.json", {"no": "type"})
+    drop(repo, "5.json", TAKEOVER)                                  # last week's takeover, typed in today
+    tri.cmd_inbox(None)
+    assert log(repo)[-1]["counts_from"] == "2026-03-05"
+    assert sorted(os.listdir(repo / "inbox")) == ["rejected"] and len(told) == 4
+    kept = json.load(open(repo / "inbox" / "rejected" / "2.json"))
+    assert "future" in kept["refused"] and kept["entries"][0]["price"] == 20.0
+
+
+def test_inbox_waits_when_the_record_itself_is_broken(repo):
+    start(repo, DRAW)
+    p = repo / "events" / "2026.jsonl"
+    p.write_text(p.read_text().replace("A Co", "B Co"))
+    drop(repo, "1.json", NOTE)
+    with pytest.raises(SystemExit):
+        tri.cmd_inbox(None)
+    assert os.listdir(repo / "inbox") == ["1.json"]
+
+
+# ---------------------------------------------------------------- the nightly job
+def feed(monkeypatch, fail=()):
+    days = ["2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09"]
+
+    def tiingo(ticker, since):
+        if ticker in fail:
+            raise urllib.error.URLError("down")
+        return [dict(date=d, close=10.0, divCash=0.5 if ticker == "AAA" and d == "2026-03-05" else 0, splitFactor=1) for d in days if d >= since]
+    monkeypatch.setattr(prices, "tiingo", tiingo)
+    monkeypatch.setattr(prices, "today", lambda: "2026-03-09")
+
+
+def test_a_price_that_comes_days_late_still_buys_and_pays(repo, monkeypatch):
+    """Before 22 Dec 2026 this buy was written with its own date, behind a newer entry, and stopped the record."""
+    start(repo, DRAW, NOTE)
+    feed(monkeypatch)
+    prices.main(); prices.main()
+    evs = log(repo)
+    buys, fixes = ([e for e in evs if e["type"] == t] for t in ("buy", "correction"))
+    assert [(b["date"], b["counts_from"]) for b in buys] == [("2026-03-09", "2026-03-03")]
+    assert [(f["adds"], f["ex_date"]) for f in fixes] == [("dividend", "2026-03-05")]
+    out = engine.run(ledger.effective(evs), series(), PARAMS, "2026-03-09")["portfolios"]["random"]
+    assert out["totals"]["dividends"] == 50.0
+
+
+def test_one_failure_never_costs_the_rest(repo, monkeypatch):
+    start(repo, DRAW, {**DRAW, "id": "B", "ticker": "BBB"})
+    feed(monkeypatch, fail=("SPY", "BBB"))
+    with pytest.raises(SystemExit):                                # reported, after everything else was recorded
+        prices.main()
+    assert [e["id"] for e in log(repo) if e["type"] == "buy"] == ["A"]
+
+
+def test_a_refused_entry_does_not_hold_back_the_night(repo, monkeypatch):
+    told = []
+    monkeypatch.setattr(prices, "issue_once", lambda t, b, **k: told.append(t) or True)
+    start(repo, DRAW)
+    prices.record([{**BUY, "price": 0}, dict(type="dividend", date="2026-03-05", id="A", amount=0.5)])
+    assert [e["type"] for e in log(repo)] == ["draw", "dividend"] and len(told) == 1
+
+
+def test_every_draw_is_one_buy():
+    d = lambda seq, **k: dict(DRAW, seq=seq, **k)
+    b = lambda seq: dict(BUY, seq=seq)
+    left = lambda *evs: [e["seq"] for e in prices.waiting_buys(list(evs))[0]]
+    assert left(d(0)) == [0] and left(d(0), b(1)) == []
+    assert left(d(0), b(1), d(2, redraw=True)) == [2]
+    assert left(d(0), d(1, redraw=True), b(2)) == [1]              # the first draw's buy came after the second draw
+
+
+def test_only_the_newest_decision_buys():
+    dec = lambda seq, r, date: dict(type="owner_decision", seq=seq, id="A", decision=r, date=date)
+    assert [e["seq"] for e in prices.waiting_buys([dec(1, "pass", "2026-03-03")])[1]] == [1]
+    assert prices.waiting_buys([dec(1, "pass", "2026-03-03"), dec(2, "fail", "2026-03-04")])[1] == []
+
+
+def test_a_buy_that_never_finds_a_price_is_reported(repo, monkeypatch):
+    told = []
+    monkeypatch.setattr(prices, "issue_once", lambda t, b, **k: told.append(b) or True)
+    (repo / "data" / "prices" / "SPY.csv").write_text("date,close\n2026-03-16,100\n")
+    sent = {}
+    prices.stale_check([DRAW], set(), {"A": "2026-03-03"}, sent)
+    prices.stale_check([DRAW], set(), {"A": "2026-03-03"}, sent)
+    assert len(told) == 1 and "waiting since 2026-03-03" in told[0]
+
+
+def test_a_late_review_keeps_its_date_and_outcome(repo, monkeypatch):
+    start(repo, {**DRAW, "date": "2025-03-03"}, {**BUY, "date": "2025-03-04"}, NOTE)
+    (repo / "data" / "prices" / "A.csv").write_text("date,close\n2026-03-04,12\n2026-03-05,13\n")
+    monkeypatch.setattr(random_review, "today", lambda: "2026-03-09")
+    down = lambda t: (_ for _ in ()).throw(urllib.error.URLError("down"))
+    monkeypatch.setattr(random_review, "drand_at", down)
+    with pytest.raises(SystemExit):
+        random_review.main()
+    monkeypatch.setattr(random_review, "drand_at", lambda t: dict(round=7, randomness="ab"))
+    random_review.main(); random_review.main()
+    r = [e for e in log(repo) if e["type"] == "random_review"]
+    assert len(r) == 1 and (r[0]["counts_from"], r[0]["price"]) == ("2026-03-04", 12)
+    assert r[0]["digest"] == common.sha("ab|TRI|random-review|A|2026-03-04")
+
+
+# ---------------------------------------------------------------- the engine
+def test_a_fee_change_applies_from_its_own_day():
+    """A new SEC rate must not re-cost a sale made under the old one."""
+    sell = lambda i, d: dict(type="random_review", date=d, id=i, result="sell", seed="s", digest="1", price=10.0)
+    evs = [dict(type="config_change", date="2026-03-02", params={**PARAMS, "sec_fee_per_million": 1000.0}), DRAW, {**DRAW, "id": "B"}, BUY, {**BUY, "id": "B"},
+           sell("A", "2026-03-04"), dict(type="config_change", date="2026-03-05", params={"sec_fee_per_million": 5000.0}), sell("B", "2026-03-09")]
+    pf = engine.run(evs, series(), {**PARAMS, "sec_fee_per_million": 9.0}, "2026-03-09")["portfolios"]["random"]
+    assert [t["cost"] for t in pf["trades"] if t["side"] == "sell"] == [1.0, 5.0]
+    assert ledger.params_in_force(evs, PARAMS)["sec_fee_per_million"] == 5000.0
+
+
+def test_exit_entries_and_missing_prices():
+    out = engine.run([DRAW, BUY, dict(type="exit", date="2026-03-05", portfolio="random", id="A", rule="RW4", price=0)], series(), PARAMS, "2026-03-09")
+    assert out["portfolios"]["random"]["positions"][0]["exit"]["proceeds"] == 0        # sold at a real zero, not at the close
+    data = {**series(), "prices": {}}
+    sell = dict(type="random_review", date="2026-03-05", id="A", result="sell", seed="s", digest="1")
+    assert engine.run([DRAW, BUY, sell], data, PARAMS, "2026-03-09")["portfolios"]["random"]["value"] == pytest.approx(1000, abs=1)   # at cost, plus the cash interest
+
+
+# ---------------------------------------------------------------- alerts
+def test_edgar_remembers_little_and_misses_nothing():
+    f = lambda n, d, form="8-K": (form, f"acc-{n}", d, "")
+    filings = [f(3, "2026-06-01"), f(2, "2026-05-20"), f(1, "2026-01-05")]
+    st = edgar.remember(filings, "2026-01-01")
+    assert st == dict(upto="2026-06-01", acc=["acc-2", "acc-3"])
+    late = [f(5, "2026-06-20"), f(4, "2026-05-15")] + filings
+    assert [x[1] for x in edgar.unseen(late, st, "2026-01-01")] == ["acc-5", "acc-4"]      # one listed late is still found
+    assert [x[1] for x in edgar.unseen(late, ["acc-1", "acc-2", "acc-3"], "2026-01-01")] == ["acc-5", "acc-4"]   # the old form
+    assert "acc-5" not in edgar.remember(late, "2026-01-01", {"acc-5"})["acc"]               # its alert failed: next run again
+    assert edgar.check("40-F", "")[0] == edgar.check("20-F", "")[0] == "annual"
+
+
+def test_an_issue_is_opened_once_and_never_stops_a_job(monkeypatch):
+    calls = []
+
+    def github(path, method="GET", body=None):
+        calls.append(method)
+        return [dict(title="old")] if method == "GET" else {}
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r"); monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setattr(common, "_titles", {}); monkeypatch.setattr(common, "github", github)
+    assert common.issue_once("old", "") and common.issue_once("new", "") and common.issue_once("new", "")
+    assert calls == ["GET", "POST"]
+    monkeypatch.setattr(common, "_titles", {})
+    monkeypatch.setattr(common, "github", lambda *a, **k: (_ for _ in ()).throw(urllib.error.URLError("down")))
+    assert common.issue_once("new", "") is False
+
+
+def test_get_retries_a_dropped_line_but_not_a_refusal(monkeypatch):
+    tried = []
+    monkeypatch.setattr(common.time, "sleep", lambda s: None)
+    err = {}
+    monkeypatch.setattr(common.urllib.request, "urlopen", lambda *a, **k: tried.append(1) or (_ for _ in ()).throw(err["e"]))
+    for e, n in ((urllib.error.URLError("reset"), 3), (urllib.error.HTTPError("u", 503, "", {}, None), 3), (urllib.error.HTTPError("u", 429, "", {}, None), 1)):
+        tried.clear(); err["e"] = e
+        with pytest.raises(OSError):
+            common.get("https://example.com")
+        assert len(tried) == n
+
+
+def test_drand_tries_the_next_relay():
+    asked = []
+
+    def fetch(url):
+        asked.append(url)
+        if len(asked) == 1:
+            raise urllib.error.URLError("down")
+        return dict(round=5)
+    assert common.drand("public/5", fetch) == dict(round=5)
+    assert [u.split("/")[2] for u in asked] == ["api.drand.sh", "api2.drand.sh"]
+
+
+def test_merger_and_fee_reminders(repo):
+    W = {**BUY, "portfolio": "wc"}
+    merger = dict(type="corporate", date="2026-03-05", id="A", action="stock_merger", new_id="B", new_ticker="B", ratio=1.0)
+    evs = [DRAW, W, merger]
+    assert [(m["id"], m["closes"], m["late"]) for m in deadlines.merger_reviews(evs, "2026-03-09")] == [("B", "2026-04-04", False)]
+    assert deadlines.merger_reviews(evs, "2026-04-05")[0]["late"]
+    assert not deadlines.merger_reviews([DRAW, BUY, merger], "2026-03-09")                  # only Random held it
+    assert not deadlines.merger_reviews(evs + [dict(type="review", portfolio="wc", id="B", date="2026-03-20", result="hold")], "2026-04-05")
+    assert [k for k, *_ in deadlines.reminders("2026-04-01", PARAMS)] == ["fees|2026-04"] and not deadlines.reminders("2026-05-01", PARAMS)
+
+
+# ---------------------------------------------------------------- the workflows
+def workflows():
+    d = os.path.join(ROOT, ".github", "workflows")
+    return {f: open(os.path.join(d, f), encoding="utf-8").read() for f in os.listdir(d)}
+
+
+def test_watchdog_watches_the_schedule_the_workflows_have():
+    """A slot the workflow doesn't have reports a missed run every week (the Friday slot did, until 22 Dec 2026)."""
+    for f, (_, slots) in watchdog.WATCHED.items():
+        crons = [c.split() for c in re.findall(r'- cron: "([^"]+)"', workflows()[f])]
+        for s in slots:
+            if s[0] == "monthly":
+                assert [str(s[3]), str(s[2]), str(s[1]), "*", "*"] in crons, f
+            else:
+                days = f"{s[0][0] + 1}-{s[0][-1] + 1}" if len(s[0]) > 1 else str(s[0][0] + 1)
+                assert [str(s[2]), str(s[1]), "*", "*", days] in crons, f
+
+
+def test_every_job_that_writes_the_record_waits_its_turn():
+    for f, text in workflows().items():
+        if f in ("tests.yml", "go-live-rehearsal.yml"):
+            continue
+        if re.search(r"tri\.py (inbox|add|go-live|reset-staging)|jobs/(prices|draw|random_review|testfill)\.py", text) and f != "draw-sweep.yml":
+            assert "group: ledger, cancel-in-progress: false, queue: max" in text, f
+            assert "ref: main" in text or "git reset -q --hard origin/main" in text, f

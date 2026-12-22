@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   await Promise.all(tickers.map(async t => {
     try {
       const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(t)}&token=${key}`);
-      const q = await r.json();
+      const q = r.ok ? await r.json() : null;
       if (q && q.c) quotes[t] = { p: q.c, t: q.t };
     } catch {}
   }));
