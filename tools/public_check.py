@@ -1,5 +1,4 @@
-"""Check everything visitors can download before it is published (owner, 18 Dec: "hope it is safe and has no
-compromising info or secrets"). That is the served site (site/) and what the monthly archive zips
+"""Check everything visitors can download before it is published, so no secret or private text goes out. That is the served site (site/) and what the monthly archive zips
 (events, config, data, proofs, research).
 
 It stops the build if it finds:

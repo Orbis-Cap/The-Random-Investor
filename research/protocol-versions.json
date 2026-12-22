@@ -1,61 +1,53 @@
 {
- "note": "SHA-256 of each research protocol text (research/PROTOCOL.md) that verdicts were or will be made under (protocol section 5). The last entry is the current text; a test refuses a PROTOCOL.md that doesn't match it, so the rules are never edited in place. Earlier texts are in the repository history at the commit named.",
+ "note": "SHA-256 of each research protocol text (research/PROTOCOL.md) that verdicts were or will be made under (protocol section 5). The last entry is the current text; a test refuses a PROTOCOL.md that doesn't match it, so the rules are never edited in place. Earlier texts are in the repository history.",
  "versions": [
   {
    "version": "2.5",
    "sha256": "a2808d19888c4981bd8221afe12935fdb04dcfa367feb742ee7d62400d9f98f4",
    "from": "2026-12-12",
-   "commit": "1a92ea5",
-   "note": "Version 2.5 as settled on 12 Dec (1a92ea5). Earlier 12 Dec drafts of 2.5 (from 9e2fe53, e.g. e609f73b at 8485e09) were used only by calibration runs, which are pinned by code version; no verdict on the record used them."
+   "note": "Version 2.5 as settled. Earlier drafts of 2.5 were used only by calibration runs, which are pinned by code version; no verdict on the record used them."
   },
   {
    "version": "2.5",
    "sha256": "bed3fc1479ac53b4d2e4a90131e9f753d499680d1c1c65f7132e03f646cc5525",
    "from": "2026-12-18",
-   "commit": "1cc3763",
-   "note": "2.5 with the model floor (section 4d item 1) written in place by mistake; used only by the TFPM re-run of 18 Dec (run 50259626354). The change is listed under 2.6."
+   "note": "2.5 with the model floor (section 4d item 1) written in place by mistake; used only by one re-run, of TFPM. The change is listed under 2.6."
   },
   {
    "version": "2.6",
    "sha256": "ca29555fa67de201b6450b18e1184465364f0ca0f58262b7e9b43b91afc7f5d9",
    "from": "2026-12-18",
-   "commit": "bc02e18",
    "note": "Model floor (4d item 1), one-liner wording (0d item 10), section 5 fingerprinting."
   },
   {
    "version": "2.7",
    "sha256": "0a04bad267d8a9f7373f0706374f8dc4ac52091a84038c6a6b838dc5c1dc8ae5",
    "from": "2026-12-18",
-   "commit": "0416109",
    "note": "Three lenses for the three runs (section 0e: Buffett, Munger, mechanical); the reviewer reads all three runs (4d)."
   },
   {
    "version": "3.0",
    "sha256": "2b7ff12fae216b07ed6ee6a97682051da012e7305e6c983e89f4ef196855af35",
    "from": "2026-12-19",
-   "commit": "6de5629",
    "note": "Minimum history 3 years; owner's review of the Visa answers (market share, tangible returns, Test 4 materiality, best models only)."
   },
   {
    "version": "3.1",
    "sha256": "11185487df7ffa66dc7bd2e9fd0978076d32ea5ce1410c6baac0e86d116c3662",
    "from": "2026-12-19",
-   "commit": "d10560b",
-   "note": "Runs share the best answering model; the other provider's strong models stay free to review (owner, 19 Dec)."
+   "note": "Runs share the best answering model; the other provider's strong models stay free to review."
   },
   {
    "version": "3.2",
    "sha256": "b312a923a9936a88f61c41ff65db3270ee26ccc7231ff292714e973ff8cf5d81",
    "from": "2026-12-19",
-   "commit": "this PR",
-   "note": "Every heading checked exhaustively with fallbacks (four return measures, cash conversion, recession test, CEO pay, bad years, Form 4, earning-power trend, contract renewal), sector lenses, each bot in character (owner, 19 Dec)."
+   "note": "Every heading checked exhaustively with fallbacks (four return measures, cash conversion, recession test, CEO pay, bad years, Form 4, earning-power trend, contract renewal), sector lenses, each bot in character."
   },
   {
    "version": "4.0",
    "sha256": "baf2c341f780191e4e55e7d8c590bae1aec756399f98d3f735d73efe69ab3160",
    "from": "2026-12-22",
-   "commit": "this PR",
-   "note": "Rule 10: an owner override has no deadline (owner, 22 Dec). No test, step or threshold changed."
+   "note": "Rule 10: an owner override has no deadline. No test, step or threshold changed."
   }
  ]
 }

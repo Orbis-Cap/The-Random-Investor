@@ -1,4 +1,4 @@
-// Owner desk sign-in with ADMIN_PASSWORD_HASH (owner, 18 Dec: never hold or compare the password in plain form).
+// Owner desk sign-in with ADMIN_PASSWORD_HASH (the password is never held or compared in plain form).
 // Run: node tests/admin_hash.mjs (prints "ok" or throws). GitHub is mocked.
 import assert from "node:assert/strict";
 import { scryptSync, randomBytes } from "node:crypto";

@@ -10,7 +10,6 @@ from common import ROOT, get, PROTOCOL_VERSION
 
 CASES = os.path.join(ROOT, "research", "calibration", "cases.json")
 HOLDOUT = os.path.join(ROOT, "research", "calibration", "holdout.json")
-TRIAL = os.path.join(ROOT, "research", "calibration", "trial.json")   # A5: 10 past companies the owner knows well
 
 
 def name_matches(case_name, sec_name):
@@ -39,19 +38,18 @@ def wanted(spec, n):
 
 def main():
     kind = os.environ.get("TRI_SET", "") or "calibration"
-    trial = kind == "trial"                     # the owner's trial: memos for the owner to read, scored for interest only
-    holdout = kind == "holdout" or trial        # hold-outs and the trial are scored only, never tuned on
-    cfg = json.load(open(TRIAL if trial else HOLDOUT if kind == "holdout" else CASES))
+    holdout = kind == "holdout"                 # hold-outs are scored only, never tuned on
+    cfg = json.load(open(HOLDOUT if holdout else CASES))
     only = os.environ.get("TRI_CASES", "")      # e.g. "1-4,10" to run part of the set
-    if (trial or not holdout) and not cfg.get("agreed_by_owner"):
-        sys.exit(f"The owner has not agreed the list yet ({os.path.basename(TRIAL if trial else CASES)}: agreed_by_owner). Nothing run.")
+    if not holdout and not cfg.get("agreed_by_owner"):
+        sys.exit(f"The owner has not agreed the list yet ({os.path.basename(CASES)}: agreed_by_owner). Nothing run.")
     tickers = {str(v["cik_str"]).zfill(10): v["ticker"] for v in get("https://www.sec.gov/files/company_tickers.json").values()}
     results, overall_ok, test_hits, test_total = [], True, 0, 0
     import models
     info = models.choose()
     out = dict(set=kind, owner_agreed=bool(cfg.get("agreed_by_owner")), date=dt.date.today().isoformat(), models=info["chain"], top_gemini=info["top_gemini"], top_openrouter=info["top_openrouter"],
                protocol=PROTOCOL_VERSION, code=models.code_version(), commit=os.environ.get("GITHUB_SHA", ""), results=results)
-    path = os.path.join(ROOT, "research", "calibration", ("trial-" if trial else "holdout-" if holdout else "results-") + out["date"] + (f"-cases-{only.replace(',', '_')}" if only else "") + ".json")
+    path = os.path.join(ROOT, "research", "calibration", ("holdout-" if holdout else "results-") + out["date"] + (f"-cases-{only.replace(',', '_')}" if only else "") + ".json")
     started = time.time()
     for c in cfg["cases"]:
         out["minutes"] = round((time.time() - started) / 60, 1)   # what the run costs in Actions minutes, roughly
