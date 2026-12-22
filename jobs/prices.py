@@ -1,7 +1,7 @@
 """Weekdays after the close: daily closes, dividends, splits, T-bill rate,
 and the Random Portfolio's buy at the next close after each draw.
 
-Provider: Tiingo end-of-day (free key, PRICE_API_KEY). Raw closes go to
+Provider: Tiingo end-of-day (free key, TIINGO_API_KEY). Raw closes go to
 data/prices/<id>.csv. SPY and RSP become total-return levels built here, one day at a
 time, from the raw close and the dividend paid that day (bench_levels): Tiingo's adjusted closes
 are re-based at every ex-date, so stored adjusted levels would silently drop each dividend. Dividends and splits become ledger events.
@@ -23,7 +23,7 @@ import pricesources
 from common import (ROOT, get, add, add_all, closes, events, today, held, company, buy_session, issue_once, ledger,
                     load_json, save_text)
 
-KEY = os.environ.get("PRICE_API_KEY", "")
+KEY = os.environ.get("TIINGO_API_KEY") or os.environ.get("PRICE_API_KEY", "")   # PRICE_API_KEY: the old name, still read
 PDIR = os.path.join(ROOT, "data", "prices")
 
 
