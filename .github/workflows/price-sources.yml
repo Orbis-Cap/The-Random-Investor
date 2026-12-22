@@ -21,6 +21,7 @@ jobs:
       TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
       FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
       ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+      SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
       TICKERS: ${{ inputs.tickers || 'KO AAPL JCI OLB RNST' }}
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +29,8 @@ jobs:
         with: { python-version: "3.12" }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
+      - name: SimFin probe
+        run: python3 tools/simfin_probe.py
       - name: Live quotes, source by source
         run: node tools/live_sources_check.mjs
       - name: Closes, dividends and splits, side by side
