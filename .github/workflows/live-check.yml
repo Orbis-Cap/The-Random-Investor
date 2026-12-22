@@ -23,7 +23,7 @@ jobs:
           else
             N=$((N+1)); echo $N > $F; echo "live feed failed ($N in a row)"
             if [ "$N" -eq 3 ]; then
-              gh issue create --title "Live prices failing" --body "The live feed at $SITE_URL/api/live failed 3 checks in a row. The site is showing the last official close. Check the Finnhub key in Vercel and Finnhub's status." || true
+              gh issue create --title "Live prices failing" --body "The live feed at $SITE_URL/api/live failed 3 checks in a row. The site is showing the last official close. Check TIINGO_API_KEY and FINNHUB_API_KEY in Vercel, and both services' status." || true
             fi
           fi
       - run: |
