@@ -858,7 +858,7 @@ def main():
         if any(e.get("type") == "owner_decision" and e.get("id") == a.id for e in _evs()):
             sys.exit("The owner has already decided on this company, so its verdict can't be re-run.")
     import models as _m
-    saved, pack = None, None
+    saved, pack, no_reviewer = None, None, False
     if not a.pack_only:
         saved = pending_load(a.id, a.kind)
         if pending_ok(saved, a.kind, a.date):
@@ -881,9 +881,11 @@ def main():
             ok = ready_models(chain0, 1, exclude_models={u.split(":", 1)[1] for u in saved["used"]})
             if not ok:
                 sys.exit("No reviewer model has free allowance left right now; the kept runs stay for the next job. Nothing recorded.")
-        elif len(ready_models(chain0, 2)) < 2:
-            sys.exit("Fewer than two different free models are answering right now (one writes, another reviews), so nothing was asked. "
-                     "Nothing recorded; run it again after the free allowances reset.")
+        else:
+            n_ready = len(ready_models(chain0, 2))
+            if n_ready == 0:
+                sys.exit("No free model is answering right now, so nothing was asked. Nothing recorded; run it again after the free allowances reset.")
+            no_reviewer = n_ready < 2   # the bots can still run and be kept; only the review waits for the next job
     if pack is None:
         if a.price is None:   # automatic runs: the last close on or before the research date (raw, as traded)
             import evidence
@@ -910,6 +912,10 @@ def main():
     if len({u.split(':', 1)[1] for u in used}) < 2:
         print("Note: all three runs used one model; the reviewer is a different model, from another provider when one answers (section 4d).")
     first = combine(runs, pack, a.kind)
+    if no_reviewer:
+        # Only one model answered the early check: keep the runs now rather than spend an hour asking busy reviewers
+        pending_save(a.id, a.kind, a.date, a.price, prompt, runs, used)
+        sys.exit("No second free model was answering for the review, so the runs are kept for the next job and nothing is recorded.")
     try:
         combo, rev = reviewed(pack, first, used, a.kind, prompt, runs)
     except RuntimeError as e:

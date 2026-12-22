@@ -1,4 +1,4 @@
-"""22 Dec: runs kept after a failed review are reused only for the same kind, protocol and (later) prompt, within
+"""22 Dec (one model answering: the bots run and are kept, the review waits): runs kept after a failed review are reused only for the same kind, protocol and (later) prompt, within
 PENDING_DAYS; the early check stops a job when fewer than two different free models answer."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
