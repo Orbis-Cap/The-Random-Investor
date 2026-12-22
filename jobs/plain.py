@@ -68,6 +68,38 @@ def allowed(working):
     return out
 
 
+# ---- One shared way to ask a model (20-21 Dec lesson: the daily job kept cycling through models that were out of quota for
+# hours, used up the next day's free allowance and made the VeriSign research run fail) --------------------------------------
+_DEAD = set()
+
+
+def _ask(prov, model, text):
+    """Ask once; a model that answers 429 (out of quota, after research.ask's own waits) or 400 is skipped for the rest of this
+    run. When every model is out, _out_of_time() turns true, so every loop stops asking and saves the clean parts so far."""
+    import research, models
+    spec = f"{prov}:{model}"
+    if spec in _DEAD:
+        raise RuntimeError("skipped: out of quota earlier in this run")
+    try:
+        out = research.parse_json(research.ask(prov, model, text))
+    except Exception as e:
+        if re.search(r"\b(429|400)\b|Too Many Requests|Bad Request", str(e)):
+            _DEAD.add(spec)
+        raise
+    return out if isinstance(out, dict) else {}
+
+
+def _part(out, part, key, n_tests=1):
+    """A heading's part of a model answer, whichever shape the model used ({"long": {"moat": [...]}} or, asked about one
+    heading, {"long": [...]}). Anything else counts as missing."""
+    v = out.get(part) if isinstance(out, dict) else None
+    if isinstance(v, dict):
+        return v.get(key)
+    if n_tests == 1 and v is not None and not isinstance(v, dict):
+        return v
+    return None
+
+
 def label_problems(t):
     """A placeholder label that could not be mapped back to a real name (the model made one up), or markdown."""
     import research
@@ -421,7 +453,7 @@ def write(path, name=None, keep=True):
         for attempt in (1, 2):            # a second try on the same model is told exactly what to fix
             try:
                 time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
-                out = for_readers(research.parse_json(research.ask(prov, model, ask_text)), maps)
+                out = for_readers(_ask(prov, model, ask_text), maps)
             except Exception as e:
                 print(f"  {spec}: {e}", flush=True); break
             got, errs, tags, summ, se, longs, gaps = score(out)
@@ -866,6 +898,12 @@ def _out_of_time():
     """TRI_PLAIN_MINUTES: stop asking models once the budget is spent, so the write-ups can never cost the verdict itself
     (the research job's clock is shared). Whatever is clean is saved; the daily plain job fills in the rest."""
     lim = float(os.environ.get("TRI_PLAIN_MINUTES") or 0)
+    if _DEAD:
+        import models
+        if all(c in _DEAD for c in models.choose()["chain"]):
+            if "all" not in _DEAD:
+                _DEAD.add("all"); print("  every free model is out of quota for today; saving what is clean, the rest waits for the next run", flush=True)
+            return True
     return bool(lim) and time.time() - _T0 > lim * 60
 
 
@@ -912,20 +950,20 @@ def write_bots(path, name=None, keep=True):
                     for attempt in (1, 2, 3):
                         try:
                             time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
-                            out = for_readers(research.parse_json(research.ask(prov, model, ask_text)), maps)
+                            out = for_readers(_ask(prov, model, ask_text), maps)
                         except Exception as e:
                             print(f"  {BOT_NAMES[who]} {k} {spec}: {e}", flush=True); break
                         actual = research.LAST_MODEL.pop("openrouter", model) if prov == "openrouter" else model
                         errs = {}
                         if k not in best["tests"]:
-                            txt = str((out.get("tests") or {}).get(k, "")).strip()
+                            txt = str(_part(out, "tests", k) or "").strip()
                             e = problems(txt, t["result"], t["reasoning"], max_words=90, sentences=(2, 5), max_numbers=4)
                             if e:
                                 errs["short"] = e
                             else:
                                 best["tests"][k] = txt; used_by.add(f"{prov}:{actual}")
                         if k not in best["long"]:
-                            lv = (out.get("long") or {}).get(k)
+                            lv = _part(out, "long", k)
                             e = long_problems(lv, t["reasoning"], lo=6, hi=14, dmax=40)
                             if e:
                                 errs["long"] = e
@@ -935,7 +973,7 @@ def write_bots(path, name=None, keep=True):
                                 best["long"][k] = [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv]
                                 used_by.add(f"{prov}:{actual}")
                         if t.get("missing") and k not in best["gaps"]:
-                            gv = (out.get("gaps") or {}).get(k)
+                            gv = _part(out, "gaps", k)
                             if not gap_problems(gv, len(t["missing"])):
                                 best["gaps"][k] = [str(g).strip() for g in gv]
                         print(f"  {BOT_NAMES[who]} {k} {prov}:{actual} round {rnd + 1} try {attempt}: short {'ok' if k in best['tests'] else 'no'}, "
@@ -1222,14 +1260,14 @@ def format_pass(path, name=None, keep=True):
                 for attempt in (1, 2):
                     try:
                         time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
-                        got = for_readers(research.parse_json(research.ask(prov, model, ask_text)), maps)
+                        got = for_readers(_ask(prov, model, ask_text), maps)
                     except Exception as e:
                         print(f"  format {spec}: {e}", flush=True); break
                     errs = {}
                     for i, x in enumerate(batch):
                         if x["key"] in store:
                             continue
-                        blk = (got.get("items") or {}).get(str(i))
+                        blk = _part(got, "items", str(i), len(batch))
                         e = fmt_problems(blk, for_readers(x["text"], maps))
                         if e:
                             errs[str(i)] = e
