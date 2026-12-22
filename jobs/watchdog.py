@@ -21,6 +21,7 @@ WATCHED = {
     "daily.yml": ("Daily record", [((0, 1, 2, 3, 4), 21, 45)]),
     "weekly.yml": ("Weekly universe and draw", [((0,), 14, 15)]),
     "archive.yml": ("Monthly archive and mirrors", [("monthly", 1, 6, 0)]),
+    "backup.yml": ("Weekly backup", [((6,), 4, 0)]),
 }
 
 

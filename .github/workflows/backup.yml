@@ -1,0 +1,27 @@
+name: Weekly backup
+# Both repositories, kept in the private one: the newest three, each proved to restore before the oldest goes (jobs/backup.py).
+# It does nothing until the site is live. The first backup is made right after Go live.
+on:
+  schedule:
+    - cron: "0 4 * * 0"
+  workflow_run:
+    workflows: ["Go live"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      rehearse: { description: "Rehearsal: every step under a throwaway name that is deleted at the end. Works on the test record.", type: boolean, default: true }
+      accept_rewrite: { description: "Only after rewriting a repository's history on purpose: don't compare with the last backup.", type: boolean, default: false }
+permissions: { contents: read }
+concurrency: { group: backup, cancel-in-progress: false }
+jobs:
+  backup:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { TRI_PRIVATE_TOKEN: "${{ secrets.TRI_PRIVATE_TOKEN }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 jobs/backup.py ${{ inputs.rehearse && '--rehearse' || '' }} ${{ inputs.accept_rewrite && '--accept-rewrite' || '' }}
