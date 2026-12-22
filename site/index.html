@@ -181,6 +181,7 @@
       <p class="note" id="chartCap"></p>
       </div>
       <div class="pane scroller" data-pane-body="hold" hidden>
+      <div class="arch-tools pos-tools"><label class="search"><span class="sr-only">Search these holdings</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="posSearch" type="search" placeholder="Company or ticker, held or closed…" autocomplete="off"></label><span class="note" id="posFound" role="status"></span></div>
       <div id="posFold"></div>
       <div class="table-wrap"><table id="posTbl" class="cards">
         <thead><tr><th>Ticker</th><th>Company</th><th>Entered</th><th class="num">Entry</th><th class="num">Latest / exit</th><th class="num">Invested</th><th class="num">Value</th><th class="num">Return</th><th class="num">S&amp;P same period</th><th class="num">Difference</th><th class="num">Costs</th><th>Status</th></tr></thead>
@@ -298,21 +299,28 @@
         <blockquote>“I have nothing to add.”</blockquote>
         <p>The comment box is taking an unpaid holiday until it is switched on.</p>
         </div>
+        <details class="c-info c-rules"><summary>House rules</summary><ul class="rules" id="cRules"></ul></details>
         <form id="cForm" aria-label="Add a comment" hidden>
           <label class="sr-only" for="cName">Name</label><input class="field" id="cName" placeholder="Name" maxlength="40" autocomplete="nickname" required>
           <label class="sr-only" for="cBody">Comment</label><textarea class="field" id="cBody" placeholder="A considered observation, with a source…" maxlength="2000" required></textarea>
           <div class="hp" aria-hidden="true"><label>Website <input id="cSite" tabindex="-1" autocomplete="off"></label></div>
           <div><button class="btn btn-primary btn-small" id="cPost">Post comment</button> <span class="note" id="cMsg" role="status"></span></div>
+          <p class="note">Most comments appear within a minute. One the AI isn’t sure about waits until I have read it, with no fixed time.</p>
+          <details class="c-info"><summary>What is kept, and how to have a comment removed</summary>
+            <p>I keep the name, the comment, the time and the AI’s reason. I also keep a scrambled code made from the internet address, never the address itself, to apply the limits and to count each thumb once. No email address or account is asked for. This browser remembers the name and the thumbs.</p>
+            <p>The AI moderator is a free service from Google or OpenRouter, and it is sent the name and the comment. Comments on the page also go into the site’s public files on GitHub.</p>
+            <p>To have a comment removed, reply to it with “please remove this comment”. That reply comes to me and isn’t shown. Once removed, a comment leaves the page, but an older copy can stay in the file history on GitHub.</p>
+          </details>
         </form>
       </div>
       <div class="glass pad scroller" data-main>
         <div class="eyebrow">House rules</div>
-        <ul class="rules">
+        <ul class="rules" id="houseRules">
           <li><span>1</span>Each company gets one thread, linked from its record.</li>
           <li><span>2</span>An AI moderator reads every comment first. Anything doubtful, and anything with a link, waits for me.</li>
           <li><span>3</span>Plain text only: no pictures, no HTML, nothing explicit, gory or hateful.</li>
           <li><span>4</span>Evidence beats adjectives: a filing, a number or a page.</li>
-          <li><span>5</span>Comments stay up, like the picks themselves.</li>
+          <li><span>5</span>Comments stay up, like the picks themselves, unless the writer asks me to remove one.</li>
           <li><span>6</span>One comment or reply a minute, ten a day, and one thumb per comment. Good thoughts keep.</li>
         </ul>
         <div class="threads" id="threads"></div>
@@ -325,7 +333,7 @@
 <section class="panel" id="companies" role="tabpanel" aria-labelledby="tab-companies" tabindex="-1" hidden>
   <div class="tab-bg"><img src="img/companies.webp?v=2" alt="" loading="lazy"></div>
   <div class="tab-inner">
-    <div class="tab-head"><div class="tab-tag">The archive</div><h2>Every company, kept on the record.</h2><p>Every company picked so far is listed here, including the ones that didn’t make the Warren–Charlie Portfolio.</p><p class="rec-links"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Every pick, trade and verdict is on a public record: <a href="ledger.html">the record, entry by entry</a> · <a href="verify.html">how anyone can check it</a></p></div>
+    <div class="tab-head"><div class="tab-tag">The archive</div><h2>Every company, kept on the record.</h2><p>Every company picked so far is listed here, including the ones that didn’t make the Warren–Charlie Portfolio.</p><p class="rec-links"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Every pick, trade and verdict is on a public record: <a href="ledger.html">the record, entry by entry</a> · <a href="verify.html">how anyone can check it</a> · <a href="feed.xml" id="followBtn">follow updates</a></p></div>
     <div class="glass pad arch">
       <div class="seg arch-seg" role="group" aria-label="View"><button type="button" data-pane="rec" aria-pressed="true">Record</button><button type="button" data-pane="stats" aria-pressed="false">Pass/Fail numbers</button><button type="button" data-pane="mist" aria-pressed="false">Mistakes</button><button type="button" data-pane="letters" aria-pressed="false">Letters</button></div>
       <div class="pane arch-pane" data-pane-body="rec">
@@ -383,6 +391,17 @@
       <summary style="font-size:17px" id="ldHowTitle">How anyone can check this draw</summary>
       <div class="ld-how" id="ldHow"></div>
     </details>
+  </div>
+</dialog>
+
+<!-- How to follow the update feed: opened as a page, the feed itself is code -->
+<dialog id="followDialog" aria-labelledby="followTitle">
+  <div class="dlg-head"><div><span class="eyebrow">Follow along</span><h2 id="followTitle">Follow updates</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dlg-body" style="display:grid;gap:12px;font-size:16px">
+    <p style="margin:0">Every new pick, decision, review and sale goes into a free update feed. A feed reader app, such as Feedly or Inoreader, checks it and shows what is new.</p>
+    <p style="margin:0">To follow it, add this address in the app:</p>
+    <div class="follow-row"><input class="field" id="feedUrl" readonly aria-label="Address of the update feed"><button type="button" class="btn btn-primary btn-small" id="feedCopy">Copy the address</button></div>
+    <p class="note" id="feedMsg" role="status" style="margin:0"></p>
   </div>
 </dialog>
 

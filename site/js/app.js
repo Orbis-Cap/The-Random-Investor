@@ -224,6 +224,12 @@ function openDialog(d) { if (!d.open) d.showModal(); }
 $$("dialog").forEach(d => {
   d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
 });
+$("#feedUrl").value = new URL("feed.xml", location.href).href.replace(/[?#].*$/, "");
+$("#followBtn").addEventListener("click", e => { e.preventDefault(); $("#feedMsg").textContent = ""; openDialog($("#followDialog")); });
+$("#feedCopy").addEventListener("click", async () => {
+  const f = $("#feedUrl"); f.select();
+  try { await navigator.clipboard.writeText(f.value); $("#feedMsg").textContent = "Copied."; } catch { $("#feedMsg").textContent = "Selected. Copy it from the box."; }
+});
 $("#previewBadge")?.addEventListener("click", () => openDialog($("#aboutDialog")));
 
 /* ---------------- Experiment: criteria ---------------- */
@@ -526,8 +532,8 @@ function renderPortfolios() {
     const adj = shareChange(x) ? `<div class="note">${esc(shareChange(x))}</div>` : "";
     const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(upFirst(RULE_NAMES[rule]))}</div>` : `<span class="chip pass">Held</span>${added ? `<div class="note">${added} top-up${added > 1 ? "s" : ""}</div>` : ""}`;
     const more = posMore(x), open = firstPos; firstPos = false;
-    return `<tr class="pos-row" data-open="${esc(x.p.id)}" tabindex="0"><td><button type="button" class="pos-tg" aria-expanded="${open}" aria-label="Show or hide ${esc(x.ticker)}'s purchases"></button><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${esc(shortDate(x.date))}</td>
-      <td class="num">${px(x.entry)}${adj}</td><td class="num">${px(x.last)}${x.live ? ' <span class="live-dot" title="Live price">live</span>' : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : ""}</td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
+    return `<tr class="pos-row" data-open="${esc(x.p.id)}" tabindex="0"><td><button type="button" class="pos-tg" aria-expanded="${open}" aria-label="Show or hide ${esc(x.ticker)}'s purchases"></button><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}${adj}</td><td>${esc(shortDate(x.date))}</td>
+      <td class="num">${px(x.entry)}</td><td class="num">${px(x.last)}${x.live ? ' <span class="live-dot" title="Live price">live</span>' : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : ""}</td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
       <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>${more}`;
   };
   const groups = byYear(P.pos.slice().reverse(), x => x.date), tbl = $("#posTbl");
@@ -542,7 +548,36 @@ function renderPortfolios() {
   labelCells(tbl.parentNode);
   const nStale = P.pos.filter(stale).length;
   $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC Section 31 fee ${fmtUSD(T.sec)}, FINRA TAF ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
+  filterPositions();
 }
+/* Search in Holdings. Closed positions of older years load first, so a company sold long ago is found too. */
+let posFailed = false;
+function filterPositions() {
+  const words = $("#posSearch").value.toLowerCase().split(/\s+/).filter(Boolean), out = $("#posFound"), on = words.length > 0;
+  $("#posFold").hidden = on;
+  $("#posTable").classList.toggle("pos-out", on);   // Cash and the total aren't companies
+  if (!on) { out.textContent = ""; return; }
+  let n = 0, held = 0;
+  $$("#posTbl tbody.tfold").forEach(t => {
+    let any = false;
+    t.querySelectorAll("tr.pos-row").forEach(r => {
+      const text = (r.cells[0].textContent + " " + r.cells[1].firstChild.textContent).toLowerCase(), hit = words.every(w => text.includes(w));
+      r.classList.toggle("pos-out", !hit); r.nextElementSibling.classList.toggle("pos-out", !hit);
+      if (hit) { any = true; n++; if (r.querySelector(".chip.pass")) held++; }
+    });
+    t.classList.toggle("pos-out", !any);
+    if (any) setTfold(t, true);
+  });
+  const waiting = $$("#posTbl [data-load-year]").length > 0;
+  out.textContent = waiting && !posFailed ? "Searching the closed positions too…"
+    : (n ? `${n} found: ${held} held, ${n - held} closed.` : "No company in this portfolio matches.") + (waiting ? " Some older years couldn’t be loaded, so they weren’t searched." : "");
+}
+$("#posSearch").addEventListener("input", () => {
+  const later = $$("#posTbl [data-load-year]").map(t => t.dataset.loadYear);
+  if (!$("#posSearch").value.trim()) { renderPortfolios(); return; }   // back to the list as it was
+  filterPositions();
+  if (later.length) { posFailed = false; Promise.allSettled(later.map(loadYear)).then(rs => { posFailed = rs.some(r => r.status === "rejected"); renderPortfolios(); }); }
+});
 $(".pf-switch").addEventListener("click", e => { const b = e.target.closest("[data-pf]"); if (b) { pfSel = b.dataset.pf; renderPortfolios(); } });
 $(".pf-switch").addEventListener("keydown", e => { if (["ArrowLeft","ArrowRight"].includes(e.key)) { pfSel = pfSel === "random" ? "wc" : "random"; renderPortfolios(); $("#pf-" + pfSel).focus(); } });
 renderPortfolios();
@@ -565,7 +600,8 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
 (function comments() {
   const STATIC = window.TRI_COMMENTS || {};
   $("#thread").innerHTML = `<option value="general">General</option>` + yearOptions(PICKS.slice().reverse(), p => p.date, p => `<option value="${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`);
-  let opened = Date.now(), live = false, cur = "general", votes = {};
+  $("#cRules").innerHTML = $("#houseRules").innerHTML;   // on phones the side panel sits below every comment
+  let opened = performance.now(), live = false, cur = "general", votes = {};
   const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "") ?? d; } catch { return d; } };
   const mine = store("tri-votes", {});
   const nameKept = () => { try { return localStorage.getItem("tri-name") || ""; } catch { return ""; } };   // which way this browser voted, so the button shows it
@@ -594,12 +630,12 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
     cur = thread; votes = {}; shown = withSent(thread, STATIC[thread] || []); draw(shown);
     try {
       const r = await fetch("/api/comments?thread=" + encodeURIComponent(thread));
-      if (r.ok) { const j = await r.json(); if (thread !== cur) return; votes = j.votes || {}; if (j.comments?.length || !STATIC[thread]) shown = withSent(thread, j.comments || []); draw(shown); }
+      if (r.ok) { const j = await r.json(); if (thread !== cur) return; votes = j.votes || {}; if (j.comments && !j.note) shown = withSent(thread, j.comments); draw(shown); }   // a note means the storage couldn't be read: keep the built-in copy
     } catch { /* offline copy: the built-in comments stand */ }
   };
   fetch("/api/comments?status=1").then(r => r.ok ? r.json() : {}).then(j => {
     if (!j.enabled) return;
-    live = true; $("#discOff").hidden = true; $("#cForm").hidden = false; opened = Date.now(); draw(shown);
+    live = true; $("#discOff").hidden = true; $("#cForm").hidden = false; opened = performance.now(); draw(shown);
     fetch("/api/comments?counts=1").then(r => r.ok ? r.json() : {}).then(k => { Object.assign(CCOUNT, k.counts || {}); CCOUNT[cur] = Math.max(CCOUNT[cur] || 0, shown.length); drawThreads(); }).catch(() => {});
   }).catch(() => {});
   const send = async (payload, msg, done) => {
@@ -607,7 +643,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
       const r = await fetch("/api/comments", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
       const j = await r.json().catch(() => ({}));
       if (j.status === "posted") { if (j.comment) (sent[payload.thread] ||= []).push(j.comment); msg("Posted."); done(); if (payload.thread === cur) load(cur); }
-      else if (j.status === "held") { msg(j.message || "Thanks. It will appear once it has been read."); done(); }
+      else if (j.status === "held") { msg(j.message || "Thanks. It's waiting for me to read."); done(); }
       else msg(j.error || "Something went wrong. It usually clears in a minute.");
     } catch { msg("The comment box couldn't be reached. It usually clears in a minute."); }
   };
@@ -616,8 +652,8 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
     const msg = t => { $("#cMsg").textContent = t; };
     $("#cPost").disabled = true; msg("Posting…");
     try { localStorage.setItem("tri-name", $("#cName").value.trim()); } catch {}
-    await send({thread: cur, name: $("#cName").value, body: $("#cBody").value, website: $("#cSite").value, opened}, msg, () => { $("#cBody").value = ""; });
-    $("#cPost").disabled = false; opened = Date.now() - 5000;
+    await send({thread: cur, name: $("#cName").value, body: $("#cBody").value, website: $("#cSite").value, spent: Math.round(performance.now() - opened)}, msg, () => { $("#cBody").value = ""; });
+    $("#cPost").disabled = false; opened = performance.now() - 5000;
   });
   // Thumbs up / down: one per comment per person; a second press on the same thumb takes it back
   $("#cList").addEventListener("click", async e => {
@@ -626,7 +662,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
     if (rb) {
       const art = rb.closest(".c-item");
       if (art.querySelector(":scope > .c-rform")) { art.querySelector(":scope > .c-rform textarea").focus(); return; }
-      const f = document.createElement("form"); f.className = "c-rform"; f.dataset.opened = Date.now(); f.setAttribute("aria-label", "Reply");
+      const f = document.createElement("form"); f.className = "c-rform"; f.dataset.opened = performance.now(); f.setAttribute("aria-label", "Reply");
       f.innerHTML = `<input class="field" name="name" placeholder="Name" maxlength="40" autocomplete="nickname" required aria-label="Name" value="${esc(nameKept() || $("#cName").value || "")}">
         <textarea class="field" name="body" placeholder="A reply, with a source if there is one…" maxlength="2000" required aria-label="Reply"></textarea>
         <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -637,7 +673,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
         const m = t => { f.querySelector("[role=status]").textContent = t; }, go = f.querySelector("button");
         go.disabled = true; m("Posting…");
         try { localStorage.setItem("tri-name", f.elements.name.value.trim()); } catch {}
-        await send({thread: cur, parent: art.dataset.cid, name: f.elements.name.value, body: f.elements.body.value, website: f.elements.website.value, opened: Number(f.dataset.opened)},
+        await send({thread: cur, parent: art.dataset.cid, name: f.elements.name.value, body: f.elements.body.value, website: f.elements.website.value, spent: Math.round(performance.now() - Number(f.dataset.opened))},
           m, () => { f.elements.body.value = ""; });
         go.disabled = false;
       });
