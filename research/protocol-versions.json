@@ -49,6 +49,13 @@
    "from": "2026-12-19",
    "commit": "this PR",
    "note": "Every heading checked exhaustively with fallbacks (four return measures, cash conversion, recession test, CEO pay, bad years, Form 4, earning-power trend, contract renewal), sector lenses, each bot in character (owner, 19 Dec)."
+  },
+  {
+   "version": "4.0",
+   "sha256": "baf2c341f780191e4e55e7d8c590bae1aec756399f98d3f735d73efe69ab3160",
+   "from": "2026-12-22",
+   "commit": "this PR",
+   "note": "Rule 10: an owner override has no deadline (owner, 22 Dec). No test, step or threshold changed."
   }
  ]
 }
