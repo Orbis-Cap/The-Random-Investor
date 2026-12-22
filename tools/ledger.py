@@ -18,10 +18,12 @@ Maintenance notes
   new entries must meet belong in new_entry_errors().
 """
 import datetime as dt, glob, hashlib, json, math, os, re
+from zoneinfo import ZoneInfo
 
 SCHEMA_VERSION = 1
 GENESIS = "0" * 64
 PART_BYTES = 25 * 1024 * 1024          # a new part once a file reaches 25 MB (GitHub warns at 50 MB, refuses 100 MB)
+OVERRIDE_DAYS = 30                    # protocol rule 10: an override is made within 30 days of the draw
 LOG_NAME = re.compile(r"^(\d{4})(?:-p(\d{3}))?\.jsonl$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}\Z")
 
@@ -167,7 +169,35 @@ def new_entry_errors(prev_events, ev):
     if t in ("exit", "review", "corporate", "ticker_change", "dividend", "split", "random_review") and \
             not any(ev["id"] in (e.get("id"), e.get("new_id")) for e in prev_events):
         errs.append(f"{t}: {ev['id']} is not a company on the record")
+    if t == "owner_decision" and not ev.get("test_fixture"):
+        errs += late_override(prev_events, ev)
     return errs
+
+
+def late_override(prev_events, ev):
+    """Protocol rule 10: after the 30-day research window the owner can still accept the AI's verdict, but not change
+    it. The window runs from the company's latest draw. A decision counts from the day it was made in New York, so one
+    saved in time isn't refused because the job that records it ran the next day. Where no AI verdict stands (none was
+    reached, or the two AIs couldn't agree) there is nothing to override, so the owner's own call is still open."""
+    mine = [e for e in prev_events if e.get("id") == ev["id"]]
+    drawn = [e.get("counts_from") or e["date"] for e in mine if e["type"] == "draw"]
+    ai = [e for e in mine if e["type"] in ("ai_verdict", "ai_no_consensus") and e.get("kind", "entry") == "entry"]
+    if not drawn or not ai or ai[-1]["type"] == "ai_no_consensus" or not differences(ai[-1], ev):
+        return []
+    made = ev["date"]
+    if ev.get("decided_at"):
+        made = dt.datetime.fromisoformat(ev["decided_at"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York")).date().isoformat()
+    last = (dt.date.fromisoformat(max(drawn)) + dt.timedelta(days=OVERRIDE_DAYS)).isoformat()
+    if made <= last:
+        return []
+    return [f"owner_decision: the {OVERRIDE_DAYS}-day window to override the AI's verdict closed on {last} (protocol rule 10); it can only be accepted now"]
+
+
+def differences(verdict, decision):
+    """What an owner's decision changes in the AI verdict it answers: the overall result, and tests by name."""
+    tests = verdict.get("tests", {})
+    return (["the result"] if decision.get("decision") != verdict.get("result") else []) + \
+        [k for k, r in (decision.get("tests") or {}).items() if k in tests and tests[k].get("result") != r]
 
 
 def place(prev_events, ev):
@@ -250,11 +280,9 @@ def context_errors(prev_events, ev):
         # "Accept" must mean the same result and the same call on every test as the verdict it answers
         vs = [e for e in prev_events if e.get("type") == "ai_verdict" and e.get("id") == cid and e.get("date", "") <= ev.get("date", "")]
         if vs:
-            v = vs[-1]
-            changed = [k for k, r in (ev.get("tests") or {}).items() if k in v.get("tests", {}) and v["tests"][k].get("result") != r]
-            if ev.get("decision") != v.get("result") or changed:
-                errs.append("owner_decision: marked as accepting the AI but differs from its verdict"
-                            + (f" on {', '.join(changed)}" if changed else "") + "; record it as an override with a reason")
+            changed = differences(vs[-1], ev)
+            if changed:
+                errs.append(f"owner_decision: marked as accepting the AI but differs from its verdict on {', '.join(changed)}; record it as an override with a reason")
         return errs
     if t != "buy":
         return errs
