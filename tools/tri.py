@@ -185,7 +185,17 @@ def to_site(res, evs, sample, as_of, head, data):
     research_queue = [dict(id=r["id"], ticker=r.get("ticker"), drawn=r.get("drawn"), tries=r.get("tries", []), next_try=r.get("next_try"), stopped=bool(r.get("stopped")), why=r.get("why", ""),
                            last_stop=last_stop(r["id"]), chosen=r.get("chosen"))
                       for r in rq.get("waiting", []) if r.get("id") in undecided]
-    return dict(stats=stats, letters=letters, research_queue=research_queue, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+    # Warren-Charlie reviews waiting (jobs/edgar.py, jobs/deadlines.py), for the owner desk; answered ones are left out
+    reviews_due = []
+    rd_f = os.path.join(ROOT, "data", "reviews-due.json")
+    if os.path.exists(rd_f) and not sample:
+        sys.path.insert(0, os.path.join(ROOT, "jobs"))
+        import common as _common
+        tick = {p["id"]: p.get("ticker") for p in picks}
+        for pos in res["portfolios"]["wc"]["positions"]:
+            tick.setdefault(pos["id"], pos.get("ticker"))
+        reviews_due = [dict(d, ticker=tick.get(d["id"]) or d["id"]) for d in _common.reviews_still_due(evs, json.load(open(rd_f)))]
+    return dict(stats=stats, letters=letters, research_queue=research_queue, reviews_due=reviews_due, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                           events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
                 picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"]), "positions": [{**x, "name": display_name(x["name"])} for x in v["positions"]]} for k, v in res["portfolios"].items()})
@@ -1004,7 +1014,7 @@ def cmd_go_live(args):
     if os.path.exists(cjs):
         open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS={};\n")
     for f in ("notified.json", "alerts.json", "edgar-seen.json", "live-failures.txt", "price-reads.json", "price-rechecks.json", "price-notes.csv",
-              "research-queue.json"):
+              "research-queue.json", "reviews-due.json"):
         try:
             os.remove(os.path.join(ROOT, "data", f))
         except FileNotFoundError:

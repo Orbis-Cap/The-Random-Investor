@@ -5,11 +5,11 @@ Each draw waits for the Warren-Charlie decision. The aim is to decide within 30 
 when all 30 have passed. Each reminder is sent once; sent ones are remembered in data/alerts.json.
 
 More reminders: a Warren-Charlie holding received in a stock merger, or drawn again (M1), is reviewed within 30 days
-(portfolio mechanics, M7), and the SEC and FINRA fee rates are looked up again each January, April and October, when they
+(portfolio mechanics, M7); a Warren-Charlie holding that cuts its dividend is due an event review (R2); and the SEC and FINRA fee rates are looked up again each January, April and October, when they
 usually change.
 """
 import datetime as dt, json, os
-from common import ROOT, company, events, happened, held, issue_once, ledger, load_json, save_text, today
+from common import ROOT, company, events, happened, held, issue_once, ledger, load_json, prune_reviews_due, review_due, save_text, today
 
 WINDOW, WARN = 30, 7
 
@@ -53,6 +53,24 @@ def redraw_reviews(evs, on):
     return out
 
 
+def dividend_cuts(evs, on, factor=0.75):
+    """Warren-Charlie holdings whose newest dividend is under 75% of the median of the four before it: [{id, date,
+    amount, before}]. A cut is material news for a review (R2); a special dividend in the four before can set this off
+    too, so the reminder asks the owner to check. Missed or stopped dividends are not detected here."""
+    out, wc = [], held(evs, "wc")
+    for cid in sorted(wc):
+        divs = sorted((ledger.ex_date(e, "dividend"), e["amount"]) for e in evs if e.get("id") == cid and ledger.ex_date(e, "dividend")
+                      and isinstance(e.get("amount"), (int, float)) and ledger.ex_date(e, "dividend") <= on)
+        if len(divs) < 3:
+            continue
+        before = sorted(a for _, a in divs[-5:-1])
+        mid = (before[len(before) // 2] + before[(len(before) - 1) // 2]) / 2
+        d, amt = divs[-1]
+        if mid > 0 and amt < factor * mid:
+            out.append(dict(id=cid, date=d, amount=amt, before=round(mid, 6)))
+    return out
+
+
 def merger_reviews(evs, on):
     """Warren-Charlie holdings that arrived in a stock merger and haven't been reviewed since: [{id, since, closes}].
     evs: the record as things happened."""
@@ -74,12 +92,21 @@ def reminders(on, params):
     out, evs = [], happened()
     for m in merger_reviews(evs, on):
         t = company(evs, m["id"]).get("ticker", m["id"])
+        review_due("merger", m["id"], m["since"], "Received in a stock merger")
         out.append((f"merger|{m['id']}|{m['since']}" + ("|late" if m["late"] else ""),
                     f"Merger review {'overdue' if m['late'] else 'due'}: {t} (by {m['closes']})",
                     f"The Warren–Charlie Portfolio received {t} in a stock merger on {m['since']}. It is reviewed within {WINDOW} days, by "
                     f"{m['closes']}. Run the research job for {m['id']} (kind: review), then record the review on the owner desk."))
+    for c in dividend_cuts(evs, on):
+        t = company(evs, c["id"]).get("ticker", c["id"])
+        why = f"Dividend of ${c['amount']:g} a share (ex-date {c['date']}), against ${c['before']:g} before"
+        review_due("event", c["id"], c["date"], why)
+        out.append((f"divcut|{c['id']}|{c['date']}", f"Event review due: {t} cut its dividend ({c['date']})",
+                    f"{why}. A dividend cut is material news (rule R2): look at why, then record a review on the owner desk. "
+                    "If the earlier figure was a one-off special dividend, close this issue."))
     for r in redraw_reviews(evs, on):
         t = company(evs, r["id"]).get("ticker", r["id"])
+        review_due("redraw", r["id"], r["drawn"], "Drawn again by chance")
         out.append((f"redraw|{r['id']}|{r['drawn']}" + ("|late" if r["late"] else ""),
                     f"Review {'overdue' if r['late'] else 'due'}: {t} was drawn again (by {r['closes']})",
                     f"Chance drew {t} again on {r['drawn']}. The Warren–Charlie Portfolio already holds it, so this draw is a review of "
@@ -119,6 +146,7 @@ def main(on=None):
         if issue_once(title, body):
             sent[key] = on
     save_text(path, json.dumps(sent, indent=1, sort_keys=True))
+    prune_reviews_due(happened())
 
 
 if __name__ == "__main__":

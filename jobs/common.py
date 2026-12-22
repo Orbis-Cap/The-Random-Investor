@@ -196,6 +196,39 @@ def holdings(evs, portfolio, lineage=False):
     return (h, line) if lineage else h
 
 
+REVIEWS_DUE = os.path.join(ROOT, "data", "reviews-due.json")   # Warren-Charlie reviews waiting: the desk lists them
+
+
+def review_due(kind, cid, date, why, url=""):
+    """Note that a Warren-Charlie holding is due a review (kind: annual, event, quarterly, redraw or merger). The list is
+    data/reviews-due.json; an item drops off once a review of that company dated on or after it is on the record, or the
+    holding is gone (prune_reviews_due). Kept beside the GitHub issue, which may be closed or never seen."""
+    due = load_json(REVIEWS_DUE, [])
+    key = f"{kind}|{cid}|{date}"
+    if not any(d.get("key") == key for d in due):
+        due.append(dict(key=key, kind=kind, id=cid, date=date, why=why, url=url))
+        save_text(REVIEWS_DUE, json.dumps(sorted(due, key=lambda d: (d["date"], d["key"])), indent=1, ensure_ascii=False))
+
+
+def reviews_still_due(evs, due):
+    """The items of the reviews-due list not yet answered: the company is still held by Warren-Charlie and has no review
+    dated on or after the item. evs: the record."""
+    wc = held(evs, "wc")
+    done = {}
+    for e in evs:
+        if e.get("type") == "review":
+            done[e["id"]] = max(done.get(e["id"], ""), e["date"])
+    return [d for d in due if d.get("id") in wc and done.get(d["id"], "") < d.get("date", "")]
+
+
+def prune_reviews_due(evs):
+    """Drop answered items from data/reviews-due.json."""
+    due = load_json(REVIEWS_DUE, [])
+    left = reviews_still_due(evs, due)
+    if len(left) != len(due):
+        save_text(REVIEWS_DUE, json.dumps(left, indent=1, ensure_ascii=False))
+
+
 def held(evs, portfolio):
     """Company ids currently held."""
     return set(holdings(evs, portfolio))

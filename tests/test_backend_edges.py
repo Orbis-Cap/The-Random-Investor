@@ -25,6 +25,7 @@ def repo(tmp_path, monkeypatch):
     for m in (common, prices, tri, random_review, deadlines):
         monkeypatch.setattr(m, "ROOT", str(tmp_path))
     monkeypatch.setattr(prices, "PDIR", str(tmp_path / "data" / "prices"))
+    monkeypatch.setattr(common, "REVIEWS_DUE", str(tmp_path / "data" / "reviews-due.json"))
     monkeypatch.setattr(prices, "tbill", lambda: None)
     monkeypatch.setattr(ledger, "today_utc", lambda: "2026-12-22")
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
@@ -414,3 +415,41 @@ def test_redrawn_company_held_by_warren_charlie_is_a_review(repo):
         ledger.append(str(repo), {**DECIDE, "date": "2026-06-04", "decision": "pass", "accepts_ai": False, "reason": "x" * 25,
                                   "tests": {k: "pass" for k in T7}})
         ledger.append(str(repo), dict(type="buy", date="2026-06-05", portfolio="wc", id="A", price=11.0, kind="entry"))
+
+
+# ---------------------------------------------------------------- reviews due (R1-R3, dividend cuts, going concern)
+def held_by_wc(repo):
+    start(repo, DRAW, BUY, {**VERDICT, "date": "2026-03-04", "result": "pass", "tests": P7},
+          {**DECIDE, "date": "2026-03-05", "decision": "pass", "tests": {k: "pass" for k in T7}},
+          dict(type="buy", date="2026-03-06", portfolio="wc", id="A", price=10.0, kind="entry"))
+
+
+def test_filings_put_reviews_on_the_desk_list(repo, monkeypatch):
+    held_by_wc(repo)
+    monkeypatch.setattr(common, "REVIEWS_DUE", str(repo / "data" / "reviews-due.json"))
+    opened = []
+    monkeypatch.setattr(edgar, "issue_once", lambda t, b, *a, **k: opened.append((t, b)) or True)
+    c = dict(cik="0000000001", ticker="AAA", name="A Co")
+    found = {"hits": {"hits": [{"_id": "0000000001-26-000009:a.htm", "_source": {"adsh": "0000000001-26-000009"}}]}}
+    edgar.report(c, "A", ("10-Q", "0000000001-26-000005", "2026-05-01", ""), {"A"}, set(), fetch=lambda u: {"hits": {"hits": []}})
+    edgar.report(c, "A", ("10-K", "0000000001-26-000009", "2026-08-01", ""), {"A"}, set(), fetch=lambda u: found)
+    edgar.report(c, "A", ("10-K", "0000000001-26-000010", "2026-09-01", ""), {"A"}, set(), fetch=lambda u: (_ for _ in ()).throw(OSError("down")))
+    titles = [t for t, _ in opened]
+    assert titles == ["Quarterly report to read: AAA (2026-05-01)", "Annual review due: AAA (2026-08-01)", "Annual review due: AAA (2026-09-01)"]
+    assert "going-concern" in opened[1][1] and "going-concern" not in opened[2][1]   # a search that can't be asked adds nothing
+    due = json.load(open(repo / "data" / "reviews-due.json"))
+    assert [(d["kind"], d["date"]) for d in due] == [("quarterly", "2026-05-01"), ("annual", "2026-08-01"), ("annual", "2026-09-01")]
+    # a review on or after an item answers it
+    start(repo, dict(type="review", date="2026-08-02", portfolio="wc", id="A", kind="annual", result="hold", note="still passes"))
+    common.prune_reviews_due(log(repo))
+    assert [d["date"] for d in json.load(open(repo / "data" / "reviews-due.json"))] == ["2026-09-01"]
+
+
+def test_a_dividend_cut_asks_for_a_review(repo, monkeypatch):
+    held_by_wc(repo)
+    for d, a in (("2026-03-10", 0.5), ("2026-06-10", 0.5), ("2026-09-10", 0.52)):
+        start(repo, dict(type="dividend", date=d, id="A", amount=a))
+    assert deadlines.dividend_cuts(log(repo), "2026-12-22") == []
+    start(repo, dict(type="dividend", date="2026-12-10", id="A", amount=0.2))
+    cut = deadlines.dividend_cuts(log(repo), "2026-12-22")
+    assert [(c["id"], c["date"], c["amount"]) for c in cut] == [("A", "2026-12-10", 0.2)]
