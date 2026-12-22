@@ -65,6 +65,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}
           SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
         run: |
@@ -72,7 +73,7 @@ jobs:
           for z in dist/*.zip; do mkdir -p /tmp/z && unzip -qo "$z" -d /tmp/z; done
           python3 - <<'PY'
           import os
-          keys = [os.environ[k] for k in ("GEMINI_API_KEY","OPENROUTER_API_KEY","TRI_PRIVATE_TOKEN","SIMFIN_API_KEY","FINNHUB_API_KEY","PRICE_API_KEY","SEC_CONTACT") if len(os.environ.get(k) or "") >= 8]
+          keys = [os.environ[k] for k in ("GEMINI_API_KEY","OPENROUTER_API_KEY","MISTRAL_API_KEY","TRI_PRIVATE_TOKEN","SIMFIN_API_KEY","FINNHUB_API_KEY","PRICE_API_KEY","SEC_CONTACT") if len(os.environ.get(k) or "") >= 8]
           hits = 0
           for d, _, fs in os.walk("/tmp/z"):
               for f in fs:

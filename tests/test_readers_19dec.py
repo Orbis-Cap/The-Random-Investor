@@ -179,3 +179,22 @@ def test_models_out_of_quota_are_skipped_and_odd_shapes_are_read(monkeypatch):
     assert plain._part({"long": [{"point": "p"}]}, "long", "moat") == [{"point": "p"}]
     assert plain._part({"long": {"moat": [1]}}, "long", "moat") == [1]
     assert plain._part(["not a dict"], "long", "moat") is None
+
+
+def test_backup_services_switch_on_with_their_key_and_come_last(monkeypatch):
+    import models
+    for k in ("MISTRAL_API_KEY", "SAMBANOVA_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "TRI_MODELS"):
+        monkeypatch.delenv(k, raising=False)
+    assert models.backups_ranked() == []
+    monkeypatch.setenv("MISTRAL_API_KEY", "x")
+    def fake_get(url, headers=None):
+        if "mistral" in url:
+            return {"data": [{"id": "mistral-embed"}, {"id": "mistral-small-latest"}, {"id": "mistral-large-latest"}]}
+        raise RuntimeError("offline")
+    monkeypatch.setattr(models, "get", fake_get)
+    assert models.backups_ranked() == ["mistral:mistral-large-latest"]
+    monkeypatch.setattr(models, "gemini_ranked", lambda: ["gemini:g"])
+    monkeypatch.setattr(models, "openrouter_ranked", lambda: ["openrouter:o"])
+    monkeypatch.setattr(models, "ROOT", tempfile.mkdtemp())
+    assert models.choose()["chain"] == ["gemini:g", "openrouter:o", "mistral:mistral-large-latest"]
+    assert set(models.BACKUPS) == {"mistral"}   # owner, 22 Dec: "only use mistral"

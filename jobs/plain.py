@@ -936,10 +936,44 @@ def write_bots(path, name=None, keep=True):
             best = dict(tests=dict(old.get("tests") or {}), long=dict(old.get("long") or {}), gaps=dict(old.get("gaps") or {}))
             used_by |= {m.strip() for m in str(old.get("model", "")).split(",") if m.strip()}
         near = {}
+        # First all of this bot's headings in one request (one answer usually covers them all); then each heading that is
+        # still missing or failed a check is asked on its own (22 Dec: a company should cost a handful of requests, not dozens).
+        for t in tests:
+            t["reasoning"] = for_readers(t["reasoning"], maps)
+        whole = bot_prompt(name or "the company", who, tests)
+        for spec in chain:
+            if all(t["key"] in best["tests"] and t["key"] in best["long"] for t in tests) or _out_of_time():
+                break
+            prov, model = spec.split(":", 1)
+            try:
+                time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
+                out = for_readers(_ask(prov, model, whole), maps)
+            except Exception as e:
+                print(f"  {BOT_NAMES[who]} all headings {spec}: {e}", flush=True); continue
+            for t in tests:
+                k = t["key"]
+                if k not in best["tests"]:
+                    txt = str(_part(out, "tests", k, len(tests)) or "").strip()
+                    if not problems(txt, t["result"], t["reasoning"], max_words=90, sentences=(2, 5), max_numbers=4):
+                        best["tests"][k] = txt; used_by.add(spec)
+                if k not in best["long"]:
+                    lv = _part(out, "long", k, len(tests))
+                    e = long_problems(lv, t["reasoning"], lo=6, hi=14, dmax=40)
+                    if not e:
+                        best["long"][k] = [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv]; used_by.add(spec)
+                    elif near_miss(lv, e):
+                        near[k] = (len(e), [{"point": str(x["point"]).strip(), "detail": str(x["detail"]).strip()} for x in lv], spec)
+                if t.get("missing") and k not in best["gaps"]:
+                    gv = _part(out, "gaps", k, len(tests))
+                    if not gap_problems(gv, len(t["missing"])):
+                        best["gaps"][k] = [str(g).strip() for g in gv]
+            print(f"  {BOT_NAMES[who]} all headings {spec}: {sum(t['key'] in best['long'] for t in tests)} of {len(tests)} long versions clean", flush=True)
+            break                                    # one answer is enough here; the rest is fixed heading by heading
         for t in tests:
             k = t["key"]
+            if k in best["tests"] and k in best["long"]:
+                continue
             prompt = bot_prompt(name or "the company", who, [t])
-            t["reasoning"] = for_readers(t["reasoning"], maps)
             have = lambda: k in best["tests"] and k in best["long"]
             for rnd in range(rounds):
                 for spec in chain:
@@ -1247,8 +1281,9 @@ def format_pass(path, name=None, keep=True):
     maps = readers_map(path, name)
     chain = models.choose()["chain"]
     rounds = int(os.environ.get("TRI_BOT_ROUNDS", "3"))
-    for b0 in range(0, len(todo), 4):
-        batch = todo[b0:b0 + 4]
+    size = int(os.environ.get("TRI_FORMAT_BATCH", "8"))
+    for b0 in range(0, len(todo), size):
+        batch = todo[b0:b0 + size]
         prompt = fmt_prompt(name or "the company", batch)
         for rnd in range(rounds):
             for spec in chain:
@@ -1274,7 +1309,7 @@ def format_pass(path, name=None, keep=True):
                         else:
                             store[x["key"]] = dict(lead=str(blk["lead"]).strip(), points=[dict(point=str(p.get("point", "")).strip(),
                                                    detail=str(p.get("detail", "")).strip()) for p in blk.get("points") or []], by=f"{prov}:{model}")
-                    print(f"  format batch {b0 // 4 + 1} {spec} round {rnd + 1} try {attempt}: {len(batch) - len(errs)} of {len(batch)} clean", flush=True)
+                    print(f"  format batch {b0 // size + 1} {spec} round {rnd + 1} try {attempt}: {len(batch) - len(errs)} of {len(batch)} clean", flush=True)
                     for i, e in errs.items():
                         print(f"    [{i}] {'; '.join(e)[:300]}", flush=True)
                     if not errs:

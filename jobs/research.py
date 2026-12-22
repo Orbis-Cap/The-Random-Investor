@@ -131,16 +131,36 @@ def patient(ask_fn, best):
     return wrapped
 
 
+# Every AI request this process makes, by model and outcome, printed when it ends (owner, 22 Dec: "how does free AI run out
+# so fast.. it's just 1 company"), so each run's log gives the real count.
+REQUESTS = collections.Counter()
+
+
+def _report_requests():
+    if REQUESTS:
+        ok = sum(v for (m, r), v in REQUESTS.items() if r == "answered")
+        print(f"AI requests this run: {ok} answered, {sum(REQUESTS.values()) - ok} refused or failed; by model: "
+              + "; ".join(f"{m} {r} x{v}" for (m, r), v in sorted(REQUESTS.items())), flush=True)
+
+
+import atexit as _atexit  # noqa: E402
+_atexit.register(_report_requests)
+
+
 def _post(url, body, headers, tries=None):
     """POST with polite back-off on busy or rate-limited services (429/500/502/503/504)."""
     tries = tries or PATIENT[0] or int(os.environ.get("TRI_BUSY_TRIES", "2"))
     import urllib.error
+    who = body.get("model") or url.rsplit("/", 1)[-1].split(":")[0]
     for n in range(tries):
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
         try:
             with urllib.request.urlopen(req, timeout=300) as r:
-                return json.loads(r.read())
+                out = json.loads(r.read())
+            REQUESTS[(who, "answered")] += 1
+            return out
         except urllib.error.HTTPError as e:
+            REQUESTS[(who, f"HTTP {e.code}")] += 1
             if e.code not in (429, 500, 502, 503, 504) or n == tries - 1:
                 raise
             wait = min(120, int(e.headers.get("Retry-After") or 0) or 15 * 2 ** n)
@@ -159,6 +179,15 @@ def ask(provider, model, prompt):
                   {"model": model, "temperature": 0, "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]},
                   {"Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"]})
         LAST_MODEL["openrouter"] = r.get("model", model)   # the free model actually used
+        return r["choices"][0]["message"]["content"]
+    import models as _models
+    if provider in _models.BACKUPS:   # backup free services, OpenAI chat format (models.BACKUPS)
+        b = _models.BACKUPS[provider]
+        if b["max_chars"] and len(prompt) > b["max_chars"]:
+            raise RuntimeError(f"{provider}: prompt of {len(prompt)} characters is over its free plan's limit; skipped")
+        body = {"model": model, "temperature": 0, "response_format": {"type": "json_object"},
+                "messages": [{"role": "user", "content": prompt}]}
+        r = _post(b["base"] + "/chat/completions", body, {"Authorization": "Bearer " + os.environ[b["key"]]})
         return r["choices"][0]["message"]["content"]
     if provider == "ollama":
         r = _post(os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/generate",
