@@ -138,17 +138,20 @@ def main(argv):
         except Exception as ex:   # noqa: BLE001 (tried again on the next run: it stays due)
             print(f"{ticker}: not rechecked, Tiingo has no answer ({type(ex).__name__})")
             continue
-        b, name = None, None
-        for name in pricesources.ready():
-            b = pricesources.fetch(name, ticker, start, day)
+        best = None
+        for n in pricesources.ready() if a else []:
+            b = pricesources.fetch(n, ticker, start, day) if pricesources.gives_events(n) else None
             # A free plan may only reach back part of the way, and a recheck needs the whole holding period
-            if b and pricesources.gives_events(name) and days_apart(b[0]["date"], start) <= 7:
-                break
-            b = None
-        if not a or not b:
+            if b and days_apart(b[0]["date"], start) <= 7:
+                entries, say = compare(evs, cid, start, a, b, label(n))
+                if best is None or len(say) < len(best[2]):
+                    best = n, entries, say
+                if not say:
+                    break                          # otherwise the next source is asked too: one source's mistake is no finding
+        if not best:
             print(f"{ticker}: not rechecked, no second source covers it since {start}")
             continue
-        entries, say = compare(evs, cid, start, a, b, label(name))
+        name, entries, say = best
         print(f"{ticker}: {len(a)} days since {start} against Tiingo and {label(name)}: {len(entries)} correction(s), {len(say)} finding(s)")
         for line in say + [f"adds: {e.get('adds', 'note')} {e.get('ex_date', '')} {e.get('amount', e.get('ratio', ''))}" for e in entries]:
             print("  -", line)
