@@ -44,7 +44,12 @@ def test_each_bot_and_the_review_bot_reach_the_company_page():
         assert t["moat"]["bots"][1]["result"] == "fail" and t["moat"]["bots"][0]["one_liner"] == "buffett on 2"
         rb = t["moat"]["review_bot"]
         assert {k: rb[k] for k in ("questions", "disputed", "changed", "model")} == dict(questions=1, disputed=False, changed=True, model="openrouter:o-70b")
-        assert rb["exchange"][0]["questions_f"] == [dict(lead="X", points=[])]   # shown formatted (format pass), never raw
+        assert rb["exchange"][0]["questions_f"] == [] and rb["exchange"][0]["pending"]   # never raw: waits for the format pass
+        import plain
+        json.dump(dict(blocks={plain.fmt_key("x"): dict(lead="X", points=[])}), open(plain.format_file(f), "w"))
+        tri.RESEARCH_OUT.clear()
+        rb = tri.RESEARCH_OUT[tri.research_detail("CIKTEST", dict(file=os.path.relpath(f, ROOT), date="2026-12-19"))]["tests"]["moat"]["review_bot"]
+        assert rb["exchange"][0]["questions_f"] == [dict(lead="X", points=[])]   # shown formatted (format pass)
         assert t["understand"]["review_bot"]["questions"] == 0
     finally:
         import shutil; shutil.rmtree(d); tri.RESEARCH_OUT.clear()
