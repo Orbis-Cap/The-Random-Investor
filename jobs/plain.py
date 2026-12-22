@@ -83,7 +83,7 @@ def _ask(prov, model, text):
     try:
         out = research.parse_json(research.ask(prov, model, text))
     except Exception as e:
-        if re.search(r"\b(429|400)\b|Too Many Requests|Bad Request", str(e)):
+        if re.search(r"\b(429|400|402)\b|Too Many Requests|Bad Request|Payment Required", str(e)):
             _DEAD.add(spec)
         raise
     return out if isinstance(out, dict) else {}
