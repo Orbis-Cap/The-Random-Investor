@@ -1,0 +1,6 @@
+STAND-IN research task.
+{{PROTOCOL}}
+```json
+{{PACK}}
+```
+kind = {{KIND}}

@@ -16,3 +16,7 @@ def far_ahead(monkeypatch):
 def no_backup_sources(monkeypatch):
     """Tests never ask a real price source: the backups are off unless a test switches them on."""
     monkeypatch.setattr(pricesources, "ready", lambda: [])
+
+# The prompts live in the private repo (jobs/prompts.py). Tests use public stand-ins with the same parts, so no test needs
+# the private repo and no test log can show a real prompt. TRI_PROMPTS_DIR=<folder with original/> runs them on another set.
+os.environ.setdefault("TRI_PROMPTS_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "prompts"))

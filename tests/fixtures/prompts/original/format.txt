@@ -1,0 +1,5 @@
+STAND-IN for the format prompt.
+{{COMPANY}}
+{{HOUSE_RULES}}
+{{PARTS}}
+Reply with JSON: "items" "lead" "points"

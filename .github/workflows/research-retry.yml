@@ -25,4 +25,4 @@ jobs:
         with: { python-version: "3.12" }
       - run: python3 jobs/research_queue.py
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
-      - run: tools/push.sh "Research queue [skip ci]" data/research-queue.json requests site/data
+      - run: tools/push.sh "Research queue [skip ci]" data/research-queue.json data/research-stops requests site/data
