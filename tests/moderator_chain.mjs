@@ -1,4 +1,4 @@
-// The moderator tries the whole model chain and rests models that said busy (live check, 18 Dec).
+// The moderator tries the whole model chain and rests models that said busy.
 // Run: node tests/moderator_chain.mjs
 import assert from "node:assert/strict";
 const { moderate, _resetResting } = await import("../api/comments.js");

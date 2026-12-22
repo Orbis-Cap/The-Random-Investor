@@ -2,8 +2,8 @@
 // Every path that matches no file is routed here (vercel.json), and every one of them gets the
 // site's ordinary "not found" page, except the secret address in ADMIN_PATH. So a guessed address
 // looks exactly like a missing page. At the secret address the owner signs in; the desk page
-// (private/admin.html) is sent only after sign-in. Sign-in is the owner's password alone (owner's choice,
-// 12 Dec 2026). Three wrong tries in a row lock the desk for an hour, for everyone: the count is kept on
+// (private/admin.html) is sent only after sign-in. Sign-in is the owner's password alone.
+// Three wrong tries in a row lock the desk for an hour, for everyone: the count is kept on
 // the comments branch (desk/lock.json), so it survives cold starts and holds across Vercel's instances.
 // A signed, HttpOnly cookie keeps the owner in for 12 hours.
 // Signed in, the desk saves entries straight into inbox/ on GitHub; the "Verify and build" job

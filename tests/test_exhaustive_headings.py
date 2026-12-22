@@ -1,4 +1,4 @@
-"""Protocol 3.2 (owner, 19 Dec 2026): every heading checked exhaustively, fallbacks where a measure breaks, full bot write-ups."""
+"""Every heading checked exhaustively, fallbacks where a measure breaks, full bot write-ups."""
 import json, os, sys, tempfile, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "jobs")]

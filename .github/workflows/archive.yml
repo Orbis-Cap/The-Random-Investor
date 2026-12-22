@@ -14,7 +14,7 @@ jobs:
   archive:
     runs-on: ubuntu-latest
     env:
-      # Owner, 11 Dec: archive copies only with well-funded hosts. GitHub (Microsoft) always; GitLab.com
+      # Archive copies go only with well-funded hosts. GitHub (Microsoft) always; GitLab.com
       # (a listed company) once GITLAB_TOKEN and GITLAB_PROJECT are set. Internet Archive and Codeberg dropped.
       GL_TOKEN: ${{ secrets.GITLAB_TOKEN }}
       GL_PROJECT: ${{ vars.GITLAB_PROJECT }}
@@ -101,5 +101,5 @@ jobs:
           done
           git fetch --tags origin
           git push --force "https://oauth2:${GL_TOKEN}@gitlab.com/${GL_PROJECT}.git" HEAD:refs/heads/main 'refs/tags/*:refs/tags/*'
-          # Comments and desk data now live in the private repo TRI-private (owner, 18 Dec); they are not mirrored
-          # here. The owner chose GitHub only (18 Dec), so this whole step stays off unless a GitLab token is added.
+          # Comments and desk data now live in the private repo TRI-private; they are not mirrored
+          # here. The owner chose GitHub only, so this whole step stays off unless a GitLab token is added.

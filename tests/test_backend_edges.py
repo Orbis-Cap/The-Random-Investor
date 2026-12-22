@@ -1,11 +1,11 @@
 """Edge cases of the backend: entries that arrive late, broken or in the future must never stop the record, and
-arriving late must give the same result as arriving on time (owner, 22 Dec 2026: "functionality should be fool proof")."""
+arriving late must give the same result as arriving on time."""
 import json, os, re, sys, urllib.error
 import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "jobs")]
-import common, deadlines, draw, edgar, engine, ledger, notify, prices, random_review, tri, watchdog
+import common, deadlines, edgar, engine, ledger, prices, random_review, tri, watchdog
 
 S = lambda *p: engine.Series(p)
 PARAMS = dict(stake=1000, entry_funding="cash_first", benchmark_half_spread=0.0, spread_tiers=[dict(min_cap=0, half_spread=0.0)],
@@ -153,7 +153,7 @@ def feed(monkeypatch, fail=()):
 
 
 def test_a_price_that_comes_days_late_still_buys_and_pays(repo, monkeypatch):
-    """Before 22 Dec 2026 this buy was written with its own date, behind a newer entry, and stopped the record."""
+    """A buy written with its own date, behind a newer entry, would stop the record."""
     start(repo, DRAW, NOTE)
     feed(monkeypatch)
     prices.main(); prices.main()
@@ -310,7 +310,7 @@ def workflows():
 
 
 def test_watchdog_watches_the_schedule_the_workflows_have():
-    """A slot the workflow doesn't have reports a missed run every week (the Friday slot did, until 22 Dec 2026)."""
+    """A slot the workflow doesn't have reports a missed run every week."""
     for f, (_, slots) in watchdog.WATCHED.items():
         crons = [c.split() for c in re.findall(r'- cron: "([^"]+)"', workflows()[f])]
         for s in slots:
@@ -355,7 +355,7 @@ WORTH = dict(cash_takeover=2000, delisting=400, bankruptcy=0, stock_merger=100 *
 
 @pytest.mark.parametrize("kind", DEALS)
 def test_every_deal_gives_the_hand_worked_value_on_time_and_late(repo, kind):
-    """100 shares at $10. The rehearsal of 22 Dec 2026 ran these through every job and page; this keeps the sums."""
+    """100 shares at $10. The expected values are worked out by hand."""
     deal = dict(dict(type="corporate", date="2026-03-05", id="A", action=kind, note="a source"), **DEALS[kind])
     series = dict(prices={"A": S(("2026-03-03", 10.0), ("2026-03-09", 12.0)), "N": S(("2026-03-05", 30.0), ("2026-03-09", 32.0))},
                   SPY=S(("2026-03-02", 100.0)), RSP=S(("2026-03-02", 100.0)), TBILL=S())

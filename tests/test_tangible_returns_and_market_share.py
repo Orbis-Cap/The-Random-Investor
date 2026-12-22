@@ -1,4 +1,4 @@
-"""Owner's review of the Visa calibration answers (19 Dec): tangible returns, market share (blinded), model floor."""
+"""Tangible returns, market share (blinded), model floor."""
 import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "jobs"), os.path.join(ROOT, "tools")]

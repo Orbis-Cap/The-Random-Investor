@@ -1,4 +1,4 @@
-"""Calibration, Visa 2011 (22 Dec): Item 3 that only points to a note must bring the note itself, and a one-segment
+"""Item 3 that only points to a note must bring the note itself, and a one-segment
 company's segment sentence must be kept."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))

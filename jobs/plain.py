@@ -68,15 +68,15 @@ def allowed(working):
     return out
 
 
-# ---- One shared way to ask a model (20-21 Dec lesson: the daily job kept cycling through models that were out of quota for
-# hours, used up the next day's free allowance and made the VeriSign research run fail) --------------------------------------
+# ---- One shared way to ask a model. A model that is out of quota is left alone for the rest of the run: asking it again and
+# again uses up the next day's free allowance, and the research runs then fail. --------------------------------------------
 _DEAD = set()
 
 
 def _ask(prov, model, text):
     """Ask once; a model that answers 429 (out of quota, after research.ask's own waits) or 400 is skipped for the rest of this
     run. When every model is out, _out_of_time() turns true, so every loop stops asking and saves the clean parts so far."""
-    import research, models
+    import research
     spec = f"{prov}:{model}"
     if spec in _DEAD:
         raise RuntimeError("skipped: out of quota earlier in this run")
@@ -294,8 +294,7 @@ def tag_problems(tag):
     style.check_text("tag", t, errs, visitor=True)
     return errs
 
-# House rules shared by every write-up prompt (owner, 19 Dec: "ensure each AI's prompt is exhaustive and comprehensive, i dont want
-# it breaking down sometime in future"). They cover the cases that come up across sectors and kinds of company, so no prompt
+# House rules shared by every write-up prompt. They cover the cases that come up across sectors and kinds of company, so no prompt
 # depends on the company in hand.
 HOUSE_RULES = """House rules (they apply to every company, sector and filing type):
 - Facts: use only what the text below says. No outside knowledge, nothing after the judging date, no forecasts of the share
@@ -769,7 +768,7 @@ def sources(path, tests=None):
     return out
 
 
-# ---------------------------------------------------------------- each bot's own write-up (owner, 19 Dec 2026)
+# ---------------------------------------------------------------- each bot's own write-up
 # Every bot gets the full layout under every heading: its verdict in plain words, a thorough long version that walks
 # through every step, figure and factor it weighed, what the filings didn't show, and numbered sources with pages.
 BOT_NAMES = {"buffett": "Warren Bot", "munger": "Munger Bot", "mechanical": "Abacus Bot", "review": "Review Bot"}
@@ -913,8 +912,8 @@ _T0 = time.time()
 def write_bots(path, name=None, keep=True):
     """One plain file per bot: research/<id>/<date>-<kind>-plain-<lens|review>.json.
     Each heading is asked on its own (a short prompt the free models answer far more reliably than all seven at once),
-    on every model in the chain, for TRI_BOT_ROUNDS rounds, until its short and long versions both pass the checks
-    (owner, 19 Dec: "some boxes are missing the long version"). A long version whose only faults are length or rhythm is
+    on every model in the chain, for TRI_BOT_ROUNDS rounds, until its short and long versions both pass the checks,
+    so no box on the page is left without its long version. A long version whose only faults are length or rhythm is
     kept if nothing cleaner comes; the page shows the bot's full working only if no model wrote one at all."""
     import research, models
     try:
@@ -937,7 +936,7 @@ def write_bots(path, name=None, keep=True):
             used_by |= {m.strip() for m in str(old.get("model", "")).split(",") if m.strip()}
         near = {}
         # First all of this bot's headings in one request (one answer usually covers them all); then each heading that is
-        # still missing or failed a check is asked on its own (22 Dec: a company should cost a handful of requests, not dozens).
+        # still missing or failed a check is asked on its own, so a company costs a handful of requests, not dozens.
         for t in tests:
             t["reasoning"] = for_readers(t["reasoning"], maps)
         whole = bot_prompt(name or "the company", who, tests)
@@ -1038,8 +1037,8 @@ def write_bots(path, name=None, keep=True):
         print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} short, {len(best['long'])} long of {len(tests)})", flush=True)
 
 
-# ---- The format pass (owner, 19 Dec: "the output must be for a lay person end user ... one separate AI format pass of every
-# output before its posted"; "keep in mind the style for each including thinking, analysis and output") ----------------------
+# ---- The format pass: every output is for a lay reader, so each one gets a separate AI format pass before it is posted, and
+# keeps its bot's own style of thinking and writing. ------------------------------------------------------------------------
 # Every text the page would otherwise show as written (the Review Bot's own review, each question it asked and the answer it
 # got, a bot's working while its long version is missing) gets a second AI pass that turns it into a short lead line and
 # bullet points for a lay reader, in that bot's own voice. It never changes a call or adds a fact or a number. If no model
@@ -1266,7 +1265,7 @@ def format_incomplete(path):
 
 def format_pass(path, name=None, keep=True):
     """The separate AI format pass over every raw text (see above). Batches of 4 texts, every model in the chain, 3 rounds."""
-    import research, models
+    import models
     items = raw_texts(path)
     out_path = format_file(path)
     store = {}

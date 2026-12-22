@@ -1,5 +1,5 @@
 """Dividends count from the ex-dividend date for the shares held at the close before it. A dividend or split that arrives late
-is added as a new dated correction, with every earlier entry unchanged (owner, 22 Dec 2026)."""
+is added as a new dated correction, with every earlier entry unchanged."""
 import json, os, sys
 import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))

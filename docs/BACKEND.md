@@ -43,7 +43,7 @@ that arrived a night late, a takeover typed in a week later), the entry also car
 - Writing: `common.add` and the inbox call `ledger.place`, which sets both.
 - Reading: `ledger.effective` puts the entry back on its real day. `engine.run` and `common.holdings` use that
   order, so arriving late gives exactly the result of arriving on time.
-- Dividends and splits do it through `correction` entries (`prices.late_entry`), as decided on 22 December 2026: a late
+- Dividends and splits do it through `correction` entries (`prices.late_entry`): a late
   dividend is paid on the day it is added, a late split counts from its own day.
 - AI verdicts, owner decisions and Warren–Charlie reviews never count from an earlier day, so nobody can pick a
   price that is already known.

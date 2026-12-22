@@ -1,4 +1,4 @@
-"""Second-AI review of a verdict, before it is posted (owner, 12 Dec 2026; protocol section 4d).
+"""Second-AI review of a verdict, before it is posted (protocol section 4d).
 
 A different model (the reviewer) reads the research rules, the same blinded evidence pack, the
 combined verdict and the three runs behind it (Buffett, Munger and mechanical lenses, protocol 0e), and questions it: invented rules, wrong figures, quotes that aren't in the pack,
@@ -6,7 +6,7 @@ results that don't follow from the decision steps, evidence called missing that 
 that wrote the first run (the researcher) answers each objection, for all three runs: it accepts and corrects the test, or
 rejects it and says why. Then the reviewer looks again. Up to MAX_ROUNDS rounds of questions.
 
-The owner's rule (12 Dec 2026): the two AIs must reach consensus. Only an agreed verdict is posted.
+The owner's rule: the two AIs must reach consensus. Only an agreed verdict is posted.
   - Agreement: the verdict is posted as revised, marked "reviewed and agreed".
   - No agreement after the last round: NO verdict is posted. The stalemate is recorded (an
     ai_no_consensus event with the whole exchange), and the owner can run the research again or decide alone.
@@ -21,7 +21,7 @@ The owner's rule (12 Dec 2026): the two AIs must reach consensus. Only an agreed
     stalemate: nothing is recorded and the job can be run again (Incomplete is raised).
 Every message of the exchange is kept in the research file.
 """
-import copy, json, os, time
+import copy, json, time
 
 MAX_ROUNDS = 5
 KINDS = ("invented_rule", "wrong_figure", "unsupported_quote", "step_not_followed", "missing_evidence", "other")

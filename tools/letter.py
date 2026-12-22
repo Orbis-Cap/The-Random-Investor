@@ -29,7 +29,7 @@ def main():
     exits = [(k, x) for k in ("random", "wc") for x in d["portfolios"][k]["positions"] if x["exit"] and x["exit"]["date"].startswith(year)]
     jvc = (W["ret"] or 0) - (R["ret"] or 0)
     lines = [
-        f"DRAFT (numbers by script, words by me; delete this line when done)",
+        "DRAFT (numbers by script, words by me; delete this line when done)",
         "",
         f"# Letter for {year}",
         "",

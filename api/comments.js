@@ -29,8 +29,8 @@ import { createHash, createHmac, randomBytes, createCipheriv, createDecipheriv }
 import path from "node:path";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";            // the public record (issues)
-// Comments, votes, held comments and the owner desk's files live in a PRIVATE repository (owner, 18 Dec:
-// "keep sensitive stuff private"); the record's own repository is public.
+// Comments, votes, held comments and the owner desk's files live in a PRIVATE repository;
+// the record's own repository is public.
 export const DATA_REPO = process.env.TRI_DATA_REPO || "Orbis-Cap/TRI-private";
 const GH = "https://api.github.com";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
@@ -211,7 +211,7 @@ async function chain() {
     const m = JSON.parse(await readFile(path.join(process.cwd(), "research", "models-in-use.json"), "utf8"));
     const c = m.chain || [];
     // Every model in the chain, Gemini first: on a busy day the first few are often out of quota while
-    // later ones still answer (live check, 18 Dec: only the 3rd Gemini and the 4th+ OpenRouter models replied).
+    // later ones still answer.
     const can = [...c.filter(x => x.startsWith("gemini:")), ...c.filter(x => x.startsWith("openrouter:"))];
     return can.length ? can : ["openrouter:openrouter/free"];
   } catch { return ["openrouter:openrouter/free"]; }
@@ -299,7 +299,7 @@ export function check(b, known) {
   if (/[\u200B\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/.test(both)) return { err: "Plain text only: hidden characters aren't allowed." };
   if (LINK.test(name)) return { err: "Names can't contain links." };
   if (!/\p{L}{2,}/u.test(name)) return { err: "A name needs a few letters." };
-  // A few real words at least: a lone word or noise never reaches the moderator (owner, 18 Dec)
+  // A few real words at least: a lone word or noise never reaches the moderator
   const words = (body.match(/\p{L}{2,}/gu) || []).length;
   if (words < 3) return { err: "Say a little more: a few words at least." };
   const links = (body.match(LINK_G) || []).length;
