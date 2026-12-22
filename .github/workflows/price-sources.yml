@@ -29,8 +29,6 @@ jobs:
         with: { python-version: "3.12" }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
-      - name: SimFin probe
-        run: python3 tools/simfin_probe.py
       - name: Live quotes, source by source
         run: node tools/live_sources_check.mjs
       - name: Closes, dividends and splits, side by side

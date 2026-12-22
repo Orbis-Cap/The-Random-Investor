@@ -140,17 +140,36 @@ def twelvedata(t, start, end):
     return [r for r in rows_of({v["datetime"][:10]: v["close"] for v in j["values"]}) if start <= r["date"] <= end]
 
 
-# name -> (how it is written on the record, the secrets it needs, does it give dividends and splits, function)
+def simfin(t, start, end):
+    """Free plan: 2 requests a second, U.S. companies from late 2019, up to the day before. It gives dividends but never
+    says when a stock split: its older closes are simply restated. backup() has the rules that follow from that."""
+    paced("simfin", 0.6)
+    j = get(f"https://backend.simfin.com/api/v3/companies/prices/compact?ticker={urllib.parse.quote(t)}&start={start}&end={end}",
+            {"Authorization": "api-key " + env("SIMFIN_API_KEY"), "Accept": "application/json"})
+    closes, divs = {}, []
+    for c in j:
+        if c.get("ticker") == t:
+            day, close, div = (c["columns"].index(x) for x in ("Date", "Last Closing Price", "Dividend Paid"))
+            for r in c["data"]:
+                closes[r[day]] = r[close]
+                if r[div]:
+                    divs.append((r[day], r[div]))
+    return [r for r in rows_of(closes, divs) if start <= r["date"] <= end]
+
+
+# name -> (how it is written on the record, the secrets it needs, what it gives besides closes, function)
+# what it gives: True = dividends and splits, "dividends" = no splits, False = neither
 SOURCES = {
     "alpaca": ("Alpaca", ("ALPACA_KEY_ID", "ALPACA_SECRET_KEY"), True, alpaca),
     "massive": ("Massive", ("MASSIVE_API_KEY",), True, massive),
+    "simfin": ("SimFin", ("SIMFIN_API_KEY",), "dividends", simfin),
     "yahoo": ("Yahoo Finance", (), True, yahoo),
     "fmp": ("Financial Modeling Prep", ("FMP_API_KEY",), True, fmp),
     "alphavantage": ("Alpha Vantage", ("ALPHAVANTAGE_API_KEY",), True, alphavantage),
     "twelvedata": ("Twelve Data", ("TWELVE_DATA_API_KEY",), False, twelvedata),
 }
 label = lambda name: SOURCES[name][0]
-gives_events = lambda name: SOURCES[name][2]
+gives_events = lambda name: SOURCES[name][2] is True
 
 
 def ready():
@@ -176,13 +195,14 @@ def close_enough(a, b):
 
 
 def difference(a, b, events=True):
-    """The first thing two sets of rows disagree on over the days both have, in words, or None."""
+    """The first thing two sets of rows disagree on over the days both have, in words, or None.
+    events: what both give besides closes, as in SOURCES."""
     A, B = ({r["date"]: r for r in rows} for rows in (a, b))
     for d in sorted(set(A) & set(B)):
         x, y = A[d], B[d]
         if not close_enough(x["close"], y["close"]):
             return f"close on {d}: {x['close']:g} against {y['close']:g}"
-        if events and abs(x["splitFactor"] / y["splitFactor"] - 1) > 0.01:
+        if events is True and abs(x["splitFactor"] / y["splitFactor"] - 1) > 0.01:
             return f"split on {d}: {x['splitFactor']:g} against {y['splitFactor']:g}"
         if events and abs(x["divCash"] - y["divCash"]) > max(0.02 * max(x["divCash"], y["divCash"]), 0.0011):
             return f"dividend on {d}: {x['divCash']:g} against {y['divCash']:g}"
@@ -194,7 +214,9 @@ def backup(ticker, last, close, start, end):
     last, close: its last stored day and close (None for a company with nothing stored); start: the day to read from.
     Two things must agree before anything is used: the supplier's close on the last stored day with the stored one, and
     the supplier with a second source on every day both have. With no second source, the match with the stored close is
-    enough; a company with nothing stored yet waits for two sources. trouble: what disagreed, for the owner."""
+    enough; a company with nothing stored yet waits for two sources. trouble: what disagreed, for the owner.
+    SimFin doesn't report splits, so it supplies only next to a source that does, and is passed over when its close on
+    the last stored day differs: a split since then restates that close, so the difference proves nothing wrong."""
     allowed, supplier, answers = signed_off(), None, []
     for name in ready():
         rows = fetch(name, ticker, last or start, end)
@@ -203,18 +225,26 @@ def backup(ticker, last, close, start, end):
         if last:
             same = next((r for r in rows if r["date"] == last), None)
             if not same or not close_enough(same["close"], close):
+                if SOURCES[name][2] == "dividends":
+                    continue
                 return None, None, None, f"{label(name)} has {same['close'] if same else 'no close'} on {last}, and the stored close is {close:g}"
+            if SOURCES[name][2] == "dividends":
+                rows = [r for r in rows if r["date"] > last]      # a split on the last stored day itself is already dealt with
+                if not rows:
+                    continue
         answers.append((name, rows))
-        if supplier is None and name in allowed and gives_events(name):
+        if supplier is None and name in allowed and SOURCES[name][2]:
             supplier = (name, rows)
-        if supplier and len(answers) > 1:
+        if supplier and len(answers) > 1 and any(gives_events(n) for n, _ in answers):
             break
     if not supplier:
         return None, None, None, None
     name, rows = supplier
-    other = next((a for a in answers if a[0] != name), None)
+    other = next((a for a in answers if a[0] != name and (gives_events(name) or gives_events(a[0]))), None)
+    if not other and not gives_events(name):
+        return None, None, None, None
     if other:
-        gap = difference(rows, other[1], events=gives_events(other[0]))
+        gap = difference(rows, other[1], events=gives_events(other[0]) or gives_events(name) and SOURCES[other[0]][2])
         if gap:
             return None, None, None, f"{label(name)} and {label(other[0])} disagree on the {gap}"
         shared = {r["date"] for r in rows} & {r["date"] for r in other[1]}

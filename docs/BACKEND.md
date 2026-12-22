@@ -78,6 +78,9 @@ and splits (`jobs/pricesources.py`). Tiingo leads both. Each needs its key; Yaho
 - **Closes**: a backup is asked only once the day is over in UTC, for what Tiingo still lacks. It must agree with the last
   stored close and with a second source; a company with nothing stored yet waits until two sources agree. A disagreement
   records nothing and opens an issue. The entry's `source` and `data/price-notes.csv` say where a price came from.
+- **SimFin** covers about three in four holdings, up to the day before, and never says when a stock split. So it supplies a
+  close only next to a source that does report splits, is passed over when a split has restated its last close, and takes
+  no part in the full recheck.
 - **Full recheck** (`jobs/recheck.py`): a holding's whole history against Tiingo and a second source, after a split,
   merger, spin-off, ticker change, special dividend or a backup's close, and otherwise every 90 days. What both sources
   agree is missing is added as a dated correction. Stored closes and entries are never rewritten; differences open an issue.
