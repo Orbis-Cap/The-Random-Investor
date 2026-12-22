@@ -18,6 +18,12 @@ jobs:
     env:
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}               # backup price sources (jobs/pricesources.py); each is optional
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+      FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+      ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +38,10 @@ jobs:
         id: prices
         continue-on-error: true
         run: python3 jobs/prices.py
+      - name: Full recheck of stored prices (after a split, merger or similar event, and every 90 days)
+        id: recheck
+        continue-on-error: true
+        run: python3 jobs/recheck.py
       - name: Random yearly reviews (drand)
         id: reviews
         continue-on-error: true
@@ -72,7 +82,7 @@ jobs:
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           tools/push.sh "Daily record $(date -u +%F) [skip ci]" events data site/data site/feed.xml proofs inbox research/models-in-use.json
       - name: Report a step that failed (everything that worked is saved above)
-        if: always() && (steps.inbox.outcome == 'failure' || steps.prices.outcome == 'failure' || steps.reviews.outcome == 'failure' || steps.edgar.outcome == 'failure' || steps.deadlines.outcome == 'failure' || steps.notify.outcome == 'failure')
+        if: always() && (steps.inbox.outcome == 'failure' || steps.prices.outcome == 'failure' || steps.recheck.outcome == 'failure' || steps.reviews.outcome == 'failure' || steps.edgar.outcome == 'failure' || steps.deadlines.outcome == 'failure' || steps.notify.outcome == 'failure')
         run: |
           echo "::error::A step above failed. What it couldn't do is tried again on the next run."
           exit 1

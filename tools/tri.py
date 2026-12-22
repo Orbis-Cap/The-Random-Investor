@@ -967,7 +967,7 @@ def cmd_go_live(args):
     cjs = os.path.join(ROOT, "site", "data", "comments.js")
     if os.path.exists(cjs):
         open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS={};\n")
-    for f in ("notified.json", "alerts.json", "edgar-seen.json", "live-failures.txt"):
+    for f in ("notified.json", "alerts.json", "edgar-seen.json", "live-failures.txt", "price-reads.json", "price-rechecks.json", "price-notes.csv"):
         try:
             os.remove(os.path.join(ROOT, "data", f))
         except FileNotFoundError:

@@ -5,7 +5,7 @@
 // nothing is asked then (the nightly job needs the same hourly allowance).
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { quotesFor } from "./_prices.js";
+import { config, quotesFor, usable } from "./_prices.js";
 
 const KEEP = 600;                 // seconds
 const kept = new Map();           // what this copy of the function fetched: {tickers asked: {at, body}}
@@ -21,7 +21,8 @@ export function marketOpen(now = new Date()) {
 export default async function handler(req, res) {
   const cache = s => res.setHeader("Cache-Control", `public, s-maxage=${s}, stale-while-revalidate=${s < 300 ? 30 : 300}`);
   cache(60);
-  if (!process.env.PRICE_API_KEY && !process.env.FINNHUB_API_KEY) return res.status(200).json({ asOf: null, source: "not configured", quotes: {} });
+  const cfg = await config();
+  if (!usable(cfg).length) return res.status(200).json({ asOf: null, source: "not configured", quotes: {} });
   let tickers = [];
   try {
     const site = JSON.parse(await readFile(path.join(process.cwd(), "site", "data", "site.json"), "utf8"));
@@ -39,7 +40,7 @@ export default async function handler(req, res) {
   const key = tickers.join(), now = Date.now();
   let got = kept.get(key);
   if (!got || now - got.at >= KEEP * 1000) {
-    const { quotes, source } = await quotesFor(tickers);
+    const { quotes, source } = await quotesFor(tickers, { cfg });
     got = { at: now, body: { asOf: new Date(now).toISOString(), source: source ? source + " (display only)" : "no answer", quotes } };
     if (kept.size > 50) kept.clear();
     if (source) kept.set(key, got);                 // a failed answer isn't kept: the next visitor, a minute later, tries again
