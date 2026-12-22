@@ -7,10 +7,13 @@ It stops the build if it finds:
   - an email address, other than GitHub's no-reply ones and those inside SEC filings quoted in research packs,
   - held comments, owner-desk files, moderator notes or the hashed addresses of commenters,
   - a company-website document (research/*/web/, kept only in TRI-private) or any PDF, Word file, zip, .env or key file,
-  - an internal document (handover, process notes).
+  - an internal document (handover, process notes),
+  - a picture that carries hidden details (camera, place, author, editing notes): pictures are published bare.
+Zipped lists are opened and read; pictures and Bitcoin proofs are searched for keys and secret values too.
 
 Run: python3 tools/public_check.py   (exit 1 with a list of findings, else prints a one-line OK)
 """
+import gzip
 import json
 import os
 import re
@@ -19,7 +22,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TREES = ["site", "events", "config", "data", "proofs", "research"]
 SKIP_DIRS = {"research/cache", "node_modules", "__pycache__"}
-NUMERIC = ("data/prices/", "data/sample/prices/", "data/rates/", "data/sample/rates/")   # closes only: name check, no text scan
+PICTURES = (".webp", ".png", ".jpg", ".jpeg", ".gif", ".ico")
+BINARY = PICTURES + (".ots", ".mp4", ".woff2")   # random bytes can look like an email address, so these are not searched for one
+HIDDEN = {"camera and place details (EXIF)": rb"EXIF|Exif\0\0|eXIf", "editing details (XMP or content credentials)": rb"XMP |ns\.adobe\.com/xap|x:xmpmeta|C2PA|c2pa", "text notes": rb"tEXt|iTXt|zTXt|Photoshop 3\.0"}
 
 KEYS = {
     "GitHub token": r"\b(?:ghp|gho|ghs|ghu|ghr)_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{40,}",
@@ -68,23 +73,29 @@ def scan(root=ROOT, env=os.environ):
             found.append(f"{path}: a {os.path.splitext(low)[1]} file has no place in a public download")
         if BAD_NAME.search(os.path.basename(path)):
             found.append(f"{path}: looks like an internal or secret file")
-        if path.startswith(NUMERIC) or low.endswith((".webp", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".ots", ".mp4", ".woff2")):
-            continue
         try:
-            text = open(os.path.join(root, path), encoding="utf-8", errors="ignore").read()
-        except OSError:
+            raw = open(os.path.join(root, path), "rb").read()
+            if low.endswith(".gz"):
+                raw = gzip.decompress(raw)
+        except (OSError, EOFError) as e:
+            found.append(f"{path}: couldn't be read, so it can't be checked ({type(e).__name__})")
             continue
+        text = raw.decode("utf-8", "ignore")
+        if low.endswith(PICTURES):
+            for name, rx in HIDDEN.items():
+                if re.search(rx, raw):
+                    found.append(f"{path}: the picture carries {name}")
         # Visitors write comments.js themselves: a pasted look-alike key or an email there must not be able to stop
         # every deploy, so only the secret values and the comment fields are checked in it.
         visitor_text = path == "site/data/comments.js"
         for name, rx in ({} if visitor_text else KEYS).items():
             for m in re.finditer(rx, text):
-                found.append(f"{path}: {name} ({m.group(0)[:8]}...)")
+                found.append(f"{path}: {name} (at character {m.start()})")   # never the value: this log can be public
         for k, v in secrets.items():
             if v in text:
                 found.append(f"{path}: contains the value of the secret {k}")
         quoted_filings = path.startswith("research/") or path.startswith("site/data/research/")
-        if not quoted_filings and not visitor_text:
+        if not quoted_filings and not visitor_text and not low.endswith(BINARY):
             for m in EMAIL.finditer(text):
                 if not EMAIL_OK.search(m.group(0)):
                     found.append(f"{path}: email address {m.group(0)[:3]}...@{m.group(0).split('@')[1]}")
@@ -113,7 +124,7 @@ def main():
         for f in found[:200]:
             print("  " + f, file=sys.stderr)
         sys.exit(1)
-    print("public files check: OK (no keys, secret values, emails, private comments, desk files or company-website documents)")
+    print("public files check: OK (no keys, secret values, emails, picture details, private comments, desk files or company-website documents)")
 
 
 if __name__ == "__main__":
