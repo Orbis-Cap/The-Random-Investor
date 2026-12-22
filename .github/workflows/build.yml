@@ -6,13 +6,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: build, cancel-in-progress: false }   # own group: a burst of pushes must never cancel a queued draw or daily run
+  issues: write   # an owner entry the record refuses opens an issue
+concurrency: { group: ledger, cancel-in-progress: false, queue: max }   # one writer at a time; waiting runs queue, none is cancelled
 jobs:
   build:
     runs-on: ubuntu-latest
+    env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with: { ref: main, fetch-depth: 0 }   # main as it is now, not when this run joined the queue; the history dates desk entries
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Append-only check (no line of the log may change or vanish, across the whole push)
@@ -51,4 +53,11 @@ jobs:
           # Vercel builds site/data itself, and every commit to main costs one of its ~100 daily deploys,
           # so a rebuild that changed nothing but generated files is not committed.
           if [ -z "$(git status --porcelain events inbox proofs research)" ]; then echo "Only generated files changed: no commit (Vercel builds them)."; exit 0; fi
-          tools/push.sh "Build site from ledger [skip ci]" site/data site/feed.xml events inbox proofs research
+          tools/push.sh "Build site from ledger [skip ci]" site/data site/feed.xml events inbox proofs research && exit 0
+          for t in 1 2 3; do   # someone else wrote to the record meanwhile: record the owner's entries again on top of it
+            echo "main moved; trying again ($t)"; sleep $((t * 10))
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 tools/tri.py inbox && python3 tools/tri.py verify && python3 tools/tri.py build || exit 1
+            tools/push.sh "Build site from ledger [skip ci]" site/data site/feed.xml events inbox && exit 0
+          done
+          echo "::error::The owner's entries couldn't be saved. They stay in inbox/ and the nightly job tries again."; exit 1

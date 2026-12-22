@@ -1,0 +1,26 @@
+name: Tests on pull requests
+# Runs every check the build job runs, before a change reaches main: once merged, a failing test would hold up the
+# owner's entries as well. It writes nothing and sees no secrets.
+on:
+  pull_request:
+    branches: [main]
+permissions: { contents: read }
+concurrency: { group: "tests-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: python3 tools/tri.py verify
+      - run: python3 tools/style.py
+      - name: Tests (Python and Node)
+        run: |
+          pip install -q pytest==9.2.0
+          python3 -m pytest -q tests
+          for f in tests/*.mjs; do node "$f" || exit 1; done
+      - run: python3 tools/tri.py build && python3 tools/public_check.py

@@ -11,9 +11,15 @@
 The build reads events/ + data/ and writes everything the site needs to
 site/data/ (site.js for file:// viewing, site.json, ledger.jsonl, CSVs).
 Without real events (events/YYYY.jsonl) the build falls back to the sample.
+
+Maintenance notes
+- The build only reads the record; add, inbox, reset-staging and go-live are the commands that write.
+- Two orders of the same entries: `chain` (as written) for hashes, proofs and downloads, and ledger.effective(chain)
+  (as things happened) for values and pages. They differ only when an entry arrived late.
+- site/data/ is generated: never edit it by hand, and never commit it to settle a clash (tools/push.sh rebuilds it).
+- How the jobs, the desk and the site fit together: docs/BACKEND.md.
 """
-import urllib.parse, urllib.request
-import argparse, csv, datetime as dt, glob, io, json, os, re, shutil, subprocess, sys
+import argparse, csv, datetime as dt, glob, hashlib, io, json, os, re, shutil, subprocess, sys, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -56,7 +62,7 @@ def cmd_add(args):
     ev = json.loads(args.json)
     ev["type"] = args.type
     ev.setdefault("date", dt.date.today().isoformat())
-    ev = stamp_decision(ev)
+    ev = ledger.place(ledger.load(ROOT, args.sample), stamp_decision(ev))
     new = ledger.append(ROOT, ev, sample=args.sample)
     print(json.dumps(new, indent=1, ensure_ascii=False))
 
@@ -566,7 +572,6 @@ def write_ledger_view(evs, out, sample, head, site):
     """site/data/ledger/: each log file as it is (.jsonl, for download and checking) and as a small script
     (.js, so the viewer also works from the offline archive), plus an index. The viewer loads one file at a
     time, so the page stays quick however long the record grows."""
-    import hashlib
     ldir = os.path.join(out, "ledger")
     shutil.rmtree(ldir, ignore_errors=True)
     os.makedirs(ldir, exist_ok=True)
@@ -763,7 +768,8 @@ def cmd_build(args):
     ok, probs, head = ledger.verify(evs)
     if not ok:
         sys.exit("Build stopped: the event log fails verification.\n" + "\n".join(probs[:20]))
-    evs = [{k: v for k, v in e.items() if not k.startswith("_")} for e in evs]
+    chain = [{k: v for k, v in e.items() if not k.startswith("_")} for e in evs]   # as written: hashes, proofs, downloads
+    evs = ledger.effective(chain)                                                  # as things happened: values and pages
     params = json.load(open(os.path.join(ROOT, "config", "params.json")))
     data = load_data(sample)
     meta_f = os.path.join(ROOT, "data", "sample", "meta.json")
@@ -786,8 +792,8 @@ def cmd_build(args):
     open(os.path.join(out, "site.js"), "w", encoding="utf-8").write("window.TRI_DATA=" + js + ";\n")
     # Downloads: the raw ledger and plain CSVs
     with open(os.path.join(out, "ledger.jsonl"), "w", encoding="utf-8") as fh:
-        fh.write("".join(ledger.canon(e) + "\n" for e in evs))
-    write_ledger_view(evs, out, sample, head, site)
+        fh.write("".join(ledger.canon(e) + "\n" for e in chain))
+    write_ledger_view(chain, out, sample, head, site)
     for k, pf in res["portfolios"].items():
         buf = io.StringIO()
         w = csv.writer(buf)
@@ -815,7 +821,7 @@ def cmd_build(args):
     for f in glob.glob(os.path.join(pdir, "*")):
         os.remove(f)
     proofs = [] if sample else _stamp.status(test=ledger.mode(ROOT) == "staging")   # the test record shows its own test stamps
-    by_seq, tick = {e["seq"]: e for e in evs}, {pk["id"]: pk.get("ticker") for pk in site["picks"]}
+    by_seq, tick = {e["seq"]: e for e in chain}, {pk["id"]: pk.get("ticker") for pk in site["picks"]}
     for pr in proofs:   # what the stamped entry was, for the verify page (date, kind, company)
         e = by_seq.get(pr["seq"])
         if e:
@@ -935,7 +941,6 @@ def cmd_go_live(args):
               open(os.path.join(ROOT, "config", "mode.json"), "w"), indent=1)
     params = json.load(open(os.path.join(ROOT, "config", "params.json")))
     cal = os.path.join(ROOT, "research", "calibration", "cases.json")
-    import hashlib
     first = ledger.append(ROOT, dict(type="config_change", date=dt.date.today().isoformat(), params=params,
                                      note="Go live: the permanent record starts here. Everything before was a test run.",
                                      calibration_sha256=hashlib.sha256(open(cal, "rb").read()).hexdigest() if os.path.exists(cal) else None))
@@ -990,29 +995,72 @@ def chatbot_verdict(item):
                 tests={research.TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"]} for t in combo["tests"]})
 
 
+INBOX_TYPES = ("owner_decision", "review", "buy", "corporate", "ticker_change", "note", "correction", "exit")
+
+
+def inbox_entry(ev, arrived):
+    """Record one inbox item. Raises (ValueError or SystemExit, with the reason) if it can't go on the record."""
+    ev = stamp_decision(ev, arrived)
+    if ev.get("type") == "chatbot_verdict":
+        ev = chatbot_verdict(ev)
+    elif ev.get("type") in ("ai_verdict", "ai_no_consensus"):
+        if not (ev.get("file") and os.path.exists(os.path.join(ROOT, ev["file"]))):
+            raise ValueError(f"an ai_verdict needs its research file ({ev.get('file')}) in the repo")
+        pe = ledger.protocol_entry(ROOT, ev)   # the protocol text is named on the record before its first verdict
+        if pe:
+            print("added config_change for protocol", pe["protocol"])
+    elif ev.get("type") not in INBOX_TYPES:
+        raise ValueError(f"type {ev.get('type')!r} cannot be entered from the inbox")
+    ev.setdefault("date", dt.date.today().isoformat())
+    # The desk writes New York's date and the jobs write UTC's, and a takeover carries the day it took effect:
+    # place() dates each one so that it fits after the newest entry.
+    print("added", ledger.append(ROOT, ledger.place(ledger.load(ROOT), ev))["type"])
+
+
+def refuse(f, items, why):
+    """Set an inbox file aside with the reason and tell the owner. Left in inbox/, it would be refused again on every
+    run and nothing after it would ever be recorded."""
+    rdir = os.path.join(ROOT, "inbox", "rejected")
+    os.makedirs(rdir, exist_ok=True)
+    with open(os.path.join(rdir, os.path.basename(f)), "w", encoding="utf-8") as fh:
+        json.dump(dict(refused=why, entries=items), fh, indent=1, ensure_ascii=False)
+    first = items[0] if isinstance(items, list) and items and isinstance(items[0], dict) else {}
+    what = f"{str(first.get('type', 'entry')).replace('_', ' ')} for {first.get('id', 'the record')}"
+    print(f"REFUSED {os.path.basename(f)}: {why}", file=sys.stderr)
+    sys.path.insert(0, os.path.join(ROOT, "jobs"))
+    import common
+    common.issue_once(f"Not recorded: {what} ({os.path.basename(f)[:40]})",
+                      f"This entry was not added to the record: {why}\n\nIt is kept in `inbox/rejected/{os.path.basename(f)}`. "
+                      "Correct it and save it again from the owner desk, then close this issue.")
+
+
 def cmd_inbox(args):
-    """Append owner entries dropped into inbox/ (from the admin page) and remove them."""
+    """Append owner entries dropped into inbox/ (from the admin page) and remove them. One that breaks a rule is set
+    aside in inbox/rejected/ with an issue, and the rest go on."""
+    ok, probs, _ = ledger.verify(ledger.load(ROOT))
+    if not ok:   # nothing wrong with the entries themselves: leave them waiting until the record is right again
+        sys.exit("The record fails verification, so the inbox is left as it is.\n" + "\n".join(probs[:20]))
     files = sorted(glob.glob(os.path.join(ROOT, "inbox", "*.json")))
     for f in files:
-        items = json.load(open(f, encoding="utf-8"))
+        try:
+            with open(f, encoding="utf-8") as fh:
+                items = json.load(fh)
+        except ValueError as ex:
+            refuse(f, [open(f, encoding="utf-8", errors="replace").read()], f"the file is not readable JSON ({ex})")
+            os.remove(f)
+            continue
+        items = items if isinstance(items, list) else [items]
         try:   # when the file reached the repo (its first commit); falls back to now
             out = subprocess.run(["git", "log", "--diff-filter=A", "--format=%cI", "--", f], cwd=ROOT, capture_output=True, text=True).stdout.split()
             arrived = dt.datetime.fromisoformat(out[-1]) if out else None
-        except Exception:
+        except (OSError, ValueError):
             arrived = None
-        for ev in items if isinstance(items, list) else [items]:
-            ev = stamp_decision(ev, arrived)
-            if ev.get("type") == "chatbot_verdict":
-                ev = chatbot_verdict(ev)
-            elif ev.get("type") in ("ai_verdict", "ai_no_consensus"):
-                if not (ev.get("file") and os.path.exists(os.path.join(ROOT, ev["file"]))):
-                    sys.exit(f"{f}: an ai_verdict needs its research file ({ev.get('file')}) in the repo")
-                pe = ledger.protocol_entry(ROOT, ev)   # the protocol text is named on the record before its first verdict
-                if pe:
-                    print("added config_change for protocol", pe["protocol"])
-            elif ev.get("type") not in ("owner_decision", "review", "buy", "corporate", "ticker_change", "note", "correction", "exit"):
-                sys.exit(f"{f}: type {ev.get('type')!r} cannot be entered from the inbox")
-            print("added", ledger.append(ROOT, ev)["type"])
+        for n, ev in enumerate(items):
+            try:
+                inbox_entry(ev, arrived)
+            except (ValueError, KeyError, TypeError, AttributeError, SystemExit) as ex:
+                refuse(f, items[n:], f"{type(ex).__name__}: {ex}" if isinstance(ex, (KeyError, TypeError, AttributeError)) else str(ex))
+                break   # later items in one file may rest on this one
         os.remove(f)
     print(f"{len(files)} inbox file(s) processed")
 

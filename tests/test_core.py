@@ -722,7 +722,7 @@ class Watchdog(unittest.TestCase):
         self.assertEqual(w.last_slot(daily, u("2026-12-15T00:44")), u("2026-12-11T21:45"))   # inside the 3-hour grace
         self.assertEqual(w.last_slot(daily, u("2026-12-15T00:46")), u("2026-12-14T21:45"))
         self.assertEqual(w.last_slot(weekly, u("2026-12-14T18:00")), u("2026-12-14T14:15"))
-        self.assertEqual(w.last_slot(weekly, u("2026-12-13T10:00")), u("2026-12-11T22:30"))
+        self.assertEqual(w.last_slot(weekly, u("2026-12-13T10:00")), u("2026-12-07T14:15"))   # the only slot is Monday
         self.assertEqual(w.last_slot(arch, u("2027-01-01T10:00")), u("2027-01-01T06:00"))
         self.assertEqual(w.last_slot(arch, u("2027-01-01T08:00")), u("2026-12-01T06:00"))
 
@@ -942,16 +942,16 @@ class DrawOnRequest(unittest.TestCase):
         req = dict(type="draw_request", seq=5, date=d, round=99, kind="owner", requested_at="x")
         self.assertEqual(draw.open_request([req]), req)
         self.assertIsNone(draw.open_request([req, dict(type="draw", seq=6, date=d, id="X")]))
-        saved = draw.events
+        saved = draw.happened
         try:
-            draw.events = lambda: [dict(type="draw", seq=1, date=old, id="A")]
+            draw.happened = lambda: [dict(type="draw", seq=1, date=old, id="A")]
             self.assertIsNone(draw.request("weekly"))            # a draw 3 days ago meets the weekly minimum
-            draw.events = lambda: [dict(type="draw", seq=1, date=d, id="A")]
+            draw.happened = lambda: [dict(type="draw", seq=1, date=d, id="A")]
             self.assertIsNone(draw.request("owner"))             # one a day at most
-            draw.events = lambda: [req]
+            draw.happened = lambda: [req]
             self.assertEqual(draw.request("owner"), req)         # an open request is completed, never replaced
         finally:
-            draw.events = saved
+            draw.happened = saved
 
     def test_request_must_land_before_its_round(self):
         """Reviewer, 11 Dec: a request that reached the record after its round was published (or

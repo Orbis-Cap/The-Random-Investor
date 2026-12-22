@@ -3,7 +3,7 @@ new draws, decisions, buys, sales and reviews through Buttondown (free tier).
 Secret BUTTONDOWN_API_KEY; without it, nothing is sent (the RSS feed at /feed.xml
 also works with any RSS-to-email service). Remembers what it sent in data/notified.json."""
 import json, os, urllib.request
-from common import ROOT, events, company, staging
+from common import ROOT, events, company, load_json, save_text, staging
 
 STATE = os.path.join(ROOT, "data", "notified.json")
 SHOW = {"draw", "owner_decision", "buy", "random_review", "review", "corporate", "letter"}
@@ -26,7 +26,9 @@ def line(e, evs):
 def main():
     key = os.environ.get("BUTTONDOWN_API_KEY")
     evs = events()
-    last = json.load(open(STATE))["seq"] if os.path.exists(STATE) else (evs[-1]["seq"] if evs else -1)
+    # First run, or a memory from before the record started over: begin from now rather than mail the whole history
+    newest = evs[-1]["seq"] if evs else -1
+    last = min(load_json(STATE, {}).get("seq", newest), newest)
     new = [e for e in evs if e["seq"] > last and e["type"] in SHOW]
     if staging():
         print("test run: no emails are sent until the site goes live")
@@ -36,10 +38,10 @@ def main():
         req = urllib.request.Request("https://api.buttondown.com/v1/emails", method="POST",
                                      data=json.dumps({"subject": f"TRI: {len(new)} new entr{'y' if len(new) == 1 else 'ies'}", "body": body, "status": "about_to_send"}).encode(),
                                      headers={"Authorization": f"Token {key}", "Content-Type": "application/json"})
-        urllib.request.urlopen(req)
+        urllib.request.urlopen(req, timeout=60)   # a failure raises: STATE stays put, so the next run sends them
         print("sent", len(new))
     if evs:
-        json.dump({"seq": evs[-1]["seq"]}, open(STATE, "w"))
+        save_text(STATE, json.dumps({"seq": newest}))
 
 
 if __name__ == "__main__":

@@ -21,7 +21,7 @@ import { readFile } from "node:fs/promises";
 import { createHmac, createHash, timingSafeEqual, scryptSync } from "node:crypto";
 import path from "node:path";
 import { BRANCH, DATA_REPO, getFile, writeLines, lines, locked, gh as ghc, ensureBranch, bumpCount } from "./comments.js";
-import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig, verdictHash } from "./_ask.js";
+import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, askChain, latestBlinded, overallOf, verdictSig, verdictHash, callable } from "./_ask.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
@@ -131,7 +131,8 @@ async function putNew(p, text, message) {
 }
 async function heldComments() {
   const r = await ghc(`/repos/${DATA_REPO}/contents/comments/held?ref=${BRANCH}`);
-  if (!r.ok) return { comments: [], locked: 0 };
+  if (r.status === 404) return { comments: [], locked: 0 };   // nothing has ever been held
+  if (!r.ok) throw new Error("GitHub said " + r.status);      // never shown as "nothing is waiting"
   const out = []; let n = 0;
   for (const f of (await r.json()).filter(f => f.name.endsWith(".jsonl"))) {
     const rows = lines((await getFile(f.path)).text); n += locked(rows);
@@ -158,6 +159,19 @@ async function moderate(thread, id, decision) {
   return decision === "approve" ? "approved" : "rejected";
 }
 
+// Why an entry can't be saved, or null. The record's full checks run in the build job (tools/ledger.py); this catches
+// the slips that can be told apart here, so the owner sees them at once instead of in an issue minutes later.
+export function entryProblem(e, now = new Date()) {
+  if (!e || typeof e !== "object" || !INBOX_TYPES.has(e.type)) return "That entry type can't be saved from the desk.";
+  if (e.type !== "note" && !validId(String(e.id || ""))) return "bad company";
+  if (e.date !== undefined) {
+    const d = String(e.date), t = new Date(d + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(t) || t.toISOString().slice(0, 10) !== d) return "That date isn't a real day.";
+    if (d > now.toISOString().slice(0, 10)) return "That date is in the future. Record it once it has happened.";
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------- the "Ask the AI" box (see _ask.js)
 async function readMain(p) {
   const r = await gh(`/repos/${REPO}/contents/${p}?ref=main`);
@@ -167,7 +181,7 @@ async function readMain(p) {
   return Array.isArray(j) ? j : Buffer.from(j.content || "", "base64").toString("utf8");
 }
 async function modelChain() {
-  try { const m = JSON.parse(await readMain("research/models-in-use.json") || "{}"); if ((m.chain || []).length) return m.chain; } catch {}
+  try { const m = JSON.parse(await readMain("research/models-in-use.json") || "{}"); const c = callable(m.chain); if (c.length) return c; } catch {}
   return ["openrouter:openrouter/free"];
 }
 const validId = id => /^[A-Za-z0-9-]{3,40}$/.test(id);
@@ -287,7 +301,10 @@ export default async function handler(req, res) {
 
   // Everything below is for the signed-in owner only.
   if (!signedIn(req)) return res.status(401).json({ error: "Signed out. Sign in again at the desk's address." });
-  if (req.method === "GET" && action === "held") return res.status(200).json(await heldComments());
+  if (req.method === "GET" && action === "held") {
+    try { return res.status(200).json(await heldComments()); }
+    catch (e) { return res.status(502).json({ error: "Couldn't read the held comments: " + e.message }); }
+  }
   if (req.method === "POST" && action === "moderate") {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     const b = await body(req);
@@ -343,9 +360,9 @@ export default async function handler(req, res) {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
     const b = await body(req), items = Array.isArray(b.entry) ? b.entry : [b.entry];
-    if (!items.length || items.some(e => !e || !INBOX_TYPES.has(e.type))) return res.status(400).json({ error: "That entry type can't be saved from the desk." });
+    if (!items.length) return res.status(400).json({ error: "There is nothing to save." });
+    for (const e of items) { const why = entryProblem(e); if (why) return res.status(400).json({ error: why }); }
     for (const e of items.filter(e => e.type === "chatbot_verdict")) {
-      if (!validId(String(e.id || ""))) return res.status(400).json({ error: "bad company" });
       // P8: the first AI verdict stands; a hand-asked one can't replace it
       try {
         const site = JSON.parse(await readMain("site/data/site.json") || "{}"), pk = (site.picks || []).find(p => p.id === e.id);
@@ -353,7 +370,9 @@ export default async function handler(req, res) {
       } catch { return res.status(503).json({ error: "Couldn't check the record (GitHub didn't answer). Try again in a minute" }); }
       // Every full verdict asked from the desk for this company goes on the record with it, pasted or not
       e.pasted = Boolean(e.pasted);
-      const asks = lines((await getFile(`desk/asks/${e.id}.jsonl`)).text);
+      let asks;
+      try { asks = lines((await getFile(`desk/asks/${e.id}.jsonl`)).text); }
+      catch { return res.status(503).json({ error: "Couldn't check the log of answers (GitHub didn't answer). Try again in a minute" }); }
       const bad = sameAnswer(asks, e);
       if (bad) return res.status(409).json({ error: bad });
       e.desk_asks = asksSummary(asks, e.pasted ? "" : String(e.ask || ""));

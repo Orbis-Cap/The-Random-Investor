@@ -24,16 +24,16 @@ index = seed (as an integer) mod N, over the list sorted by symbol. Anyone can r
   python3 jobs/draw.py request [owner|weekly]   record the request (or report the open one)
   python3 jobs/draw.py                          complete the open request
 """
-import datetime as dt, json, os, subprocess, sys, time
-from common import ROOT, get, add, events, today, drand_at, sha, staging
+import datetime as dt, hashlib, json, os, subprocess, sys, time, urllib.request
+from common import ROOT, DRAND, DRAND_KEY, get, add, drand, events, happened, today, sha, staging
 
 LEAD = 300         # seconds between asking and the drand round used: the round can't be known when asked,
                    # and the request has time to reach the record before it is published
-DRAND = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
 
 
 def round_at(when_utc):
-    info = get(f"https://api.drand.sh/{DRAND}/info")
+    """(the first drand round after a time, the network's details)."""
+    info = drand("info", get)
     return max(1, int((when_utc.timestamp() - info["genesis_time"]) // info["period"]) + 1), info
 
 
@@ -76,7 +76,6 @@ def _iso(t):
 def pushed_at(req, repo=None, token=None):
     """When GitHub's servers received the push that put this request on main (an ISO time), from
     the repository's activity log, which the pusher cannot backdate. None if it can't be shown."""
-    import json, subprocess, urllib.request
     repo, token = repo or os.environ.get("GITHUB_REPOSITORY"), token or os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if not repo or not token:
         return None
@@ -113,7 +112,9 @@ def check_in_time(req, info, pushed):
 
 
 def request(kind="owner"):
-    evs = events()
+    """Put a request for a draw on the record, with its list and its future drand round. Returns the request (or the
+    one already open), or None when no draw is due."""
+    evs = happened()
     d = today()
     r = open_request(evs)
     if r:
@@ -150,6 +151,7 @@ def pick(randomness, date, usha, symbols):
 
 
 def main():
+    """Complete the open request: check it arrived in time, wait for its round, and record the pick."""
     evs = events()
     req = open_request(evs)
     if not req:
@@ -159,7 +161,6 @@ def main():
     else:                                                    # requests made before live lists: the latest list frozen before the request
         u = [e for e in evs if e["type"] == "universe" and e["seq"] < req["seq"]][-1]
     text = open(os.path.join(ROOT, u["file"])).read()
-    import hashlib
     if hashlib.sha256(text.encode()).hexdigest() != u["file_sha256"]:
         sys.exit(f"the saved list {u['file']} doesn't match its hash in the record; not drawing")
     symbols = [l.split("|", 1) for l in text.splitlines()]
@@ -174,9 +175,11 @@ def main():
         print("request voided:", why, "- ask again"); return
     if round_t > time.time():                                # wait for the round to be published
         time.sleep(round_t - time.time() + 3)
-    r = get(f"https://api.drand.sh/{DRAND}/public/{req['round']}")
+    r = drand(f"public/{req['round']}", get)
+    if r["round"] != req["round"]:
+        sys.exit(f"drand answered for round {r['round']}, not {req['round']}; not drawing. The request stays open; the next run tries again.")
     beacon = dict(chain=DRAND, round=r["round"], randomness=r["randomness"], signature=r.get("signature"))
-    if info.get("hash") not in (None, DRAND):
+    if info.get("hash") not in (None, DRAND) or info["public_key"] != DRAND_KEY:
         sys.exit("drand answered for a different network; not drawing")
     why = verify_beacon(info["public_key"], beacon)
     if why and (os.environ.get("GITHUB_ACTIONS") or not why.startswith("the checker couldn't run")):
@@ -207,11 +210,10 @@ def main():
         open(out, "a").write(f"drawn={cid}\n")
 
 
-
 def check():
     """A dry run that writes nothing: fetch the live list, take the latest drand round, check its
     signature and show what it would pick. For testing on GitHub Actions (the container can't reach these)."""
-    import hashlib, universe
+    import universe
     t0 = time.time()
     u, source, files = universe.fetch()
     body = universe.body_of(u)
@@ -220,8 +222,7 @@ def check():
         print(f"  {name}: {len(raw)} bytes, created {universe.created(raw.decode(errors='replace')) if name.endswith('.txt') else '-'}")
     print("cross-check:", universe.cross_check(u, source))
     print("first and last:", list(u)[:3], list(u)[-3:])
-    info = get(f"https://api.drand.sh/{DRAND}/info")
-    r = get(f"https://api.drand.sh/{DRAND}/public/latest")
+    info, r = drand("info", get), drand("public/latest", get)
     beacon = dict(round=r["round"], randomness=r["randomness"], signature=r["signature"])
     why = verify_beacon(info["public_key"], beacon)
     print(f"drand round {r['round']}: signature {'checks out' if not why else 'FAILED: ' + why}")

@@ -4,7 +4,7 @@ no other files. Built with the site (site/data/ledger/tri-record.html) and kept 
 
 The entries are embedded as the exact stored lines, so the file's check is the same check as on the
 record itself; the build confirms the embedded lines match the ledger before writing the file."""
-import html, re, json, os
+import html, re, json
 
 SHA_JS = r"""
 function sha256(str) {
