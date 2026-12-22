@@ -1,9 +1,9 @@
 // Live quotes and the desk's price look-up: Tiingo in one request, Finnhub for what is missing. Run: node tests/live_prices.mjs
 import assert from "node:assert/strict";
-import { quotesFor, lookup } from "../api/_prices.js";
+import { quotesFor, lookup, usable } from "../api/_prices.js";
 import live, { marketOpen } from "../api/live.js";
 
-process.env.PRICE_API_KEY = "tiingo-key"; process.env.FINNHUB_API_KEY = "finnhub-key";
+process.env.TIINGO_API_KEY = "tiingo-key"; process.env.FINNHUB_API_KEY = "finnhub-key";
 const names = Array.from({ length: 450 }, (_, i) => "T" + String.fromCharCode(65 + i % 26, 65 + Math.floor(i / 26))).concat("BRK.B");
 const res = (status, body) => ({ ok: status < 300, status, json: async () => body });
 const asked = [];
@@ -50,6 +50,12 @@ clock = RealDate.parse("2026-12-22T22:00:00Z"); asked.length = 0;
 a = await call(); assert.equal(asked.length, 0); assert.deepEqual(a.body.quotes, {});
 a = await call({ symbols: "SPY" }); assert.ok(a.body.quotes.SPY.p);         // the by-hand check answers at any hour
 globalThis.Date = RealDate;
+
+// the key's old name still works, and the new one wins
+delete process.env.TIINGO_API_KEY; assert.deepEqual(usable({ ...cfg, live: ["tiingo"] }), []);
+process.env.PRICE_API_KEY = "tiingo-key"; assert.deepEqual(usable({ ...cfg, live: ["tiingo"] }), ["tiingo"]);
+process.env.TIINGO_API_KEY = "tiingo-key"; process.env.PRICE_API_KEY = "old";
+await quotesFor(["KO"], { get: net, cfg });   // net checks the key it is sent
 
 // ---------- the whole chain, each source switched off in turn. Answers have the shape each service really sends.
 Object.assign(process.env, { ALPACA_KEY_ID: "ak", ALPACA_SECRET_KEY: "as", TWELVE_DATA_API_KEY: "tk", MASSIVE_API_KEY: "mk" });

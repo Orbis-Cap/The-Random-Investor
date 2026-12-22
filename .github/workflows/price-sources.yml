@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}   # PRICE_API_KEY: the old name
       FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
       ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}               # backup price sources (jobs/pricesources.py); each is optional
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}

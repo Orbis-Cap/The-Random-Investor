@@ -6,12 +6,14 @@
 // Free plans: Tiingo 50 requests an hour, 1,000 a day, 500 different tickers a month, any number of tickers a request.
 //   Alpaca 200 a minute, 100 tickers a request here. Yahoo publishes no limit and isn't an official service.
 //   Finnhub 60 a minute, one ticker each. Twelve Data 8 tickers a minute, 800 a day.
-// Vercel env vars (server only): PRICE_API_KEY (Tiingo, the same key the nightly job has), ALPACA_KEY_ID,
+// Vercel env vars (server only): TIINGO_API_KEY (the same key the nightly job has; the old name
+//   PRICE_API_KEY still works), ALPACA_KEY_ID,
 //   ALPACA_SECRET_KEY, FINNHUB_API_KEY, TWELVE_DATA_API_KEY, MASSIVE_API_KEY (past dates only).
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-const env = k => (process.env[k] || "").trim();
+const OLD_NAME = { TIINGO_API_KEY: "PRICE_API_KEY" };
+const env = k => (process.env[k] || process.env[OLD_NAME[k]] || "").trim();
 const dash = t => t.replace(/\./g, "-").toUpperCase();   // Tiingo and Yahoo write BRK-B; the site and the others BRK.B
 const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 const nyDay = ms => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(ms));
@@ -29,7 +31,7 @@ async function each(parts, fn) {
 }
 
 // ---------------------------------------------------------------- live: each fills out[ticker] = {p: price, t: unix seconds}
-const tiingoHead = () => ({ Authorization: "Token " + env("PRICE_API_KEY") });   // in a header, so the key can't end up in a log
+const tiingoHead = () => ({ Authorization: "Token " + env("TIINGO_API_KEY") });   // in a header, so the key can't end up in a log
 async function tiingoLive(tickers, out, get) {
   await each(chunks(tickers, 200), async part => {
     const name = new Map(part.map(t => [dash(t), t]));
@@ -74,7 +76,7 @@ async function twelveLive(tickers, out, get) {
 }
 
 const LIVE = {
-  tiingo: { label: "Tiingo", keys: ["PRICE_API_KEY"], run: tiingoLive },
+  tiingo: { label: "Tiingo", keys: ["TIINGO_API_KEY"], run: tiingoLive },
   alpaca: { label: "Alpaca", keys: ["ALPACA_KEY_ID", "ALPACA_SECRET_KEY"], run: alpacaLive },
   yahoo: { label: "Yahoo Finance", keys: [], run: yahooLive },
   finnhub: { label: "Finnhub", keys: ["FINNHUB_API_KEY"], run: finnhubLive },

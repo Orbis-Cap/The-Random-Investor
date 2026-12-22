@@ -21,7 +21,8 @@ jobs:
       TRI_RESEARCH_MINUTES: "40"   # per case: room to wait for the best models (owner, 19 Dec); run cases one at a time
       TRI_TIINGO_STOP: "1"         # on Tiingo's hourly limit, save and stop rather than sleep on a billed runner
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
-      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}   # PRICE_API_KEY: the old name
+      PRICE_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}    # jobs/evidence.py reads this name; editing that file would void a calibration
       SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
