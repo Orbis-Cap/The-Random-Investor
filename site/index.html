@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Random Investor · A Lifelong Investing Experiment</title>
 <meta name="description" content="The Random Investor: chance picks one U.S.-listed company at a time, disciplined business analysis decides whether it earns a place. Every pick stays on the record.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="The Random Investor">
+<meta property="og:title" content="The Random Investor · A Lifelong Investing Experiment"><meta property="og:description" content="The Random Investor: chance picks one U.S.-listed company at a time, disciplined business analysis decides whether it earns a place. Every pick stays on the record.">
+<meta property="og:url" content="https://the-random-investor.vercel.app/"><meta property="og:image" content="https://the-random-investor.vercel.app/img/share.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f3f37">
 <link rel="alternate" type="application/rss+xml" title="TRI updates" href="feed.xml">
 <link rel="preload" as="image" href="img/hero.webp?v=2">
@@ -79,14 +83,14 @@
     <div class="section-head"><div class="eyebrow">How it works</div><h2>Chance chooses. I do the homework.</h2><p>What happens when chance picks the stock and discipline makes the call? I’m keeping the answer in public, one company at a time.</p></div>
     <div class="steps">
       <div class="step"><h3>Draw</h3><p>A reproducible random draw picks one company from a dated snapshot of U.S.-listed common stocks.</p></div>
-      <div class="step"><h3>Record</h3><p>The date, ticker and entry price go into the ledger before any research starts. Nothing is back-filled.</p></div>
+      <div class="step"><h3>Record</h3><p>The date and ticker go into the ledger before any research starts, and the entry price is the first market close after the draw. Nothing is back-filled.</p></div>
       <div class="step"><h3>Research</h3><p>I apply Buffett and Munger’s seven tests using SEC filings and free public sources, and write down the evidence.</p></div>
       <div class="step"><h3>Decide &amp; review</h3><p>Pass or Fail. Holdings are reviewed every year and after major events, and sold only under fixed rules.</p></div>
     </div>
   </section>
 
   <section class="home-section">
-    <div class="section-head"><div class="eyebrow">The two portfolios</div><h2>Same date. Same entry price. Different rules.</h2><p>Both portfolios use the selection date and entry price for each company, so hindsight cannot sneak in. I compare them on percentage returns, because their sizes will differ.</p></div>
+    <div class="section-head"><div class="eyebrow">The two portfolios</div><h2>Same draws. Same $1,000. Different rules.</h2><p>Both portfolios start from the same draws and buy at the first market close after the draw or the Pass is on the record, so hindsight cannot sneak in. I compare them on percentage returns, because their sizes will differ.</p></div>
     <div class="duo">
       <article class="port-card random"><span class="eyebrow">Portfolio one</span><h3>The Random Portfolio</h3><p>Every random pick receives a virtual $1,000 position. No quality test and no valuation test. The duds count too.</p><ul><li>Every draw is included</li><li>Reviewed yearly like Warren–Charlie, but a pure random draw decides Hold or Sell</li></ul></article>
       <article class="port-card wc"><span class="eyebrow">Portfolio two</span><h3>The Warren–Charlie Portfolio</h3><p>A company receives a virtual $1,000 position only if it passes all seven of Buffett and Munger’s tests below, including price.</p><ul><li>Only “Pass” decisions are included</li><li>Measures what discipline adds, or costs</li></ul></article>
@@ -139,6 +143,7 @@
         <div class="legend">
           <span><i style="background:var(--pass-bg)"></i>Pass</span>
           <span><i style="background:var(--fail-bg)"></i>Fail</span>
+          <span><i style="background:#e4e1da"></i>Pending</span>
           <span><i style="background:#ece6d8"></i>Review or exit</span>
           <span><i style="background:#f6f1e7"></i>Weekend</span>
           <span><i style="box-shadow:inset 0 0 0 2px var(--gold)"></i>Today</span>
@@ -221,7 +226,7 @@
             <li>A falling share price, or a rising one. “Our favorite holding period is forever” (1988 letter).</li>
             <li>A high valuation on its own. In the 1987 letter, Buffett said Berkshire would keep its permanent holdings even when the market priced them above their value.</li>
             <li>Market forecasts, news headlines or a wish to “rebalance.” “Inactivity strikes us as intelligent behavior” (1996 letter).</li>
-            <li>Buffett sometimes sold to fund a better idea. Here every pick gets fresh virtual money, so that situation never arises.</li>
+            <li>Buffett sometimes sold to fund a better idea. Here Cash pays first and fresh virtual money covers the rest, so nothing ever has to be sold to pay for a new pick.</li>
             <li>Adding to a holding is theirs too: Berkshire kept buying businesses it already owned when they still passed and the price was right. Here that happens at each review, from Cash, largest margin of safety first.</li>
           </ul>
         </div>

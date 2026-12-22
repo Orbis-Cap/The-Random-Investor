@@ -28,7 +28,7 @@ const CRITERIA = [
   ["predict","Predictability","Can I make a conservative assessment of its future economics?"],
   ["valuation","Valuation","Is the price below a conservative estimate of intrinsic value, with a margin of safety?"]
 ];
-const DECISION = {pass:"Pass", fail:"Fail"};
+const DECISION = {pass:"Pass", fail:"Fail", pending:"Pending"};   // pending: drawn, my decision still to come
 const chip = d => `<span class="chip ${esc(d)}">${esc(DECISION[d] || d)}</span>`;
 /* How the owner's final decision compares with the AI verdict (built by tools/tri.py). */
 const AGREE = {agreed: ["Agreed with the AI", "Same overall verdict and the same call on every test."],
@@ -42,6 +42,7 @@ const parseISO = s => { const [y,m,d] = s.split("-").map(Number); return new Dat
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const longDate = d => d.toLocaleDateString("en-US", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
 const shortDate = s => parseISO(s).toLocaleDateString("en-US", {day:"numeric", month:"short", year:"numeric"});
+const plainDates = s => String(s ?? "").replace(/\b\d{4}-\d\d-\d\d\b/g, shortDate);   // "2026-12-21 close" -> "Dec 21, 2026 close"
 
 /* Lists that grow every year fold by year: the newest year opens, older years stay folded, and
    "Expand all · Collapse all" opens or folds them all at once. */
@@ -127,7 +128,7 @@ const TABS = ["experiment","calendar","portfolios","discussion","companies"];
 let current = null;
 function show(tab, {push = true, focus = false} = {}) {
   if (!TABS.includes(tab)) tab = "experiment";
-  if (tab === current) return;
+  if (tab === current) { if (tab === "experiment" && !sheet.hidden) closeSheet(); return; }
   current = tab;
   $$(".nav [role=tab]").forEach(b => { const on = b.dataset.tab === tab; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
   $$(".panel").forEach(p => {
@@ -156,7 +157,9 @@ $$("[data-goto]").forEach(b => b.addEventListener("click", () => show(b.dataset.
 $$("[data-scroll]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); $("#" + a.dataset.scroll).scrollIntoView({behavior:"smooth"}); }));
 addEventListener("popstate", () => route());
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1));
+  let h = location.hash.slice(1);
+  try { h = decodeURIComponent(h); } catch { /* a mangled link still opens the site */ }
+  if (!h.startsWith("co/")) $$("dialog[open]").forEach(d => d.close());   // the Back button leaves an open record too
   if (h.startsWith("co/")) { show("companies", {push: false}); openCompany(h.slice(3)); }
   else show(h || "experiment", {push: false});
 }
@@ -298,7 +301,8 @@ $("#calGrid").addEventListener("keydown", e => {
   if (m == null && e.key !== "PageUp" && e.key !== "PageDown") return;
   e.preventDefault();
   const d = new Date(selected);
-  if (m != null) d.setDate(d.getDate() + m); else d.setMonth(d.getMonth() + (e.key === "PageUp" ? -1 : 1));
+  if (m != null) d.setDate(d.getDate() + m);
+  else { const n = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + (e.key === "PageUp" ? -1 : 1)); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }   // Mar 31 -> Feb 28, not Mar 3
   selectDate(d, true);
 });
 $("#entry").addEventListener("click", e => {
@@ -365,7 +369,9 @@ function drawChart(el, rowsAll, pfName) {
   const pct = CH.mode !== "gain", P = document.documentElement.classList.contains("portrait");
   // Return per unit: new money buys units at that day's value, so it never moves the line. Rebased to the period's first day.
   const UK = {v: "u", b: "ub", r: "ur"}, unit = (r, k) => r[UK[k]] ?? r[k] / r.dep, base = rows[0];
-  const val = (r, k) => pct ? unit(r, k) / unit(base, k) - 1 : r[k] - r.dep;
+  // Over the whole record the units start at 1, so the chart ends on the same figures as the boxes above it (first-day costs included).
+  const from = k => CH.range === "all" && base[UK[k]] != null ? 1 : unit(base, k);
+  const val = (r, k) => pct ? unit(r, k) / from(k) - 1 : r[k] - r.dep;
   const SER = [["v", "Portfolio", C_PF, "", 2.75], ["b", "S&P 500", C_BM, "", 2], ["r", "Equal-weight S&P", C_EW, "1 4", 2]].filter(([k]) => rows.every(r => r[k] != null));
   const hasB = SER.some(([k]) => k === "b");
   // Phones get the whole width for the lines; the figures sit in the readout above, not beside the lines.
@@ -548,18 +554,23 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
       <div class="c-acts">${btn(1, t.u, "Thumbs up")}${btn(-1, t.d, "Thumbs down")}${live && !c.parent ? `<button type="button" class="c-rbtn linkish" data-reply="${esc(c.id)}">Reply</button>` : ""}<span class="c-note" role="status"></span></div>${kids}</article>`;
   };
   const draw = list => {
+    // Unfinished replies survive a redraw
+    const drafts = [...$$("#cList .c-rform")].filter(f => f.elements.body.value.trim()).map(f => [f.closest(".c-item").dataset.cid, f]);
     const top = list.filter(c => !c.parent || !list.some(x => x.id === c.parent));
     const kids = id => list.filter(c => c.parent === id);
     $("#cList").innerHTML = list.length ? top.map(c => { const k = kids(c.id); return item(c, k.length ? `<div class="c-replies">${k.map(x => item(x)).join("")}</div>` : ""); }).join("")
       : `<p class="note">No comments here yet. The floor is open.</p>`;
+    drafts.forEach(([id, f]) => $(`#cList [data-cid="${CSS.escape(id)}"] > .c-acts`)?.after(f));
     CCOUNT[cur] = list.length; drawThreads();
   };
   let shown = [];
+  const sent = {};   // comments posted from this page: shown at once, even while a cached copy of the thread is served
+  const withSent = (thread, list) => list.concat((sent[thread] || []).filter(c => !list.some(x => x.id === c.id)));
   const load = async thread => {
-    cur = thread; votes = {}; shown = STATIC[thread] || []; draw(shown);
+    cur = thread; votes = {}; shown = withSent(thread, STATIC[thread] || []); draw(shown);
     try {
       const r = await fetch("/api/comments?thread=" + encodeURIComponent(thread));
-      if (r.ok) { const j = await r.json(); if (thread !== cur) return; votes = j.votes || {}; if (j.comments?.length || !STATIC[thread]) shown = j.comments || []; draw(shown); }
+      if (r.ok) { const j = await r.json(); if (thread !== cur) return; votes = j.votes || {}; if (j.comments?.length || !STATIC[thread]) shown = withSent(thread, j.comments || []); draw(shown); }
     } catch { /* offline copy: the built-in comments stand */ }
   };
   fetch("/api/comments?status=1").then(r => r.ok ? r.json() : {}).then(j => {
@@ -571,7 +582,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
     try {
       const r = await fetch("/api/comments", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
       const j = await r.json().catch(() => ({}));
-      if (j.status === "posted") { msg("Posted."); done(); load(cur); }
+      if (j.status === "posted") { if (j.comment) (sent[payload.thread] ||= []).push(j.comment); msg("Posted."); done(); if (payload.thread === cur) load(cur); }
       else if (j.status === "held") { msg(j.message || "Thanks. It will appear once it has been read."); done(); }
       else msg(j.error || "Something went wrong. It usually clears in a minute.");
     } catch { msg("The comment box couldn't be reached. It usually clears in a minute."); }
@@ -645,7 +656,7 @@ function renderStats() {
     <div class="kpis kpis-4">
       <div class="kpi"><b>${S.decided}</b><span>Companies judged</span></div>
       <div class="kpi"><b>${pct(S.passes, S.decided)}</b><span>Passed all seven tests (${S.passes})</span></div>
-      <div class="kpi"><b>${S.overrides} of ${S.decisions}</b><span>Decisions where I changed the AI's verdict or a test</span></div>
+      <div class="kpi"><b>${S.overrides} of ${S.with_ai ?? S.decisions}</b><span>Decisions where I changed the AI's verdict or a test</span></div>
       <div class="kpi"><b>${S.got_away.length}</b><span>Rejects that then beat the S&amp;P by 10+ points</span></div>
     </div>
     <h4 class="sub-h">Each test: how often it passes</h4>
@@ -692,7 +703,7 @@ const coBody = p => {
   const crit = CRITERIA.filter(([k]) => p.criteria?.[k]), awaiting = p.agreement === "awaiting";
   const wc = !p.in_wc ? "not bought" : p.held?.wc ? "held" : "exited";
   return `<div class="co-more">
-    <p class="note">Drawn ${esc(shortDate(p.date))}${p.entry?.price ? ` · bought for the Random Portfolio at ${fmtUSD(p.entry.price)} (${esc(p.entry.asOf)})` : ""} · Random Portfolio: ${p.held?.random ? "held" : "sold"} · Warren–Charlie: ${wc}</p>
+    <p class="note">Drawn ${esc(shortDate(p.date))}${p.entry?.price ? ` · bought for the Random Portfolio at ${fmtUSD(p.entry.price)} (${esc(plainDates(p.entry.asOf))})` : ""} · Random Portfolio: ${p.held?.random ? "held" : "sold"} · Warren–Charlie: ${wc}</p>
     ${crit.length ? `<p class="co-th">${awaiting ? "The seven tests, as the AI answered them (my decision is still to come)" : "The seven tests"}</p><ul class="co-tests">${crit.map(([k, t]) => { const [r, line] = p.criteria[k]; return `<li>${chip(r)}<span><b>${esc(t)}.</b> ${esc(line || "")}</span></li>`; }).join("")}</ul>` : `<p class="note">No verdict yet.</p>`}
     <p class="co-acts"><button type="button" class="btn btn-primary btn-small" data-open="${esc(p.id)}">Open the full record</button>${window.TRI_discuss ? `<button type="button" class="linkish" data-discuss="${esc(p.id)}">Discuss ${esc(p.ticker)}</button>` : ""}</p></div>`;
 };
@@ -726,11 +737,16 @@ function renderArchive() {
   // Timeline scrubber: one stop per month that has a company
   const months = [...new Set(list.map(p => p.date.slice(0, 7)))].sort();
   const sc = $("#scrub"); $("#scrubWrap").hidden = months.length < 2;
-  sc.max = months.length - 1; sc.value = months.length - 1; $("#scrubOut").textContent = months.at(-1);
+  sc.max = months.length - 1; sc.value = months.length - 1;
+  const monthName = m => new Date(m + "-15T12:00:00").toLocaleDateString("en-US", {month: "short", year: "numeric"});
+  $("#scrubOut").textContent = monthName(months.at(-1));
   sc.oninput = () => {
-    const m = months[sc.value]; $("#scrubOut").textContent = new Date(m + "-15").toLocaleDateString("en-US", {month: "short", year: "numeric"});
+    const m = months[sc.value]; $("#scrubOut").textContent = monthName(m);
     const d = $(`#coList details[data-year="${m.slice(0, 4)}"]`); if (!d) return;
     if (!d.open) d.open = true;
+    const y = m.slice(0, 4);   // an older year's companies come from its own file: jump once they are in
+    if (YEARS_SPLIT.has(y)) { loadYear(y).then(() => { if (months[sc.value] === m) setTimeout(sc.oninput); }, () => {}); return; }
+    if (!d.querySelector(".co")) { d.querySelector(".yr-rows").innerHTML = ""; fillYear(d, byYear[y]); }
     let row; while (!(row = [...d.querySelectorAll(".co")].find(r => r.dataset.month <= m)) && !d.querySelector(".yr-more").hidden) fillYear(d, byYear[d.dataset.year]);
     (row || d).scrollIntoView({block: "start", behavior: "smooth"});
   };
@@ -761,7 +777,7 @@ function openCompany(id, as_is = false) {
     <div class="facts">
       <div><span>Selected</span><b>${esc(shortDate(p.date))}</b></div>
       <div><span>Entry price</span><b>${fmtUSD(p.entry?.price)}</b></div>
-      <div><span>Price source</span><b>${esc(p.entry?.source)} · ${esc(p.entry?.asOf)}</b></div>
+      <div><span>Price source</span><b>${esc(p.entry?.source)} · ${esc(plainDates(p.entry?.asOf))}</b></div>
       <div><span>Decision</span><b>${chip(p.decision)}</b></div>
       <div><span>Portfolios</span><b>Random${RANDOM_EXITS[p.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[p.id].date)) + ")" : ""}${p.decision === "pass" ? (p.exit ? " · W–C exited " + esc(shortDate(p.exit.date)) : " + W–C") : ""}</b></div>
     </div>
@@ -957,7 +973,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o) openCompany(o.dataset.open);
   const d = e.target.closest("[data-discuss]"); if (d && window.TRI_discuss) TRI_discuss(d.dataset.discuss); });
-$("#posTable").addEventListener("keydown", e => { if (e.key === "Enter") { const r = e.target.closest("[data-open]"); if (r) openCompany(r.dataset.open); } });
+$("#posTbl").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("tr[data-open]")) { e.preventDefault(); openCompany(e.target.dataset.open); } });   // on the table, as its rows are redrawn; preventDefault, or the same key press lands on the Close button
 
 /* ---------------- Reproducible draw ---------------- */
 // Compact SHA-256 (works on file:// where crypto.subtle may be unavailable).
@@ -1244,6 +1260,7 @@ async function loadLive() {
     try { const r = await fetch(u, {cache: "no-store"}); if (r.ok) { j = await r.json(); if (j.quotes && Object.keys(j.quotes).length) break; } } catch {}
   }
   const ok = j && j.asOf && j.quotes && Object.keys(j.quotes).length;
+  const had = LIVE;
   liveFails = ok ? 0 : liveFails + 1;
   // Age from the newest trade time in the quotes, so holidays and halts (old quotes) never pass as live.
   const newest = ok ? Math.max(...Object.values(j.quotes).map(q => (q.t || 0) * 1000)) : 0;
@@ -1253,11 +1270,21 @@ async function loadLive() {
   if (ok && mkt === "open" && age <= 20) {
     LIVE = {...j, label: "as of " + new Date(newest).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZone: "America/New_York"}) + " ET"};
   } else LIVE = null;
+  const redraw = LIVE || had;   // nothing live before or now: the table and the chart stay as they are
   const st = $("#liveState");
   if (st) st.textContent = mkt === "closed" ? "Market closed · values at the last official close" : LIVE ? "Live prices " + LIVE.label + " · display only, never recorded" : liveFails >= 3 || !ok ? "Live prices unavailable · showing the last official close" : "Live prices delayed · showing the last official close";
-  renderPortfolios();
+  if (redraw) renderPortfolios();
 }
 loadLive(); setInterval(loadLive, 10 * 60 * 1000);
-// Reload the built data at least every 15 minutes so new entries and exits appear without a manual refresh.
-setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]") && !focused) location.reload(); }, 15 * 60 * 1000);
+// Every 15 minutes, reload if the built data changed (new entries and exits) or the day did; never while something is being
+// read in a dialog or typed. With no version to compare, it reloads as before.
+const dataVersion = async () => { try { const r = await fetch("data/site.js", {method: "HEAD", cache: "no-store"}); return r.ok ? r.headers.get("etag") || r.headers.get("last-modified") : null; } catch { return null; } };
+const typing = () => [...$$("#cBody, .c-rform textarea")].some(x => x.value.trim());
+let dataAtLoad = null; dataVersion().then(v => { dataAtLoad = v; });
+setInterval(async () => {
+  const quiet = () => !document.hidden && !document.querySelector("dialog[open]") && !focused && !typing();
+  if (!quiet()) return;
+  const v = await dataVersion();
+  if ((!v || v !== dataAtLoad || iso(new Date()) !== iso(today)) && quiet()) location.reload();
+}, 15 * 60 * 1000);
 })();

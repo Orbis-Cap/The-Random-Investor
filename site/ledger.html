@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The record, entry by entry · The Random Investor</title>
+<meta name="description" content="Every draw, purchase, verdict, decision and sale of The Random Investor, in the order it happened, with every detail kept.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="The Random Investor">
+<meta property="og:title" content="The record, entry by entry · The Random Investor"><meta property="og:description" content="Every draw, purchase, verdict, decision and sale of The Random Investor, in the order it happened, with every detail kept.">
+<meta property="og:url" content="https://the-random-investor.vercel.app/ledger"><meta property="og:image" content="https://the-random-investor.vercel.app/img/share.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4a40'/%3E%3Cg fill='none' stroke='%23f3e3c3' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12'/%3E%3Cpath d='M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10'/%3E%3Cpath d='M33 27c-1 9-1 18 1 27M25 54h17'/%3E%3C/g%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Lora:wght@600&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#f6f1e7;color:#1d2b28;font:17px/1.6 Lato,system-ui,sans-serif}
@@ -131,6 +137,7 @@ const day = d => d ? new Date(d + (d.length === 10 ? "T12:00:00Z" : "")).toLocal
 const num = n => Number(n || 0).toLocaleString();
 const tick = id => (IX.companies[id] || {}).ticker || id;
 const usd = x => "$" + Number(x).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const splitWords = r => { r = Number(r); const n = 1 / r, w = x => String(+x.toFixed(3)); return !(r > 0) ? "stock split" : r >= 1 ? `${w(r)}-for-1 split` : Math.abs(n - Math.round(n)) < 0.01 * n ? `1-for-${Math.round(n)} reverse split` : `${w(r)}-for-1 split`; };   // 0.04 -> "1-for-25 reverse split"
 function says(e) {   // one plain line per entry
   const t = e.id ? `<b>${esc(e.ticker || tick(e.id))}</b>` : "", r = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
   switch (e.type) {
@@ -146,7 +153,7 @@ function says(e) {   // one plain line per entry
     case "random_review": return `${t}: ${r(e.result)}, by a random draw`;
     case "exit": return `${t} sold from the ${PF[e.portfolio] || esc(e.portfolio)} (rule ${esc(e.rule)})`;
     case "dividend": return `${t}: ${usd(e.amount)} a share`;
-    case "split": return `${t}: ${esc(e.ratio)} split`;
+    case "split": return `${t}: ${esc(splitWords(e.ratio))}`;
     case "ticker_change": return `${t} now trades as ${esc(e.ticker)}`;
     case "corporate": return `${t}: ${esc(String(e.action).replace(/_/g, " "))}`;
     case "correction": return `Corrects entry ${esc(e.target_seq)}: ${esc(e.reason)}`;
@@ -196,7 +203,7 @@ document.querySelectorAll(".foldbar [data-x]").forEach(b => b.onclick = () => do
 (async function start() {
   if (IX.mode === "staging") $("#testnote").hidden = false;
   const types = {}; IX.files.forEach(f => Object.entries(f.types || {}).forEach(([k, n]) => types[k] = (types[k] || 0) + n));
-  $("#kpis").innerHTML = `<span><b>${num(IX.events)}</b> entries</span><span><b>${num(IX.files.length)}</b> file${IX.files.length === 1 ? "" : "s"}</span><span>Newest fingerprint <code>${esc((IX.head || "").slice(0, 16))}…</code></span>`;
+  $("#kpis").innerHTML = `<span><b>${num(IX.events)}</b> entr${IX.events === 1 ? "y" : "ies"}</span><span><b>${num(IX.files.length)}</b> file${IX.files.length === 1 ? "" : "s"}</span><span>Newest fingerprint <code>${esc((IX.head || "").slice(0, 16))}…</code></span>`;
   $("#type").innerHTML = `<option value="">Every kind</option>` + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<option value="${esc(k)}">${esc(KIND[k] || k)} (${num(n)})</option>`).join("");
   $("#co").innerHTML = `<option value="">Every company</option>` + Object.entries(IX.companies).sort((a, b) => String(a[1].ticker).localeCompare(b[1].ticker)).map(([id, c]) => `<option value="${esc(id)}">${esc(c.ticker)} · ${esc(c.name)}</option>`).join("");
   const yrs = [...new Set(IX.files.map(f => f.year))].sort().reverse();
@@ -210,7 +217,10 @@ document.querySelectorAll(".foldbar [data-x]").forEach(b => b.onclick = () => do
 })();
 function jump() {   // ledger.html#e42 opens entry 42
   const m = location.hash.match(/^#e(\d+)$/); if (!m) return;
-  $("#q").value = ""; $("#type").value = $("#co").value = $("#yr").value = ""; $("#ord").value = "old"; shown = Math.max(shown, Number(m[1]) + 1); render();
+  $("#q").value = ""; $("#type").value = $("#co").value = $("#yr").value = ""; 
+  // From whichever end is nearer, so a link to a new entry doesn't draw the whole record first
+  const i = ALL.findIndex(e => String(e.seq) === m[1]), back = ALL.length - 1 - i; if (i < 0) return;
+  $("#ord").value = back < i ? "new" : "old"; shown = Math.max(shown, Math.min(i, back) + 1); render();
   const el = document.getElementById("e" + m[1]); if (el) { el.open = true; el.scrollIntoView({block: "center"}); }
 }
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
