@@ -41,6 +41,22 @@
           "value": "DENY"
         }
       ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "query",
+          "key": "as",
+          "value": "(?<as>TRI-[A-Za-z0-9_-]+(?:\\.[a-z0-9]{2,5}){1,2})"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\":as\""
+        }
+      ]
     }
   ],
   "functions": {

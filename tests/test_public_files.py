@@ -1,6 +1,7 @@
 """Everything visitors can download (the served site and the monthly archive) must hold no keys, secret values,
 emails, private comments, desk files or company-website documents. tools/public_check.py
 also runs in the Vercel build and before the archive is packed; this keeps it honest."""
+import gzip
 import json
 import os
 import sys
@@ -33,6 +34,22 @@ def test_planted_problems_are_caught(tmp_path):
     for want in ["GitHub token", "secret ADMIN_PATH", "email address", "held comments path", "sealed private row",
                  "carries ['ip_hash']", "company-website document", ".pdf file", "internal or secret file"]:
         assert want in found, want
+
+
+def test_zipped_lists_pictures_and_prices_are_searched(tmp_path):
+    r = str(tmp_path)
+    _write(r, "data/prices/CIK1.csv", "date,close\n2026-01-01,sk-or-v1-" + "a" * 40)
+    _write(r, "site/data/comments.js", "window.TRI_COMMENTS={};")
+    os.makedirs(os.path.join(r, "site/img"))
+    open(os.path.join(r, "site/data/list.txt.gz"), "wb").write(gzip.compress(b"AAPL\nme@gmail.com\n"))
+    open(os.path.join(r, "site/img/a.jpg"), "wb").write(b"\xff\xd8\xff\xe1\x00\x20Exif\0\0GPS")
+    open(os.path.join(r, "site/img/b.webp"), "wb").write(b"RIFF\0\0\0\0WEBPVP8 a@b.cd ghp_" + b"C" * 36)
+    open(os.path.join(r, "site/data/broken.gz"), "wb").write(b"not a zip")
+    found = public_check.scan(r, env={})
+    text = "\n".join(found)
+    for want in ["CIK1.csv: OpenRouter", "list.txt.gz: email address", "a.jpg: the picture carries camera", "b.webp: GitHub token", "broken.gz: couldn't be read"]:
+        assert want in text, want
+    assert len(found) == 5 and "aaaa" not in text and "CCCC" not in text   # the value itself is never printed
 
 
 def test_filings_quoted_in_research_may_name_emails(tmp_path):
