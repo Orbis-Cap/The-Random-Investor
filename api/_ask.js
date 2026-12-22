@@ -50,12 +50,17 @@ export async function rephrasePrompt(answer, style) {
 // also name others, whose keys live only in GitHub Actions; those are left out here rather than tried and failed.
 export const callable = chain => (chain || []).filter(x => /^(gemini|openrouter):/.test(x));
 
-// Friendly names for the model list on the desk
+// The names shown on the desk: "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free" is "Nemotron 3 Ultra (NVIDIA)".
+// niceAi in private/admin.html does the same for names already on the record.
+const MAKERS = { google: "Google", nvidia: "NVIDIA", "z-ai": "Z.ai", openai: "OpenAI", meta: "Meta", "meta-llama": "Meta", mistralai: "Mistral", deepseek: "DeepSeek", qwen: "Qwen" };
 export function modelLabel(spec) {
-  const i = spec.indexOf(":"), prov = spec.slice(0, i), m = spec.slice(i + 1);
-  if (prov === "gemini") return "Google Gemini · " + m;
-  if (m === "openrouter/free") return "OpenRouter · its own free pick";
-  return "OpenRouter · " + m.replace(/:free$/, "") + " (free)";
+  const m = /^(gemini|openrouter):(.+)$/.exec(String(spec || "").trim());
+  if (!m) return String(spec || "");
+  if (m[2] === "openrouter/free") return "Any free AI (OpenRouter picks)";
+  const [maker, id] = m[1] === "gemini" ? ["google", m[2]] : m[2].replace(/:free$/, "").split("/");
+  const name = String(id || maker).split("-").filter(w => !/^(a?\d+(\.\d+)?[bm]|reasoning|instruct|it|preview|latest|exp|\d{3,})$/i.test(w))
+    .map(w => /^(glm|gpt)$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return `${name} (${MAKERS[maker] || maker})`;
 }
 export function modelList(chain) {
   return [{ spec: "auto", label: "Automatic (best free model)" }, ...chain.map(spec => ({ spec, label: modelLabel(spec) }))];
