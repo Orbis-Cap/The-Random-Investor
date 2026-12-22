@@ -94,6 +94,15 @@ function yearOptions(items, dateOf, opt) {
 /* Random yearly reviews come from the event log (built by tools/tri.py). */
 const RANDOM_REVIEWS = {}, RANDOM_EXITS = {};
 for (const p of LEDGER.picks) { RANDOM_REVIEWS[p.id] = p.randomReviews || []; const x = RANDOM_REVIEWS[p.id].find(r => r.result === "exit"); if (x) RANDOM_EXITS[p.id] = {...x, rule: "RW1"}; }
+// Where a company stands in each portfolio. A Pass alone isn't a purchase (Test 7 is run again at the buying price), and
+// a deal can close a holding without any yearly draw, so this reads the holdings themselves, not the verdict.
+const inPortfolios = p => {
+  const deal = (p.corporate || []).find(c => c.exit), x = RANDOM_EXITS[p.id] || deal;
+  const rnd = p.held?.random || !x ? "Random" : `Random (${RANDOM_EXITS[p.id] ? "sold" : "closed"} ${esc(shortDate(x.date))})`;
+  if (p.held?.wc) return rnd + " + Warren–Charlie";
+  if (p.in_wc) return rnd + ` · Warren–Charlie (closed${p.exit ? " " + esc(shortDate(p.exit.date)) : ""})`;
+  return rnd + (p.decision === "pass" ? " · Warren–Charlie: not bought" : " only");
+};
 const EVENTS = p => [...(p.reviews || []), ...(p.corporate || []).map(c => ({...c, result: c.exit ? "exit" : "hold"})),
   ...(RANDOM_REVIEWS[p.id] || []).map(r => ({date: r.date, type: "Random yearly review", result: r.result, rule: "RW1", note: r.result === "exit" ? `Random draw: Sell. The Random Portfolio position closed at ${fmtUSD(r.price)}.` : "Random draw: Hold. The Random Portfolio keeps the position for another year."}))];
 const REVIEWS_BY_DATE = PICKS.flatMap(p => EVENTS(p).map(r => ({p, r}))).reduce((m, x) => ((m[x.r.date] ||= []).push(x), m), {});
@@ -272,7 +281,7 @@ function renderEntry() {
   if (recs.length) {
     h += recs.map(r => `<div class="entry-item"><div class="row"><span class="tick">${esc(r.ticker)}</span>${chip(r.decision)}</div>
       <div style="font-weight:700;margin-top:4px">${esc(r.name)}</div>
-      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${r.entry?.price ? `${fmtUSD(r.entry.price)} <span class="note">(${esc(r.entry.source)})</span>` : `<span class="note">Bought at the first market close after the draw; that close isn't in yet.</span>`}</dd><dt>Portfolios</dt><dd>Random${RANDOM_EXITS[r.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[r.id].date)) + ")" : ""}${r.decision === "pass" ? (r.exit ? " (Warren–Charlie until " + esc(shortDate(r.exit.date)) + ")" : " + Warren–Charlie") : " only"}</dd></dl>
+      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${r.entry?.price ? `${fmtUSD(r.entry.price)} <span class="note">(${esc(r.entry.source)})</span>` : `<span class="note">Bought at the first market close after the draw; that close isn't in yet.</span>`}</dd><dt>Portfolios</dt><dd>${inPortfolios(r)}</dd></dl>
       <button class="btn btn-plain btn-small" type="button" data-open="${esc(r.id)}">Company record →</button></div>`).join("");
   }
   const evs = REVIEWS_BY_DATE[k] || [];
@@ -494,16 +503,19 @@ function renderPortfolios() {
   $("#chartCap").textContent = `The portfolios are compared on returns, not size, because they hold different companies and different amounts. Return is worked out per unit, like a fund's price: new money buys units at that day's value, so it never moves the line. Each new position is $1,000, paid from Cash first; only money that Cash can't cover is new, and exactly that new money buys the S&P 500 and the equal-weight S&P on the same day, never sold. Gain on money put in: ${pctFmt(P.gain)} (S&P ${pctFmt(P.bgain)}). The shading shows the gap to the S&P 500: green where the portfolio is ahead, red where it is behind. Gain in $ is the value minus the money put in, for the portfolio and for the same dollars in each index. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
   let firstPos = true;
   const posMore = x => `<tr class="pos-more"${firstPos ? "" : " hidden"}><td colspan="12"><div class="pos-detail">
-    <b>${esc(x.ticker)}</b>: ${x.lots.map(l => `${l.kind === "entry" ? "bought" : "topped up"} ${esc(shortDate(l.date))}, ${fmtUSD(l.amount)} at ${fmtUSD(l.price)} a share (${Number(l.shares).toLocaleString("en-US", {maximumFractionDigits: 4})} shares)`).join("; ")}.
-    ${x.exit ? `Sold ${esc(shortDate(x.exit.date))}${x.exit.price ? ` at ${fmtUSD(x.exit.price)}` : ""} under rule ${esc(x.exit.rule)} (${esc(RULE_NAMES[x.exit.rule] || "")}).` : `Average cost ${fmtUSD(x.avg_cost)} a share.`}
+    <b>${esc(x.ticker)}</b>: ${x.lots.map(l => l.kind === "spinoff" ? `received in a spin-off, with ${fmtUSD(l.amount)} of the cost of the shares bought ${esc(shortDate(l.date))}` : `${l.kind === "entry" ? "bought" : "topped up"} ${l.of ? "as " + esc(l.of) + " on " : ""}${esc(shortDate(l.date))}, ${fmtUSD(l.amount)} at ${fmtUSD(l.price)} a share (${Number(l.shares).toLocaleString("en-US", {maximumFractionDigits: 4})} shares)`).join("; ")}.
+    ${x.exit?.rolled_into ? `Became shares of ${esc(P.pos.find(y => y.id === x.exit.rolled_into)?.ticker || "the buyer")} on ${esc(shortDate(x.exit.date))}` : x.exit ? `${String(x.exit.rule).startsWith("RW") && x.exit.rule !== "RW1" ? "Closed" : "Sold"} ${esc(shortDate(x.exit.date))}${x.exit.price ? ` at ${fmtUSD(x.exit.price)}` : ""} under rule ${esc(x.exit.rule)} (${esc(RULE_NAMES[x.exit.rule] || "")}).` : `Average cost ${fmtUSD(x.avg_cost)} a share.`}
     Dividends ${fmtUSD(x.dividends)} · costs ${fmtUSD(x.fees)} · <button type="button" class="linkish" data-open="${esc(x.p.id)}">Open the company's record</button></div></td></tr>`;
   const newest = LEDGER.meta?.lastClose, stale = x => !x.exit && x.priced && newest && x.priced < newest;   // priced from an older close than the newest market close
   const posRow = x => {
     const d = x.ret - x.bret, rule = x.exit?.rule;
-    const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(rule)} · ${esc(RULE_NAMES[rule] || "")}</div>` : `<span class="chip pass">Held</span>${x.lots.length > 1 ? `<div class="note">${x.lots.length - 1} top-up${x.lots.length > 2 ? "s" : ""}</div>` : ""}`;
+    const added = x.lots.filter(l => l.kind === "topup" || l.kind === "redraw").length;
+    // After a split or a deal the price paid and today's price are for different shares: say what the cost is per share now
+    const adj = !x.exit && x.lots.length === 1 && x.entry && Math.abs(x.avg_cost / x.entry - 1) > 0.02 ? `<div class="note">${fmtUSD(x.avg_cost)} per share now, after a split or deal</div>` : "";
+    const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(rule)} · ${esc(RULE_NAMES[rule] || "")}</div>` : `<span class="chip pass">Held</span>${added ? `<div class="note">${added} top-up${added > 1 ? "s" : ""}</div>` : ""}`;
     const more = posMore(x), open = firstPos; firstPos = false;
     return `<tr class="pos-row" data-open="${esc(x.p.id)}" tabindex="0"><td><button type="button" class="pos-tg" aria-expanded="${open}" aria-label="Show or hide ${esc(x.ticker)}'s purchases"></button><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${esc(shortDate(x.date))}</td>
-      <td class="num">${fmtUSD(x.entry)}</td><td class="num">${fmtUSD(x.last)}${x.live ? ' <span class="live-dot" title="Live price">live</span>' : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : ""}</td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
+      <td class="num">${fmtUSD(x.entry)}${adj}</td><td class="num">${fmtUSD(x.last)}${x.live ? ' <span class="live-dot" title="Live price">live</span>' : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : ""}</td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
       <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>${more}`;
   };
   const groups = byYear(P.pos.slice().reverse(), x => x.date), tbl = $("#posTbl");
@@ -766,7 +778,12 @@ function drawHtml(p) {
     <pre class="receipt">${esc(JSON.stringify({round: sd.round, randomness: sd.randomness, digest: sd.digest, index: sd.index, of: sd.n}, null, 2))}</pre></details>`;
 }
 function openCompany(id, as_is = false) {
-  const p = PICKS.find(x => x.id === id); if (!p) return;
+  const p = PICKS.find(x => x.id === id);
+  if (!p) {   // shares received in a merger or spin-off: their story is on the page of the company they came from
+    const x = Object.values(PF).flatMap(q => q.positions).find(q => q.id === id && q.from);
+    if (x) openCompany(x.from);
+    return;
+  }
   if (p.stub && !as_is) { loadYear(p.date.slice(0, 4)).then(() => openCompany(id), () => openCompany(id, true)); return; }
   $("#coDialog").classList.remove("wide");
   history.replaceState(null, "", "#co/" + encodeURIComponent(id));
@@ -779,13 +796,14 @@ function openCompany(id, as_is = false) {
       <div><span>Entry price</span><b>${fmtUSD(p.entry?.price)}</b></div>
       <div><span>Price source</span><b>${esc(p.entry?.source)} · ${esc(plainDates(p.entry?.asOf))}</b></div>
       <div><span>Decision</span><b>${chip(p.decision)}</b></div>
-      <div><span>Portfolios</span><b>Random${RANDOM_EXITS[p.id] ? " (sold " + esc(shortDate(RANDOM_EXITS[p.id].date)) + ")" : ""}${p.decision === "pass" ? (p.exit ? " · W–C exited " + esc(shortDate(p.exit.date)) : " + W–C") : ""}</b></div>
+      <div><span>Portfolios</span><b>${inPortfolios(p)}</b></div>
     </div>
     ${crit}${botReviewBlock(p)}
     ${drawHtml(p)}
     ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${foldYears(RANDOM_REVIEWS[p.id].slice().reverse(), x => x.date, xs => xs.map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell · RW1" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}<pre class="receipt" style="margin-top:10px">${esc(JSON.stringify({seed: x.seed, seedSha256: x.digest, rule: "last hex digit even = Hold, odd = Sell"}, null, 2))}</pre></div>`).join(""), plural("review", "reviews"))}</div>` : ""}
     ${(p.corporate || []).length ? `<h4 class="sub-h">Deals, splits and spin-offs</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed · " + esc(r.rule) : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
-    ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).length ? foldYears(p.reviews.slice().reverse(), r => r.date, xs => xs.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Exit" + (r.rule ? " · " + esc(r.rule) : "") : "Hold"}</span></div>${esc(r.note)}</div>`).join(""), plural("review", "reviews")) : `<p class="note">No review yet. The next annual report (10-K) brings the first one.</p>`}</div>` : ""}
+    ${(p.received || []).map(c => `<h4 class="sub-h">${esc(c.name)} (${esc(c.ticker)}), received for these shares</h4><div style="margin:10px 0 22px">${c.events.length ? c.events.slice().reverse().map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Closed" + (r.rule ? " · " + esc(r.rule) : "") : "Hold"}</span></div>${esc(r.note)}</div>`).join("") : `<p class="note">Nothing has happened to it since.</p>`}</div>`).join("")}
+    ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).length ? foldYears(p.reviews.slice().reverse(), r => r.date, xs => xs.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Exit" + (r.rule ? " · " + esc(r.rule) : "") : "Hold"}</span></div>${esc(r.note)}</div>`).join(""), plural("review", "reviews")) : `<p class="note">${p.held?.wc ? "No review yet. The next annual report (10-K) brings the first one." : p.in_wc ? "It left the portfolio before its first review." : "Not held by the Warren–Charlie Portfolio, so there is nothing to review."}</p>`}</div>` : ""}
     <h4 class="sub-h">Record history (append-only)</h4>
     ${foldYears((p.history || []).slice().reverse(), h => h.date, xs => `<ol class="log">${xs.map(h => `<li><time>${esc(shortDate(h.date))}</time>${esc(h.event)}</li>`).join("")}</ol>`, plural("entry", "entries"))}
     <p class="note" style="margin-top:14px">Nothing here is ever rubbed out. When I change my mind, the change gets its own dated entry. <a href="#co/${encodeURIComponent(p.id)}">Link to this record</a>${window.TRI_discuss ? ` · <button class="linkish" onclick="TRI_discuss('${esc(p.id)}')">Discuss this company</button>` : ""}</p>`;

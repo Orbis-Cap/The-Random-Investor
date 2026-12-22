@@ -75,12 +75,11 @@ jobs:
           PY
           python3 tools/tri.py add archive "{\"file\": \"tri-site-$M.zip\", \"sha256\": \"$SHA\", \"url\": \"$URL\", \"record\": \"archive/tri-record-$M.html\", \"record_sha256\": \"$RSHA\"}"
           python3 tools/tri.py build
-      - name: Seal the previous year (January only)
-        if: env.LIVE == '1' && (endsWith(env.M, '-01'))
+      - name: Seal each finished year that has no seal yet (normally in January; a later month makes up for a missed one)
+        if: env.LIVE == '1'
         run: |
-          Y=$(( $(date -u +%Y) - 1 ))
-          H=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import ledger; print(ledger.year_head('.', $Y) or '')")
-          if [ -n "$H" ]; then python3 tools/tri.py add seal "{\"year\": $Y, \"head\": \"$H\"}"; fi
+          python3 -c "import sys; sys.path.insert(0, 'tools'); import ledger; [print(y, h) for y, h in ledger.unsealed_years('.', $(date -u +%Y))]" > /tmp/unsealed
+          while read -r Y H; do python3 tools/tri.py add seal "{\"year\": $Y, \"head\": \"$H\"}"; done < /tmp/unsealed
       - name: GitHub release with the archive (before the entry is saved, so the record never links to a missing file)
         if: env.LIVE == '1'
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
