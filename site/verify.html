@@ -172,7 +172,7 @@ details.fold{border-top:1px solid #e6dccb;margin:0}details.fold>summary{cursor:p
 <script src="js/downloads.js"></script>
 <script>
 const V = window.TRI_VERIFY || {archives: [], proofs: []}, $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const pr = (V.proofs || []).slice().reverse(), day = t => new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
+const pr = (V.proofs || []).slice().reverse(), day = t => new Date(t).toLocaleDateString("en-US", {day: "numeric", month: "short", year: "numeric"});
 const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought",
   ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review",
   random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split",
