@@ -1,4 +1,4 @@
-"""Watchdog (REQUIREMENTS B9): a failed job or a missed run opens one GitHub issue.
+"""Watchdog (B9): a failed job or a missed run opens one GitHub issue.
 
   python3 jobs/watchdog.py failed <workflow name> <run url> <conclusion>
       Called by watchdog.yml when a watched workflow finishes badly. One issue per workflow

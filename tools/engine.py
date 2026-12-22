@@ -1,5 +1,5 @@
 """TRI portfolio engine: replays the event log day by day and computes both
-portfolios with the approved mechanics (see TODO.md, "Portfolio mechanics").
+portfolios with the approved mechanics ("Portfolio mechanics" in the private repo's docs/TODO.md).
 
 - $1,000 per entry, fractional shares. One buy rule for both (jobs/common.buy_session): the first
   U.S. close after the pick or the owner's decision became known.

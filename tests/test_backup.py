@@ -76,7 +76,7 @@ def test_the_newest_three_stay_and_other_releases_are_left_alone(world):
     assert kept(world) == ["backup-2027-01-03-0400", "backup-2027-01-04-0400", "backup-2027-01-05-0400", "draw-sources"]
     note = json.load(open(world / "rel" / "backup-2027-01-05-0400" / "backup.json"))
     assert note["entries"] == 5 and note["head"] == "h4"
-    b = world / "rel" / "backup-2027-01-05-0400" / "tri-public.bundle"   # the restore described in docs/BACKEND.md
+    b = world / "rel" / "backup-2027-01-05-0400" / "tri-public.bundle"   # the restore described in the private repo's docs/BACKEND.md
     git(world, "clone", "-q", "-b", "main", str(b), "again")
     assert (world / "again" / "log").read_text().count("\n") == 5
 
