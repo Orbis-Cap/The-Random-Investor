@@ -1,7 +1,9 @@
 """Weekdays: watch SEC EDGAR for every holding in both portfolios.
 
 Warren–Charlie holdings: a new 10-K opens an "Annual review due" issue (R1); material 8-K items
-open an "Event review due" issue (R2); a 10-Q is listed for reading (R3). Reviews are then
+open an "Event review due" issue (R2); a 10-Q opens a "Quarterly report to read" issue (R3). A 10-K or 10-Q that
+raises substantial doubt about the company carrying on (a going-concern warning) says so in its issue. Each is also put
+on data/reviews-due.json, which the owner desk lists until a review is recorded. Reviews are then
 researched (jobs/research.py) and decided by the owner. Nothing is sold automatically:
 Warren–Charlie exits need a review event with rule X1–X4.
 
@@ -14,8 +16,8 @@ or ratio; the ledger refuses one that lacks them.
 data/edgar-seen.json remembers, per company, the newest filing date looked at and the filings of the 30 days before
 it. Older filings were all handled, so they aren't listed: a big bank files thousands a year, and keeping every one
 had grown the file to 10 MB, saved again every night."""
-import datetime as dt, json, os
-from common import ROOT, get, happened, held, company, issue_once, load_json, save_text
+import datetime as dt, json, os, urllib.parse
+from common import ROOT, get, happened, held, company, issue_once, load_json, review_due, save_text
 
 MATERIAL = {"1.01": "material agreement", "1.03": "bankruptcy", "2.01": "acquisition or disposal", "2.06": "impairment",
             "3.01": "delisting notice", "4.02": "restatement", "5.01": "change in control", "5.02": "CEO/CFO/director change"}
@@ -63,18 +65,47 @@ def remember(filings, first, missed=()):
     return dict(upto=upto, acc=sorted(f[1] for f in filings if f[2] >= max(first, days_before(upto, KEEP_DAYS)) and f[1] not in missed))
 
 
-def report(c, cid, filing, wc, rnd):
+def going_concern(cik, acc, date, fetch=None):
+    """True when EDGAR's full-text search finds "substantial doubt" and "going concern" in this filing, False when it
+    doesn't, None when the search couldn't be asked (the issue is opened anyway, without the warning line)."""
+    # The auditor's and management's wording when the doubt is real. The accounting-policy boilerplate ("an entity's
+    # ability") and denials ("no substantial doubt") still slip through sometimes, so the issue asks the owner to check.
+    q = '"raise substantial doubt about its ability to continue as a going concern" OR ' \
+        '"raise substantial doubt about the Company\'s ability to continue as a going concern"'
+    url = "https://efts.sec.gov/LATEST/search-index?" + urllib.parse.urlencode(
+        dict(q=q, ciks=f"{int(cik):010d}", dateRange="custom", startdt=date, enddt=date))
+    try:
+        hits = (fetch or get)(url)["hits"]["hits"]
+    except (OSError, ValueError, KeyError, TypeError) as ex:
+        print(f"full-text search not reachable for {acc} ({ex})")
+        return None
+    return any(str(h.get("_source", {}).get("adsh") or str(h.get("_id", "")).split(":")[0]) == acc for h in hits)
+
+
+def report(c, cid, filing, wc, rnd, fetch=None):
     """Open the issues one filing calls for. False if one of them couldn't be opened."""
     form, acc, date, items = filing
     url = f"https://www.sec.gov/Archives/edgar/data/{int(c['cik'])}/{acc.replace('-', '')}/"
     review, corp, hits = check(form, items)
     ok = True
+    warn = ""
+    if cid in wc and review in ("annual", "quarterly") and going_concern(c["cik"], acc, date, fetch):
+        warn = ("\n\n**Possible going-concern warning:** EDGAR's full-text search finds wording about substantial doubt that the "
+                "company can carry on. Check the auditor's report and the notes: if it is real, it bears on Test 5 (balance sheet) and exit rule X4.")
     if cid in wc and review == "annual":
-        ok &= issue_once(f"Annual review due: {c['ticker']} ({date})", f"New {form} filed {date}: {url}\nRun the research job (rule R1), then record the review.")
+        ok &= issue_once(f"Annual review due: {c['ticker']} ({date})", f"New {form} filed {date}: {url}\nRun the research job (rule R1), then record the review.{warn}")
+        review_due("annual", cid, date, f"New {form}" + (" with a possible going-concern warning" if warn else ""), url)
     elif cid in wc and review == "event":
         ok &= issue_once(f"Event review due: {c['ticker']} ({date})", f"8-K filed {date} with items: {', '.join(hits)}\n{url}\nRule R2.")
+        review_due("event", cid, date, "8-K: " + ", ".join(hits), url)
+    elif cid in wc and review == "quarterly" and warn:
+        ok &= issue_once(f"Event review due: {c['ticker']} ({date})", f"{form} filed {date}: {url}{warn}\nRule R2.")
+        review_due("event", cid, date, f"{form} with a possible going-concern warning", url)
     elif cid in wc and review == "quarterly":
-        print(f"{c['ticker']}: {form} {date} to read (R3) {url}")
+        ok &= issue_once(f"Quarterly report to read: {c['ticker']} ({date})",
+                         f"New {form} filed {date}: {url}\nRead it for anything that calls for a fresh look (rule R3). If something does, "
+                         "record a review on the owner desk; if not, close this issue.")
+        review_due("quarterly", cid, date, f"New {form} to read", url)
     if corp:
         where = " and ".join(n for n, ids in (("Random", rnd), ("Warren–Charlie", wc)) if cid in ids)
         ok &= issue_once(f"Corporate event check: {c['ticker']} ({date})",
