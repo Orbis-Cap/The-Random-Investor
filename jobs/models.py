@@ -90,17 +90,13 @@ def openrouter_ranked():
     return [f"openrouter:{m['id']}" for m in ranked[:6]] + ["openrouter:openrouter/free"]
 
 
-# Backup free services (owner, 22 Dec: "add backup free good AIs if needed"). Each switches on only when its key is saved as a
-# GitHub Actions secret, and comes after Gemini and OpenRouter, so it is used only when those are out or busy. All three speak
-# the OpenAI chat format. max_chars: the largest prompt the free plan takes in one request (Groq's free plan allows 8,000 tokens
-# a minute, so it only writes the plain-words versions, never the research or the review).
+# Backup free service (owner, 22 Dec: "add backup free good AIs", then "only use mistral"). It switches on only when its key is
+# saved as a GitHub Actions secret, and comes after Gemini and OpenRouter, so it is used only when those are out or busy. It
+# speaks the OpenAI chat format. max_chars: the largest prompt a service's free plan takes in one request (None = no limit).
+# SambaNova and Groq were wired in and taken out at the owner's word; don't add other services without the owner's word.
 BACKUPS = {
     "mistral": dict(key="MISTRAL_API_KEY", base="https://api.mistral.ai/v1", max_chars=None,
                     prefer=[r"mistral-large", r"mistral-medium", r"magistral-medium"], fallback=["mistral-large-latest", "mistral-medium-latest"]),
-    "sambanova": dict(key="SAMBANOVA_API_KEY", base="https://api.sambanova.ai/v1", max_chars=None,
-                      prefer=[r"deepseek-(v3|r1)", r"gpt-oss-120b", r"llama-4-maverick", r"qwen3.*(235b|480b)"], fallback=["gpt-oss-120b"]),
-    "groq": dict(key="GROQ_API_KEY", base="https://api.groq.com/openai/v1", max_chars=24000,
-                 prefer=[r"gpt-oss-120b", r"kimi-k2", r"llama-4-maverick", r"qwen3.*(32b|235b)"], fallback=["openai/gpt-oss-120b"]),
 }
 
 

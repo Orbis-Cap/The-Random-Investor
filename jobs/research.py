@@ -185,9 +185,8 @@ def ask(provider, model, prompt):
         b = _models.BACKUPS[provider]
         if b["max_chars"] and len(prompt) > b["max_chars"]:
             raise RuntimeError(f"{provider}: prompt of {len(prompt)} characters is over its free plan's limit; skipped")
-        body = {"model": model, "temperature": 0, "messages": [{"role": "user", "content": prompt}]}
-        if provider != "sambanova":
-            body["response_format"] = {"type": "json_object"}
+        body = {"model": model, "temperature": 0, "response_format": {"type": "json_object"},
+                "messages": [{"role": "user", "content": prompt}]}
         r = _post(b["base"] + "/chat/completions", body, {"Authorization": "Bearer " + os.environ[b["key"]]})
         return r["choices"][0]["message"]["content"]
     if provider == "ollama":
