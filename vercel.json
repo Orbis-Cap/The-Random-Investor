@@ -44,13 +44,17 @@
     }
   ],
   "functions": {
+    "api/live.js": {
+      "maxDuration": 30,
+      "includeFiles": "{site/data/site.json,config/price-sources.json}"
+    },
     "api/comments.js": {
       "maxDuration": 30,
       "includeFiles": "{research/models-in-use.json,site/data/site.json}"
     },
     "api/admin.js": {
       "maxDuration": 60,
-      "includeFiles": "{private/admin.html,site/404.html}"
+      "includeFiles": "{private/admin.html,site/404.html,config/price-sources.json}"
     }
   },
   "rewrites": [

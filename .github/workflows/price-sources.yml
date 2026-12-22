@@ -1,0 +1,32 @@
+name: Price sources check
+# Asks every price source once and compares the answers with Tiingo's: run it after adding a key. It shows which sources
+# answer, which still need a key, and which may supply prices (config/price-sources.json). Read-only.
+on:
+  workflow_dispatch:
+    inputs:
+      tickers: { description: "Tickers, separated by spaces", default: "KO AAPL", required: true }
+  pull_request:
+    paths: ["jobs/pricesources.py", "jobs/recheck.py", ".github/workflows/price-sources.yml"]
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+      ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}               # backup price sources (jobs/pricesources.py); each is optional
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+      FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+      ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+      TICKERS: ${{ inputs.tickers || 'KO AAPL JCI OLB RNST' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Every source, side by side
+        run: python3 jobs/pricesources.py $TICKERS
+      - name: What a full recheck of three holdings would do (writes nothing)
+        if: always()
+        run: python3 jobs/recheck.py --dry --max 3

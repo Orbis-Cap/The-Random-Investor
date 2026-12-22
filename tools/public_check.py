@@ -34,7 +34,7 @@ KEYS = {
 # Secrets the build may see. Their values must never appear in a public file.
 SECRET_ENV = ["ADMIN_PATH", "ADMIN_PASSWORD", "ADMIN_PASSWORD_HASH", "DESK_KEY", "DESK_KEY_OLD", "GITHUB_TOKEN", "TRI_PRIVATE_TOKEN",
               "FINNHUB_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "MISTRAL_API_KEY", "SAMBANOVA_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "PRICE_API_KEY",
-              "SIMFIN_API_KEY", "BUTTONDOWN_API_KEY", "GITLAB_TOKEN", "SEC_CONTACT"]
+              "SIMFIN_API_KEY", "ALPACA_KEY_ID", "ALPACA_SECRET_KEY", "MASSIVE_API_KEY", "TWELVE_DATA_API_KEY", "FMP_API_KEY", "ALPHAVANTAGE_API_KEY", "BUTTONDOWN_API_KEY", "GITLAB_TOKEN", "SEC_CONTACT"]
 EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")
 EMAIL_OK = re.compile(r"@users\.noreply\.github\.com$|@example\.(?:com|org)$", re.I)
 PRIVATE_TEXT = {
