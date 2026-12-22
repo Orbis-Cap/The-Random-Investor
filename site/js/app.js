@@ -952,6 +952,7 @@ function fillResearch(p, r) {
   const box = $("#coBody"); if (!box || !box.querySelector(".vs")) return;
   const PS = r.plain_summary;
   const plainSum = !PS ? "" : typeof PS === "string" ? `<p>${esc(PS)}</p>` :
+    !PS.headline && !(PS.points || []).length ? '<p class="note">No overall summary was kept for this review. Each bot’s view is under its heading below.</p>' :
     `<p class="ai-head">${esc(PS.headline)}</p><ul class="ai-points">${(PS.points || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>${PS.closer ? `<p class="ai-closer">${esc(PS.closer)}</p>` : ""}`;
   const allSrc = [], srcKey = x => [x.url, x.where, x.page].join("|");
   for (const t of Object.values(r.tests || {})) for (const x of t.sources || []) if (!allSrc.some(y => srcKey(y) === srcKey(x))) allSrc.push(x);
