@@ -344,3 +344,26 @@ def test_a_missed_january_seal_is_made_up_for(repo, monkeypatch):
     ledger.append(str(repo), dict(type="seal", date="2027-02-01", year=2026, head=head))
     assert ledger.unsealed_years(str(repo), 2027) == []
     assert [y for y, _ in ledger.unsealed_years(str(repo), 2028)] == [2027]
+
+
+DEALS = dict(cash_takeover=dict(price=20.0), delisting=dict(price=4.0), bankruptcy={},
+             stock_merger=dict(new_id="N", new_ticker="NNN", ratio=0.5),
+             mixed=dict(action="stock_merger", new_id="N", new_ticker="NNN", ratio=0.25, cash_per_share=6.0, new_price=30.0),
+             spinoff=dict(new_id="N", new_ticker="NNN", ratio=0.25, cost_share=0.2))
+WORTH = dict(cash_takeover=2000, delisting=400, bankruptcy=0, stock_merger=100 * .5 * 32, mixed=600 + 100 * .25 * 32, spinoff=100 * 12 + 25 * 32)
+
+
+@pytest.mark.parametrize("kind", DEALS)
+def test_every_deal_gives_the_hand_worked_value_on_time_and_late(repo, kind):
+    """100 shares at $10. The rehearsal of 22 Dec 2026 ran these through every job and page; this keeps the sums."""
+    deal = dict(dict(type="corporate", date="2026-03-05", id="A", action=kind, note="a source"), **DEALS[kind])
+    series = dict(prices={"A": S(("2026-03-03", 10.0), ("2026-03-09", 12.0)), "N": S(("2026-03-05", 30.0), ("2026-03-09", 32.0))},
+                  SPY=S(("2026-03-02", 100.0)), RSP=S(("2026-03-02", 100.0)), TBILL=S())
+    on_time = [dict(e, seq=n) for n, e in enumerate((DRAW, BUY, deal, NOTE))]
+    late = [dict(e, seq=n) for n, e in enumerate((DRAW, BUY, NOTE))]
+    late.append(dict(ledger.place(late, deal), seq=3))
+    assert late[-1]["counts_from"] == "2026-03-05"
+    res = [engine.run(ledger.effective(x), series, PARAMS, "2026-03-10")["portfolios"]["random"] for x in (on_time, late)]
+    assert res[0]["value"] == pytest.approx(WORTH[kind], abs=0.01)
+    assert {k: v for k, v in res[0].items() if k != "rows"} == {k: v for k, v in res[1].items() if k != "rows"}
+    assert tri.received_from(on_time) == ({"N": "A"} if "new_id" in deal else {})

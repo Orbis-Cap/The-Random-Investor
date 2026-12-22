@@ -11,9 +11,9 @@ Standard library only, so it runs anywhere for decades.
 Maintenance notes
 - append() is the only way into the record. It refuses anything that verify() would later reject: one bad line in
   an append-only log can't be taken back, and it would stop every entry after it.
-- `date` is the day an entry joined the record, and it never goes backwards. When something happened earlier than
-  that (a buy whose closing price arrived a night late, a takeover typed in a week after it took effect), the entry
-  also carries `counts_from`, the day it really happened: see place() (writing) and effective() (reading).
+- `date` never goes backwards: an entry takes its own day or, if a newer entry is already there, that entry's date.
+  When something happened earlier than that (a buy whose close arrived a night late, a takeover typed in a week later),
+  the entry also carries `counts_from`, the day it really happened: see place() (writing) and effective() (reading).
 - Never tighten validate() or context_errors() in a way an entry already on the record would fail. Rules that only
   new entries must meet belong in new_entry_errors().
 """

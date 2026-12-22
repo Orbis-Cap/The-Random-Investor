@@ -75,6 +75,33 @@ def load_data(sample):
                 TBILL=engine.Series.csv(os.path.join(base, "rates", "tbill.csv"), interpolate=False))
 
 
+def deal_name(action):
+    return "Spin-off" if action == "spinoff" else action.replace("_", " ").capitalize()
+
+
+def received_from(evs):
+    """{id: the drawn company it came from} for shares received in a merger or spin-off. Such a company was never drawn, so
+    it has no record page of its own: its story goes on the page of the company the shares came from."""
+    drawn, out = {e["id"] for e in evs if e["type"] == "draw"}, {}
+    for e in evs:
+        if e["type"] == "corporate" and e.get("new_id") and e["new_id"] not in drawn and e["new_id"] not in out:
+            out[e["new_id"]] = out.get(e["id"], e["id"])
+    return out
+
+
+def received_story(res, cid, origin):
+    """What happened to each company whose shares came from this one: my reviews and the yearly random draws, oldest first."""
+    out = []
+    for nid in (n for n, o in origin.items() if o == cid):
+        c = res["companies"].get(nid, {})
+        rows = [dict(date=r["date"], type=f"Warren–Charlie {r['kind']} review", result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(nid, [])] + \
+               [dict(date=r["date"], type="Random yearly review", result=r["result"], rule="RW1" if r["result"] == "exit" else None,
+                     note="The random draw said " + ("Sell." if r["result"] == "exit" else "Hold.")) for r in res["random_reviews"].get(nid, [])] + \
+               [dict(date=x["date"], type=deal_name(x["action"]), result="hold" if x["action"] == "spinoff" else "exit", rule=None, note=x.get("note", "")) for x in res["corporate"].get(nid, [])]
+        out.append(dict(id=nid, ticker=c.get("ticker"), name=display_name(c.get("name")), events=sorted(rows, key=lambda r: r["date"])))
+    return out
+
+
 def to_site(res, evs, sample, as_of, head, data):
     """Shape the engine output for the front end (company pages, calendar …)."""
     picks = []
@@ -101,7 +128,7 @@ def to_site(res, evs, sample, as_of, head, data):
         wc_exit = next((p["exit"] for p in res["portfolios"]["wc"]["positions"] if p["id"] == cid and p["exit"]), None)
         revs = [dict(date=r["date"], type=("Annual review (10-K)" if r["kind"] == "annual" else "Event review (8-K)" if r["kind"] == "event" else r["kind"].capitalize() + " review"),
                      result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(cid, [])]
-        corp = [dict(date=x["date"], type=x["action"].replace("_", " ").capitalize(), rule={"cash_takeover": "RW2", "stock_merger": "RW3", "delisting": "RW4", "bankruptcy": "RW4"}.get(x["action"], ""),
+        corp = [dict(date=x["date"], type=deal_name(x["action"]), rule={"cash_takeover": "RW2", "stock_merger": "RW3", "delisting": "RW4", "bankruptcy": "RW4"}.get(x["action"], ""),
                      price=x.get("price"), exit=x["action"] != "spinoff", note=x.get("note", "")) for x in res["corporate"].get(cid, [])]
         old_t = sorted({x["ticker"] for x in evs if x.get("id") == cid and x["type"] in ("draw", "ticker_change")} - {c.get("ticker")})
         held_r = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["random"]["positions"])
@@ -127,6 +154,15 @@ def to_site(res, evs, sample, as_of, head, data):
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
                           randomReviews=res["random_reviews"].get(cid, []), dividends=res["dividends"].get(cid, []),
                           history=sorted(res["history"].get(cid, []), key=lambda h: h["date"]), test_entry=bool(e.get("test_fixture"))))
+    origin = received_from(evs)
+    for p in picks:
+        story = received_story(res, p["id"], origin)
+        if story:
+            p["received"] = story
+    for pf in res["portfolios"].values():
+        for x in pf["positions"]:
+            if x["id"] in origin:
+                x["from"] = origin[x["id"]]
     picks.sort(key=lambda p: p["date"])    # by draw date: test entries are dated in the past but written later
     spy = data["SPY"]
     stats = make_stats(picks, evs, res)
