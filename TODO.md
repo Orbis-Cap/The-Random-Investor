@@ -33,6 +33,7 @@ Done
 
 Now and open
 - ✓ Check every tab again once the first test buy lands (reviewer, 18 Dec: mouse and layout at 9 sizes and both company dialogs after the 14 Dec buys; keyboard and touch unchanged since the last a11y pass).
+- ✓ Site review of 22 Dec: every tab, dialog and page at 6 sizes, plus the empty day-one site; regression tests in tests/test_site_fixes_22dec.py.
 - ✓ House-style pass over all copy (old 4.18): every label rewritten plainly in the owner's voice; tools/style.py reports 0 problems (11 Dec).
 - ○ Tribute video file: the owner sends the .mp4 for `site/media/tribute.mp4`. The page plays it as soon as it exists.
 - ✓ Comments: self-hosted with AI moderation (owner chose, 11 Dec; Giscus dropped). Stored on the `comments` branch, which Vercel never deploys.

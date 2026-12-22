@@ -132,7 +132,7 @@ def to_site(res, evs, sample, as_of, head, data):
     return dict(stats=stats, letters=letters, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                           events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
-                picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"])} for k, v in res["portfolios"].items()})
+                picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"]), "positions": [{**x, "name": display_name(x["name"])} for x in v["positions"]]} for k, v in res["portfolios"].items()})
 
 
 def ai_basis(evs, cid, dec):
@@ -467,16 +467,18 @@ def make_stats(picks, evs, res):
     override_list = []
     for d in decisions:
         if not d.get("accepts_ai"):
-            v = next((x for x in verdicts if x["id"] == d["id"] and x["date"] <= d["date"]), None)
+            v = ai_basis(evs, d["id"], d)   # the verdict this decision answered
+            if not v:                       # decided with no AI verdict on record: nothing was overridden
+                continue
             pk = next((p for p in picks if p["id"] == d["id"]), {})
             rpos = next((x for x in res["portfolios"]["random"]["positions"] if x["id"] == d["id"]), None)
-            override_list.append(dict(date=d["date"], id=d["id"], ticker=pk.get("ticker"), ai=v["result"] if v else None, owner=d["decision"],
-                                      tests=d.get("tests_overridden", []), reason=d["reason"], commentary=d.get("commentary", ""), flag=agreement(ai_basis(evs, d["id"], d), d),
+            override_list.append(dict(date=d["date"], id=d["id"], ticker=pk.get("ticker"), ai=v["result"], owner=d["decision"],
+                                      tests=d.get("tests_overridden", []), reason=d["reason"], commentary=d.get("commentary", ""), flag=agreement(v, d),
                                       later=(rpos["ret"] - rpos["bret"]) if rpos and rpos["ret"] is not None and rpos["bret"] is not None else None))
     flags = {k: sum(1 for p in picks if p.get("agreement") == k) for k in ("agreed", "tests_differ", "overridden", "awaiting", "owner_only")}
     return dict(flags=flags, override_list=override_list, decided=len(decided), passes=sum(p["decision"] == "pass" for p in decided), by_test=by_test, fatal=fatal, alone=alone,
                 sectors=dict(sorted(sectors.items(), key=lambda x: -(x[1]["pass"] + x[1]["fail"]))),
-                overrides=sum(not d.get("accepts_ai") for d in decisions), decisions=len(decisions),
+                overrides=len(override_list), with_ai=sum(1 for d in decisions if ai_basis(evs, d["id"], d)), decisions=len(decisions),
                 agreement={k: round(a[0] / a[1], 3) for k, a in agree.items() if a[1]},
                 mistakes=sorted(mistakes, key=lambda m: m["date"], reverse=True), got_away=got_away)
 
@@ -539,7 +541,10 @@ def display_name(n):
     """'NioCorp Developments Ltd. - Common Stock' -> 'NioCorp Developments Ltd.' (the record keeps the listed name)."""
     if not n:
         return n
-    return re.sub(r"\s+-\s+(Class\s+\w+\s+)?(Common|Ordinary|Subordinate|American Depositary|Voting|Capital)\b.*$", "", n, flags=re.I).strip() or n
+    out = re.sub(r"\s+-\s+(Class\s+\w+\s+)?(Common|Ordinary|Subordinate|American Depositary|Voting|Capital)\b.*$", "", n, flags=re.I).strip()
+    # NYSE lists the share type without a dash: 'Hubbell Inc Common Stock', 'Bio-Rad Laboratories, Inc. Class B  Common Stock'
+    out = re.sub(r"(?<=[\w.)])\s*(Class\s+[A-Z]\s+)?\b(Common|Ordinary)\s+(Stock|Shares?)(\s+New|\s*\([^)]*\)|,.*)?$", "", out, flags=re.I).strip()
+    return out or n
 
 
 def display_exchange(x):
