@@ -372,6 +372,14 @@ def year_head(root, year):
     return None
 
 
+def unsealed_years(root, this_year):
+    """[(year, head)] for every finished year on the record without its yearly seal. Asking the record, rather than
+    only sealing in January, means a January archive that never ran is made up for by the next one."""
+    years = sorted({log_key(f)[0] for f in files(root)})
+    sealed = {int(e["year"]) for e in load(root) if e["type"] == "seal"}
+    return [(y, year_head(root, y)) for y in years if y < int(this_year) and y not in sealed]
+
+
 def load(root, sample=False):
     out = []
     for f in files(root, sample):

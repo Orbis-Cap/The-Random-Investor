@@ -998,6 +998,22 @@ def chatbot_verdict(item):
 INBOX_TYPES = ("owner_decision", "review", "buy", "corporate", "ticker_change", "note", "correction", "exit")
 
 
+def held_as(ticker):
+    """The id a company already has on the record, found by its current ticker; None if it isn't there or if two share
+    the ticker (an old company's symbol can be given to a new one)."""
+    evs = ledger.effective(ledger.load(ROOT))
+    now = {}
+    for e in evs:
+        if e["type"] in ("draw", "ticker_change"):
+            now[e["id"]] = e["ticker"]
+        elif e["type"] == "corporate" and e.get("new_id"):
+            now[e["new_id"]] = e.get("new_ticker") or now.get(e["new_id"])
+        if e["type"] == "corporate" and e["action"] != "spinoff":
+            now.pop(e["id"], None)                # bought out, merged away or no longer traded
+    ids = [i for i, t in now.items() if ticker and t == ticker]
+    return ids[0] if len(ids) == 1 else None
+
+
 def inbox_entry(ev, arrived):
     """Record one inbox item. Raises (ValueError or SystemExit, with the reason) if it can't go on the record."""
     ev = stamp_decision(ev, arrived)
@@ -1011,6 +1027,12 @@ def inbox_entry(ev, arrived):
             print("added config_change for protocol", pe["protocol"])
     elif ev.get("type") not in INBOX_TYPES:
         raise ValueError(f"type {ev.get('type')!r} cannot be entered from the inbox")
+    if ev.get("type") == "corporate" and ev.get("new_id"):
+        known = held_as(ev.get("new_ticker"))
+        # One company, one id: otherwise its shares would sit in two holdings. Two different SEC numbers are two
+        # companies, though, whatever their ticker says.
+        if known and not (known.startswith("CIK") and ev["new_id"].startswith("CIK")):
+            ev["new_id"] = known
     ev.setdefault("date", dt.date.today().isoformat())
     # The desk writes New York's date and the jobs write UTC's, and a takeover carries the day it took effect:
     # place() dates each one so that it fits after the newest entry.

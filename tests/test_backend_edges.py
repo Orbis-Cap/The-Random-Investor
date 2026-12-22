@@ -328,3 +328,19 @@ def test_every_job_that_writes_the_record_waits_its_turn():
         if re.search(r"tri\.py (inbox|add|go-live|reset-staging)|jobs/(prices|draw|random_review|testfill)\.py", text) and f != "draw-sweep.yml":
             assert "group: ledger, cancel-in-progress: false, queue: max" in text, f
             assert "ref: main" in text or "git reset -q --hard origin/main" in text, f
+
+
+def test_a_merger_into_a_company_already_held_uses_its_id(repo, monkeypatch):
+    start(repo, DRAW, BUY)
+    monkeypatch.setattr(tri, "ROOT", str(repo))
+    assert tri.held_as("AAA") == "A" and tri.held_as("ZZZ") is None and tri.held_as(None) is None
+
+
+def test_a_missed_january_seal_is_made_up_for(repo, monkeypatch):
+    monkeypatch.setattr(ledger, "today_utc", lambda: "2027-02-01")
+    start(repo, {**DRAW, "date": "2026-03-03"}, {**BUY, "date": "2026-03-04"}, {**NOTE, "date": "2027-02-01"})
+    head = ledger.load(str(repo))[1]["hash"]
+    assert ledger.unsealed_years(str(repo), 2027) == [(2026, head)]
+    ledger.append(str(repo), dict(type="seal", date="2027-02-01", year=2026, head=head))
+    assert ledger.unsealed_years(str(repo), 2027) == []
+    assert [y for y, _ in ledger.unsealed_years(str(repo), 2028)] == [2027]
