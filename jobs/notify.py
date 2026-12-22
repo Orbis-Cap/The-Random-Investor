@@ -3,7 +3,7 @@ new draws, decisions, buys, sales and reviews through Buttondown (free tier).
 Secret BUTTONDOWN_API_KEY; without it, nothing is sent (the RSS feed at /feed.xml
 also works with any RSS-to-email service). Remembers what it sent in data/notified.json."""
 import json, os, urllib.request
-from common import ROOT, events, company, load_json, save_text, staging
+from common import ROOT, ledger, events, company, load_json, save_text, staging
 
 STATE = os.path.join(ROOT, "data", "notified.json")
 SHOW = {"draw", "owner_decision", "buy", "random_review", "review", "corporate", "letter"}
@@ -17,7 +17,7 @@ def line(e, evs):
         "owner_decision": f"{t}: {e.get('decision', '').capitalize()}." + ("" if e.get("accepts_ai") else " I overrode the AI."),
         "buy": f"{t} bought for the {'Random' if e.get('portfolio') == 'random' else 'Warren–Charlie'} Portfolio at ${e.get('price', 0):,.2f}.",
         "random_review": f"{t}: the yearly random draw says {e.get('result', '').capitalize()}.",
-        "review": f"{t}: Warren–Charlie {e.get('kind')} review, {e.get('result', '').capitalize()}" + (f" ({e['rule']})." if e.get("rule") else "."),
+        "review": f"{t}: Warren–Charlie {e.get('kind')} review, {e.get('result', '').capitalize()}" + (f" ({ledger.RULE_WORDS.get(e['rule'], e['rule'])})." if e.get("rule") else "."),
         "corporate": f"{t}: {e.get('action', '').replace('_', ' ')}.",
         "letter": f"The {e.get('year')} letter is out.",
     }[e["type"]]

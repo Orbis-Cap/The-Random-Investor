@@ -65,6 +65,11 @@ ENUMS = {
 }
 LATE = {"dividend": "amount", "split": "ratio"}   # what a correction can add, and the figure it must carry
 RULES = {"X1", "X2", "X3", "X4", "RW1", "RW2", "RW3", "RW4"}
+# Each rule's reason to sell in plain words, for every sentence a visitor reads. site/js/app.js has the same list.
+RULE_WORDS = {"X1": "the original reasoning was wrong", "X2": "the moat or the business economics wore away",
+              "X3": "management could no longer be trusted", "X4": "the balance sheet put survival in doubt",
+              "RW1": "the yearly random draw said Sell", "RW2": "the company was bought out for cash",
+              "RW3": "it merged into another company", "RW4": "it was delisted or went bankrupt"}
 # Entries that can count from an earlier day than the one they were recorded on. Judgements (a verdict, a decision, a
 # Warren-Charlie review) can't: they count from the day they are on the record, so nobody can pick a known price.
 CAN_COUNT_EARLIER = {"config_change", "draw", "buy", "random_review", "corporate", "ticker_change"}
@@ -94,6 +99,15 @@ def validate(ev):
             errs.append(f"{t}.{f} must be one of {sorted(allowed)}")
     if t in ("review", "exit") and ev.get("result", "exit") == "exit" and ev.get("rule") not in RULES:
         errs.append(f"{t}: an exit needs a rule from {sorted(RULES)}")
+    if t == "post_mortem":
+        for f in ("lesson", "text"):
+            if not isinstance(ev.get(f), str) or not ev[f].strip():
+                errs.append(f"post_mortem: {f} must be text")
+        if "sale_date" in ev and not real_date(ev["sale_date"]):
+            errs.append("post_mortem: sale_date must be the day of the sale (YYYY-MM-DD)")
+        d = ev.get("drafted_with_ai", {})
+        if not isinstance(d, dict) or set(d) - {"lesson", "text"} or not all(isinstance(v, str) and v for v in d.values()):
+            errs.append("post_mortem: drafted_with_ai must map lesson or text to the model that drafted it")
     if t == "review" and ev.get("result") == "exit" and ev.get("rule") not in {"X1", "X2", "X3", "X4"}:
         errs.append("review: Warren–Charlie exits only under X1–X4 (price alone is never a reason)")
     if t == "owner_decision" and not ev.get("accepts_ai") and len(str(ev.get("reason", ""))) < 20:
@@ -164,10 +178,31 @@ def new_entry_errors(prev_events, ev):
         errs.append("buy: the price must be above 0")
     if t == "split" and not ev.get("ratio"):
         errs.append("split: the ratio must be above 0")
-    if t in ("exit", "review", "corporate", "ticker_change", "dividend", "split", "random_review") and \
+    if (t in ("exit", "review", "corporate", "ticker_change", "dividend", "split", "random_review", "post_mortem") or (t == "note" and ev.get("id"))) and \
             not any(ev["id"] in (e.get("id"), e.get("new_id")) for e in prev_events):
         errs.append(f"{t}: {ev['id']} is not a company on the record")
+    if t == "post_mortem" and not any(wc_sale(e) and e["id"] == ev["id"] and e["date"] == ev.get("sale_date") for e in effective(prev_events)):
+        errs.append(f"post_mortem: the Warren–Charlie Portfolio did not sell {ev['id']} on {ev.get('sale_date')}")
+    if t == "correction":
+        n = ev.get("target_seq")
+        if isinstance(n, bool) or not isinstance(n, int) or not 0 <= n < len(prev_events):
+            errs.append(f"correction: there is no entry {n!r} on the record")
+    if t == "letter":
+        y = ev.get("year")
+        if isinstance(y, bool) or not isinstance(y, int) or y >= int(today[:4]):
+            errs.append("letter: the year must be one that has finished")
+        elif not any(e.get("type") == "draw" and int(e["date"][:4]) <= y for e in effective(prev_events)):
+            errs.append(f"letter: the record has no draw in {y} or before it")
+        elif any(e.get("type") == "letter" and int(e["year"]) == y for e in prev_events):
+            errs.append(f"letter: the {y} letter is already published, and a published letter never changes; add a correction to it instead")
     return errs
+
+
+def wc_sale(e):
+    """True for a sale the Warren–Charlie Portfolio chose to make (a takeover or a delisting is not one). Each gets a
+    post-mortem."""
+    return e.get("rule") in ("X1", "X2", "X3", "X4") and \
+        (e.get("type") == "review" and e.get("result") == "exit" or e.get("type") == "exit" and e.get("portfolio") == "wc")
 
 
 def place(prev_events, ev):

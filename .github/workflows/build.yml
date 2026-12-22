@@ -52,12 +52,12 @@ jobs:
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           # Vercel builds site/data itself, and every commit to main costs one of its ~100 daily deploys,
           # so a rebuild that changed nothing but generated files is not committed.
-          if [ -z "$(git status --porcelain events inbox proofs research)" ]; then echo "Only generated files changed: no commit (Vercel builds them)."; exit 0; fi
-          tools/push.sh "Build site from ledger [skip ci]" site/data site/feed.xml events inbox proofs research && exit 0
+          if [ -z "$(git status --porcelain events inbox letters proofs research)" ]; then echo "Only generated files changed: no commit (Vercel builds them)."; exit 0; fi
+          tools/push.sh "Build site from ledger [skip ci]" site/data site/feed.xml events inbox letters proofs research && exit 0
           for t in 1 2 3; do   # someone else wrote to the record meanwhile: record the owner's entries again on top of it
             echo "main moved; trying again ($t)"; sleep $((t * 10))
             git fetch -q origin main && git reset -q --hard origin/main
             python3 tools/tri.py inbox && python3 tools/tri.py verify && python3 tools/tri.py build || exit 1
-            tools/push.sh "Build site from ledger [skip ci]" site/data site/feed.xml events inbox && exit 0
+            tools/push.sh "Build site from ledger [skip ci]" site/data site/feed.xml events inbox letters && exit 0
           done
           echo "::error::The owner's entries couldn't be saved. They stay in inbox/ and the nightly job tries again."; exit 1
