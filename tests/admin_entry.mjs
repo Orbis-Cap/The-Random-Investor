@@ -23,6 +23,14 @@ assert.match(entryProblem({ ...pm, sale_date: "" }, now), /sale/); assert.match(
 assert.match(entryProblem({ ...pm, text: "Bad." }, now), /too short/); assert.match(entryProblem({ ...pm, id: undefined }, now), /company/);
 assert.equal(entryProblem({ type: "correction", target_seq: 0, reason: words }, now), null);
 assert.match(entryProblem({ type: "correction", target_seq: "7", reason: words }, now), /Pick the entry/);
+const fix = r => entryProblem({ type: "correction", target_seq: 7, reason: words, ...r }, now);
+assert.equal(fix({ replaces: { price: 54.3, date: "2026-12-01" } }), null);
+assert.equal(fix({ cancels: true }), null);
+assert.match(fix({ replaces: {} }), /figure that is wrong/);
+assert.match(fix({ replaces: { result: "pass" } }), /can't be put right/);
+assert.match(fix({ replaces: { price: "54.3" } }), /as a number/);
+assert.match(fix({ replaces: { date: "2099-01-01" } }), /has happened/);
+assert.match(fix({ replaces: { price: 1 }, cancels: true }), /not both/);
 const late = { type: "correction", adds: "dividend", id, amount: 0.24, ex_date: "2026-12-18" };
 assert.equal(entryProblem(late, now), null); assert.match(entryProblem({ ...late, amount: "0.24" }, now), /dividend per share/);
 assert.match(entryProblem({ ...late, id: undefined }, now), /company/); assert.match(entryProblem({ ...late, ex_date: "2027-01-05" }, now), /future/);

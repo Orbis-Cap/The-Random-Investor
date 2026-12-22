@@ -257,13 +257,15 @@ def run(events, data, params, as_of):
     pf = {"random": Portfolio("random", params), "wc": Portfolio("wc", params)}
     rows = {"random": [], "wc": []}
     units = {k: dict(dep=0.0, u=1.0, ub=1.0, ur=1.0, nu=0.0, nub=0.0, nur=0.0) for k in rows}   # unit-value index per portfolio
-    history = {}
+    history, now = {}, {}
     random_reviews = {}
     reviews = {}
     corporate = {}
     dividends = {}
 
     def hist(cid, d, text):
+        if now.get("corrected"):   # the entry being worked on: its figure was put right later
+            text += f" (put right on {now['corrected']})"
         history.setdefault(cid, []).append(dict(date=str(d), event=text))
 
     def issue_units(p, d, fresh):
@@ -313,7 +315,7 @@ def run(events, data, params, as_of):
             entitled[d] = {k: {cid: (pos, pos["shares"]) for cid, pos in p.pos.items()} for k, p in pf.items()}
         # events are processed in log order; buys carry their recorded close
         for ev in todays:
-            t = ev["type"]
+            t, now = ev["type"], ev
             cid = ev.get("id")
             meta = companies.get(cid, {})
             if t == "config_change":
@@ -382,7 +384,7 @@ def run(events, data, params, as_of):
                 hist(cid, d, f"Late dividend added to Cash: ${ev['amount']:g} a share, ex-dividend date {ev['ex_date']}")
             elif late_split(ev):
                 hist(cid, d, f"Late stock split added: {ev['ratio']:g}:1, counted from its ex-date {ev['ex_date']}")
-            elif t == "correction" and ev.get("topic") != "price_check":
+            elif t == "correction" and (ev.get("topic") != "price_check" or ev.get("replaces")):
                 hist(cid, d, f"Correction to entry {ev['target_seq']}: {ev['reason']}")
             elif t == "note" and not ev.get("topic"):
                 hist(cid, d, f"Note: {ev['text']}")
@@ -462,14 +464,14 @@ def run(events, data, params, as_of):
         revs = [ev for ev in todays if ev["type"] == "review"]
         p = pf["wc"]
         for ev in revs:
-            cid = ev["id"]
+            cid, now = ev["id"], ev
             reviews.setdefault(cid, []).append(ev)
             if ev["result"] == "exit" and cid in p.pos:
                 price = sale_price(ev, p, d)
                 p.sell(d, cid, price, ev["rule"], companies.get(cid, {}))
                 hist(cid, d, f"{ev['kind'].capitalize()} review: Sold from the Warren–Charlie Portfolio at {price:.2f} ({RULE_WORDS.get(ev['rule'], ev['rule'])})")
         for ev in sorted([e for e in revs if e["result"] == "hold"], key=lambda e: -float(e.get("margin_of_safety") or 0)):
-            cid = ev["id"]
+            cid, now = ev["id"], ev
             if cid in p.pos and ev.get("test7") == "pass" and p.cash > 1:
                 price = ev.get("price") or prices(cid, d)
                 amt = p.cash if ev.get("topup_max") is None else min(p.cash, ev["topup_max"])

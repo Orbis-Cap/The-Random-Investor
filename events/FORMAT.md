@@ -28,7 +28,7 @@ Each line is a JSON object with at least these fields:
 | `v` | format version (1) |
 | `seq` | entry number: 0, 1, 2 … with no gaps, across all files |
 | `type` | what happened (the list is below) |
-| `date` | the day it joined the record, `YYYY-MM-DD`; it never goes backwards |
+| `date` | the day it happened; for one that arrived after a newer entry, that newer entry's date, `YYYY-MM-DD`. It never goes backwards |
 | `prev` | the `hash` of the entry before (64 zeros for entry 0) |
 | `hash` | this entry's fingerprint (below) |
 
@@ -91,9 +91,21 @@ dividend it is, `target_seq` is the entry it would have followed, and `date` is 
 it goes into Cash. A split that reached the record late is recorded the same way, with `adds` set to `split` and `ratio`
 instead of `amount`, but it counts from its `ex_date`: the closes since then are already per new share.
 
+A wrong figure is put right by a `correction` with `target_seq`, the entry it is about, and `replaces`, the right value of
+each wrong figure: `price`, `amount`, `ratio`, `cash_per_share`, `new_price`, `cost_share`, or `date` for the day company news
+took effect. To work out holdings and values, use the right figure in place of the wrong one from that entry's own day on;
+if two corrections name the same figure, the later one counts. A `correction` with `cancels` set to `true` means the entry
+in `target_seq` (company news, a dividend or a split) never happened: leave it out. Only figures can be put right, never a
+verdict, a decision, a draw or the result of a review.
+
+Any other `correction` changes no figure: `target_seq` names the entry it is about and `reason` says what was wrong and what
+is right. The entry itself stays as it was written. A `post_mortem` looks back at one Warren–Charlie sale: `id` and
+`sale_date` name the sale, `lesson` and `text` are the owner's words. A `letter` is the annual letter for `year`: its text is
+in `file`, and `file_sha256` is that file's fingerprint. A published letter never changes.
+
 Some things reach the record after the day they happened: a closing price that arrives a night late, or a takeover
 entered a week after it took effect. Such an entry (`draw`, `buy`, `random_review`, `corporate`, `ticker_change` or
-`config_change`) keeps the day it was written in `date` and carries the day it really happened in `counts_from`. Values
+`config_change`) takes the newest entry's date in `date` and carries the day it really happened in `counts_from`. Values
 are worked out as if it had been written on that day, after that day's own entries, so arriving late changes nothing but
 the date of writing. An AI verdict, an owner decision and a Warren–Charlie review never carry it: they count from the
 day they are on the record.

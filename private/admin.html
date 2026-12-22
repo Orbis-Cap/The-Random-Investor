@@ -278,11 +278,13 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
 
 <section class="card" id="fix" data-start="closed">
   <header><h2>Put something right, or add a note</h2>
-  <p class="lead">Nothing on the record is ever edited. A correction is a new, dated entry that points to the old one and says what was wrong. It shows on the company's page, and under the post-mortem or letter it is about. It changes words only: it never changes a price, a share count or a return.</p></header>
+  <p class="lead">Nothing on the record is ever edited. A correction is a new, dated entry that points to the old one and says what was wrong. It shows on the company's page, and under the post-mortem or letter it is about. If a figure was wrong, such as a takeover price, the right one counts from the day it happened, and every value since then is worked out again.</p></header>
   <div class="fields">
     <label class="field"><span>What to add</span><select id="xKind"><option value="correction">A correction to an entry</option><option value="note">A note</option></select></label>
     <label class="field"><span>About</span><select id="xCo"></select></label>
     <label class="field wide" id="xEntBox"><span>Entry to put right</span><select id="xEnt"><option value="">Loading the record…</option></select></label>
+    <label class="field hide" id="xHowBox"><span>What is wrong</span><select id="xHow"></select><small id="xHowNote"></small></label>
+    <div class="fields field wide hide" id="xFigs"></div>
     <label class="field wide"><span id="xLbl">What was wrong, and what is right</span><textarea id="xText" class="grow"></textarea></label>
     <div class="actions field wide"><button class="btn" id="xMake" type="button">Add it to the record</button></div>
     <div class="status field wide" id="xStatus" role="status"></div>
@@ -836,15 +838,41 @@ async function xLoad() {
   xRows = (await r.text()).split("\n").filter(Boolean).map(l => JSON.parse(l));
 }
 const xWhat = e => e.type === "letter" ? String(e.year) : String(e.lesson || e.commentary || e.reason || e.note || e.text || (e.price ? "at $" + e.price : "") || (e.amount ? "$" + e.amount + " a share" : "")).replace(/\s+/g, " ").slice(0, 70);
+// The figures a correction can put right, per kind of entry (as REPLACEABLE in tools/ledger.py). Prices the jobs record themselves
+// (buys and the yearly random sales) are checked against two sources and put right by the jobs, so they are not offered.
+const X_FIG = {price: ["Price per share ($)", "0.0001"], ratio: ["New shares for each old share", "0.000001"], cash_per_share: ["Cash per share ($)", "0.0001"], new_price: ["Buyer's closing price that day ($)", "0.0001"],
+  cost_share: ["Share of cost moving to the new company (%)", "0.01"], amount: ["Dividend per share ($)", "0.000001"], date: ["Day it took effect", ""]};
+const xCan = e => e.type === "corporate" ? [...["price", "ratio", "cash_per_share", "new_price", "cost_share"].filter(f => f in e), "date"] : e.type === "dividend" || e.adds === "dividend" ? ["amount"] :
+  e.type === "split" || e.adds === "split" ? ["ratio"] : e.type === "exit" || (e.type === "review" && (e.result === "exit" || e.price)) ? ["price"] : [];
+function xNow(e) {   // the entry as it counts today, with earlier corrections in place; null if it was cancelled
+  let now = {...e, date: e.counts_from || e.date};
+  for (const c of xRows) if (c.type === "correction" && c.target_seq === e.seq) { if (c.cancels) return null; if (c.replaces) now = {...now, ...c.replaces}; }
+  return now;
+}
+const xEntry = () => (xRows || []).find(e => String(e.seq) === $("#xEnt").value);
+function xPick() {   // what can be put right about the entry picked
+  const corr = $("#xKind").value === "correction", e = corr && $("#xEnt").value !== "" ? xEntry() : null, now = e && xNow(e), can = now ? xCan(e) : [];
+  const never = now && (["corporate", "dividend", "split"].includes(e.type) || e.adds);
+  $("#xHow").innerHTML = '<option value="words">Only the words</option>' + (can.length ? '<option value="figure">A figure or the day</option>' : "") + (never ? '<option value="never">It never happened</option>' : "");
+  $("#xHowBox").classList.toggle("hide", !e);
+  $("#xHowNote").textContent = e && !now ? "This entry was cancelled earlier and no longer counts." : e && ["buy", "random_review"].includes(e.type) ? "Its price came from the closing prices. The jobs check it against two sources and put it right themselves." : "";
+  if (can.length) $("#xHow").value = "figure";
+  $("#xFigs").innerHTML = can.map(f => { const v = f === "cost_share" ? +(now[f] * 100).toFixed(6) : now[f] ?? "";
+    return `<label class="field"><span>${X_FIG[f][0]}</span><input data-fig="${f}" ${f === "date" ? `type="date" max="${today}"` : `type="number" min="0" step="${X_FIG[f][1]}" inputmode="decimal"`} value="${esc(v)}" data-was="${esc(v)}"></label>`; }).join("");
+  xHow();
+}
+const xHow = () => $("#xFigs").classList.toggle("hide", $("#xHowBox").classList.contains("hide") || $("#xHow").value !== "figure");
+$("#xHow").onchange = xHow; $("#xEnt").onchange = xPick;
 async function xSync() {
   const corr = $("#xKind").value === "correction", co = $("#xCo").value;
   $("#xEntBox").classList.toggle("hide", !corr); $("#xLbl").textContent = corr ? "What was wrong, and what is right" : "The note";
-  if (!corr || $("#fix").classList.contains("shut")) return;
+  if (!corr || $("#fix").classList.contains("shut")) return xPick();
   try {
     await xLoad();
     const rows = xRows.filter(e => (co ? e.id === co : !e.id)).reverse();
     $("#xEnt").innerHTML = rows.map(e => `<option value="${e.seq}">#${e.seq} · ${fmt(e.date)} · ${esc(X_NAME[e.type] || e.type)}${xWhat(e) ? ": " + esc(xWhat(e)) : ""}</option>`).join("") || '<option value="">No entry yet</option>';
   } catch (e) { $("#xEnt").innerHTML = '<option value="">The record didn\'t load. Reload the page.</option>'; }
+  xPick();
 }
 $("#xKind").onchange = $("#xCo").onchange = xSync;
 new MutationObserver(xSync).observe($("#fix"), {attributes: true, attributeFilter: ["class"]}); xSync();
@@ -852,7 +880,20 @@ $("#xMake").onclick = async () => {
   const st = $("#xStatus"), corr = $("#xKind").value === "correction", text = $("#xText").value.trim(), id = $("#xCo").value, b = $("#xMake");
   if (corr && $("#xEnt").value === "") return status(st, "err", "Pick the entry to put right.");
   if (text.length < (corr ? 20 : 10)) return status(st, "err", corr ? "Say what was wrong and what is right, in at least 20 characters." : "Write the note first, at least 10 characters.");
-  const ev = corr ? {type: "correction", date: today, target_seq: +$("#xEnt").value, ...(id ? {id} : {}), reason: text} : {type: "note", date: today, ...(id ? {id} : {}), text};
+  const how = corr ? $("#xHow").value : "words", more = {};
+  if (how === "never") more.cancels = true;
+  if (how === "figure") {
+    more.replaces = {};
+    for (const i of $$("#xFigs [data-fig]")) {
+      const f = i.dataset.fig; if (i.value === i.dataset.was) continue;
+      if (f !== "date" && !(+i.value > 0) && !(i.value !== "" && +i.value === 0 && xEntry().action === "delisting")) return status(st, "err", `Give the right figure for “${X_FIG[f][0]}”, above 0.`);
+      if (f === "date" && !i.value) return status(st, "err", "Give the day it took effect.");
+      more.replaces[f] = f === "date" ? i.value : f === "cost_share" ? +(+i.value / 100).toFixed(8) : +i.value;
+    }
+    if (!Object.keys(more.replaces).length) return status(st, "err", "Change the figure that is wrong, or pick “Only the words”.");
+  }
+  if (how !== "words" && !confirm(how === "never" ? "Cancel this entry? It stays on the record, and everything since then is worked out as if it never happened." : "Put this right? The old figure stays on the record, and every value since that day is worked out again.")) return;
+  const ev = corr ? {type: "correction", date: today, target_seq: +$("#xEnt").value, ...(id ? {id} : {}), ...more, reason: text} : {type: "note", date: today, ...(id ? {id} : {}), text};
   b.disabled = true;
   await save(ev, st, `${ev.type}-${id || "record"}-${today}.json`, () => { $("#xText").value = ""; });
   b.disabled = false;
