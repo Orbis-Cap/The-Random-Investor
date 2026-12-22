@@ -233,7 +233,7 @@ def close_hour(d):
 
 
 def buy_session(e):
-    """The one buy rule for both portfolios (owner, 18 Dec): the first U.S. market close after the moment the pick
+    """The one buy rule for both portfolios: the first U.S. market close after the moment the pick
     or decision became known, so nobody could have seen that price. Known before the close on a trading day: that
     day's close. Otherwise: the next trading day's close (a holiday has no close, so the first close on or after
     that date is used). A draw is known when its drand round is published; an owner decision when it is recorded.

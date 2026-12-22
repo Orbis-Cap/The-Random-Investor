@@ -8,7 +8,7 @@ that day (never adjusted for later splits or dividends) and the dividend or spli
   python3 jobs/pricesources.py ALL             every source against the last stored closes of every holding
 
 To add a source: write its function, list it in SOURCES, and put its name in config/price-sources.json."""
-import datetime as dt, json, os, sys, time, urllib.parse
+import datetime as dt, os, sys, time, urllib.parse
 from common import ROOT, get, load_json
 
 CONFIG = os.path.join(ROOT, "config", "price-sources.json")

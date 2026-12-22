@@ -1,4 +1,4 @@
-"""The repository is public: no API key, token, password or private key may be committed (owner, 18 Dec).
+"""The repository is public: no API key, token, password or private key may be committed.
 Keys live only in Vercel's environment variables and the repo's Actions secrets. This scans every tracked file."""
 import re
 import subprocess

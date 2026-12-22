@@ -46,7 +46,7 @@ def days_before(date, n):
 
 def unseen(filings, state, first):
     """The filings [(form, accession, date, items)] not looked at yet, filed since the company joined the record.
-    state: this company's entry in STATE (the form before 22 Dec 2026 was a plain list of every accession)."""
+    state: this company's entry in STATE (an older form, still read, is a plain list of every accession)."""
     old = isinstance(state, list)
     known = set(state if old else state.get("acc", []))
     since = first if old or not state.get("upto") else max(first, days_before(state["upto"], KEEP_DAYS))

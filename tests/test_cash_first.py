@@ -1,4 +1,4 @@
-"""Owner rule (18 Dec 2026): a new position is paid from Cash first, and fresh money (matched in the benchmarks)
+"""Owner rule: a new position is paid from Cash first, and fresh money (matched in the benchmarks)
 only covers what Cash can't. Returns are measured per unit, so new money never moves the return or the drawdown."""
 from test_core import chain, data, PARAMS, engine
 
