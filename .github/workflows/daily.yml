@@ -1,4 +1,7 @@
 name: Daily record
+# The nightly job. Each step that talks to an outside service may fail without losing the others' work
+# (continue-on-error): the record is still checked, saved and stamped, and the last step then fails the run so the
+# watchdog reports it. Every step looks at what is already recorded, so a later pass picks up whatever is missing.
 on:
   schedule:
     - cron: "45 21 * * 1-5"   # weekdays after the U.S. close
@@ -8,7 +11,7 @@ on:
     - cron: "59 1 * * 2-6"    # a night, so every holding gets the day's close before the next day's entries arrive
   workflow_dispatch:
 permissions: { contents: write, issues: write, actions: write }
-concurrency: { group: ledger, cancel-in-progress: false }
+concurrency: { group: ledger, cancel-in-progress: false, queue: max }   # one writer at a time; the others wait their turn (without queue: max GitHub cancels all but one of them)
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -18,20 +21,36 @@ jobs:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }   # main as it is now, not when this run joined the queue; the history dates desk entries
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Owner entries still waiting in inbox/ (a second chance if the build job could not save them)
+        id: inbox
+        continue-on-error: true
+        run: python3 tools/tri.py inbox
       - name: Closing prices, dividends, splits, T-bill, Random buys
+        id: prices
+        continue-on-error: true
         run: python3 jobs/prices.py
       - name: Random yearly reviews (drand)
+        id: reviews
+        continue-on-error: true
         run: python3 jobs/random_review.py
       - name: SEC EDGAR watch (opens review issues)
+        id: edgar
+        continue-on-error: true
         run: python3 jobs/edgar.py
       - name: Research-window alerts (7 days left / window closed)
+        id: deadlines
+        continue-on-error: true
         run: python3 jobs/deadlines.py
       - name: Email alert (optional)
+        id: notify
+        continue-on-error: true
         env: { BUTTONDOWN_API_KEY: "${{ secrets.BUTTONDOWN_API_KEY }}", SITE_URL: "${{ vars.SITE_URL }}" }
         run: python3 jobs/notify.py
       - name: Best free AI model changed? Say so (calibration is started deliberately, in parts, not automatically)
+        continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -51,4 +70,9 @@ jobs:
       - name: Commit
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          tools/push.sh "Daily record $(date -u +%F) [skip ci]" events data site/data site/feed.xml proofs research/models-in-use.json
+          tools/push.sh "Daily record $(date -u +%F) [skip ci]" events data site/data site/feed.xml proofs inbox research/models-in-use.json
+      - name: Report a step that failed (everything that worked is saved above)
+        if: always() && (steps.inbox.outcome == 'failure' || steps.prices.outcome == 'failure' || steps.reviews.outcome == 'failure' || steps.edgar.outcome == 'failure' || steps.deadlines.outcome == 'failure' || steps.notify.outcome == 'failure')
+        run: |
+          echo "::error::A step above failed. What it couldn't do is tried again on the next run."
+          exit 1

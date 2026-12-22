@@ -20,13 +20,22 @@ portfolios with the approved mechanics (see TODO.md, "Portfolio mechanics").
   delisting/bankruptcy (RW4). Splits adjust shares.
 - Costs: $0 commission; half-spread by market-cap tier on every trade;
   SEC Section 31 fee and FINRA TAF on sales. Taxes are zero.
+- Settings (stake, fees, spreads): each config_change applies from its own date, so a new SEC fee rate never
+  re-costs an earlier sale.
 - Benchmarks: every $1,000 that enters a portfolio also buys SPY and RSP
   (total-return levels, dividends included) on the same day; never sold.
+
+Maintenance notes
+- run() is a pure replay: same entries, same price files, same result. Nothing here writes to the record, and no
+  result is stored back into it, so a fixed calculation corrects every figure on the next build.
+- Order inside a day matters: interest, then who is owed that day's dividends, then the entries in record order,
+  then Warren-Charlie reviews (sales first, so their cash can pay for top-ups), then the day's values.
+- jobs/common.holdings() replays the same events for the jobs. A change to what opens or closes a holding must be
+  made in both; tests/test_core.py (Lineage) and tests/test_backend_edges.py compare them.
 """
 import bisect, csv, datetime as dt, math, os
 
 D = dt.date.fromisoformat
-
 
 
 def add_shares(p, nid, shares, cost, lots, opened):
@@ -37,6 +46,7 @@ def add_shares(p, nid, shares, cost, lots, opened):
         q["shares"] += shares; q["cost"] += cost; q["lots"] = q["lots"] + list(lots)
     else:
         p.pos[nid] = dict(id=nid, shares=shares, cost=cost, lots=list(lots), opened=opened, dividends=0.0, fees=0.0)
+
 
 def day(s):
     return D(s) if isinstance(s, str) else s
@@ -211,14 +221,16 @@ class Portfolio:
 
 
 def run(events, data, params, as_of):
-    """events: verified event dicts (in order). data: dict with price series.
+    """events: verified event dicts in the order things happened (ledger.effective). data: dict with price series.
+    params: config/params.json, used only for settings the record doesn't name.
     Returns the build output consumed by the site."""
     as_of = day(as_of)
+    # The settings at the start are the first full set on the record; later changes apply from their own dates below.
+    first = next((ev["params"] for ev in events if ev["type"] == "config_change" and ev["params"]), {})
+    params = {**params, **first}
     companies, decisions, verdicts = {}, {}, {}
     by_day = {}
     for ev in events:
-        if ev["type"] == "config_change":
-            params = {**params, **ev["params"]}
         by_day.setdefault(day(ev["date"]), []).append(ev)
 
     # A late split counts from its ex-date, ahead of that day's own entries: a buy at that day's close already paid
@@ -233,6 +245,13 @@ def run(events, data, params, as_of):
     def prices(cid, d):
         s = px_series.get(cid)
         return s.at(d) if s else None
+
+    def sale_price(ev, p, d):
+        """The price of a sale: the one recorded with it, else that day's close, else (shares that never had a close)
+        the average cost, the same stand-in value() uses, so one missing price can't stop every later build."""
+        pos = p.pos[ev["id"]]
+        px = ev.get("price") if ev.get("price") is not None else prices(ev["id"], d)
+        return px if px is not None else pos["cost"] / max(pos["shares"], 1e-12)
 
     pf = {"random": Portfolio("random", params), "wc": Portfolio("wc", params)}
     rows = {"random": [], "wc": []}
@@ -296,7 +315,11 @@ def run(events, data, params, as_of):
             t = ev["type"]
             cid = ev.get("id")
             meta = companies.get(cid, {})
-            if t == "draw":
+            if t == "config_change":
+                params = {**params, **ev["params"]}
+                for p in pf.values():
+                    p.p = params
+            elif t == "draw":
                 first = cid not in companies
                 old = companies.get(cid, {})
                 companies[cid] = {k: ev.get(k) for k in ("id", "cik", "ticker", "name", "sector", "exchange", "market_cap")}
@@ -321,7 +344,7 @@ def run(events, data, params, as_of):
                 else:
                     p.buy(d, cid, ev["price"], params["stake"], meta, kind, deposit=False)
                 paid = "" if not new_money or fresh >= params["stake"] - 0.005 else (
-                    f", paid from Cash" if fresh == 0 else f", {params['stake'] - fresh:,.2f} from Cash and {fresh:,.2f} new money")
+                    ", paid from Cash" if fresh == 0 else f", {params['stake'] - fresh:,.2f} from Cash and {fresh:,.2f} new money")
                 hist(cid, d, f"Bought for the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {ev['price']:.2f}{paid}"
                      + ("" if p.key == "random" else " (first close after the decision; Test 7 re-run at this price)"))
             elif t == "ai_verdict":
@@ -403,12 +426,20 @@ def run(events, data, params, as_of):
                 random_reviews.setdefault(cid, []).append(dict(date=str(d), result="exit" if ev["result"] == "sell" else "hold",
                                                                seed=ev["seed"], digest=ev["digest"], source=ev.get("source", "")))
                 if ev["result"] == "sell" and cid in p.pos:
-                    price = ev.get("price") or prices(cid, d)
+                    price = sale_price(ev, p, d)
                     random_reviews[cid][-1]["price"] = price
                     p.sell(d, cid, price, "RW1", meta)
                     hist(cid, d, f"Random yearly review: the draw says Sell, closed at {price:.2f} (RW1)")
+                elif ev["result"] == "sell":   # it left the portfolio some other way first (a takeover entered late, say)
+                    hist(cid, d, "Random yearly review: the draw says Sell, but the holding had already closed")
                 else:
                     hist(cid, d, "Random yearly review: the draw says Hold")
+            elif t == "exit":                  # a sale entered on its own rather than through a review
+                p = pf[ev["portfolio"]]
+                if cid in p.pos:
+                    price = sale_price(ev, p, d)
+                    p.sell(d, cid, price, ev["rule"], meta)
+                    hist(cid, d, f"Sold from the {'Random' if p.key == 'random' else 'Warren–Charlie'} Portfolio at {price:.2f} ({ev['rule']})")
         # Warren–Charlie reviews: exits first, then top-ups by margin of safety
         revs = [ev for ev in todays if ev["type"] == "review"]
         p = pf["wc"]
@@ -416,7 +447,7 @@ def run(events, data, params, as_of):
             cid = ev["id"]
             reviews.setdefault(cid, []).append(ev)
             if ev["result"] == "exit" and cid in p.pos:
-                price = ev.get("price") or prices(cid, d)
+                price = sale_price(ev, p, d)
                 p.sell(d, cid, price, ev["rule"], companies.get(cid, {}))
                 hist(cid, d, f"{ev['kind'].capitalize()} review: Exit from the Warren–Charlie Portfolio ({ev['rule']}) at {price:.2f}")
         for ev in sorted([e for e in revs if e["result"] == "hold"], key=lambda e: -float(e.get("margin_of_safety") or 0)):
