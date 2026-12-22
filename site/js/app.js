@@ -293,7 +293,7 @@ function renderEntry() {
   h += `<div class="month-list"><h4>${inMonth.length} pick${inMonth.length === 1 ? "" : "s"} this month</h4>${inMonth.map(p => `<button type="button" data-jump="${p.date}"><span><b>${esc(p.ticker)}</b> · ${esc(shortDate(p.date))}</span>${chip(p.decision)}</button>`).join("") || `<p class="note">I recorded nothing this month.</p>`}</div>`;
   const recent = PICKS.flatMap(p => (p.history || []).map(h => ({p, h}))).sort((a, b) => b.h.date.localeCompare(a.h.date)).slice(0, 8);
   h += `<div class="month-list"><h4>Latest in the ledger</h4>${recent.map(({p, h: e}) => `<button type="button" data-jump="${e.date}"><span><b>${esc(p.ticker)}</b> · ${esc(e.event)}</span><span class="note" style="white-space:nowrap;margin-left:10px">${esc(shortDate(e.date))}</span></button>`).join("") || `<p class="note">Nothing yet. The first draw starts it.</p>`}</div>`;
-  $("#entry").innerHTML = h;
+  const pane = $("#entry"), grow = pane.querySelector(".expand"); pane.innerHTML = h; if (grow) pane.prepend(grow);   // keep the expand button
 }
 function selectDate(d, focus = false) {
   if (d < minDate) d = new Date(minDate); if (d > maxDate) d = new Date(maxDate);
@@ -811,7 +811,7 @@ function openCompany(id, as_is = false) {
     if (x) return openCompany(x.from);
     $("#coDialog").classList.remove("wide");
     $("#coEyebrow").textContent = "Not on the record"; $("#coTitle").textContent = "Company not found";
-    $("#coBody").innerHTML = `<p>No company on the record has the address “${esc(id)}”. The link may be mistyped, or the company hasn't been drawn. Every company drawn so far is in the list behind this box.</p><p><button type="button" class="btn btn-primary btn-small" data-close>See the companies</button></p>`;
+    $("#coBody").innerHTML = `<p>No company on the record has the address “${esc(id)}”. The link may be mistyped, or the company hasn't been drawn. Every company drawn so far is in the list behind this box.</p><p style="margin-top:14px"><button type="button" class="btn btn-primary btn-small" data-close>See the companies</button></p>`;
     history.replaceState(null, "", "#companies");
     openDialog($("#coDialog"));
     return;

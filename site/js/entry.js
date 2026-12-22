@@ -31,6 +31,7 @@ window.TRI_ENTRY = (() => {
   const model = m => String(m).replace(/^[a-z]+:/, "").replace(/:free$/, "").split("/").pop().split("-").filter(w => !/^(a?\d+(\.\d+)?[bm]|reasoning|instruct|it|preview|latest|exp|\d{3,})$/i.test(w))
     .map(w => /^(glm|gpt|lfm|oss)$/i.test(w) ? w.toUpperCase() : /^\d/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   function word(k, v) {
+    if (k === "random_review" && /SHA-256/.test(v)) return "Once a year from each holding's first purchase, a public random number decides: odd means Sell, even means Hold";
     if (v === null || v === undefined || v === "") return "Not available";
     if (typeof v === "boolean") return v ? "Yes" : "No";
     if (/^(model|reviewers?)$/.test(k)) return [...new Set(String(v).split(",").map(model))].join(", ");

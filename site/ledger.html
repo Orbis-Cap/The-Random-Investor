@@ -54,11 +54,11 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 .kpis{display:flex;flex-wrap:wrap;gap:8px 22px;margin:6px 0 10px;font-size:15px;color:#3f4843}.kpis b{color:#0f4a40;font-size:18px}
 .entries{list-style:none;padding:0;margin:12px 0 0}
 .entry{border:1px solid #e7dfcd;border-radius:12px;background:#fff;margin:8px 0;overflow:hidden}
-.entry>summary{list-style:none;display:grid;grid-template-columns:64px 104px 1fr;gap:10px;align-items:baseline;padding:10px 14px;cursor:pointer;font-weight:400;color:#1d2b28}
+.entry>summary{list-style:none;display:grid;grid-template-columns:64px 104px minmax(0,1fr);gap:10px;align-items:baseline;padding:10px 14px;cursor:pointer;font-weight:400;color:#1d2b28}
 .entry>summary::-webkit-details-marker{display:none}
 .entry>summary:hover{background:#faf6ee}
 .seq{font:700 13px ui-monospace,Menlo,Consolas,monospace;color:#6d5a33}.when{color:#5d655f;font-size:14px}
-.what b{color:#0f4a40}.what .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6d5a33;margin-right:8px}
+.what{overflow-wrap:anywhere}.what b{color:#0f4a40}.what .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6d5a33;margin-right:8px}
 .entry[open]>summary{border-bottom:1px solid #eee5d3;background:#faf6ee}
 .fields{padding:10px 14px 14px}
 .fields table td:first-child{width:30%;color:#5d655f;font-weight:700;vertical-align:top;word-break:normal}
@@ -68,7 +68,7 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 .more{margin-top:12px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}@media (max-width:760px){.lnk{padding:7px 0}summary{min-height:34px;align-content:center}}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:#0f4a40;border:1px solid #0f4a40}
 .files td{font-size:14px}
 .empty{color:#5d655f;padding:14px 4px}
-@media (max-width:560px){.entry>summary{grid-template-columns:44px 1fr;}.entry>summary .when{grid-column:2}.entry>summary .what{grid-column:1/-1}.fields table td:first-child{width:38%}}
+@media (max-width:560px){.entry>summary{grid-template-columns:44px minmax(0,1fr);}.entry>summary .when{grid-column:2}.entry>summary .what{grid-column:1/-1}.fields table td:first-child{width:38%}}
 </style></head><body><div class="art" aria-hidden="true"></div><header class="top">
   <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>The Random Investor</a>
   <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
