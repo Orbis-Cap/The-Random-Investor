@@ -232,6 +232,7 @@ def main():
               "every later job. Add each one with a correction entry:\n\n" +
               "\n".join(f"- {e['type']} {company(evs, e['id']).get('ticker', e['id'])} ({e['id']}) {e['date']}: "
                          f"{e.get('amount', e.get('ratio'))}" for e in late))
+    evs = events()   # with tonight's entries: a split just recorded explains its own price jump
     jump_check(evs, held(evs, "random") | held(evs, "wc"))
     stale_check(evs, held(evs, "random") | held(evs, "wc"))
     tbill()
