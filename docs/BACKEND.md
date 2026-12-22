@@ -90,12 +90,17 @@ None of these hold results. Deleting one repeats some work at worst.
 |---|---|
 | `data/alerts.json` | reminders already sent |
 | `data/edgar-seen.json` | per company, the newest filing date seen and the last 30 days' filings |
+| `data/price-reads.json` | per company, the day its last 14 days were last read again |
 | `data/notified.json` | the last entry mailed out |
 | `data/live-failures.txt` | live price checks failed in a row |
 
 ## Known limits
 
-- `api/live.js` asks Finnhub for at most 50 tickers (free plan: 60 calls a minute). Past 50 holdings, the rest show the
-  last official close. The record never uses live quotes.
-- Tiingo's free plan allows about 50 requests an hour, so five nightly passes cover about 215 companies. Beyond that, a
-  holding's price refreshes every second night; nothing is lost, since each fetch fills every missing day.
+- Live quotes (`api/_prices.js`) come from Tiingo, every holding in one request (`PRICE_API_KEY` in Vercel). Finnhub is
+  the backup, one request a ticker, so without Tiingo only 50 holdings have a live price and the rest show the last
+  official close. The record never uses live quotes.
+- Each nightly pass reads tonight's row for every company in one request per 100 (`prices.tiingo_latest`), and spends the
+  rest of Tiingo's 50 requests an hour reading companies one by one: those with a day missing first, then the ones read
+  that way longest ago. Tiingo's documentation doesn't describe the many-ticker request. If it stops working, the job goes
+  back to one by one, about 210 companies a night, and nothing is lost, since each reading fills every missing day.
+- Tiingo's free plan covers 500 different tickers a month. An issue opens at 400 holdings.
