@@ -190,7 +190,7 @@ def holdings(evs, portfolio, lineage=False):
             if e["action"] != "spinoff":
                 h.pop(e["id"]); line.pop(e["id"])
         elif (t == "random_review" and portfolio == "random" and e["result"] == "sell") or \
-             (t == "review" and portfolio == "wc" and e["result"] == "exit") or \
+             (t == "review" and portfolio == "wc" and e["result"] == "exit" and not (e.get("decided_at") and e.get("price") is None)) or \
              (t == "exit" and e.get("portfolio") == portfolio):
             h.pop(e["id"], None); line.pop(e["id"], None)
     return (h, line) if lineage else h
