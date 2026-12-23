@@ -38,6 +38,9 @@ const AGREE = {agreed: ["Agreed with the AI", "Same overall verdict and the same
   owner_only: ["My call, no AI verdict", "Decided without an AI verdict on record."]};
 const flag = a => a && AGREE[a] ? `<span class="chip flag ${esc(a)}" title="${esc(AGREE[a][1])}">${esc(AGREE[a][0])}</span>` : "";
 const fmtUSD = n => n == null ? "—" : n.toLocaleString("en-US", {style:"currency", currency:"USD"});
+// A price per share keeps four decimals under a dollar, where cents would hide it ($0.127)
+const fmtPrice = n => n > 0 && n < 1 ? "$" + String(+n.toFixed(4)).padEnd(4, "0") : fmtUSD(n);
+const andList = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l.at(-1) : l[0] || "";
 const parseISO = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const longDate = d => d.toLocaleDateString("en-US", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
@@ -104,9 +107,13 @@ const inPortfolios = p => {
   return rnd + (p.decision === "pass" ? " · Warren–Charlie: not bought" : " only");
 };
 const EVENTS = p => [...(p.reviews || []), ...(p.corporate || []).map(c => ({...c, result: c.exit ? "exit" : "hold"})),
-  ...(RANDOM_REVIEWS[p.id] || []).map(r => ({date: r.date, type: "Random yearly review", result: r.result, rule: "RW1", note: r.result === "exit" ? `Random draw: Sell. The Random Portfolio position closed at ${fmtUSD(r.price)}.` : "Random draw: Hold. The Random Portfolio keeps the position for another year."}))];
+  ...(RANDOM_REVIEWS[p.id] || []).map(r => ({date: r.date, type: "Random yearly review", result: r.result, rule: "RW1", note: r.result === "exit" ? `Random draw: Sell. The Random Portfolio position closed at ${fmtPrice(r.price)}.` : "Random draw: Hold. The Random Portfolio keeps the position for another year."}))];
 const REVIEWS_BY_DATE = PICKS.flatMap(p => EVENTS(p).map(r => ({p, r}))).reduce((m, x) => ((m[x.r.date] ||= []).push(x), m), {});
-const byDate = PICKS.reduce((m, p) => ((m[p.date] ||= []).push(p), m), {});
+// Every draw, repeats too: chance can pick a company again. A repeat is the same company with that draw's own date, price
+// and decision.
+const DRAWS = PICKS.flatMap(p => { const all = [p, ...(p.redraws || [])]; return all.map((d, i) => i || all.length > 1 ? {...p, ...d, ticker: p.ticker, decision: (i ? d.decision : p.first_decision) || p.decision, nth: i + 1, of: all.length} : p); }).sort((a, b) => a.date.localeCompare(b.date));
+const byDate = DRAWS.reduce((m, p) => ((m[p.date] ||= []).push(p), m), {});
+const nthDraw = p => p.of > 1 ? ` <span class="note">draw ${p.nth} of ${p.of}</span>` : "";
 /* Older years (tools/tri.py split_years): companies no longer held keep a short entry here, and positions closed in
    those years sit in data/years/YYYY.js. A year's file loads the first time one of its companies, or its closed
    positions, are opened. A script tag, not fetch, so a saved copy of the site still works without a server. */
@@ -255,7 +262,7 @@ const START = (LEDGER.meta && LEDGER.meta.start) || (PICKS[0] && PICKS[0].date) 
 const minDate = (() => { const s = parseISO(START), p0 = PICKS[0] ? parseISO(PICKS[0].date) : s; return new Date(Math.min(s, p0, today)); })();
 const maxDate = new Date(today.getFullYear() + 1, 11, 31);
 // Open on the most recent pick if there is one, otherwise today.
-const lastPick = PICKS.length ? parseISO(PICKS[PICKS.length - 1].date) : today;
+const lastPick = DRAWS.length ? parseISO(DRAWS[DRAWS.length - 1].date) : today;
 let selected = lastPick > today ? today : lastPick;
 if (selected < minDate) selected = today;
 let vy = selected.getFullYear(), vm = selected.getMonth();
@@ -301,8 +308,8 @@ function renderEntry() {
   let h = `<div class="eyebrow">${k === iso(today) ? "Today" : future ? "Coming up" : "On the record"}</div><h3>${esc(longDate(selected))}</h3>`;
   if (recs.length) {
     h += recs.map(r => `<div class="entry-item"><div class="row"><span class="tick">${esc(r.ticker)}</span>${chip(r.decision)}</div>
-      <div style="font-weight:700;margin-top:4px">${esc(r.name)}</div>
-      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${r.entry?.price ? `${fmtUSD(r.entry.price)} <span class="note">(${esc(r.entry.source)})</span>` : `<span class="note">Bought at the first market close after the draw; that close isn't in yet.</span>`}</dd><dt>Portfolios</dt><dd>${inPortfolios(r)}</dd></dl>
+      <div style="font-weight:700;margin-top:4px">${esc(r.name)}${nthDraw(r)}</div>
+      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${r.entry?.price ? `${fmtPrice(r.entry.price)} <span class="note">(${esc(r.entry.source)})</span>` : `<span class="note">Bought at the first market close after the draw; that close isn't in yet.</span>`}</dd><dt>Portfolios</dt><dd>${inPortfolios(r)}</dd></dl>
       <button class="btn btn-plain btn-small" type="button" data-open="${esc(r.id)}">Company record →</button></div>`).join("");
   }
   const evs = REVIEWS_BY_DATE[k] || [];
@@ -310,7 +317,7 @@ function renderEntry() {
   if (!recs.length && !evs.length) {
     h += `<div class="entry-empty">${future ? "I haven’t drawn a pick for this date yet." : wk ? "No company was drawn on this date. U.S. markets are closed on weekends, so a weekend draw is bought at the next trading day’s close." : "I added no company to the ledger on this date."}</div>`;
   }
-  const inMonth = PICKS.filter(p => { const d = parseISO(p.date); return d.getFullYear() === vy && d.getMonth() === vm; });
+  const inMonth = DRAWS.filter(p => { const d = parseISO(p.date); return d.getFullYear() === vy && d.getMonth() === vm; });
   h += `<div class="month-list"><h4>${inMonth.length} pick${inMonth.length === 1 ? "" : "s"} this month</h4>${inMonth.map(p => `<button type="button" data-jump="${p.date}"><span><b>${esc(p.ticker)}</b> · ${esc(shortDate(p.date))}</span>${chip(p.decision)}</button>`).join("") || `<p class="note">I recorded nothing this month.</p>`}</div>`;
   const recent = PICKS.flatMap(p => (p.history || []).map(h => ({p, h}))).sort((a, b) => b.h.date.localeCompare(a.h.date)).slice(0, 8);
   h += `<div class="month-list"><h4>Latest in the ledger</h4>${recent.map(({p, h: e}) => `<button type="button" data-jump="${e.date}"><span><b>${esc(p.ticker)}</b> · ${esc(plainDates(e.event))}</span><span class="note" style="white-space:nowrap;margin-left:10px">${esc(shortDate(e.date))}</span></button>`).join("") || `<p class="note">Nothing yet. The first draw starts it.</p>`}</div>`;
@@ -522,7 +529,7 @@ const PF_META = {
 };
 /* The one line of news on the home page: the latest pick and how both portfolios stand */
 function heroNow(R, WC) {
-  const el = $("#heroNow"), p = PICKS.reduce((a, x) => !a || x.date >= a.date ? x : a, null);
+  const el = $("#heroNow"), p = DRAWS[DRAWS.length - 1];
   el.hidden = !p; if (!p) return;
   const result = p.decision === "pending" ? "waiting for my decision" : p.decision === "pass" ? "Pass" : "Fail";
   // Each portfolio is set against the S&P 500 from its own first purchase, the same figures as on Portfolios
@@ -565,7 +572,7 @@ function renderPortfolios() {
   if (!$("#liveState")) $("#pfKpis").insertAdjacentHTML("afterend", '<p class="note live-state" id="liveState"></p>');
   $("#chartCap").textContent = `The portfolios are compared on returns, not size, because they hold different companies and different amounts. Return is worked out per unit, like a fund's price: new money buys units at that day's value, so it never moves the line. Each new position is $1,000, paid from Cash first; only money that Cash can't cover is new, and exactly that new money buys the S&P 500 and the equal-weight S&P on the same day, never sold. Divided simply by all the money ever put in, the gain is ${pctFmt(P.gain)} (S&P ${pctFmt(P.bgain)}); that figure is lower or higher because much of the money arrived later and had less time to work. The two portfolios have slightly different S&P 500 figures because their money went in on different days. The shading shows the gap to the S&P 500: green where the portfolio is ahead, red where it is behind. Gain in $ is the value minus the money put in, for the portfolio and for the same dollars in each index. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
   let firstPos = true;
-  const px = n => n > 0 && n < 1 ? "$" + String(+n.toFixed(4)).padEnd(4, "0") : fmtUSD(n);   // cents would hide a price like $0.127
+  const px = fmtPrice;
   // What a split or a deal did to the one purchase of a holding, in shares, because the two prices are for different shares
   const shareChange = x => {
     const l = x.lots[0]; if (x.exit || x.lots.length !== 1 || !x.entry || !x.shares || !l.shares || Math.abs(x.avg_cost / x.entry - 1) <= 0.02) return "";
@@ -600,7 +607,7 @@ function renderPortfolios() {
     <tr class="total-row"><td><b>TOTAL</b></td><td>Capital in ${fmtUSD(P.dep)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${fmtUSD(P.value)}</b></td><td class="num"><b>${pctFmt(P.ret)}</b></td><td class="num">${pctFmt(P.bret)}</td><td class="num ${diff >= 0 ? "pos" : "neg"}">${ppFmt(diff)}</td><td class="num">${fmtUSD(T.fees)}</td><td></td></tr></tbody>`);
   labelCells(tbl.parentNode);
   const nStale = P.pos.filter(stale).length;
-  $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC fee on sales ${fmtUSD(T.sec)}, FINRA fee on sales ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
+  $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC fee on sales ${fmtUSD(T.sec)}, FINRA fee on sales ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>The full record</a>`;
   filterPositions();
 }
 /* Search in Holdings. Closed positions of older years load first, so a company sold long ago is found too. */
@@ -789,7 +796,7 @@ function renderStats() {
       <div class="kpi"><b>${S.decided}</b><span>Companies judged${PICKS.length > S.decided ? `, of ${PICKS.length} drawn. ${PICKS.length - S.decided} still wait for my decision` : ""}</span></div>
       <div class="kpi"><b>${pct(S.passes, S.decided)}</b><span>Passed all seven tests (${S.passes})</span></div>
       <div class="kpi"><b>${S.overrides} of ${S.with_ai ?? S.decisions}</b><span>Decisions where I changed the AI's verdict or a test</span></div>
-      <div class="kpi"><b>${S.got_away.length}</b><span>Rejects that then beat the S&amp;P by 10+ points</span></div>
+      <div class="kpi"><b>${S.got_away.length} vs ${S.rejects?.trailed_10 ?? 0}</b><span>Rejects that then beat the S&amp;P by 10+ points, against those that trailed it by as much</span></div>
     </div>
     <h4 class="sub-h">Each test: how often it passes</h4>
     <table class="stats cards"><thead><tr><th>Test</th><th class="num">Pass</th><th class="num">Fail</th><th></th><th class="num">The only test failed</th><th class="num">AI runs agreed</th></tr></thead><tbody>
@@ -805,7 +812,8 @@ function renderStats() {
     <table class="stats cards"><thead><tr><th>Sector</th><th class="num">Pass</th><th class="num">Fail</th><th></th></tr></thead><tbody>
     ${Object.entries(S.sectors).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td></tr>`).join("")}
     </tbody></table>
-    ${S.got_away.length ? `<h4 class="sub-h">The ones that got away</h4><p class="note">Companies turned down that then beat the S&amp;P 500 by more than 10 points. Buffett and Munger’s rules don’t promise to catch every winner, only to avoid the big losers.</p>${foldYears(S.got_away, g => (PICKS.find(p => p.id === g.id) || {}).date, xs => `<ul class="plain">${xs.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}.</li>`).join("")}</ul>`, plural("company", "companies"))}` : ""}
+    ${S.rejects && S.rejects.beat + S.rejects.trailed ? `<h4 class="sub-h">The ones that got away, and the ones that didn’t</h4><p class="note">Of the companies I turned down, ${S.rejects.trailed} then did worse than the S&amp;P 500 (${S.rejects.trailed_10} of them by more than 10 points) and ${S.rejects.beat} did better (${S.got_away.length} by more than 10 points).</p>` : ""}
+    ${S.got_away.length ? `<p class="note">These beat it by more than 10 points. Buffett and Munger’s rules don’t promise to catch every winner, only to avoid the big losers.</p>${foldYears(S.got_away, g => (PICKS.find(p => p.id === g.id) || {}).date, xs => `<ul class="plain">${xs.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}.</li>`).join("")}</ul>`, plural("company", "companies"))}` : ""}
     ${IS_SAMPLE ? '<p class="note">Fictional sample data.</p>' : ""}`;
   labelCells($("#statsPane"));
   const fixes = cs => (cs || []).map(c => `<p class="note"><b>Put right on ${esc(shortDate(c.date))}:</b> ${esc(c.text)}</p>`).join("");
@@ -839,7 +847,7 @@ const coBody = p => {
   const crit = CRITERIA.filter(([k]) => p.criteria?.[k]), awaiting = p.agreement === "awaiting";
   const wc = !p.in_wc ? "not bought" : p.held?.wc ? "held" : "exited";
   return `<div class="co-more">
-    <p class="note">Drawn ${esc(shortDate(p.date))}${p.entry?.price ? ` · bought for the Random Portfolio at ${fmtUSD(p.entry.price)} (${esc(plainDates(p.entry.asOf))})` : ""} · Random Portfolio: ${p.held?.random ? "held" : "sold"} · Warren–Charlie: ${wc}</p>
+    ${p.now ? `<p class="note"><b>${esc(p.now.line)}</b></p>` : ""}<p class="note">Drawn ${esc(andList([p, ...(p.redraws || [])].map(d => shortDate(d.date))))}${p.entry?.price ? ` · bought for the Random Portfolio at ${fmtPrice(p.entry.price)} (${esc(plainDates(p.entry.asOf))})` : ""} · Random Portfolio: ${p.held?.random ? "held" : "sold"} · Warren–Charlie: ${wc}</p>
     ${crit.length ? `<p class="co-th">${awaiting ? "The seven tests, as the AI answered them (my decision is still to come)" : "The seven tests"}</p><ul class="co-tests">${crit.map(([k, t]) => { const [r, line] = p.criteria[k]; return `<li>${chip(r)}<span><b>${esc(t)}.</b> ${esc(line || "")}</span></li>`; }).join("")}</ul>` : `<p class="note">No verdict yet.</p>`}
     <p class="co-acts"><button type="button" class="btn btn-primary btn-small" data-open="${esc(p.id)}">Open the full record</button>${window.TRI_discuss ? `<button type="button" class="linkish" data-discuss="${esc(p.id)}">Discuss ${esc(p.ticker)}</button>` : ""}</p></div>`;
 };
@@ -893,11 +901,11 @@ renderArchive();
 /* ---------------- Company record dialog ---------------- */
 /* How chance picked it: the request time, when it reached the record (GitHub's own push log), and
    when the drand round it named was published. The first two must come before the third. */
-function drawHtml(p) {
+function drawHtml(p, n = 0, of = 1) {
   const sd = p.seed; if (!sd || !sd.round) return "";
   const t = p.timing || {}, tm = x => x ? new Date(x).toLocaleString("en-US", {dateStyle: "medium", timeStyle: "medium"}) : "not shown";
-  return `<details class="src-d draw-proof"><summary><span class="src-h">How chance picked it</span></summary>
-    ${t.requested_at ? `<ul class="long"><li><b>Asked for.</b> ${esc(tm(t.requested_at))}</li><li><b>On the record.</b> ${esc(tm(t.request_on_record_at))}, by GitHub's own clock</li><li><b>Random number published.</b> ${esc(tm(t.round_published_at))}, drand round ${esc(sd.round)}</li></ul>
+  return `<details class="src-d draw-proof"><summary><span class="src-h">How chance picked it${of > 1 ? `, draw ${n} of ${of} (${esc(shortDate(p.date))})` : ""}</span></summary>
+    ${t.requested_at ? `<ul class="long"><li><b>Asked for.</b> ${esc(tm(t.requested_at))}</li><li><b>On the record.</b> ${esc(tm(t.request_on_record_at))}, by GitHub's own clock</li><li><b>Random number published.</b> ${esc(tm(t.round_published_at))}, number ${esc(sd.round)} from drand, a public service run by independent organisations</li></ul>
     <p class="note">The request was on the record before the number existed, so nobody could know the company when it was asked for.</p>` : ""}
     <p><b>The sum.</b> The random number was scrambled together with the date and the stock list's fingerprint, using SHA-256, a public formula. The result, divided by ${Number(sd.n).toLocaleString("en-US")} stocks, left a remainder of ${Number(sd.index).toLocaleString("en-US")}. Counting from zero down the A-to-Z list, that is ${esc(p.ticker)}.</p>
     <dl class="proof"><dt>The random number</dt><dd>${esc(sd.randomness)}</dd><dt>Result of the sum</dt><dd>${esc(sd.digest)}</dd></dl></details>`;
@@ -924,20 +932,22 @@ function openCompany(id, as_is = false) {
   $("#coTitle").textContent = p.name;
   const crit = verdictBlock(p);
   $("#coBody").innerHTML = `
+    ${p.now ? `<p class="now-line">${esc(p.now.line)}</p>` : ""}
     <div class="facts">
-      <div><span>Selected</span><b>${esc(shortDate(p.date))}</b></div>
-      <div><span>Entry price</span><b>${fmtUSD(p.entry?.price)}</b></div>
+      <div><span>${p.redraws?.length ? "First drawn" : "Selected"}</span><b>${esc(shortDate(p.date))}</b></div>
+      <div><span>Entry price</span><b>${fmtPrice(p.entry?.price)}</b></div>
       <div><span>Price source</span><b>${esc(p.entry?.source)} · ${esc(plainDates(p.entry?.asOf))}</b></div>
+      ${(p.redraws || []).map((d, i) => `<div><span>Drawn again</span><b>${esc(shortDate(d.date))}</b></div><div><span>Entry price, draw ${i + 2}</span><b>${d.entry?.price ? `${fmtPrice(d.entry.price)} · ${esc(d.entry.source)} · ${esc(plainDates(d.entry.asOf))}` : "waiting for the first close after the draw"}</b></div>`).join("")}
       <div><span>Decision</span><b>${chip(p.decision)}</b></div>
       <div><span>Portfolios</span><b>${inPortfolios(p)}</b></div>
     </div>
     ${mergedAi(p) || p.owner ? `<nav class="t-jump" aria-label="Go to a test"><span>Go to:</span>${CRITERIA.map(([k, t]) => { const r = p.owner?.tests?.[k] || (p.criteria?.[k] || [])[0]; return `<button type="button" data-totest="${k}" class="${esc(r || "")}">${esc(t)}${r ? `<span class="sr-only">, ${r === "pass" ? "Pass" : "Fail"}</span>` : ""}</button>`; }).join("")}</nav>` : ""}
     ${crit}${botReviewBlock(p)}
-    ${drawHtml(p)}
-    ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${foldYears(RANDOM_REVIEWS[p.id].slice().reverse(), x => x.date, xs => xs.map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}${x.digest ? `<details class="src-d"><summary><span class="src-h">How chance decided</span></summary><p class="note">That day's public random number was joined with the company's number and the date, then scrambled with SHA-256, a public formula. The result ends in “${esc(x.digest.slice(-1))}”, an ${parseInt(x.digest.slice(-1), 16) % 2 ? "odd digit, which means Sell" : "even digit, which means Hold"}. Letters count too: a is 10, b is 11, up to f, which is 15.</p><dl class="proof"><dt>What was scrambled</dt><dd>${esc(x.seed)}</dd><dt>Result</dt><dd>${esc(x.digest)}</dd></dl></details>` : ""}</div>`).join(""), plural("review", "reviews"))}</div>` : ""}
+    ${[p, ...(p.redraws || [])].map((d, i, all) => drawHtml({...d, ticker: d.ticker || p.ticker}, i + 1, all.length)).join("")}
+    ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${foldYears(RANDOM_REVIEWS[p.id].slice().reverse(), x => x.date, xs => xs.map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtPrice(x.price) + " at the close." : "Kept for another year."}${x.digest ? `<details class="src-d"><summary><span class="src-h">How chance decided</span></summary><p class="note">That day's public random number was joined with the company's number and the date, then scrambled with SHA-256, a public formula. The result ends in “${esc(x.digest.slice(-1))}”, an ${parseInt(x.digest.slice(-1), 16) % 2 ? "odd digit, which means Sell" : "even digit, which means Hold"}. Letters count too: a is 10, b is 11, up to f, which is 15.</p><dl class="proof"><dt>What was scrambled</dt><dd>${esc(x.seed)}</dd><dt>Result</dt><dd>${esc(x.digest)}</dd></dl></details>` : ""}</div>`).join(""), plural("review", "reviews"))}</div>` : ""}
     ${(p.corporate || []).length ? `<h4 class="sub-h">Deals, splits and spin-offs</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed" : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
     ${(p.received || []).map(c => `<h4 class="sub-h">${esc(c.name)} (${esc(c.ticker)}), received for these shares</h4><div style="margin:10px 0 22px">${c.events.length ? c.events.slice().reverse().map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Closed" : "Hold"}</span></div>${esc(r.note)}</div>`).join("") : `<p class="note">Nothing has happened to it since.</p>`}</div>`).join("")}
-    ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).length ? foldYears(p.reviews.slice().reverse(), r => r.date, xs => xs.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Sold" : "Hold"}</span></div>${r.result === "exit" ? soldWhy(r.rule) : ""}${esc(r.note)}</div>`).join(""), plural("review", "reviews")) : `<p class="note">${p.held?.wc ? "No review yet. The next annual report (10-K) brings the first one." : p.in_wc ? "It left the portfolio before its first review." : "Not held by the Warren–Charlie Portfolio, so there is nothing to review."}</p>`}</div>` : ""}
+    ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).length ? foldYears(p.reviews.slice().reverse(), r => r.date, xs => xs.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Sold" : "Hold"}</span></div>${r.result === "exit" ? soldWhy(r.rule) : ""}${esc(r.note)}</div>`).join(""), plural("review", "reviews")) : `<p class="note">${p.held?.wc ? "No review yet. The next annual report brings the first one." : p.in_wc ? "It left the portfolio before its first review." : "Not held by the Warren–Charlie Portfolio, so there is nothing to review."}</p>`}</div>` : ""}
     <h4 class="sub-h">Record history (append-only)</h4>
     ${foldYears((p.history || []).slice().reverse(), h => h.date, xs => `<ol class="log">${xs.map(h => `<li><time>${esc(shortDate(h.date))}</time>${esc(plainDates(h.event))}</li>`).join("")}</ol>`, plural("entry", "entries"))}
     <p class="note" style="margin-top:14px">Nothing here is ever rubbed out. When I change my mind, the change gets its own dated entry. <a href="${p.page ? `company/${esc(p.page)}.html` : `#co/${encodeURIComponent(p.id)}`}">Link to this record</a>${window.TRI_discuss ? ` · <button class="linkish" onclick="TRI_discuss('${esc(p.id)}')">Discuss this company</button>` : ""}</p>`;
@@ -950,7 +960,6 @@ function openCompany(id, as_is = false) {
    Warren Bot, Munger Bot, Abacus Bot and Review Bot side by side. Advice only. */
 /* A company I decided before any AI verdict existed: the bots' later review IS its AI side, shown once, in the
    verdict section, and not a second time below it. */
-const andList = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l.at(-1) : l[0] || "";
 // Which AI did each part, the same way for every AI (protocol 4e): "Warren Bot (Nemotron 3 Ultra), Munger Bot (...)"
 const doneNote = list => list?.length ? ` The AI behind each part: ${esc(list.map(x => `${x.part} (${andList([...new Set((x.by || []).map(TRI_ENTRY.model))])})`).join(", "))}.` : "";
 const mergedAi = p => p.ai || (p.owner && p.ai_review ? {...p.ai_review, kind: "review"} : null);
@@ -1476,10 +1485,35 @@ document.addEventListener("keydown", e => {
 $$(".nav [role=tab], .nav button").forEach(b => b.addEventListener("click", () => { if (focused) toggleFocus(focused); if (root.classList.contains("bg-only")) setBgOnly(false); }));
 
 /* ---------------- Live prices ---------------- */
+/* The New York Stock Exchange's yearly holidays, by its own rule: one that falls on a Saturday is kept the Friday before
+   (New Year's Day is not), one on a Sunday the Monday after. A day it closes without warning isn't here; the page then says
+   the prices are delayed, and the last official close stands either way. */
+function marketHoliday(d) {
+  const y = d.getFullYear(), m = d.getMonth() + 1, n = d.getDate(), wd = d.getDay(), week = Math.ceil(n / 7);
+  if (wd === 1 && week === 3 && m === 1) return "Martin Luther King Jr. Day";
+  if (wd === 1 && week === 3 && m === 2) return "Presidents’ Day";
+  if (wd === 1 && m === 5 && n > 24) return "Memorial Day";
+  if (wd === 1 && m === 9 && n < 8) return "Labor Day";
+  if (wd === 4 && week === 4 && m === 11) return "Thanksgiving";
+  for (const [hm, hn, name] of [[1, 1, "New Year’s Day"], [6, 19, "Juneteenth"], [7, 4, "Independence Day"], [12, 25, "Christmas Day"]]) {
+    const off = {0: 1, 6: hm === 1 ? 0 : -1}[new Date(y, hm - 1, hn).getDay()] || 0;
+    if (m === hm && n === hn + off && wd % 6) return name;
+  }
+  const g = y % 19, c = Math.floor(y / 100), h = (c - (c >> 2) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30;   // Easter Sunday, less two days
+  const i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - g) / 11));
+  const j = (y + (y >> 2) + i + 2 - c + (c >> 2)) % 7, em = 3 + Math.floor((i - j + 40) / 44);
+  const good = new Date(y, em - 1, i - j + 28 - 31 * (em >> 2) - 2);
+  return iso(good) === iso(d) ? "Good Friday" : "";
+}
+// 13:00 on the regular short days, the same days as close_hour in jobs/common.py
+function closeHour(d) {
+  const m = d.getMonth() + 1, n = d.getDate(), wd = d.getDay();
+  return (m === 11 && wd === 5 && n >= 23 && n <= 29) || (m === 12 && n === 24 && wd >= 1 && wd <= 4) || (m === 7 && n === 3 && wd >= 1 && wd <= 4) ? 13 : 16;
+}
 function marketState(now = new Date()) {
   const ny = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"}));
   const mins = ny.getHours() * 60 + ny.getMinutes(), wd = ny.getDay();
-  return wd >= 1 && wd <= 5 && mins >= 570 && mins < 960 ? "open" : "closed";   // holidays: the feed simply stops updating
+  return wd >= 1 && wd <= 5 && !marketHoliday(ny) && mins >= 570 && mins < closeHour(ny) * 60 ? "open" : "closed";
 }
 let liveFails = 0;
 async function loadLive() {
@@ -1492,14 +1526,14 @@ async function loadLive() {
   // Age from the newest trade time in the quotes, so holidays and halts (old quotes) never pass as live.
   const newest = ok ? Math.max(...Object.values(j.quotes).map(q => (q.t || 0) * 1000)) : 0;
   const age = ok && newest ? (Date.now() - newest) / 60000 : Infinity;
-  const mkt = marketState();
+  const mkt = marketState(), holiday = marketHoliday(new Date(new Date().toLocaleString("en-US", {timeZone: "America/New_York"})));
   // Live quotes are used only while the market is open and the snapshot is fresh; otherwise the last official close stands.
   if (ok && mkt === "open" && age <= 20) {
     LIVE = {...j, label: "as of " + new Date(newest).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZone: "America/New_York"}) + " ET"};
   } else LIVE = null;
   const redraw = LIVE || had;   // nothing live before or now: the table and the chart stay as they are
   const st = $("#liveState");
-  if (st) st.textContent = mkt === "closed" ? "Market closed · values at the last official close" : LIVE ? "Live prices " + LIVE.label + " · display only, never recorded" : liveFails >= 3 || !ok ? "Live prices unavailable · showing the last official close" : "Live prices delayed · showing the last official close";
+  if (st) st.textContent = mkt === "closed" ? `Market closed${holiday ? ` for ${holiday}` : ""} · values at the last official close` : LIVE ? "Live prices " + LIVE.label + " · display only, never recorded" : liveFails >= 3 || !ok ? "Live prices unavailable · showing the last official close" : "Live prices delayed · showing the last official close";
   if (redraw) renderPortfolios();
 }
 loadLive(); setInterval(loadLive, 5 * 60 * 1000);
