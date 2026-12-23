@@ -874,7 +874,8 @@ def price_source(evs, cid, rnd):
     return who or "not recorded"
 
 
-US_EXCHANGES = (("GLOBAL SELECT", "Nasdaq Global Select Market"), ("GLOBAL MARKET", "Nasdaq Global Market"), ("CAPITAL MARKET", "Nasdaq Capital Market"),
+# Nasdaq's tiers (Global Select, Global, Capital) are one exchange: the page names the exchange, not the tier
+US_EXCHANGES = (("GLOBAL SELECT", "Nasdaq"), ("GLOBAL MARKET", "Nasdaq"), ("CAPITAL MARKET", "Nasdaq"),
                 ("NYSE AMERICAN", "NYSE American"), ("NYSE MKT", "NYSE American"), ("NYSE ARCA", "NYSE Arca"), ("NASDAQ", "Nasdaq"),
                 ("NEW YORK STOCK EXCHANGE", "NYSE"), ("NYSE", "NYSE"), ("CBOE", "Cboe BZX"), ("BATS", "Cboe BZX"), ("IEX", "IEX"),
                 ("TXSE", "Texas Stock Exchange"), ("TEXAS STOCK EXCHANGE", "Texas Stock Exchange"))
