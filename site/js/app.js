@@ -680,7 +680,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
     const btn = (v, n, lab) => live ? `<button type="button" class="c-vote" data-v="${v}" aria-pressed="${my === v}" aria-label="${lab}, ${n} so far">${thumb(v === 1)}<span>${n}</span></button>`
       : `<span class="c-vote off" aria-label="${lab}: ${n}">${thumb(v === 1)}<span>${n}</span></span>`;
     return `<article class="c-item${c.parent ? " c-reply" : ""}" data-cid="${esc(c.id)}"><div class="c-meta"><b>${esc(c.name)}</b> · ${esc(shortDate(String(c.at).slice(0, 10)))}</div><p>${esc(c.body)}</p>
-      <div class="c-acts">${btn(1, t.u, "Thumbs up")}${btn(-1, t.d, "Thumbs down")}${live && !c.parent ? `<button type="button" class="c-rbtn linkish" data-reply="${esc(c.id)}">Reply</button>` : ""}${live ? `<button type="button" class="c-rbtn linkish" data-report aria-label="Report the comment by ${esc(c.name)}"${told[c.id] ? " disabled>Reported" : ">Report"}</button>` : ""}<span class="c-note" role="status"></span></div>${kids}</article>`;
+      <div class="c-acts">${btn(1, t.u, "Thumbs up")}${btn(-1, t.d, "Thumbs down")}${live && !c.parent ? `<button type="button" class="c-rbtn linkish" data-reply="${esc(c.id)}">Reply</button>` : ""}${live ? `<button type="button" class="c-rbtn linkish" data-report ${told[c.id] ? `aria-disabled="true" aria-label="Reported: the comment by ${esc(c.name)}">Reported` : `aria-label="Report the comment by ${esc(c.name)}">Report`}</button>` : ""}<span class="c-note" role="status"></span></div>${kids}</article>`;
   };
   const draw = list => {
     if (!list) { $("#cList").innerHTML = `<p class="note">${failed ? "The comments couldn't be loaded just now." : "Loading the comments…"}</p>`; return; }
@@ -688,7 +688,10 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
     const drafts = [...$$("#cList .c-rform")].filter(f => f.elements.body.value.trim()).map(f => [f.closest(".c-item").dataset.cid, f]);
     const top = list.filter(c => !c.parent || !list.some(x => x.id === c.parent)).reverse();   // newest first, right under the box
     const kids = id => list.filter(c => c.parent === id);
-    $("#cList").innerHTML = list.length ? top.map(c => { const k = kids(c.id); return item(c, k.length ? `<div class="c-replies">${k.map(x => item(x)).join("")}</div>` : ""); }).join("")
+    const one = c => { const k = kids(c.id); return item(c, k.length ? `<div class="c-replies">${k.map(x => item(x)).join("")}</div>` : ""); };
+    // Folds by the comment's year, the newest open; a redraw leaves the folds as they were
+    const was = new Map([...$$("#cList details.fold")].map(d => [d.dataset.y, d.open])), g = byYear(top, c => String(c.at));
+    $("#cList").innerHTML = list.length ? `<div class="fold-scope">${foldBar(g.length)}${g.map(([y, cs], i) => `<details class="fold" data-y="${esc(y)}"${(was.get(String(y)) ?? i === 0) ? " open" : ""}><summary><b>${esc(y)}</b> <span class="note">${ccWord(cs.reduce((n, c) => n + 1 + kids(c.id).length, 0))}</span></summary><div class="c-list">${cs.map(one).join("")}</div></details>`).join("")}</div>`
       : `<p class="note">No comments here yet. The floor is open.</p>`;
     drafts.forEach(([id, f]) => $(`#cList [data-cid="${CSS.escape(id)}"] > .c-acts`)?.after(f));
     CCOUNT[cur] = list.length; drawThreads();
@@ -697,7 +700,9 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
   const sent = {};   // comments posted from this page: shown at once, even while a cached copy of the thread is served
   const withSent = (thread, list) => list.concat((sent[thread] || []).filter(c => !list.some(x => x.id === c.id)));
   const load = async thread => {
-    cur = thread; votes = {}; shown = null; failed = false; draw(shown);
+    // Read again after a post: what is on the page stays there meanwhile, with its folds and unfinished replies
+    if (thread === cur && shown) shown = withSent(thread, shown); else { votes = {}; shown = null; }
+    cur = thread; failed = false; draw(shown);
     try {
       const r = await fetch("/api/comments?thread=" + encodeURIComponent(thread));
       const j = r.ok ? await r.json() : {};
@@ -753,18 +758,19 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
       });
       return;
     }
-    if (rp) {   // flags the comment for me; it stays on the page until I have read it
+    if (rp) {   // flags the comment for me; it stays on the page until I have read it. Never disabled, so the keyboard keeps its place
+      if (rp.getAttribute("aria-disabled") === "true") return;
       const id = rp.closest(".c-item").dataset.cid, say = (t, ok) => { const n = $(`#cList [data-cid="${CSS.escape(id)}"] > .c-acts .c-note`); if (n) { n.textContent = t; n.classList.toggle("ok", Boolean(ok)); } };
-      rp.disabled = true; say("");
+      rp.setAttribute("aria-disabled", "true"); say("");
       try {
         const r = await fetch("/api/comments", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "report", thread: cur, id})});
         const j = await r.json().catch(() => ({}));
         if (j.status === "reported") {
           told[id] = 1; try { localStorage.setItem("tri-reports", JSON.stringify(told)); } catch {}
-          const now = $(`#cList [data-cid="${CSS.escape(id)}"] > .c-acts [data-report]`); if (now) { now.disabled = true; now.textContent = "Reported"; }
+          const now = $(`#cList [data-cid="${CSS.escape(id)}"] > .c-acts [data-report]`); if (now) { now.setAttribute("aria-disabled", "true"); now.setAttribute("aria-label", now.getAttribute("aria-label").replace(/^Report /, "Reported: ")); now.textContent = "Reported"; }
           say(j.message || "", true);
-        } else { rp.disabled = false; say(j.error || "The report didn't go through."); }
-      } catch { rp.disabled = false; say("The report didn't go through. It usually clears in a minute."); }
+        } else { rp.setAttribute("aria-disabled", "false"); say(j.error || "The report didn't go through."); }
+      } catch { rp.setAttribute("aria-disabled", "false"); say("The report didn't go through. It usually clears in a minute."); }
       return;
     }
     if (!b) return;
@@ -778,6 +784,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
         votes[id] = {u: j.u, d: j.d}; if (v) mine[id] = v; else delete mine[id];
         try { localStorage.setItem("tri-votes", JSON.stringify(mine)); } catch {}
         draw(shown);
+        $(`#cList [data-cid="${CSS.escape(id)}"] > .c-acts .c-vote[data-v="${b.dataset.v}"]`)?.focus({preventScroll: true});   // the redraw replaced the button
       } else note.textContent = j.error || "The vote didn't go through.";
     } catch { note.textContent = "The vote didn't go through. It usually clears in a minute."; }
     art.querySelectorAll(":scope > .c-acts .c-vote").forEach(x => x.disabled = false);
