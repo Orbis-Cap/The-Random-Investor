@@ -9,7 +9,7 @@ const CASES = Array.from({ length: 12 }, (_, i) => String(i + 1));
 export const JOBS = [
   { key: "daily", file: "daily.yml", title: "Daily record", group: "record", name: "Nightly record", crons: ["45 21 * * 1-5", "50 22 * * 1-5", "55 23 * * 1-5", "58 0 * * 2-6", "59 1 * * 2-6"], times: "Five passes every weekday night, after the U.S. close",
     does: "Records closing prices, dividends, splits and the buys that are due, holds the yearly random reviews, looks for new SEC filings, and stamps the record.", run: () => ({}) },
-  { key: "weekly", file: "weekly.yml", title: "Weekly universe and draw", group: "record", name: "Weekly draw", crons: ["15 14 * * 1"], times: "Every Monday",
+  { key: "weekly", file: "weekly.yml", title: "Weekly universe and draw", group: "record", name: "Weekly draw", crons: ["15 14 * * *"], times: "Every day",
     does: "Draws a company, but only if none was drawn in the past seven days.", label: "Try it without drawing", ask: "Run a trial of the draw? It checks the list of stocks and the random number, and records nothing.", run: () => ({ step: "check" }) },
   { key: "sweep", file: "draw-sweep.yml", title: "Draw safety net", group: "record", name: "Draw safety net", crons: ["7,22,37,52 * * * *"], times: "Every 15 minutes",
     does: "Finishes a draw that was asked for and never completed. It can only bring the same company.", run: () => ({}) },

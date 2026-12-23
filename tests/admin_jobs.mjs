@@ -23,7 +23,7 @@ const at = t => nextRun(JOBS.find(j => j.key === t[0]).crons, new Date(t[1]));
 assert.equal(at(["daily", "2026-12-23T06:00:00Z"]), "2026-12-23T21:45:00.000Z");
 assert.equal(at(["daily", "2026-12-23T23:55:00Z"]), "2026-12-24T00:58:00.000Z");
 assert.equal(at(["daily", "2026-12-26T02:00:00Z"]), "2026-12-28T21:45:00.000Z");   // Saturday, after the last pass
-assert.equal(at(["weekly", "2026-12-23T06:00:00Z"]), "2026-12-28T14:15:00.000Z");
+assert.equal(at(["weekly", "2026-12-23T06:00:00Z"]), "2026-12-23T14:15:00.000Z");   // every day, drawing only after 7 without one
 assert.equal(at(["archive", "2026-12-23T06:00:00Z"]), "2027-01-01T06:00:00.000Z");
 assert.equal(at(["calibrate", "2027-01-15T12:00:00Z"]), "2028-01-15T12:00:00.000Z");
 assert.equal(at(["backup", "2026-12-23T06:00:00Z"]), "2026-12-27T04:00:00.000Z");

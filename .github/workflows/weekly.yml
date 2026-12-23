@@ -1,11 +1,11 @@
 name: Weekly universe and draw
 # Draws happen whenever the owner asks (desk "Draw now", or run this with step=draw), at most one a
-# day. The Monday run draws by itself only if the past 7 days had no draw (at least one a week).
+# day. A daily run draws by itself once 7 days have passed with no draw (at least one a week, never 8 days apart).
 # The list of stocks is fetched live when the draw is asked for and fixed in the same push as the
 # request, before the random number exists. step=check is a dry run that records nothing.
 on:
   schedule:
-    - cron: "15 14 * * 1"   # Monday 14:15 UTC: the weekly minimum (draws only if none in 7 days)
+    - cron: "15 14 * * *"   # every day 14:15 UTC: the weekly minimum (draws only if none in the past 7 days)
   workflow_dispatch:
     inputs:
       step: { description: "draw, check (dry run, records nothing) or universe (a reference list only)", required: true, default: "draw" }
@@ -33,14 +33,14 @@ jobs:
         if: inputs.step == 'universe'
         run: python3 jobs/universe.py
       - name: Ask for a draw, and put the request on the record before the drand round exists
-        if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
+        if: github.event.schedule == '15 14 * * *' || inputs.step == 'draw'
         env: { KIND: "${{ github.event_name == 'schedule' && 'weekly' || 'owner' }}" }
         run: |
           python3 jobs/draw.py request "$KIND"
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           if [ -n "$(git status --porcelain events)" ]; then tools/push.sh "Draw requested, with the live list it draws from [skip ci]" events data/universe; fi
       - name: Keep the list's original source files (release "draw-sources"; their hashes are in the record)
-        if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw' || inputs.step == 'universe'
+        if: github.event.schedule == '15 14 * * *' || inputs.step == 'draw' || inputs.step == 'universe'
         continue-on-error: true   # only a second copy: it must not stop a draw whose request is already public
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
@@ -51,7 +51,7 @@ jobs:
           fi
       - name: Draw (with the requested round, once GitHub shows the request landed before it)
         id: draw
-        if: github.event.schedule == '15 14 * * 1' || inputs.step == 'draw'
+        if: github.event.schedule == '15 14 * * *' || inputs.step == 'draw'
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: git fetch -q origin main && python3 jobs/draw.py
       - name: Email alert (optional; a mail that can't be sent never costs the draw, and the nightly job sends it later)

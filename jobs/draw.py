@@ -1,7 +1,7 @@
 """Draw one company from the live list of U.S.-listed stocks, fetched when the draw is asked for.
 
 When: whenever the owner asks (the desk's "Draw now" or the Weekly workflow, step draw), at most one
-a day, and at least one a week: the Monday job draws by itself if the past 7 days had none.
+a day, and at least one a week: a daily job draws by itself once the past 7 days had none.
 
 Nobody can peek. A draw is asked for first, and the request goes into the record (and is pushed)
 naming a drand round about five minutes in the FUTURE. Before that round is used, GitHub's own

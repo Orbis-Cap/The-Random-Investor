@@ -19,7 +19,7 @@ START = dt.datetime(2026, 12, 11, 12, 0, tzinfo=dt.timezone.utc)   # slots befor
 # or ("monthly", day, hour, minute). Only the first daily pass counts: the later passes are top-ups.
 WATCHED = {
     "daily.yml": ("Daily record", [((0, 1, 2, 3, 4), 21, 45)]),
-    "weekly.yml": ("Weekly universe and draw", [((0,), 14, 15)]),
+    "weekly.yml": ("Weekly universe and draw", [((0, 1, 2, 3, 4, 5, 6), 14, 15)]),
     "archive.yml": ("Monthly archive and mirrors", [("monthly", 1, 6, 0)]),
     "backup.yml": ("Weekly backup", [((6,), 4, 0)]),
     # the safety net for research that stopped when the free AIs ran out: if it stops, nothing else starts that research
