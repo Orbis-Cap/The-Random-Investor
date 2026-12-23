@@ -366,25 +366,30 @@ const soldWhy = rule => RULE_NAMES[rule] ? `<p class="note">Why: ${esc(RULE_NAME
 const PF = LEDGER.portfolios;
 let LIVE = null, liveFails = 0, asked = false; // /api/live, asked every 5 minutes when served over http(s)
 const FRESH = 20 * 60e3;   // "live" is a trade of the last 20 minutes: the free whole-market feed runs 15 minutes late, plus our own 5
-/* The newest trade of a holding, if it is newer than the close on the record. A price more than 40% from that close, or
-   within 2% of a usual split ratio from it (2-for-1, 3-for-2, 5-for-4, 1-for-10...), is left out: on the morning of a
-   share split the new price meets the old share count until the nightly update records the split, so a 2-for-1 split
-   would show as a halving; and outside the main session a few shares can change hands at a freak price. The holding
-   stays at its close, with a note, until the record catches up. */
-const SPLITS = [2, 3, 4, 5, 10, 1.5, 1.25, 4 / 3].map(Math.log);
+/* The newest trade of a holding, if it is newer than the close on the record, as a price per share the record counts.
+   On the morning of a share split the new price meets the old share count until the nightly update records the split,
+   so a 2-for-1 split would show as a halving. /api/live looks up any split since the record's close for a holding more
+   than 15% from that close: a split found turns the price back into the record's shares (a 2-for-1 split doubles it);
+   none found means a real move, shown as it is. A holding it could not check stays at its close, with a note
+   (jumped), until the record catches up. Outside the main session a few shares can change hands at a freak price, so
+   a trade more than 40% away waits for the main session too. */
+const FAR = Math.log(1.15);
+const splitNow = x => LIVE?.splits?.[x.ticker]?.ratio > 0 && LIVE.splits[x.ticker].date > x.priced ? LIVE.splits[x.ticker] : null;
 const jumped = x => {
   const q = !x.exit && LIVE?.quotes?.[x.ticker];
   if (!(q?.t && q.p > 0 && x.priced && x.last > 0 && TRI_HOURS.afterClose(q.t * 1000, x.priced))) return false;
-  const m = Math.abs(Math.log(q.p / x.last));
-  return m > Math.log(1.4) || SPLITS.some(r => Math.abs(m - r) < 0.02);
+  const sp = splitNow(x), m = Math.abs(Math.log(q.p * (sp ? sp.ratio : 1) / x.last));
+  if (!TRI_HOURS.session(q.t * 1000).main && m > Math.log(1.4)) return true;   // a freak trade outside the main session
+  return !sp && m > FAR && !(LIVE.checked || []).includes(x.ticker);            // far away, and no answer on a split
 };
 function newTrade(x) {
   const q = !x.exit && LIVE?.quotes?.[x.ticker];
   if (!q || !q.t || !x.priced || !TRI_HOURS.afterClose(q.t * 1000, x.priced)) return null;
   if (jumped(x)) return null;
+  const sp = splitNow(x), p = sp ? q.p * sp.ratio : q.p;
   const now = TRI_HOURS.session().open && Date.now() - q.t * 1000 <= FRESH;
   // The exchanges repeat the official close in the evening, stamped 7 or 8 PM: the same price is still the closing price
-  return now || TRI_HOURS.openedSince(x.priced, q.t * 1000) || Math.abs(q.p - x.last) >= 0.00005 ? {p: q.p, t: q.t * 1000, now} : null;
+  return now || TRI_HOURS.openedSince(x.priced, q.t * 1000) || Math.abs(p - x.last) >= 0.00005 ? {p, t: q.t * 1000, now, split: sp} : null;
 }
 const tradeTime = t => { const d = TRI_HOURS.ny(t), h = d.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}).replace(" ", "\u00a0") + "\u00a0ET"; return iso(d) === iso(TRI_HOURS.ny(Date.now())) ? h : `${d.toLocaleDateString("en-US", {weekday: "short"})} ${h}`; };
 /* How far SPY and RSP have moved since the close on the record, or null when values and returns stay at that close. A
@@ -411,7 +416,7 @@ function perf(pf) {
     const p = PICKS.find(q => q.id === x.id) || {id: x.id, ticker: x.ticker, name: x.name, date: x.date};
     const q = newTrade(x);
     const last = q && move ? q.p : x.last, value = q && move ? x.shares * q.p : x.value;
-    return {...x, p, last, value, newest: q?.p, live: !!q?.now, traded: q?.t, ret: x.invested ? (value + x.dividends) / x.invested - 1 : null, bret: q ? by(x.bret, "SPY") : x.bret};
+    return {...x, p, last, value, newest: q?.p, split: q?.split, live: !!q?.now, traded: q?.t, ret: x.invested ? (value + x.dividends) / x.invested - 1 : null, bret: q ? by(x.bret, "SPY") : x.bret};
   });
   const value = P.cash + pos.filter(x => !x.exit).reduce((s, x) => s + x.value, 0);
   const moved = pos.filter(x => x.traded), held = pos.filter(x => !x.exit), live = held.length > 0 && held.every(x => x.live);
@@ -637,7 +642,7 @@ function renderPortfolios() {
     const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(upFirst(RULE_NAMES[rule]))}</div>` : `<span class="chip pass">Held</span>${added ? `<div class="note">${added} top-up${added > 1 ? "s" : ""}</div>` : ""}`;
     const more = posMore(x), open = firstPos; firstPos = false;
     return `<tr class="pos-row" data-open="${esc(x.p.id)}" tabindex="0"><td><button type="button" class="pos-tg" aria-expanded="${open}" aria-label="Show or hide ${esc(x.ticker)}'s purchases"></button><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}${adj}</td><td>${esc(shortDate(x.date))}</td>
-      <td class="num">${px(x.entry)}</td><td class="num"><span class="px-now">${px(x.last)}${x.traded && P.atClose ? `<div class="note">closing price</div><div class="note">${x.live ? `${px(x.newest)} ${liveDot(x)}` : `last live price ${px(x.newest)}, ${esc(tradeTime(x.traded))}`}</div>` : x.live ? " " + liveDot(x) : x.traded ? `<div class="note">last live price, ${esc(tradeTime(x.traded))}</div>` : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : jumped(x) ? '<div class="note">closing price: the newest price is far from it, which can mean a share split, so tonight&#39;s update checks it first</div>' : !x.exit && P.traded ? '<div class="note">closing price</div>' : ""}</span></td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
+      <td class="num">${px(x.entry)}</td><td class="num"><span class="px-now">${px(x.last)}${x.split ? `<div class="note">counted per share as held before the ${x.split.ratio >= 1 ? `${+x.split.ratio.toFixed(3)}-for-1` : `1-for-${+(1 / x.split.ratio).toFixed(3)}`} split of ${esc(shortDate(x.split.date))}, which tonight&#39;s update records</div>` : ""}${x.traded && P.atClose ? `<div class="note">closing price</div><div class="note">${x.live ? `${px(x.newest)} ${liveDot(x)}` : `last live price ${px(x.newest)}, ${esc(tradeTime(x.traded))}`}</div>` : x.live ? " " + liveDot(x) : x.traded ? `<div class="note">last live price, ${esc(tradeTime(x.traded))}</div>` : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : jumped(x) ? '<div class="note">closing price: the newest price is far from it, which can mean a share split, so tonight&#39;s update checks it first</div>' : !x.exit && P.traded ? '<div class="note">closing price</div>' : ""}</span></td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
       <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>${more}`;
   };
   const groups = byYear(P.pos.slice().reverse(), x => x.date), tbl = $("#posTbl");

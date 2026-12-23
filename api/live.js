@@ -7,7 +7,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import "../site/js/hours.js";   // sets TRI_HOURS, the hours the page uses too
-import { config, quotesFor, usable } from "./_prices.js";
+import { config, quotesFor, splitsSince, usable } from "./_prices.js";
+
+const FAR = Math.log(1.15);   // a newest price this far from the record's close is checked for a split (5-for-4 is 20%)
 
 const KEEP = 300, KEEP_CLOSED = 900;   // seconds
 const kept = new Map();           // what this copy of the function fetched: {tickers asked: {at, body}}
@@ -18,9 +20,13 @@ export default async function handler(req, res) {
   const cfg = await config();
   if (!usable(cfg).length) return res.status(200).json({ asOf: null, source: "not configured", quotes: {} });
   let tickers = [];
+  const closes = {};   // ticker -> the record's last close and its date
   try {
     const site = JSON.parse(await readFile(path.join(process.cwd(), "site", "data", "site.json"), "utf8"));
-    for (const pf of Object.values(site.portfolios)) for (const p of pf.positions) if (!p.exit && p.ticker) tickers.push(p.ticker);
+    for (const pf of Object.values(site.portfolios)) for (const p of pf.positions) if (!p.exit && p.ticker) {
+      tickers.push(p.ticker);
+      if (p.last > 0 && p.priced) closes[p.ticker] = { last: p.last, date: p.priced };
+    }
     if (site.meta.sample) tickers = []; // sample companies are fictional
     if (tickers.length) tickers.push("SPY", "RSP");   // the two index funds, so the page compares both sides at the same time
   } catch { tickers = []; }
@@ -37,7 +43,10 @@ export default async function handler(req, res) {
   let got = kept.get(key);
   if (!got || now - got.at >= keep * 1000) {
     const { quotes, source } = await quotesFor(tickers, { cfg, main });
-    got = { at: now, body: { asOf: new Date(now).toISOString(), source: source ? source + " (display only)" : "no answer", quotes } };
+    // a holding far from its close may have split this morning, before the nightly update records it
+    const far = Object.fromEntries(Object.entries(closes).filter(([t, c]) => quotes[t]?.p > 0 && Math.abs(Math.log(quotes[t].p / c.last)) > FAR));
+    const { splits, checked } = Object.keys(far).length ? await splitsSince(far).catch(() => ({ splits: {}, checked: [] })) : { splits: {}, checked: [] };
+    got = { at: now, body: { asOf: new Date(now).toISOString(), source: source ? source + " (display only)" : "no answer", quotes, splits, checked } };
     if (kept.size > 50) kept.clear();
     if (source) kept.set(key, got);                 // a failed answer isn't kept: the next visitor, a minute later, tries again
     else return res.status(200).json(got.body);
