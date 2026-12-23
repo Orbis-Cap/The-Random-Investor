@@ -6,7 +6,7 @@
 :root{--ink:#1d2b28;--muted:#5a6763;--green:#0f4a40;--green-2:#1a6b5c;--gold:#c8963e;--cream:rgba(250,246,238,.96);--line:#e3dccb;
   --pass:#1f6b4f;--pass-bg:#dcefe4;--fail:#a2412b;--fail-bg:#f6dfd6;--warn-bg:#f7ecd6}
 *,*::before,*::after{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden}html{background:#0b322b}body{background:transparent}
+html,body{height:100%;margin:0;overflow:hidden}html{background:#0b322b}body{background:transparent;display:grid;grid-template-rows:64px auto minmax(0,1fr);height:100vh;height:100dvh}
 body{font:16px/1.55 Lato,system-ui,sans-serif;color:var(--ink)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 a{color:var(--green)}
@@ -16,7 +16,7 @@ p{margin:0}
 /* Site look: the sunset art behind, the same top bar as the other pages */
 .art{position:fixed;inset:0;z-index:-1;background:url(img/sunset.webp) center/cover no-repeat}
 .art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,50,43,.6),rgba(11,50,43,.3) 35%,rgba(250,246,238,.3))}
-.top{position:fixed;inset:0 0 auto;z-index:3;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(14px,3vw,40px);background:linear-gradient(180deg,rgba(11,50,43,.75),rgba(11,50,43,0))}
+.top{position:relative;z-index:3;height:64px;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(14px,3vw,40px);background:linear-gradient(180deg,rgba(11,50,43,.75),rgba(11,50,43,0))}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:600 clamp(16px,1.6vw,20px)/1 Lora,serif;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.4)}
 .brand svg{width:clamp(30px,3vw,38px);height:auto}
 .topbtns{display:flex;gap:8px}
@@ -27,21 +27,33 @@ p{margin:0}
 @media (max-width:400px){.top{gap:8px}.brand{font-size:14px;gap:7px;min-width:0}.brand svg{width:26px;flex:none}.topbtns{gap:6px;flex:none}.back{padding:6px 10px;font-size:13px}}
 @media (max-width:359px){.brand{font-size:0}}
 
-/* The page scrolls inside its own panel under the fixed bar */
-main{position:fixed;inset:64px 0 0 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+/* Tabs: one row; on a phone two rows, so every tab stays in sight */
+.tabs{position:relative;z-index:3;display:flex;justify-content:center;gap:6px;padding:0 clamp(10px,3vw,24px) 10px;min-width:0}
+.tab{font:700 15px/1.2 Lato,sans-serif;min-height:40px;padding:8px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.45);background:rgba(11,50,43,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.tab:hover{background:rgba(11,50,43,.88)}
+.tab[aria-selected=true]{background:var(--cream);color:var(--green);border-color:#fff}
+.tab .n{font:700 12px/1 Lato,sans-serif;min-width:19px;padding:4px 6px;border-radius:999px;background:var(--fail);color:#fff}
+@media (max-width:760px){.tab{padding:8px 10px;font-size:14px}.tabs{gap:5px}}
+@media (max-width:900px) and (orientation:portrait){.tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}.tab{grid-column:span 3;padding:6px 2px;font-size:13.5px;gap:4px}.tab:nth-child(n+5){grid-column:span 4}.tab .n{min-width:17px;padding:3px 5px;font-size:11px}}
+@media (max-width:340px){.tab{font-size:12px;gap:3px}.tab .n{padding:3px 4px}}
+.panel{display:grid;gap:18px}
+.updated{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:var(--cream);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+
+/* The page scrolls inside its own panel under the bar and the tabs */
+main{position:relative;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .wrap{max-width:960px;margin:0 auto;padding:18px clamp(14px,3vw,24px) 64px;display:grid;gap:18px}
-.intro{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.45);display:grid;gap:6px}
+.intro{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.45);display:flex;align-items:end;justify-content:space-between;gap:10px 20px;flex-wrap:wrap}.foldall{margin-left:auto}.intro>div:first-child{display:grid;gap:6px}
 .intro h1{font-size:clamp(28px,4vw,40px)}
 .intro p{max-width:62ch;font-size:16px;opacity:.95}
 
 /* Summary tiles */
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-.tile{display:grid;gap:2px;padding:14px 16px;border-radius:14px;background:rgba(250,246,238,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);text-decoration:none;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.6)}
+.tile{display:grid;align-content:start;gap:2px;padding:14px 16px;border-radius:14px;background:rgba(250,246,238,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);text-decoration:none;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.6)}
 .tile b{font:600 26px/1.1 Lora,serif;color:var(--green)}
 .tile span{font-size:14px;color:var(--muted)}
 .tile.alert b{color:var(--fail)}
 .tile:hover{background:#fff}
-@media (max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}.tile:last-child{grid-column:1/-1}}
 
 /* Cards */
 .card{background:var(--cream);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.6);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.22);padding:clamp(18px,2.6vw,28px);display:grid;gap:16px;scroll-margin-top:12px}
@@ -52,6 +64,22 @@ main{position:fixed;inset:64px 0 0 0;overflow-y:auto;overscroll-behavior:contain
 .ptext{min-height:340px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}
 .phist{display:grid;gap:6px;margin:0;padding:0;list-style:none}.phist li{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .empty{padding:14px 16px;border-radius:12px;background:rgba(15,74,64,.06);color:var(--muted)}
+
+/* What needs me, reminders and jobs */
+.fold2{border:1px solid var(--line);border-radius:12px;background:#fff}
+.fold2>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:12px 16px;min-height:44px;font-weight:700}
+.fold2>summary::-webkit-details-marker{display:none}
+.fold2>summary::after{content:"▸";margin-left:auto;color:var(--green);transition:transform .15s}.fold2[open]>summary::after{transform:rotate(90deg)}
+.fold2>.in{padding:0 14px 14px;display:grid;gap:10px}
+.qitem .who{flex:1 1 300px;min-width:0;overflow-wrap:anywhere}
+.qitem small a{overflow-wrap:anywhere}
+.rtext{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--muted)}
+.qitem details{font-size:14px}.qitem details>summary{cursor:pointer;color:var(--green);font-weight:700;padding:4px 0}
+.ready{display:grid;gap:10px;padding:14px 16px;border-radius:12px;background:var(--pass-bg)}
+.ready ul{margin:0;padding-left:20px;font-size:14px;display:grid;gap:3px}
+.pill.wait{color:#6b4b14;background:var(--warn-bg)}
+.job select{width:auto;padding:7px 10px;font-size:14px}
+.job .status{flex:1 1 100%}
 
 /* Forms */
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 16px}
@@ -179,23 +207,56 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
 </style></head><body><div class="art" aria-hidden="true"></div><header class="top">
   <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>The Random Investor</a>
   <div class="topbtns"><a class="back" href="./">← <span class="long">Back to the experiment</span><span class="short">Site</span></a><form method="post" action="/api/admin?action=logout" style="margin:0"><button class="back" type="submit" style="cursor:pointer">Log out</button></form></div>
-</header><main><div class="wrap">
+</header><nav class="tabs" role="tablist" aria-label="Parts of the desk">
+  <button class="tab" type="button" role="tab" id="tab-today" data-tab="today" aria-controls="panel-today" aria-selected="true">Today<span class="n" hidden></span></button>
+  <button class="tab" type="button" role="tab" id="tab-decide" data-tab="decide" aria-controls="panel-decide" aria-selected="false" tabindex="-1">Decide<span class="n" hidden></span></button>
+  <button class="tab" type="button" role="tab" id="tab-holdings" data-tab="holdings" aria-controls="panel-holdings" aria-selected="false" tabindex="-1">Holdings<span class="n" hidden></span></button>
+  <button class="tab" type="button" role="tab" id="tab-writing" data-tab="writing" aria-controls="panel-writing" aria-selected="false" tabindex="-1">Writing<span class="n" hidden></span></button>
+  <button class="tab" type="button" role="tab" id="tab-comments" data-tab="comments" aria-controls="panel-comments" aria-selected="false" tabindex="-1">Comments<span class="n" hidden></span></button>
+  <button class="tab" type="button" role="tab" id="tab-automation" data-tab="automation" aria-controls="panel-automation" aria-selected="false" tabindex="-1">Automation<span class="n" hidden></span></button>
+  <button class="tab" type="button" role="tab" id="tab-prompts" data-tab="prompts" aria-controls="panel-prompts" aria-selected="false" tabindex="-1">Prompts<span class="n" hidden></span></button>
+</nav><main id="main"><div class="wrap">
 
 <div class="intro">
-  <h1>Owner desk</h1>
-  <p>Only I can see this page. Whatever I save here is checked, sealed into the public record and shown on the site within about two minutes.</p>
+  <div id="hello"><h1>Owner desk</h1>
+  <p>Only I can see this page. Whatever I save here is checked, sealed into the public record and shown on the site within a few minutes.</p></div>
+  <div class="foldall"><button class="btn small" type="button" id="openAll">Expand all</button><button class="btn small" type="button" id="shutAll">Collapse all</button></div>
 </div>
+<div class="updated" id="updated" role="status" hidden><span>The site has been rebuilt since this page was opened. Reloading shows the newest record; anything typed here and not saved is lost.</span><button class="btn small" type="button" id="reload">Reload the desk</button></div>
 
+<div class="panel" id="panel-today" role="tabpanel" aria-labelledby="tab-today">
 <nav class="tiles" aria-label="At a glance">
-  <a class="tile" href="#decide" id="tDecide"><b>0</b><span>verdicts to decide</span></a>
+  <a class="tile" href="#decide" id="tDecide"><b>0</b><span>companies to decide</span></a>
   <a class="tile" href="#comments" id="tComments"><b>…</b><span>comments to check</span></a>
   <a class="tile" href="#draw" id="tDraw"><b>–</b><span>last draw</span></a>
   <a class="tile" href="#lessons" id="tLessons"><b>0</b><span>post-mortems to write</span></a>
   <a class="tile" href="#review" id="tHeld"><b>0</b><span>Warren–Charlie holdings</span></a>
 </nav>
 
-<div class="foldall"><button class="btn small" type="button" id="openAll">Expand all</button><button class="btn small" type="button" id="shutAll">Collapse all</button></div>
+<section class="card" id="needs">
+  <header><h2>What needs me</h2>
+  <p class="lead">Everything that waits for my word, in one list. Each button opens the right form with what is already known filled in. Nothing is saved until I press the button there, and I can change anything first.</p></header>
+  <div class="queue" id="nList"><p class="empty">Looking…</p></div>
+</section>
 
+<section class="card" id="reminders">
+  <header><h2>Reminders from the automatic jobs</h2>
+  <p class="lead">When a job finds something only I can settle, it leaves a reminder. They stay until I mark them as dealt with. That clears the reminder and nothing else: the record doesn't change.</p></header>
+  <div class="ready" id="remReady" hidden></div>
+  <div class="queue" id="remList"><p class="empty">Loading…</p></div>
+  <div class="status" id="remRes" role="status"></div>
+</section>
+
+<section class="card" id="draw">
+  <header><h2>Draw a company</h2>
+  <p class="lead">Chance picks the company, not me. Pressing the button books a public random number that will only exist five minutes later, so nobody, me included, can know the pick in advance. At most one draw a day. If a week passes without one, Monday's automatic job draws instead.</p></header>
+  <p id="lastDraw" class="empty"></p>
+  <div class="actions"><button class="btn" id="drawNow" type="button">Draw now</button></div>
+  <div class="status" id="drawRes" role="status"></div>
+</section>
+</div>
+
+<div class="panel" id="panel-decide" role="tabpanel" aria-labelledby="tab-decide" hidden>
 <section class="card" id="decide">
   <header><h2>Verdicts waiting for my decision</h2>
   <p class="lead">The AI reads the annual reports and suggests Pass or Fail for each of the seven tests. That is advice. My decision is final, and the company's page shows both side by side.</p></header>
@@ -216,119 +277,6 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
     </div>
     <div class="actions"><button class="btn" id="make" type="button">Save my decision</button><button class="btn ghost" id="fCancel" type="button">Close</button></div>
     <div class="status" id="fStatus" role="status"></div>
-  </div>
-</section>
-
-<section class="card" id="draw">
-  <header><h2>Draw a company</h2>
-  <p class="lead">Chance picks the company, not me. Pressing the button books a public random number that will only exist five minutes later, so nobody, me included, can know the pick in advance. At most one draw a day. If a week passes without one, Monday's automatic job draws instead.</p></header>
-  <p id="lastDraw" class="empty"></p>
-  <div class="actions"><button class="btn" id="drawNow" type="button">Draw now</button></div>
-  <div class="status" id="drawRes" role="status"></div>
-</section>
-
-<section class="card" id="comments">
-  <header><h2>Comments waiting for me</h2>
-  <p class="lead">The automatic checker wasn't sure about these, so they wait for me. Approve puts a comment on the site; Reject deletes it for good. Requests to take a comment down are listed here too.</p></header>
-  <div class="queue" id="held"><p class="empty">Loading…</p></div>
-</section>
-
-<section class="card" id="review">
-  <header><h2>Review a Warren–Charlie holding</h2>
-  <p class="lead">After each annual report, or big news, I record whether a holding stays or goes. Under their rules a sale needs one of four reasons; a falling price alone is never one.</p></header>
-  <p class="empty hide" id="rNone">The Warren–Charlie Portfolio holds nothing yet, so there is nothing to review.</p>
-  <div class="queue" id="rDue" hidden></div>
-  <div id="rForm" class="fields">
-    <label class="field"><span>Company</span><select id="rId"></select></label>
-    <div class="field"><span>Before I decide</span><button class="btn small ghost" id="rRead" type="button" style="justify-self:start">Have the AIs read its newest filings</button><small>Tests 1 to 6 again. Their view appears on the company's page when they are done, which can take a few hours.</small></div>
-    <label class="field"><span>What prompted the review</span><select id="rKind"><option value="annual">A new annual report</option><option value="event">Big news</option><option value="quarterly">A quarterly check</option><option value="redraw">Chance drew it again</option></select></label>
-    <div class="field"><span>Decision</span><div class="seg" role="radiogroup" aria-label="Decision"><input type="radio" name="rRes" id="rKeep" value="keep" checked><label for="rKeep">Keep</label><input type="radio" name="rRes" id="rSell" value="sell"><label for="rSell">Sell</label></div></div>
-    <label class="field hide" id="rRuleBox"><span>Reason to sell</span><select id="rRule"><option value="">Choose one…</option><option value="X1">The original reasoning was wrong</option><option value="X2">The moat or the business economics have worn away</option><option value="X3">Management can no longer be trusted</option><option value="X4">The balance sheet puts survival in doubt</option></select></label>
-    <div class="field" id="rT7Box"><span>Price test at today's price</span><div class="seg" role="radiogroup" aria-label="Price test"><input type="radio" name="rT7" id="rT7p" value="pass" checked><label for="rT7p">Passes</label><input type="radio" name="rT7" id="rT7f" value="fail"><label for="rT7f">Fails</label></div><small>If it passes and the business still passes, spare cash tops the holding up.</small></div>
-    <label class="field" id="rMosBox"><span>Margin of safety (%)</span><input id="rMos" type="number" step="0.1" placeholder="30" inputmode="decimal"><small>How far the price sits below my conservative value.</small></label>
-    <label class="field"><span>Today's close ($, optional)</span><input id="rPx" type="number" step="0.01" inputmode="decimal"></label>
-    <label class="field wide"><span>Note for the company's page</span><small>Verdict first, plain words.</small><textarea id="rNote"></textarea></label>
-    <div class="actions field wide"><button class="btn" id="rMake" type="button">Save review</button></div>
-    <div class="status field wide" id="rStatus" role="status"></div>
-  </div>
-</section>
-
-<section class="card" id="lessons">
-  <header><h2>Write a post-mortem</h2>
-  <p class="lead">Every sale the Warren–Charlie Portfolio chooses to make gets a short, honest look back: what I expected, what happened and the lesson. It replaces "Post-mortem due" on the Mistakes page. It can't be edited afterwards, but I can add to it.</p></header>
-  <p class="empty hide" id="mNone">The Warren–Charlie Portfolio has sold nothing yet, so there is nothing to write.</p>
-  <div id="mForm" class="fields">
-    <label class="field wide"><span>Sale</span><select id="mSale"></select></label>
-    <div class="field wide" id="mAbout"></div>
-    <label class="field wide"><span>The lesson, in one line</span><small>10 to 300 characters. It is shown first.</small><textarea id="mLesson" style="min-height:64px" maxlength="300"></textarea></label>
-    <label class="field wide"><span>What happened</span><small>What I expected, what I missed and what it cost. No euphemisms. A blank line starts a new paragraph.</small><textarea id="mText" class="grow"></textarea></label>
-    <div class="actions field wide"><button class="btn" id="mMake" type="button">Publish post-mortem</button></div>
-    <div class="status field wide" id="mStatus" role="status"></div>
-  </div>
-</section>
-
-<section class="card" id="letter" data-start="closed">
-  <header><h2>Write the annual letter</h2>
-  <p class="lead">Once a year has finished, its letter starts here with every number filled in. The words are mine. Drafts are private: only this desk can read them. A published letter shows under Companies, Letters, and never changes; anything I got wrong can be put right with a dated correction.</p></header>
-  <p class="empty hide" id="lNone"></p>
-  <div id="lForm" class="fields">
-    <label class="field"><span>Year</span><select id="lYear"></select></label>
-    <div class="field"><span>State</span><span id="lState" class="empty">Loading…</span></div>
-    <label class="field wide"><span>The letter</span><small>Lines in [square brackets] say what to write there: replace or delete them. "## " starts a heading, "- " a list item, **two stars** make bold, and a blank line starts a new paragraph.</small><textarea id="lText" style="min-height:420px"></textarea></label>
-    <div class="actions field wide"><button class="btn" id="lSave" type="button">Save draft</button><button class="btn ghost" id="lFresh" type="button">Start again with fresh numbers</button><button class="btn ghost" id="lPub" type="button">Publish the letter</button></div>
-    <div class="status field wide" id="lStatus" role="status"></div>
-  </div>
-</section>
-
-<section class="card" id="fix" data-start="closed">
-  <header><h2>Put something right, or add a note</h2>
-  <p class="lead">Nothing on the record is ever edited. A correction is a new, dated entry that points to the old one and says what was wrong. It shows on the company's page, and under the post-mortem or letter it is about. If a figure was wrong, such as a takeover price, the right one counts from the day it happened, and every value since then is worked out again.</p></header>
-  <div class="fields">
-    <label class="field"><span>What to add</span><select id="xKind"><option value="correction">A correction to an entry</option><option value="note">A note</option></select></label>
-    <label class="field"><span>About</span><select id="xCo"></select></label>
-    <label class="field wide" id="xEntBox"><span>Entry to put right</span><select id="xEnt"><option value="">Loading the record…</option></select></label>
-    <label class="field hide" id="xHowBox"><span>What is wrong</span><select id="xHow"></select><small id="xHowNote"></small></label>
-    <div class="fields field wide hide" id="xFigs"></div>
-    <label class="field wide"><span id="xLbl">What was wrong, and what is right</span><textarea id="xText" class="grow"></textarea></label>
-    <div class="actions field wide"><button class="btn" id="xMake" type="button">Add it to the record</button></div>
-    <div class="status field wide" id="xStatus" role="status"></div>
-  </div>
-</section>
-
-<section class="card" id="price">
-  <header><h2>Look up a price</h2>
-  <p class="lead">Any U.S. stock or fund: the price now, or the official close on a past date. It is only for me to read. Nothing here goes on the record.</p></header>
-  <form id="pForm" class="fields">
-    <label class="field"><span>Ticker</span><input id="pTk" placeholder="KO" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="10" required></label>
-    <label class="field"><span>Date (optional)</span><input id="pDate" type="date"><small>Leave it empty for the price now.</small></label>
-    <div class="actions field wide"><button class="btn" id="pGo" type="submit">Look up</button></div>
-    <div class="status field wide" id="pRes" role="status"></div>
-  </form>
-</section>
-
-<section class="card" id="events">
-  <header><h2>Record company news</h2>
-  <p class="lead">When a company I hold is bought out, merges, splits off a business, changes its ticker or stops trading, I record it here. It applies to both portfolios. The site opens a reminder for me when it spots one.</p></header>
-  <p class="empty hide" id="kNone">Neither portfolio holds anything yet, so there is nothing to record.</p>
-  <div id="kForm" class="fields">
-    <label class="field"><span>Company</span><select id="kId"></select></label>
-    <label class="field"><span>What happened</span><select id="kAct">
-      <option value="cash_takeover">Bought out for cash</option><option value="stock_merger">Merged into another company</option><option value="spinoff">Split off a new company</option>
-      <option value="ticker_change">Changed its ticker</option><option value="late_dividend">Paid a dividend the record missed</option><option value="late_split">Split its shares, and the record missed it</option><option value="delisting">Stopped trading on the exchange</option><option value="bankruptcy">Went bankrupt, shares cancelled</option></select></label>
-    <label class="field"><span id="kDateLbl">Date it took effect</span><input id="kDate" type="date"></label>
-    <label class="field" data-for="cash_takeover delisting"><span id="kPxLbl">Price paid per share ($)</span><input id="kPx" type="number" step="0.0001" min="0" inputmode="decimal"></label>
-    <label class="field" data-for="late_dividend"><span>Dividend per share ($)</span><input id="kDiv" type="number" step="0.000001" min="0" inputmode="decimal"></label>
-    <label class="field" data-for="late_split"><span>New shares for each old share</span><input id="kSplit" type="number" step="0.000001" min="0" inputmode="decimal"><small>2 for a 2-for-1 split; 0.1 for a 1-for-10 reverse split.</small></label>
-    <label class="field" data-for="stock_merger spinoff ticker_change"><span id="kTkLbl">New ticker</span><input id="kTk" placeholder="ABC" autocapitalize="characters"></label>
-    <label class="field" data-for="stock_merger spinoff"><span>New company's name</span><input id="kNm"></label>
-    <label class="field" data-for="stock_merger spinoff"><span>SEC number (CIK)</span><input id="kCik" inputmode="numeric"><small>The new company's CIK on sec.gov. It keeps the record straight if the ticker changes later.</small></label>
-    <label class="field" data-for="stock_merger spinoff"><span>New shares for each old share</span><input id="kRatio" type="number" step="0.000001" min="0" inputmode="decimal"></label>
-    <label class="field" data-for="stock_merger"><span>Cash per share ($)</span><input id="kCash" type="number" step="0.0001" min="0" inputmode="decimal"><small>Only if part of the deal was paid in cash.</small></label>
-    <label class="field" data-for="stock_merger"><span>Buyer's closing price ($)</span><input id="kNewPx" type="number" step="0.0001" min="0" inputmode="decimal"><small>On the day it took effect; needed only with cash.</small></label>
-    <label class="field" data-for="spinoff"><span>Share of cost moving to it (%)</span><input id="kCs" type="number" step="0.01" min="0" max="100" inputmode="decimal"><small>The share of the original cost that moves to the new company. The company publishes it on IRS Form 8937, for example 18%.</small></label>
-    <label class="field wide"><span>Note, with the source</span><small>One or two plain sentences, for example where the deal was announced.</small><textarea id="kNote"></textarea></label>
-    <div class="actions field wide"><button class="btn" id="kMake" type="button">Save</button></div>
-    <div class="status field wide" id="kStatus" role="status"></div>
   </div>
 </section>
 
@@ -363,8 +311,131 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
   <p class="lead">When the free AIs run out part way, this gives me one file with only the unfinished parts. I give the file to any AI I use, get one file back, and upload it here. The answer goes through the same checks as a free AI's, everything valid is kept, and the free AIs carry on with whatever is still open. Finished parts are never replaced, and nothing here is on the site.</p></header>
   <div class="queue" id="oList"><p class="empty">Looking for unfinished research…</p></div>
 </section>
+</div>
 
-<section class="card" id="prompts" data-start="closed">
+<div class="panel" id="panel-holdings" role="tabpanel" aria-labelledby="tab-holdings" hidden>
+<section class="card" id="review">
+  <header><h2>Review a Warren–Charlie holding</h2>
+  <p class="lead">After each annual report, or big news, I record whether a holding stays or goes. Under their rules a sale needs one of four reasons; a falling price alone is never one.</p></header>
+  <p class="empty hide" id="rNone">The Warren–Charlie Portfolio holds nothing yet, so there is nothing to review.</p>
+  <div class="queue" id="rDue" hidden></div>
+  <div id="rForm" class="fields">
+    <label class="field"><span>Company</span><select id="rId"></select><small id="rAbout"></small></label>
+    <div class="field"><span>Before I decide</span><button class="btn small ghost" id="rRead" type="button" style="justify-self:start">Have the AIs read its newest filings</button><small>Tests 1 to 6 again. Their view appears on the company's page when they are done, which can take a few hours.</small></div>
+    <label class="field"><span>What prompted the review</span><select id="rKind"><option value="annual">A new annual report</option><option value="event">Big news</option><option value="quarterly">A quarterly check</option><option value="redraw">Chance drew it again</option></select></label>
+    <div class="field"><span>Decision</span><div class="seg" role="radiogroup" aria-label="Decision"><input type="radio" name="rRes" id="rKeep" value="keep" checked><label for="rKeep">Keep</label><input type="radio" name="rRes" id="rSell" value="sell"><label for="rSell">Sell</label></div></div>
+    <label class="field hide" id="rRuleBox"><span>Reason to sell</span><select id="rRule"><option value="">Choose one…</option><option value="X1">The original reasoning was wrong</option><option value="X2">The moat or the business economics have worn away</option><option value="X3">Management can no longer be trusted</option><option value="X4">The balance sheet puts survival in doubt</option></select></label>
+    <div class="field" id="rT7Box"><span>Price test at today's price</span><div class="seg" role="radiogroup" aria-label="Price test"><input type="radio" name="rT7" id="rT7p" value="pass" checked><label for="rT7p">Passes</label><input type="radio" name="rT7" id="rT7f" value="fail"><label for="rT7f">Fails</label></div><small>If it passes and the business still passes, spare cash tops the holding up.</small></div>
+    <label class="field" id="rMosBox"><span>Margin of safety (%)</span><input id="rMos" type="number" step="0.1" placeholder="30" inputmode="decimal"><small>How far the price sits below my conservative value.</small></label>
+    <label class="field"><span>Today's close ($, optional)</span><input id="rPx" type="number" step="0.01" inputmode="decimal"></label>
+    <label class="field wide"><span>Note for the company's page</span><small>Verdict first, plain words.</small><textarea id="rNote"></textarea></label>
+    <div class="actions field wide"><button class="btn" id="rMake" type="button">Save review</button></div>
+    <div class="status field wide" id="rStatus" role="status"></div>
+  </div>
+</section>
+
+<section class="card" id="events">
+  <header><h2>Record company news</h2>
+  <p class="lead">When a company I hold is bought out, merges, splits off a business, changes its ticker or stops trading, I record it here. It applies to both portfolios. The site opens a reminder for me when it spots one.</p></header>
+  <p class="empty hide" id="kNone">Neither portfolio holds anything yet, so there is nothing to record.</p>
+  <div id="kForm" class="fields">
+    <label class="field"><span>Company</span><select id="kId"></select></label>
+    <label class="field"><span>What happened</span><select id="kAct">
+      <option value="cash_takeover">Bought out for cash</option><option value="stock_merger">Merged into another company</option><option value="spinoff">Split off a new company</option>
+      <option value="ticker_change">Changed its ticker</option><option value="late_dividend">Paid a dividend the record missed</option><option value="late_split">Split its shares, and the record missed it</option><option value="delisting">Stopped trading on the exchange</option><option value="bankruptcy">Went bankrupt, shares cancelled</option></select></label>
+    <label class="field"><span id="kDateLbl">Date it took effect</span><input id="kDate" type="date"></label>
+    <label class="field" data-for="cash_takeover delisting"><span id="kPxLbl">Price paid per share ($)</span><input id="kPx" type="number" step="0.0001" min="0" inputmode="decimal"></label>
+    <label class="field" data-for="late_dividend"><span>Dividend per share ($)</span><input id="kDiv" type="number" step="0.000001" min="0" inputmode="decimal"></label>
+    <label class="field" data-for="late_split"><span>New shares for each old share</span><input id="kSplit" type="number" step="0.000001" min="0" inputmode="decimal"><small>2 for a 2-for-1 split; 0.1 for a 1-for-10 reverse split.</small></label>
+    <label class="field" data-for="stock_merger spinoff ticker_change"><span id="kTkLbl">New ticker</span><input id="kTk" placeholder="ABC" autocapitalize="characters"></label>
+    <label class="field" data-for="stock_merger spinoff"><span>New company's name</span><input id="kNm"></label>
+    <label class="field" data-for="stock_merger spinoff"><span>SEC number (CIK)</span><input id="kCik" inputmode="numeric"><small>The new company's CIK on sec.gov. It keeps the record straight if the ticker changes later.</small></label>
+    <label class="field" data-for="stock_merger spinoff"><span>New shares for each old share</span><input id="kRatio" type="number" step="0.000001" min="0" inputmode="decimal"></label>
+    <label class="field" data-for="stock_merger"><span>Cash per share ($)</span><input id="kCash" type="number" step="0.0001" min="0" inputmode="decimal"><small>Only if part of the deal was paid in cash.</small></label>
+    <label class="field" data-for="stock_merger"><span>Buyer's closing price ($)</span><input id="kNewPx" type="number" step="0.0001" min="0" inputmode="decimal"><small>On the day it took effect; needed only with cash.</small></label>
+    <label class="field" data-for="spinoff"><span>Share of cost moving to it (%)</span><input id="kCs" type="number" step="0.01" min="0" max="100" inputmode="decimal"><small>The share of the original cost that moves to the new company. The company publishes it on IRS Form 8937, for example 18%.</small></label>
+    <label class="field wide"><span>Note, with the source</span><small>One or two plain sentences, for example where the deal was announced.</small><textarea id="kNote"></textarea></label>
+    <div class="actions field wide"><button class="btn" id="kMake" type="button">Save</button></div>
+    <div class="status field wide" id="kStatus" role="status"></div>
+  </div>
+</section>
+
+<section class="card" id="price">
+  <header><h2>Look up a price</h2>
+  <p class="lead">Any U.S. stock or fund: the price now, or the official close on a past date. It is only for me to read. Nothing here goes on the record.</p></header>
+  <form id="pForm" class="fields">
+    <label class="field"><span>Ticker</span><input id="pTk" placeholder="KO" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="10" required></label>
+    <label class="field"><span>Date (optional)</span><input id="pDate" type="date"><small>Leave it empty for the price now.</small></label>
+    <div class="actions field wide"><button class="btn" id="pGo" type="submit">Look up</button></div>
+    <div class="status field wide" id="pRes" role="status"></div>
+  </form>
+</section>
+</div>
+
+<div class="panel" id="panel-writing" role="tabpanel" aria-labelledby="tab-writing" hidden>
+<section class="card" id="lessons">
+  <header><h2>Write a post-mortem</h2>
+  <p class="lead">Every sale the Warren–Charlie Portfolio chooses to make gets a short, honest look back: what I expected, what happened and the lesson. It replaces "Post-mortem due" on the Mistakes page. It can't be edited afterwards, but I can add to it.</p></header>
+  <p class="empty hide" id="mNone">The Warren–Charlie Portfolio has sold nothing yet, so there is nothing to write.</p>
+  <div id="mForm" class="fields">
+    <label class="field wide"><span>Sale</span><select id="mSale"></select></label>
+    <div class="field wide" id="mAbout"></div>
+    <label class="field wide"><span>The lesson, in one line</span><small>10 to 300 characters. It is shown first.</small><textarea id="mLesson" style="min-height:64px" maxlength="300"></textarea></label>
+    <label class="field wide"><span>What happened</span><small>What I expected, what I missed and what it cost. No euphemisms. A blank line starts a new paragraph.</small><textarea id="mText" class="grow"></textarea></label>
+    <div class="actions field wide"><button class="btn" id="mMake" type="button">Publish post-mortem</button></div>
+    <div class="status field wide" id="mStatus" role="status"></div>
+  </div>
+</section>
+
+<section class="card" id="letter">
+  <header><h2>Write the annual letter</h2>
+  <p class="lead">Once a year has finished, its letter starts here with every number filled in. The words are mine. Drafts are private: only this desk can read them. A published letter shows under Companies, Letters, and never changes; anything I got wrong can be put right with a dated correction.</p></header>
+  <p class="empty hide" id="lNone"></p>
+  <div id="lForm" class="fields">
+    <label class="field"><span>Year</span><select id="lYear"></select></label>
+    <div class="field"><span>State</span><span id="lState" class="empty">Loading…</span></div>
+    <label class="field wide"><span>The letter</span><small>Lines in [square brackets] say what to write there: replace or delete them. "## " starts a heading, "- " a list item, **two stars** make bold, and a blank line starts a new paragraph.</small><textarea id="lText" style="min-height:420px"></textarea></label>
+    <div class="actions field wide"><button class="btn" id="lSave" type="button">Save draft</button><button class="btn ghost" id="lFresh" type="button">Start again with fresh numbers</button><button class="btn ghost" id="lPub" type="button">Publish the letter</button></div>
+    <div class="status field wide" id="lStatus" role="status"></div>
+  </div>
+</section>
+
+<section class="card" id="fix" data-start="closed">
+  <header><h2>Put something right, or add a note</h2>
+  <p class="lead">Nothing on the record is ever edited. A correction is a new, dated entry that points to the old one and says what was wrong. It shows on the company's page, and under the post-mortem or letter it is about. If a figure was wrong, such as a takeover price, the right one counts from the day it happened, and every value since then is worked out again.</p></header>
+  <div class="fields">
+    <label class="field"><span>What to add</span><select id="xKind"><option value="correction">A correction to an entry</option><option value="note">A note</option></select></label>
+    <label class="field"><span>About</span><select id="xCo"></select></label>
+    <label class="field wide" id="xEntBox"><span>Entry to put right</span><select id="xEnt"><option value="">Loading the record…</option></select></label>
+    <label class="field hide" id="xHowBox"><span>What is wrong</span><select id="xHow"></select><small id="xHowNote"></small></label>
+    <div class="fields field wide hide" id="xFigs"></div>
+    <label class="field wide"><span id="xLbl">What was wrong, and what is right</span><textarea id="xText" class="grow"></textarea></label>
+    <div class="actions field wide"><button class="btn" id="xMake" type="button">Add it to the record</button></div>
+    <div class="status field wide" id="xStatus" role="status"></div>
+  </div>
+</section>
+</div>
+
+<div class="panel" id="panel-comments" role="tabpanel" aria-labelledby="tab-comments" hidden>
+<section class="card" id="comments">
+  <header><h2>Comments waiting for me</h2>
+  <p class="lead">The automatic checker wasn't sure about these, so they wait for me. Approve puts a comment on the site; Reject deletes it for good. Requests to take a comment down are listed here too.</p></header>
+  <div class="queue" id="held"><p class="empty">Loading…</p></div>
+</section>
+</div>
+
+<div class="panel" id="panel-automation" role="tabpanel" aria-labelledby="tab-automation" hidden>
+<section class="card" id="jobs">
+  <header><h2>Automatic jobs</h2>
+  <p class="lead">What runs by itself, how it did last time and when it runs next, in my own local time. GitHub often starts them half an hour late. I can also start one by hand; one that is already running can't be started twice.</p></header>
+  <div class="actions"><button class="btn small ghost" type="button" id="jRefresh">Check again</button><small class="lead" id="jAt" role="status"></small></div>
+  <div class="queue" id="jList"><p class="empty">Loading…</p></div>
+  <p class="empty">Going live and clearing the test record aren't here on purpose. They are started on GitHub, with a typed word. My decisions, reviews, letters and draws are never made by a job from this desk: those wait for my button.</p>
+</section>
+</div>
+
+<div class="panel" id="panel-prompts" role="tabpanel" aria-labelledby="tab-prompts" hidden>
+<section class="card" id="prompts">
   <header><h2>Prompts the AIs get</h2>
   <p class="lead">The exact instructions each AI is given: Warren Bot, Munger Bot and Abacus Bot, the Review Bot, the write-ups, the format pass, the comment moderator and this desk's Ask the AI box. They are kept in the private repo and shown only here; visitors never see them. An edit is used from the next run on. Each verdict and write-up records which version it used, and a verdict made with an edited research or review prompt counts as untested until the calibration cases are run again. The research rules themselves are the published protocol and change only through a new protocol version, not here.</p></header>
   <div class="fields">
@@ -381,6 +452,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
     <div class="field wide"><span>Earlier versions</span><ul class="phist" id="pHist"><li class="empty">None yet.</li></ul></div>
   </div>
 </section>
+</div>
 
 </div></main>
 <script src="config.js"></script><script src="data/site.js"></script>
@@ -410,7 +482,7 @@ const byName = (a, b) => String(a.name || a.ticker).localeCompare(String(b.name 
 const label = p => `${esc(p.name)} (${esc(p.ticker)})`;
 
 // ---------- Fold: each card opens and shuts; the choice is remembered on this device
-const FOLD_KEY = "tri-desk-fold";
+const FOLD_KEY = "tri-desk-fold-2";   // new with the tabs: folds remembered from the one long page don't fit them
 const foldState = (() => { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || "{}"); } catch { return {}; } })();
 const chev = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 function setShut(card, shut, remember = true) {
@@ -428,10 +500,44 @@ $$("main .card").forEach(card => {
   t.onclick = () => setShut(card, !card.classList.contains("shut"));
   setShut(card, card.id in foldState ? foldState[card.id] : card.dataset.start === "closed", false);
 });
-$("#openAll").onclick = () => $$("main .card").forEach(c => setShut(c, false));
-$("#shutAll").onclick = () => $$("main .card").forEach(c => setShut(c, true));
-// A tile opens its card before jumping to it
-$$(".tile").forEach(a => a.addEventListener("click", () => { const c = document.querySelector(a.getAttribute("href")); if (c) setShut(c, false); }));
+const shown = () => $$(".panel:not([hidden]) .card");
+$("#openAll").onclick = () => shown().forEach(c => setShut(c, false));
+$("#shutAll").onclick = () => shown().forEach(c => setShut(c, true));
+
+// ---------- Tabs. The address keeps the open tab (#writing) or card (#letter), so a reload, a link and the Back button all work.
+// Everything typed stays where it is when I change tabs.
+const TABS = $$(".tab").map(b => b.dataset.tab), seen = {}, waitingFor = {}, scrolled = {};
+let tabNow = "";
+// Runs once, when a tab is first opened: for what would otherwise load for nothing
+const onTab = (k, fn) => seen[k] ? fn() : (waitingFor[k] ||= []).push(fn);
+function showTab(k) {
+  if (k === tabNow) return;
+  if (tabNow) scrolled[tabNow] = $("#main").scrollTop;
+  tabNow = k;
+  for (const t of TABS) { const on = t === k, b = $("#tab-" + t); b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; $("#panel-" + t).hidden = !on; }
+  $("#hello").classList.toggle("hide", k !== "today"); $(".foldall").classList.toggle("hide", shown().length < 2); $(".intro").classList.toggle("hide", k !== "today" && shown().length < 2);
+  $("#main").scrollTop = scrolled[k] || 0;
+  $$(`#panel-${k} textarea.grow`).forEach(grow);
+  if (!seen[k]) { seen[k] = true; (waitingFor[k] || []).forEach(fn => fn()); }
+}
+// To a tab, or to a card in whichever tab holds it
+function go(id, push = true) {
+  const card = /^\w+$/.test(id) && document.querySelector(`.card[id="${id}"]`), tab = TABS.includes(id) ? id : card ? card.closest(".panel").id.slice(6) : "";
+  if (!tab) return false;
+  if (push && location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+  showTab(tab);
+  if (card && id !== tab) { setShut(card, false); card.scrollIntoView({block: "start"}); }
+  return true;
+}
+$$(".tab").forEach(b => b.onclick = () => go(b.dataset.tab));
+$(".tabs").addEventListener("keydown", e => {
+  const i = TABS.indexOf(document.activeElement.dataset.tab), to = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1}[e.key];
+  if (i < 0 || to === undefined) return;
+  e.preventDefault(); const k = TABS[(to + TABS.length) % TABS.length]; go(k); $("#tab-" + k).focus();
+});
+document.addEventListener("click", e => { const a = e.target.closest('main a[href^="#"]'); if (a && go(a.getAttribute("href").slice(1))) e.preventDefault(); });
+window.addEventListener("popstate", () => go(location.hash.slice(1), false) || showTab("today"));
+function badge(k, n) { const b = $(`#tab-${k} .n`); b.hidden = !n; b.textContent = n; $("#tab-" + k).setAttribute("aria-label", $("#tab-" + k).firstChild.textContent + (n ? `, ${n} waiting` : "")); }
 // Each test folds as a whole; inside it, the AI's part and my part fold on their own
 function foldTest(li, shut) { li.classList.toggle("shut", shut); const b = li.querySelector("[data-tbtn]"); b.setAttribute("aria-expanded", String(!shut)); b.querySelector("span").textContent = shut ? "Open" : "Close"; }
 function foldPart(part, shut) { part.classList.toggle("shut", shut); const b = part.querySelector(".pfold"); b.setAttribute("aria-expanded", String(!shut)); b.querySelector("span").textContent = shut ? "Show" : "Hide"; if (!shut) part.querySelectorAll("textarea.grow").forEach(grow); }
@@ -497,6 +603,9 @@ const onTheWay = D.picks.filter(p => sent[p.id]);
 const pend = D.picks.filter(p => p.ai && p.decision === "pending" && !sent[p.id]);
 // The two AIs couldn't agree, so no verdict was posted (owner's consensus rule)
 const stuck = D.picks.filter(p => !p.ai && p.decision === "pending" && (p.stalemates || []).length && !sent[p.id]);
+// No AI verdict yet, for whatever reason: I can always decide by hand. Counted as waiting once the research has had two days
+const noAi = D.picks.filter(p => !p.ai && p.decision === "pending" && !(p.stalemates || []).length && !sent[p.id]);
+const overdue = noAi.filter(p => Date.now() - new Date(p.date + "T12:00:00Z") > 2 * 864e5);
 const wcHeld = D.portfolios.wc.positions.filter(p => !p.exit);
 const lastPick = D.picks.slice().sort((a, b) => a.date < b.date ? 1 : -1)[0];
 $("#tDecide b").textContent = pend.length; $("#tDecide").classList.toggle("alert", pend.length > 0);
@@ -530,9 +639,13 @@ if (rq.length) $("#pending").insertAdjacentHTML("beforeend", rq.map(r => { const
   const last = r.last_stop && r.last_stop.why ? ` The last try stopped${r.last_stop.at ? " on " + esc(when(r.last_stop.at)) : ""}: ${esc(r.last_stop.why)}` : "";
   const chose = r.chosen && (r.chosen.research !== "automatic" || r.chosen.review !== "automatic") ? ` Last retry asked for ${esc(aiName(r.chosen.research))} for the research bots and ${esc(aiName(r.chosen.review))} for the Review Bot.` : "";
   return `<div class="qitem"><div class="who"><b>${label(p)}</b><small>Research is waiting. ${esc(r.why)}${tries} ${next}${last}${chose}</small></div>
-  <div class="right"><span class="pill${r.stopped ? " flag" : ""}">${r.stopped ? "Research stopped" : "Research waiting"}</span><button class="btn small ghost" type="button" data-retry="${esc(r.id)}">Retry now</button></div></div>`; }).join("") + `<div class="rqopts"><label class="field"><span>AI for the research bots</span><select id="rqResearch"><option value="">Automatic (best free model)</option></select></label>
+  <div class="right"><span class="pill${r.stopped ? " flag" : ""}">${r.stopped ? "Research stopped" : "Research waiting"}</span><button class="btn small ghost" type="button" data-retry="${esc(r.id)}">Retry now</button><button class="btn small ghost" type="button" data-id="${esc(p.id)}">Decide on my own</button></div></div>`; }).join("") + `<div class="rqopts"><label class="field"><span>AI for the research bots</span><select id="rqResearch"><option value="">Automatic (best free model)</option></select></label>
   <label class="field"><span>AI for the Review Bot</span><select id="rqReview"><option value="">Automatic (best free model)</option></select></label>
   <small class="field" style="grid-column:1/-1">Used for the next Retry now. Warren Bot, Munger Bot and Abacus Bot all use the first; the Review Bot must be a different AI, because a model can't check its own work. A chosen AI is used alone: if its free allowance is used up, the try stops and says so here, rather than quietly using another.</small></div>` + '<div class="status" id="retryStatus" role="status"></div>');
+const bare = noAi.filter(p => !rq.some(r => r.id === p.id));
+if (bare.length) $("#pending").insertAdjacentHTML("beforeend", bare.map(p => `<div class="qitem"><div class="who"><b>${label(p)}</b><small>Drawn ${fmt(p.date)}. There is no AI verdict on it${p.test_entry ? ": it is a test company, so none is made by itself" : " yet. After a new draw the research takes an hour or so"}. I can wait, ask an AI below, or decide without one.</small></div>
+  <div class="right"><span class="pill flag">No AI verdict</span><button class="btn small ghost" type="button" data-id="${esc(p.id)}">Decide on my own</button></div></div>`).join(""));
+if (pend.length + stuck.length + rq.length + bare.length) $("#pending>.empty")?.remove();
 if (rq.length) fetch("/api/admin?action=models", {credentials: "same-origin"}).then(r => r.ok ? r.json() : {}).then(j => {
   const opts = (j.research || []).map(m => `<option value="${esc(m.spec)}">${esc(m.label)}</option>`).join("");
   for (const id of ["#rqResearch", "#rqReview"]) if ($(id)) $(id).insertAdjacentHTML("beforeend", opts);
@@ -551,7 +664,9 @@ document.addEventListener("click", async e => {
     status(st, "ok", "<b>Asked.</b> The research starts within a few minutes, unless it is already running. With the second AI's review it takes 30 to 60 minutes; if the free AIs are out again, any finished part is kept.");
   } catch (err) { b.disabled = false; status(st, "err", "Couldn't ask for a retry: " + esc(err.message)); }
 });
-$("#tDecide b").textContent = pend.length + stuck.length; $("#tDecide").classList.toggle("alert", pend.length + stuck.length > 0);
+const toDecide = [...pend, ...stuck, ...overdue];
+function decideCount() { const n = toDecide.filter(p => !sent[p.id]).length; $("#tDecide b").textContent = n; $("#tDecide").classList.toggle("alert", n > 0); badge("decide", n); }
+decideCount();
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-rerun]"); if (!b) return;
   const st = $("#rerunStatus"); b.disabled = true; status(st, "wait", "Starting…");
@@ -568,13 +683,14 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-id]"
 $("#fCancel").onclick = () => { $("#form").hidden = true; cur = null; };
 function openForm() {
   for (const k of Object.keys(drafted)) if (!k.startsWith("pm_")) delete drafted[k];
-  const f = $("#form"); f.hidden = false; clear($("#fStatus")); setShut($("#decide"), false);
+  const f = $("#form"); f.hidden = false; clear($("#fStatus")); $("#make").disabled = false; go("decide"); setShut($("#decide"), false);
+  const split = (cur.stalemates || []).length > 0;
   $("#fTitle").textContent = `${cur.name} (${cur.ticker})`;
   const A = cur.ai, noAi = '<span class="pill flag">No AI verdict</span>';
   $("#reasonBox>span").textContent = A ? "Why I disagree with the AI" : "Why I decided this way";
-  $("#fSub").textContent = `Drawn ${fmt(cur.date)}${cur.sector ? " · " + cur.sector : ""}${A && A.calibrated === false ? " · the AI models are still being tested on past companies" : ""}${A ? "" : " · the two AIs couldn't agree, so this is my call alone"}`;
+  $("#fSub").textContent = `Drawn ${fmt(cur.date)}${cur.sector ? " · " + cur.sector : ""}${A && A.calibrated === false ? " · the AI models are still being tested on past companies" : ""}${A ? "" : split ? " · the two AIs couldn't agree, so this is my call alone" : " · no AI verdict, so this is my call alone; none is added after I decide"}`;
   $("#fAiPill").innerHTML = A ? pill(A.result, "AI says ") : noAi;
-  $("#fTests").innerHTML = TESTS.map(([k, name, q], i) => { const c = A ? (cur.criteria[k] || ["fail", "No evidence found."]) : ["", "No AI view: the two AIs couldn't agree, so none was posted. The full exchange is above."]; return `<li class="test" data-k="${k}">
+  $("#fTests").innerHTML = TESTS.map(([k, name, q], i) => { const c = A ? (cur.criteria[k] || ["fail", "No evidence found."]) : ["", split ? "No AI view: the two AIs couldn't agree, so none was posted. The full exchange is above." : "No AI view: there is no AI verdict on this company."]; return `<li class="test" data-k="${k}">
     <div class="thead" data-tfold><div class="name"><b>${i + 1}. ${name}</b><small>${q}</small></div>
       <div class="tcalls">${A ? pill(c[0], "AI: ") : '<span class="pill flag">No AI view</span>'}<span class="mycall">${c[0] ? pill(c[0], "Me: ") : '<span class="pill">Me: not chosen yet</span>'}</span><button class="mini" type="button" data-tbtn aria-expanded="true">${chev}<span>Close</span></button></div></div>
     <section class="part ai-part"><div class="phead"><span class="ptitle">What the AI says</span><button class="mini pfold" type="button" aria-expanded="true">${chev}<span>Hide</span></button></div>
@@ -651,6 +767,7 @@ async function save(obj, el, name, done, asked) {
     const r = await fetch("/api/admin?action=save", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({entry: obj, name})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || ("the server answered " + r.status));
+    watchSite();
     status(el, "ok", "<b>Saved.</b> It shows on the site once it has been checked and added to the record, usually within five minutes.");
     if (done) done();
   } catch (e) {
@@ -679,7 +796,10 @@ $("#make").onclick = () => {
     ...(commentary ? {commentary} : {}), ...(Object.keys(test_notes).length ? {test_notes} : {})};
   const dw = Object.fromEntries(Object.entries(drafted).filter(([f]) => f.startsWith("pm_") ? false : f === "commentary" ? commentary : f === "reason" ? reason && !accepts : test_notes[f]));
   if (Object.keys(dw).length) ev.drafted_with_ai = dw;
-  save(ev, st, `owner-${cur.id}-${today}.json`, () => { $("#make").disabled = true; markSent(ev.id); });
+  save(ev, st, `owner-${cur.id}-${today}.json`, () => {
+    $("#make").disabled = true; markSent(ev.id); decideCount(); nShow(); remShow();
+    $$("#pending [data-id], #pending [data-retry], #pending [data-rerun]").forEach(b => { if (Object.values(b.dataset).includes(ev.id)) b.disabled = true; });
+  });
 };
 
 // ---------- Draw
@@ -691,6 +811,7 @@ $("#drawNow").addEventListener("click", async () => {
     const r = await fetch("/api/admin?action=draw", {method: "POST", credentials: "same-origin"});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || ("the server answered " + r.status));
+    watchSite();
     status(out, "ok", "<b>Started.</b> The pick appears on the site in about ten minutes, after the five-minute wait for the random number. If there has already been a draw today, nothing happens.");
   } catch (e) { status(out, "err", "<b>Didn't start.</b> " + esc(e.message)); b.disabled = false; }
 });
@@ -714,12 +835,13 @@ $("#pForm").addEventListener("submit", async e => {
 
 // ---------- Held comments
 const threadName = t => { if (t === "general") return "the general discussion"; const p = D.picks.find(x => x.id === t); return p ? label(p) : esc(t); };
+let heldCount = null;   // null until known
 async function loadHeld() {
   const box = $("#held");
   try {
     const r = await fetch("/api/admin?action=held", {credentials: "same-origin"}); const j = await r.json();
     if (!r.ok) throw new Error(j.error || r.status);
-    $("#tComments b").textContent = j.comments.length; $("#tComments").classList.toggle("alert", j.comments.length > 0);
+    $("#tComments b").textContent = j.comments.length; $("#tComments").classList.toggle("alert", j.comments.length > 0); heldCount = j.comments.length + j.locked; badge("comments", heldCount); nShow(); remShow();
     box.innerHTML = j.comments.length ? j.comments.map(c => `<div class="citem"><div class="meta"><b>${esc(c.name)}</b>${c.reply ? " (a reply)" : ""} on ${threadName(c.thread)} · ${fmt(String(c.at).slice(0, 10))}</div>
       <p class="body">${esc(c.body)}</p>${c.remove ? `<p class="why">${c.remove.gone ? "It asks for a comment to be removed, and that comment is already gone." : `It asks for this comment by <b>${esc(c.remove.name)}</b> to be removed: “${esc(c.remove.body)}”<br>${c.remove.same ? "The request came from the same internet connection as the comment, so it is probably the writer." : "The request came from a different internet connection than the comment, so it may not be the writer."}`}</p>` : c.why ? `<p class="why">Why it was held: ${esc(c.why)}</p>` : ""}
       <div class="actions">${(c.remove ? [...(c.remove.gone ? [] : [["remove", "Remove that comment", " danger"]]), ["reject", c.remove.gone ? "Clear this request" : "Keep it, clear this request", ""]] : [["approve", "Approve", ""], ["reject", "Reject", " danger"]])
@@ -736,6 +858,7 @@ document.addEventListener("click", async ev => {
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status);
     status(out, "ok", j.result === "approved" ? "Approved. It's on the site now." : j.result === "removed" ? "Removed. It leaves the page within a minute or so. An older copy can stay in the site's file history on GitHub." : j.result === "rejected" ? "Deleted." : "This one was already dealt with.");
     b.parentElement.querySelectorAll("button").forEach(x => x.disabled = true);
+    if (heldCount) { heldCount--; $("#tComments b").textContent = heldCount; $("#tComments").classList.toggle("alert", heldCount > 0); badge("comments", heldCount); nShow(); remShow(); }
   } catch (e) { status(out, "err", "Not saved. " + esc(e.message)); }
 });
 loadHeld();
@@ -748,8 +871,18 @@ if (rDue.length) {
   $("#rDue").hidden = false; $("#tHeld").classList.add("alert"); $("#tHeld span").textContent = `Warren–Charlie holdings, ${rDue.length} due a review`;
   $("#rDue").innerHTML = rDue.map((r, i) => `<div class="qitem"><div class="who"><b>${label(wcHeld.find(p => p.id === r.id))}</b><small>${esc(DUE_KIND[r.kind] || "Due a review")}, ${fmt(r.date)}. ${esc(r.why)}${/^https:\/\//.test(r.url || "") ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">Read the filing</a>` : ""}</small></div>
     <div class="right"><button class="btn small" type="button" data-due="${i}">Review</button></div></div>`).join("");
-  $("#rDue").onclick = e => { const b = e.target.closest("[data-due]"); if (!b) return; const r = rDue[+b.dataset.due];
-    $("#rId").value = r.id; $("#rId").dispatchEvent(new Event("change")); $("#rKind").value = r.kind === "merger" ? "event" : r.kind; $("#rForm").scrollIntoView({behavior: "smooth", block: "start"}); };
+  $("#rDue").onclick = e => { const b = e.target.closest("[data-due]"); if (!b) return; const r = rDue[+b.dataset.due]; openReview(r.id, r.kind); };
+}
+badge("holdings", rDue.length);
+const reviewed = new Set();   // saved since this page was opened
+function openReview(id, kind) {
+  go("review"); $("#rId").value = id; $("#rId").dispatchEvent(new Event("change")); $("#rKind").value = kind === "merger" ? "event" : kind;
+  $("#rForm").scrollIntoView({behavior: "smooth", block: "start"});
+}
+// What the record already knows about the holding, so I needn't look it up before I decide
+function rFacts() {
+  const h = wcHeld.find(p => p.id === $("#rId").value), last = h && ((D.picks.find(p => p.id === h.id) || {}).reviews || []).at(-1), usd = n => "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  $("#rAbout").textContent = h ? `Held since ${fmt(h.opened || h.date)}, average cost ${usd(h.avg_cost ?? h.entry)}. Last close on the record: ${usd(h.last)}${h.priced ? " on " + fmt(h.priced) : ""}. ${last ? `Last review: ${fmt(last.date)}, ${last.result === "exit" ? "sold" : "kept"}.` : "Not reviewed yet."}` : "";
 }
 $("#rId").innerHTML = [...wcHeld].sort(byName).map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join("");
 const rSync = () => { const sell = radio("rRes") === "sell"; $("#rRuleBox").classList.toggle("hide", !sell); $("#rT7Box").classList.toggle("hide", sell); $("#rMosBox").classList.toggle("hide", sell); };
@@ -761,7 +894,7 @@ $("#rMake").onclick = () => {
   const ev = {type: "review", date: today, portfolio: "wc", id: $("#rId").value, kind: $("#rKind").value, result: sell ? "exit" : "hold", note};
   if (sell) ev.rule = rule; else { ev.test7 = radio("rT7"); ev.margin_of_safety = Math.round((+$("#rMos").value || 0) * 10) / 1000; }
   if (+$("#rPx").value) ev.price = +$("#rPx").value;
-  save(ev, st, `review-${ev.id}-${today}.json`);
+  save(ev, st, `review-${ev.id}-${today}.json`, () => { reviewed.add(ev.id); badge("holdings", rDue.filter(r => !reviewed.has(r.id)).length); nShow(); });
 };
 
 $("#rRead").onclick = async () => {
@@ -769,16 +902,17 @@ $("#rRead").onclick = async () => {
   try { await deskApi("review-research", {id: $("#rId").value}); status(st, "ok", "<b>Started.</b> The AIs' view appears on the company's page when they are done. If the free AIs are out for today, start it again tomorrow."); }
   catch (e) { status(st, "err", "<b>Didn't start.</b> " + esc(e.message)); b.disabled = false; }
 };
-$("#rId").addEventListener("change", () => { $("#rRead").disabled = false; });
+$("#rId").addEventListener("change", () => { $("#rRead").disabled = false; rFacts(); }); rFacts();
 
 // ---------- Post-mortems: one per sale. The list comes from the site's Mistakes page data
 const PM_KEY = "tri-desk-sent-lessons";
 const sales = (D.stats.mistakes || []).filter(m => m.date && m.text).sort((a, b) => byName(a, b) || b.date.localeCompare(a.date)), saleKey = m => m.id + "|" + m.date;
 const pmSent = (() => { try { return JSON.parse(localStorage.getItem(PM_KEY) || "{}"); } catch { return {}; } })();
 for (const [k, t] of Object.entries(pmSent)) if (Date.now() - t > 6 * 3600000 || !sales.some(m => saleKey(m) === k && !m.notes.length)) delete pmSent[k];
+let pmDue = 0;
 function pmList(keep) {
   const due = sales.filter(m => !m.notes.length && !pmSent[saleKey(m)]), done = sales.filter(m => !due.includes(m));
-  $("#tLessons b").textContent = due.length; $("#tLessons").classList.toggle("alert", due.length > 0);
+  $("#tLessons b").textContent = due.length; $("#tLessons").classList.toggle("alert", due.length > 0); pmDue = due.length; badge("writing", pmDue); if (keep !== false) nShow();
   const opt = m => `<option value="${esc(saleKey(m))}">${label(m)}, sold ${fmt(m.date)}</option>`;
   $("#mSale").innerHTML = (due.length ? `<optgroup label="Still to write (${due.length})">${due.map(opt).join("")}</optgroup>` : "") + (done.length ? `<optgroup label="Written: add to it">${done.map(opt).join("")}</optgroup>` : "");
   if (keep) $("#mSale").value = keep;
@@ -790,7 +924,7 @@ function pmShow() {
     m.notes.map(n => `<p class="empty">Written on ${fmt(n.date)}: ${esc(n.lesson)}</p>`).join("");
 }
 if (!sales.length) { $("#mNone").classList.remove("hide"); $("#mForm").classList.add("hide"); }
-pmList(); $("#mSale").onchange = pmShow;
+pmList(false); $("#mSale").onchange = pmShow;
 $$("#mLesson, #mText").forEach(addPolish);
 $("#mMake").onclick = async () => {
   const st = $("#mStatus"), m = sales.find(x => saleKey(x) === $("#mSale").value), lesson = $("#mLesson").value.trim(), text = $("#mText").value.trim(), b = $("#mMake");
@@ -810,6 +944,7 @@ $("#mMake").onclick = async () => {
 
 // ---------- The annual letter: numbers worked out by the desk's server when I open it (api/_letter.js), words by me, drafts in the private repo
 let lFresh = "", lSha = "", lSaved = "", lCur = "";
+let lettersDue = [];
 const lDirty = () => $("#lText").value !== lSaved;
 async function lOpen(y) {
   lCur = y; $("#lState").textContent = "Loading…"; clear($("#lStatus")); $$("#letter .btn").forEach(b => b.disabled = true);
@@ -830,7 +965,7 @@ async function lSave() {
   try { ys = (await deskApi("letters")).years; }
   catch (e) { $("#lForm").classList.add("hide"); $("#lNone").classList.remove("hide"); $("#lNone").textContent = `The years couldn't be loaded: ${e.message}. Reload the page to try again.`; return; }
   if (!ys.length) { $("#lForm").classList.add("hide"); $("#lNone").classList.remove("hide"); $("#lNone").textContent = (D.letters || []).length ? "Every finished year has its letter." : "No year has finished yet. The first letter can be written in January."; return; }
-  $("#lYear").innerHTML = ys.map(y => `<option>${y}</option>`).join(""); lOpen(ys[0]);
+  $("#lYear").innerHTML = ys.map(y => `<option>${y}</option>`).join(""); lettersDue = ys; nShow(); onTab("writing", () => lOpen(ys[0]));
 })();
 $("#lYear").onchange = e => {
   if (lDirty() && !confirm("This letter has changes that aren't saved. Leave it anyway?")) { e.target.value = lCur; return; }
@@ -890,7 +1025,7 @@ $("#xHow").onchange = xHow; $("#xEnt").onchange = xPick;
 async function xSync() {
   const corr = $("#xKind").value === "correction", co = $("#xCo").value;
   $("#xEntBox").classList.toggle("hide", !corr); $("#xLbl").textContent = corr ? "What was wrong, and what is right" : "The note";
-  if (!corr || $("#fix").classList.contains("shut")) return xPick();
+  if (!corr || $("#fix").classList.contains("shut") || !seen.writing) return xPick();   // the whole record is only read when it is needed
   try {
     await xLoad();
     const rows = xRows.filter(e => (co ? e.id === co : !e.id)).reverse();
@@ -899,7 +1034,7 @@ async function xSync() {
   xPick();
 }
 $("#xKind").onchange = $("#xCo").onchange = xSync;
-new MutationObserver(xSync).observe($("#fix"), {attributes: true, attributeFilter: ["class"]}); xSync();
+new MutationObserver(xSync).observe($("#fix"), {attributes: true, attributeFilter: ["class"]}); xSync(); onTab("writing", xSync);
 $("#xMake").onclick = async () => {
   const st = $("#xStatus"), corr = $("#xKind").value === "correction", text = $("#xText").value.trim(), id = $("#xCo").value, b = $("#xMake");
   if (corr && $("#xEnt").value === "") return status(st, "err", "Pick the entry to put right.");
@@ -1253,7 +1388,7 @@ document.addEventListener("click", async e => {
     status($("#pStatus"), "ok", "That version is in the editor. Press Save to use it again.");
   } catch (err) { status($("#pStatus"), "err", "Couldn't load that version: " + esc(err.message)); }
 });
-pList();
+onTab("prompts", pList);
 // ---------- Finish the research with my own AI (api/admin.js: outside, outside-file, outside-upload; the work: jobs/outside.py)
 const O_KIND = {entry: "Research after the draw", review: "Review of a holding", writeups: "Plain-words write-ups"};
 const oAgo = t => { const h = (Date.now() - new Date(t)) / 36e5; return h < 1 ? "less than an hour" : h < 24 ? `${Math.floor(h)} hour${Math.floor(h) === 1 ? "" : "s"}` : `${Math.floor(h / 24)} day${Math.floor(h / 24) === 1 ? "" : "s"}`; };
@@ -1281,10 +1416,12 @@ function oItem(j, waiting) {
       <div class="actions field wide"><button class="btn" type="button" data-osend>Upload</button></div></div></div>` : ""}
     <div class="status" data-ostatus role="status"></div>${oUpload(j.last_upload)}</div>`;
 }
+let oOld = [];   // unfinished for more than a day: worth finishing with my own AI
 async function oLoad() {
   try {
     const j = await pApi("outside");
     const open = j.jobs.filter(x => { const p = pickById(x.id); return !(x.kind === "entry" && p && (p.ai || p.owner)); }).sort((a, b) => a.since < b.since ? -1 : 1);   // decided without it: nothing to finish
+    oOld = open.filter(x => x.file && x.pending.some(d => d.yours) && Date.now() - new Date(x.since) > 864e5 && !j.waiting.some(w => oKey(w) === oKey(x))); nShow();
     $("#oList").innerHTML = open.length ? open.map(x => oItem(x, j.waiting)).join("") : '<p class="empty">Nothing is unfinished right now. When the free AIs run out part way through a company, it appears here.</p>';
   } catch (err) { $("#oList").innerHTML = `<p class="empty">Couldn't load it: ${esc(err.message)}</p>`; }
 }
@@ -1304,4 +1441,149 @@ document.addEventListener("click", async e => {
   b.disabled = false;
 });
 oLoad();
+
+// ---------- What needs me: one list on the first tab. Each button opens the form with what is known filled in; saving stays my press
+const deeds = [];   // what the buttons in the lists below do
+const deed = (text, fn, ghost) => `<button class="btn small${ghost ? " ghost" : ""}" type="button" data-deed="${deeds.push(fn) - 1}">${esc(text)}</button>`;
+document.addEventListener("click", e => { const b = e.target.closest("[data-deed]"); if (b) deeds[+b.dataset.deed](b); });
+const row = (title, small, buttons) => `<div class="qitem"><div class="who"><b>${title}</b><small>${small}</small></div><div class="right">${buttons}</div></div>`;
+const some = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+const decideOn = p => () => { cur = p; openForm(); };
+function nShow() {
+  const rows = [];
+  for (const p of toDecide.filter(p => !sent[p.id])) rows.push(row(`Decide on ${label(p)}`, `Drawn ${fmt(p.date)}. ${p.ai ? `The AI says ${WORD[p.ai.result]}; its calls are filled in, and I can change each one.` : (p.stalemates || []).length ? "The two AIs couldn't agree, so it is my call alone." : "There is no AI verdict. I can wait for one or decide without it."}`, deed("Decide", decideOn(p))));
+  for (const r of rq.filter(r => r.stopped && !sent[r.id])) rows.push(row(`Research on ${esc(r.ticker || r.id)} has stopped`, esc(r.why), deed("Open", () => go("decide"))));
+  if (heldCount) rows.push(row(some(heldCount, "comment") + " to check", "Held by the automatic checker until I approve or reject.", deed("Open", () => go("comments"))));
+  for (const r of rDue.filter(r => !reviewed.has(r.id))) rows.push(row(`Review ${label(wcHeld.find(p => p.id === r.id))}`, `${esc(DUE_KIND[r.kind] || "Due a review")}, ${fmt(r.date)}. ${esc(r.why)}`, deed("Review", () => openReview(r.id, r.kind))));
+  if (pmDue) rows.push(row(some(pmDue, "post-mortem") + " to write", "Each sale the Warren–Charlie Portfolio chose to make gets one.", deed("Write", () => go("lessons"))));
+  if (lettersDue.length) rows.push(row(lettersDue.length === 1 ? `Write the ${lettersDue[0]} letter` : `${lettersDue.length} annual letters to write (${lettersDue.at(-1)} to ${lettersDue[0]})`, "The numbers are filled in; the words are mine.", deed("Write", () => go("letter"))));
+  for (const j of oOld) { const p = pickById(j.id); rows.push(row(`${p ? label(p) : esc(j.id)}: research unfinished for ${oAgo(j.since)}`, "The free AIs keep trying. I can also finish it with an AI of my own.", deed("Open", () => go("myai"), true))); }
+  for (const j of jobs.filter(jobBad)) rows.push(row(`${esc(j.name)}: ${j.off ? "switched off" : "failed last time"}`, `${j.off ? "GitHub switched its schedule off. Run it once to switch it back on." : `On ${esc(when(j.last.at))}.${j.next ? ` It runs again by itself on ${esc(when(j.next))}.` : ""}`}`, deed("Open", () => go("jobs"))));
+  const fold = rows.length > 8 ? rows.splice(6) : [], open = $("#nMore")?.open;
+  $("#nList").innerHTML = rows.length ? rows.join("") + (fold.length ? `<details class="fold2" id="nMore"${open ? " open" : ""}><summary>${fold.length} more</summary><div class="in">${fold.join("")}</div></details>` : "")
+    : '<p class="empty">Nothing needs me right now.</p>';
+}
+
+// ---------- Reminders the jobs left (GitHub issues). The desk works out which ones look settled; I clear them
+let rems = null, remErr = "";
+const byTicker = t => D.picks.filter(p => p.ticker === t || (p.old_tickers || []).includes(t)).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+// [kind, title pattern: ticker first, then the date]
+const REM = [["Decisions", /^(?:-?\d+ of \d+ days left to decide|Decision still open after \d+ days): (\S+) \(drawn (\S+)\)/], ["Reviews", /^(?:Annual review due|Event review due|Quarterly report to read|Merger review (?:due|overdue)|Review (?:due|overdue)): (\S+)(?:.*?\((?:by )?(\d{4}-\d\d-\d\d)\))?/],
+  ["Company news", /^Corporate event check: (\S+) \((\S+)\)/], ["Price jumps", /^Price jump for (\S+) on (\S+) with/], ["Stored prices", /^Stored prices of (\S+) need/], ["Price checks", /^Price check: (\S+) differs/],
+  ["Jobs", /^(?:.+ (?:failed on|missed its) |The live site|Live prices failing)/], ["Comments", /^Comments are waiting/], ["Research", /^Research for (\S+) stopped/]];
+function remRead(r) {   // what a reminder is about, whether it looks settled, and what its button opens
+  const [kind, rx] = REM.find(([, rx]) => rx.test(r.title)) || ["Other", null], [, t, day] = rx ? rx.exec(r.title) : [], p = t && byTicker(t), held = p && allHeld.some(h => h.id === p.id), inWc = p && wcHeld.some(h => h.id === p.id);
+  const from = /filed (\d{4}-\d\d-\d\d)|on (\d{4}-\d\d-\d\d)/.exec(r.body), since = kind === "Reviews" ? (from && (from[1] || from[2])) || day : day;
+  const x = {...r, kind, settled: "", act: ""};
+  if (kind === "Decisions" && p) {
+    if (p.date === day && p.decision !== "pending") x.settled = `I decided on ${p.ticker}`;
+    else if (p.decision === "pending" && !sent[p.id]) x.act = deed("Decide", decideOn(p));
+  } else if (kind === "Reviews" && p) {
+    const done = since && (p.reviews || []).find(v => v.date >= since);
+    if (done) x.settled = `${p.ticker} was reviewed on ${fmt(done.date)}`;
+    else if (!inWc) x.settled = `the Warren–Charlie Portfolio no longer holds ${p.ticker}`;
+    else x.act = deed("Review", () => openReview(p.id, /^Annual/.test(r.title) ? "annual" : /^Quarterly/.test(r.title) ? "quarterly" : /drawn again/.test(r.title) ? "redraw" : "event"));
+  } else if (["Company news", "Price jumps", "Stored prices", "Price checks"].includes(kind) && p) {
+    const news = kind === "Company news" && (p.corporate || []).find(c => c.date >= day);
+    if (!held) x.settled = `neither portfolio holds ${p.ticker} any more`;
+    else if (news) x.settled = `company news of ${fmt(news.date)} is on the record for ${p.ticker}`;
+    else if (kind === "Company news") x.act = deed("Record it", () => openNews({id: p.id, date: day, note: `Source: SEC filing of ${fmt(day)}, ${(/https:\/\/\S+/.exec(r.body) || [""])[0]}`}, "The company, the filing date and the source are filled in. I pick what happened and check the date against the filing."));
+    else {
+      const miss = /has a (dividend|split) of ([\d.e+-]+) on (\d{4}-\d\d-\d\d)/.exec(r.body), jump = kind === "Price jumps" && /closed at ([\d.]+) on \S+ and ([\d.]+) on/.exec(r.body), q = jump && +jump[1] / +jump[2];
+      const fill = miss ? {act: miss[1] === "dividend" ? "late_dividend" : "late_split", date: miss[3], x: miss[2]} : q ? {act: "late_split", date: day, x: q >= 1 ? Math.round(q) : +(1 / Math.round(1 / q)).toFixed(6)} : {act: "late_split"};
+      x.act = deed("Record it", () => openNews({id: p.id, ...fill}, miss ? "Filled in from one price source, which can be wrong. I check it against the company's own announcement and name that below." : q ? "The number of shares is only a guess from the jump in the price. I check it against the company's own announcement and name that below." : "Only the company is filled in. If a split or a dividend is missing, I look it up and record it here."));
+    }
+  } else if (kind === "Jobs") {
+    const m = /^(.+?) (?:failed on|missed its) /.exec(r.title), j = m && jobs.find(j => j.title === m[1] || j.title.startsWith(m[1] + " ("));
+    if (j && j.key !== "research" && j.good && j.good.at > r.at) x.settled = `${j.name} has worked since, on ${when(j.good.at)}`;
+    else x.act = deed("Open the jobs", () => go("jobs"), true);
+  } else if (kind === "Comments") { if (heldCount === 0) x.settled = "no comment is waiting"; else x.act = deed("Open", () => go("comments")); }
+  else if (kind === "Research" && p) { if (p.ai || p.decision !== "pending") x.settled = `${p.ticker} has its verdict or my decision`; else x.act = deed("Open", () => go("decide")); }
+  return x;
+}
+const linked = t => esc(t).replace(/https:\/\/[^\s<)]+/g, u => { const end = /[.,:]+$/.exec(u)?.[0] || "", a = u.slice(0, u.length - end.length); return `<a href="${a}" target="_blank" rel="noopener">${a}</a>${end}`; });
+function remShow() {
+  if (remErr) { $("#remReady").hidden = true; $("#remList").innerHTML = `<p class="empty">Couldn't load them just now (${esc(remErr)}). Reload the page to try again.</p>`; return; }
+  if (!rems) return;
+  const all = rems.map(remRead), ready = all.filter(x => x.settled), open = all.filter(x => !x.settled), was = new Set($$("#remList .fold2[open]").map(d => d.dataset.k));
+  $("#remReady").hidden = !ready.length;
+  $("#remReady").innerHTML = ready.length ? `<b>${some(ready.length, "reminder looks", "reminders look")} settled already</b><ul>${ready.map(x => `<li>${esc(x.title)}: ${esc(x.settled)}.</li>`).join("")}</ul>
+    <div class="actions">${deed(`Clear ${ready.length === 1 ? "it" : `these ${ready.length}`}`, b => remSet(ready.map(x => x.n), b))}</div>` : "";
+  const kinds = [...REM.map(k => k[0]), "Other"].map(k => [k, open.filter(x => x.kind === k)]).filter(([, xs]) => xs.length);
+  $("#remList").innerHTML = kinds.map(([k, xs]) => `<details class="fold2" data-k="${k}"${was.has(k) ? " open" : ""}><summary>${k} <span class="pill flag">${xs.length}</span></summary><div class="in">${xs.map(x =>
+    `<div class="qitem"><div class="who"><b>${esc(x.title)}</b><small>${esc(when(x.at))}</small><details><summary>Read it</summary><div class="rtext">${linked(x.body)}</div><a href="${esc(x.url)}" target="_blank" rel="noopener">See it on GitHub</a></details></div>
+    <div class="right">${x.act}${deed("Dealt with", b => remSet([x.n], b), true)}</div></div>`).join("")}</div></details>`).join("") || `<p class="empty">${ready.length ? "No other reminder is open." : "No reminder is open."}</p>`;
+}
+async function remSet(numbers, b, open) {
+  b.disabled = true; status($("#remRes"), "wait", "Saving…");
+  try {
+    const kept = open ? undone : rems.filter(r => numbers.includes(r.n)), j = await deskApi("reminders-set", {numbers, open: Boolean(open)});
+    if (open) { rems = [...rems, ...kept.filter(r => j.done.includes(r.n))].sort((x, y) => y.n - x.n); }
+    else { rems = rems.filter(r => !j.done.includes(r.n)); undone = kept.filter(r => j.done.includes(r.n)); }
+    remShow();
+    status($("#remRes"), j.why ? "wait" : "ok", (open ? "<b>Put back.</b>" : `<b>Cleared ${some(j.done.length, "reminder")}.</b> ${deed("Put back", b2 => remSet(j.done, b2, true), true)}`) + (j.why ? ` The others couldn't be changed: ${esc(j.why)}.` : ""));
+  } catch (e) { b.disabled = false; status($("#remRes"), "err", "<b>Not saved.</b> " + esc(e.message)); }
+}
+let undone = [];   // the last ones cleared, in case I want them back
+function openNews(f, hint) {   // the company news form, filled in; I check it and press Save
+  go("events"); $("#kId").value = f.id; $("#kAct").value = f.act || "cash_takeover"; kSync();
+  $("#kDate").value = f.date || today; $("#kNote").value = f.note || ""; $("#kDiv").value = f.act === "late_dividend" ? f.x : ""; $("#kSplit").value = f.act === "late_split" && f.x ? f.x : "";
+  status($("#kStatus"), "wait", "<b>Not saved yet.</b> " + esc(hint)); $("#kForm").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+// ---------- The automatic jobs (api/_jobs.js)
+let jobs = [], jTimer = 0;
+const jobBad = j => j.off || (j.last && j.last.state === "failed" && j.key !== "research");   // stopped research has its own line under Decide
+const J_PILL = {ok: ["pass", "Worked"], failed: ["fail", "Failed"], running: ["wait", "Running now"], waiting: ["wait", "Waiting its turn"], cancelled: ["flag", "Cancelled"]};
+const J_BY = {itself: "by itself", hand: "started by hand or by another job", change: "after a change"};
+function jShow() {
+  const was = Object.fromEntries($$("#jList .fold2").map(d => [d.dataset.k, d.open])), picked = Object.fromEntries($$("#jList select").map(x => [x.dataset.pick, x.value]));
+  $("#jList").innerHTML = [["record", "The record"], ["ai", "The AIs"], ["checks", "Checks and backups"]].map(([k, name]) => {
+    const js = jobs.filter(j => j.group === k), bad = js.filter(j => jobBad(j) || (j.last && j.last.state === "failed")).length, on = js.filter(j => j.last && !j.last.ended).length;
+    return `<details class="fold2" data-k="${k}"${was[k] ?? (bad > 0 || k === "record") ? " open" : ""}><summary>${name} <span class="pill ${bad ? "fail" : "pass"}">${bad ? some(bad, "needs", "need") + " a look" : "All fine"}</span>${on ? `<span class="pill wait">${on} running</span>` : ""}</summary><div class="in">${js.map(j => {
+      const L = j.last, [cls, word] = j.off ? ["fail", "Switched off"] : j.error ? ["flag", "Unknown"] : L ? J_PILL[L.state] : ["flag", "Never run yet"];
+      const lines = [j.does + (j.note ? " " + j.note : ""), `${j.times}.${j.next && !j.off ? ` Next: ${when(j.next)}.` : ""}`,
+        j.error ? `Couldn't read how it did: ${j.error}.` : L ? `Last ${L.ended ? "run" : "started"}: ${when(L.at)}, ${J_BY[L.by]}.${L.state !== "ok" && L.ended && j.good ? ` It last worked on ${when(j.good.at)}.` : ""}` : ""];
+      return `<div class="qitem job" data-job="${esc(j.key)}"><div class="who"><b>${esc(j.name)}</b>${lines.filter(Boolean).map(t => `<small>${esc(t)}</small>`).join("")}${L ? `<small><a href="${esc(L.url)}" target="_blank" rel="noopener">Its log on GitHub</a></small>` : ""}</div>
+      <div class="right"><span class="pill ${cls}">${word}</span>${j.choose ? Object.entries(j.choose).map(([n, xs]) => `<select data-pick="${esc(n)}" aria-label="${esc(j.chooseLabel)}">${xs.map(v => `<option value="${esc(v)}"${picked[n] === v ? " selected" : ""}>${esc(j.chooseLabel)} ${esc(v)}</option>`).join("")}</select>`).join("") : ""}
+      ${j.key === "weekly" ? deed("Draw a company", () => go("draw"), true) : ""}${j.can ? `<button class="btn small ghost" type="button" data-run="${esc(j.key)}"${L && !L.ended ? " disabled" : ""}>${esc(j.label)}</button>` : ""}</div>
+      <div class="status" role="status"></div></div>`; }).join("")}</div></details>`; }).join("");
+  badge("automation", jobs.filter(jobBad).length);
+}
+async function jLoad() {
+  clearTimeout(jTimer); $("#jRefresh").disabled = true;
+  try {
+    jobs = (await deskApi("jobs")).jobs; const said = $$("#jList .job .status.show").map(x => [x.closest(".job").dataset.job, x.className, x.innerHTML]);
+    jShow(); for (const [k, c, h] of said) { const el = $(`[data-job="${k}"] .status`); el.className = c; el.innerHTML = h; }
+    $("#jAt").textContent = "Checked " + new Date().toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"}); nShow(); remShow();
+  } catch (e) { $("#jAt").textContent = ""; if (!jobs.length) $("#jList").innerHTML = `<p class="empty">Couldn't load them just now (${esc(e.message)}). Press Check again.</p>`; else $("#jAt").textContent = "Couldn't check again: " + e.message; }
+  $("#jRefresh").disabled = false;
+  if (jobs.some(j => j.last && !j.last.ended)) jTimer = setTimeout(function again() { if (tabNow === "automation" && !document.hidden) jLoad(); else jTimer = setTimeout(again, 20000); }, 20000);   // follows a running job while I look
+}
+$("#jRefresh").onclick = jLoad;
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-run]"); if (!b) return;
+  const j = jobs.find(x => x.key === b.dataset.run), it = b.closest(".job"), st = it.querySelector(".status");
+  if (j.ask && !confirm(j.ask)) return;
+  b.disabled = true; status(st, "wait", "Starting…");
+  try {
+    await deskApi("job-run", {job: j.key, ...Object.fromEntries([...it.querySelectorAll("[data-pick]")].map(x => [x.dataset.pick, x.value]))});
+    status(st, "ok", "<b>Started.</b> It shows here as running within a few seconds."); watchSite(); setTimeout(jLoad, 6000);
+  } catch (err) { b.disabled = false; status(st, "err", "<b>Didn't start.</b> " + esc(err.message)); }
+});
+
+// ---------- After I save something, the desk watches for the rebuilt site and offers a reload; it never reloads by itself
+let siteTag = null, siteTimer = 0;
+const siteMark = () => fetch("data/site.json", {method: "HEAD", cache: "no-store"}).then(r => r.ok ? r.headers.get("etag") : null).catch(() => null);
+function watchSite() {
+  clearTimeout(siteTimer); let left = 40;
+  const look = async () => { const t = await siteMark(); if (t && siteTag && t !== siteTag) { $("#updated").hidden = false; return; } siteTag ||= t; if (left-- > 0) siteTimer = setTimeout(look, 30000); };
+  siteTimer = setTimeout(look, 30000);
+}
+siteMark().then(t => siteTag = t);
+$("#reload").onclick = () => location.reload();
+
+nShow(); jLoad();
+deskApi("reminders").then(j => { rems = j.reminders; }, e => { remErr = e.message; }).then(remShow);
+if (!go(location.hash.slice(1), false)) showTab("today");
 </script></body></html>

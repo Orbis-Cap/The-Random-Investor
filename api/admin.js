@@ -25,6 +25,7 @@ import { BRANCH, DATA_REPO, getFile, writeLines, lines, locked, gh as ghc, ensur
 import { letterDraft, letterYears } from "./_letter.js";
 import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, modelLabel, askChain, latestBlinded, overallOf, verdictSig, verdictHash, callable } from "./_ask.js";
 import { lookup } from "./_prices.js";
+import { jobList, runJob, reminders, setReminders } from "./_jobs.js";
 
 const REPO = process.env.TRI_REPO || "Orbis-Cap/The-Random-Investor";
 const AUTHOR = { name: "Orbis-Cap", email: "367696448+Orbis-Cap@users.noreply.github.com" };
@@ -261,6 +262,7 @@ async function modelChain() {
   try { const m = JSON.parse(await readMain("research/models-in-use.json") || "{}"); const c = callable(m.chain); if (c.length) return c; } catch {}
   return ["openrouter:openrouter/free"];
 }
+const isLive = async () => JSON.parse(await readMain("config/mode.json") || "{}").mode === "live";   // or still the test record
 const validId = id => /^[A-Za-z0-9-]{3,40}$/.test(id);
 // ---------------------------------------------------------------- the AI for a retry (research.yml research_model / review_model)
 // The research job's own list of free models (research/models-in-use.json), not the "any free model" router. A chosen model is
@@ -480,6 +482,24 @@ export default async function handler(req, res) {
   if (req.method === "GET" && action === "price") {   // the price look-up: any U.S. ticker, now or on a past date
     try { return res.status(200).json(await lookup(q.ticker, String(q.date || ""))); }
     catch (e) { return res.status(e.code || 502).json({ error: e.message }); }
+  }
+  // The automatic jobs (how they did, when they run next, a button for each) and the reminders they open (see _jobs.js)
+  if (req.method === "GET" && action === "jobs") {
+    try { return res.status(200).json({ jobs: await jobList(gh, REPO, await isLive()) }); }
+    catch (e) { return res.status(502).json({ error: "Couldn't read the jobs: " + e.message }); }
+  }
+  if (req.method === "GET" && action === "reminders") {
+    try { return res.status(200).json({ reminders: await reminders(gh, REPO) }); }
+    catch (e) { return res.status(502).json({ error: "Couldn't read the reminders: " + e.message }); }
+  }
+  if (req.method === "POST" && (action === "job-run" || action === "reminders-set")) {
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
+    const b = await body(req);
+    try {
+      if (action === "job-run") { await runJob(gh, REPO, await isLive(), b); return res.status(200).json({ ok: true }); }
+      return res.status(200).json({ ok: true, ...await setReminders(gh, REPO, b) });
+    } catch (e) { return res.status(+e.code || 502).json({ error: e.message }); }
   }
   if (req.method === "POST" && action === "moderate") {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
