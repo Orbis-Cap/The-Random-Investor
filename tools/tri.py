@@ -146,7 +146,7 @@ def to_site(res, evs, sample, as_of, head, data):
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=base.get("model"), protocol=base.get("protocol"), result=base.get("result"), date=base["date"],
                                   calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
-                                  rerun_reason=plain_reason(base.get("rerun_reason")), review=base.get("review"), own_ai=base.get("own_ai"),
+                                  rerun_reason=plain_reason(base.get("rerun_reason")), review=base.get("review"), done_by=base.get("done_by"),
                                   revised={k: v["revised_from"] for k, v in base["tests"].items() if isinstance(v, dict) and v.get("revised_from")},
                                   replaced=replaced_verdicts(evs, cid, base),
                                   research=research_detail(cid, base, display_name(c.get("name")))) if base else None,
@@ -154,7 +154,7 @@ def to_site(res, evs, sample, as_of, head, data):
                                      commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
                           agreement=agreement(base, dec),
                           ai_review=latest_review(evs, cid, display_name(c.get("name"))),
-                          stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []), own_ai=s.get("own_ai"),
+                          stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []), done_by=s.get("done_by"),
                                            rerun_reason=plain_reason(s.get("rerun_reason")), set_aside=s.get("supersedes"),
                                            research=research_detail(cid, s, display_name(c.get("name")))) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
@@ -220,7 +220,7 @@ def latest_review(evs, cid, name=None):
     if not v:
         return None
     return dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), calibrated=v.get("calibrated"),
-                tests=ai_results(v), review=v.get("review"), own_ai=v.get("own_ai"), research=research_detail(cid, v, name))
+                tests=ai_results(v), review=v.get("review"), done_by=v.get("done_by"), research=research_detail(cid, v, name))
 
 
 def summary_by_rule(tests, overall, t7=None):

@@ -51,9 +51,9 @@
   },
   {
    "version": "4.1",
-   "sha256": "84c411c92c054206616f38355e011de45e4cc233785848694077857602bbeb3a",
+   "sha256": "c3a8cef524773d8fc91fb7b149242b3d0fa776342c92a1b463a2e521cbb0b51f",
    "from": "2026-12-23",
-   "note": "Section 4e: unfinished parts may be done by an AI the owner uses, named on the record. No test, step or threshold changed."
+   "note": "Section 4e: any named AI model may do the work, finished parts are kept, and the record names the model behind each part. No test, step or threshold changed."
   }
  ]
 }

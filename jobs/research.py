@@ -882,9 +882,7 @@ def main():
     rec = dict(models_chain=in_use, schema_version="1.4", protocol_version=rules["protocol"], protocol_sha256=rules["protocol_sha256"], kind=a.kind, judged_at=dict(date=a.date, price=a.price),
                models=used, runs=runs, combined=combo, combined_before_review=first, review=rev, consensus=rev["outcome"] == "agreed", pack_file=pack_f,
                parts_kept_from=(st["saved_at"] if st["saved_at"][:10] != dt.date.today().isoformat() else None))   # parts finished on an earlier day
-    own = outside.own_parts(st)   # section 4e: the parts an AI the owner uses finished, named on the record
-    if own:
-        rec["own_ai"] = own
+    rec["done_by"] = parts = outside.done_by(st)   # section 4e: the AI behind each part, named on the record
     if rm or vm:   # chosen on the desk for this retry (only written when chosen, so other records keep their shape)
         rec["chosen_models"] = {"research": rm or "automatic", "review": vm or "automatic"}
     if edits:   # the version (a fingerprint) of each edited prompt used; the text stays private
@@ -897,7 +895,7 @@ def main():
     import hashlib
     rec_sha = hashlib.sha256(open(os.path.join(outdir, fname), "rb").read()).hexdigest()   # the record pins the research file
     if rev["outcome"] != "agreed":   # the owner's rule: no consensus, no verdict (section 4d)
-        ev = dict(type="ai_no_consensus", date=a.date, id=a.id, kind=a.kind, **rules, model=",".join(used), research_state=st["state_id"], **({"own_ai": own} if own else {}),
+        ev = dict(type="ai_no_consensus", date=a.date, id=a.id, kind=a.kind, **rules, model=",".join(used), research_state=st["state_id"], done_by=parts,
                   file=f"research/{a.id}/{fname}", file_sha256=rec_sha, disputed=[TEST_KEYS[i - 1] for i in rev["disputed"]],
                   reviewers=rev.get("reviewers") or [rev["reviewer"]], rounds=_rounds(rev))
         if earlier and a.kind == "entry":   # a re-run that stalls sets the earlier verdict aside too (the owner sees no AI verdict)
@@ -910,13 +908,11 @@ def main():
             add(ev)
         print(f"No consensus after {_rounds(rev)} rounds of questions on {ev['disputed']}: no verdict posted; the stalemate is recorded.")
         return
-    ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=len(st["code_versions"]) == 1 and not own and _m.calibrated(in_use, writers), **rules, research_state=st["state_id"], kind=a.kind, result=combo["overall"],
+    ev = dict(type="ai_verdict", date=a.date, id=a.id, model=",".join(used), calibrated=len(st["code_versions"]) == 1 and _m.calibrated(in_use, writers), **rules, research_state=st["state_id"], kind=a.kind, result=combo["overall"],
              tests={TEST_KEYS[t["id"] - 1]: {"result": t["result"], "one_liner": t.get("one_liner", ""), "votes": t["votes"],
                                             **({"revised_from": t["revised_from"]} if t.get("revised_from") else {}), **({"disputed": True} if t.get("disputed") else {})}
                     for t in combo["tests"]},
-             disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}", file_sha256=rec_sha, review=review_summary(rev))
-    if own:
-        ev["own_ai"] = own
+             disagreements=combo["disagreements"], test7=pack["test7"], file=f"research/{a.id}/{fname}", file_sha256=rec_sha, review=review_summary(rev), done_by=parts)
     vedits = {n: v for n, v in {**edits, **prompts.verdict_edits()}.items() if prompts.PROMPTS[n]["verdict"]}
     if vedits:
         ev["prompt_edits"] = vedits   # versions only (the text stays private); part of the calibrated code version

@@ -71,7 +71,7 @@ def desk(monkeypatch, tmp_path):
         return json.dumps(free[model].pop(0))
     monkeypatch.setattr(research, "ask", ask)
     monkeypatch.setattr(models, "choose", lambda: dict(chain=["gemini:gemini-4-one", "openrouter:big-70b"]))
-    monkeypatch.setattr(models, "calibrated", lambda *a: True)
+    monkeypatch.setattr(models, "calibrated", lambda info, used=None: all(u.startswith("gemini:") for u in used or []))   # only the Gemini model passed calibration
     packs = []
 
     def pack(cid, date, price, comp=None):
@@ -141,7 +141,7 @@ def test_nothing_free_then_my_ai_then_the_free_ai_finishes(desk):
     assert desk.run() is None
     ev, rec = desk.verdict(), desk.record()
     assert ev["result"] == "pass" and ev["calibrated"] is False
-    assert ev["own_ai"] == {"ai": ["Claude Opus 5"], "parts": ["Warren Bot", "Munger Bot (6 of 7 tests)"]}
+    assert ev["done_by"][:3] == [dict(part="Warren Bot", by=["own:Claude Opus 5"]), dict(part="Munger Bot", by=["own:Claude Opus 5", "gemini:gemini-4-one"]), dict(part="Abacus Bot", by=["gemini:gemini-4-one"])]
     assert ev["model"] == "own:Claude Opus 5,own:Claude Opus 5,gemini:gemini-4-one"
     munger = rec["runs"][1]
     assert munger["tests_by"]["4"] == "gemini:gemini-4-one" and munger["tests"][3]["result"] == "fail" and munger["tests"][2]["result"] == "pass"
@@ -175,7 +175,7 @@ def test_the_free_bots_are_done_and_my_ai_reviews(desk):
     assert desk.run() is None
     ev = desk.verdict()
     assert ev["review"]["reviewer"] == "own:ChatGPT GPT-6" and ev["review"]["rounds"] == 1
-    assert ev["own_ai"]["parts"] == ["Review Bot"] and ev["model"].count("gemini-4-one") == 3
+    assert ev["done_by"][3:] == [dict(part="Review Bot", by=["own:ChatGPT GPT-6"]), dict(part="Answers to the Review Bot", by=["gemini:gemini-4-one"])] and ev["model"].count("gemini-4-one") == 3
     assert sum(1 for m, p in desk.asked) == 4                      # three bots and one answer; nothing was asked twice
 
 

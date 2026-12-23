@@ -2,7 +2,7 @@
    Used by ledger.html, and written into the one-page record by tools/record_html.py, so it stands on its own. */
 window.TRI_ENTRY = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const LABEL = {own_ai: "Finished with an AI I use myself", ai: "AI", parts: "Parts it did", research_state: "Number of the kept research", seq: "Entry number", v: "Format version", prev: "Previous entry's fingerprint", hash: "This entry's fingerprint", id: "Company number", cik: "SEC company number",
+  const LABEL = {done_by: "The AI behind each part", part: "Part", by: "AI model", research_state: "Number of the kept research", seq: "Entry number", v: "Format version", prev: "Previous entry's fingerprint", hash: "This entry's fingerprint", id: "Company number", cik: "SEC company number",
     file_sha256: "File's fingerprint", sha256: "Fingerprint", record_sha256: "Fingerprint of the one-page record", protocol_sha256: "Research rules' fingerprint", calibration_sha256: "Practice cases' fingerprint", universe_sha256: "Stock list's fingerprint",
     requested_at: "Asked for", request_on_record_at: "Request on the record", round_published_at: "Random number published", decided_at: "Decided", fetched_at: "List fetched", created: "Last refreshed by the exchange",
     round: "Random number's round", randomness: "The public random number", chain: "Which public random source", public_key: "The source's public key", signature: "The source's signature", signature_checked: "Signature checked",
@@ -36,7 +36,7 @@ window.TRI_ENTRY = (() => {
     if (k === "random_review" && /SHA-256/.test(v)) return "Once a year from each holding's first purchase, a public random number decides: odd means Sell, even means Hold";
     if (v === null || v === undefined || v === "") return "Not available";
     if (typeof v === "boolean") return v ? "Yes" : "No";
-    if (/^(model|reviewers?)$/.test(k)) return [...new Set(String(v).split(",").map(model))].join(", ");
+    if (/^(model|reviewers?|by)$/.test(k)) return [...new Set(String(v).split(",").map(model))].join(", ");
     if (typeof v === "number") return MONEY.has(k) ? "$" + v.toLocaleString("en-US", {maximumFractionDigits: 6, minimumFractionDigits: v % 1 ? 2 : 0}) : SHARE.has(k) ? +(v * 100).toFixed(4) + "%" : COUNT.has(k) ? v.toLocaleString("en-US") : String(v);
     if (WORDED.has(k)) return WORD[v] || v;
     if (DAY.test(v)) return day(v);

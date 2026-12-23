@@ -262,21 +262,18 @@ def runs_of(st):
     return runs, used, writers
 
 
-def own_parts(st):
-    """What the record says about the owner's AIs: {"ai": [names], "parts": [what they did]}, or None when they did nothing."""
-    ais, parts = [], []
+def done_by(st):
+    """Which AI did each part, the same way for every AI (protocol 4e): [{"part": "Warren Bot", "by": [models]}, ...]."""
+    out = []
     for role in ROLES:
-        mine = [i for i in need(st["kind"]) if is_own(((st["runs"].get(role) or {}).get("by") or {}).get(str(i), ""))]
-        if mine and not missing_tests(st, role):
-            parts.append(LABEL[PART[role]] + ("" if len(mine) == len(need(st["kind"])) else f" ({len(mine)} of {len(need(st['kind']))} tests)"))
-            ais += [st["runs"][role]["by"][str(i)] for i in mine]
-    for who, label in (("reviewer", "Review Bot"), ("researcher", "the research bots' answers")):
-        got = [x for x in st["tape"] if x["who"] == who]
-        mine = [x for x in got if is_own(x["spec"])]
-        if mine:
-            parts.append(label + ("" if len(mine) == len(got) else f" ({len(mine)} of {len(got)} rounds)"))
-            ais += [x["spec"] for x in mine]
-    return dict(ai=[nice(a) for a in dict.fromkeys(ais)], parts=parts) if parts else None
+        by = (st["runs"].get(role) or {}).get("by") or {}
+        if not missing_tests(st, role):
+            out.append(dict(part=LABEL[PART[role]], by=list(dict.fromkeys(by[str(i)] for i in need(st["kind"])))))
+    for who, label in (("reviewer", "Review Bot"), ("researcher", "Answers to the Review Bot")):
+        by = list(dict.fromkeys(x["spec"] for x in st["tape"] if x["who"] == who))
+        if by:
+            out.append(dict(part=label, by=by))
+    return out
 
 
 # ---------------------------------------------------------------- the file
