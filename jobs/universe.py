@@ -54,20 +54,34 @@ SHELL_SIC = {"6770"}
 STALE_DAYS = 30      # a shell that found its company changes its industry code, so each entry is read again after this
 
 
-def kind_of(sub):
+RECENT_DAYS = 730   # a fund form counts only if filed in the last two years: a former fund that became a company
+                    # (Global Self Storage, Seven Hills Realty) still has old N-CSRs among its filings
+
+
+def kind_of(sub, now=None):
     """'shell', 'fund', 'bdc' (kept in) or 'company', from a company's SEC submissions record."""
-    return kind_from(str(sub.get("sic") or ""), forms_of(sub))
+    return kind_from(str(sub.get("sic") or ""), forms_of(sub), now)
 
 
 def forms_of(sub):
-    return sorted(set((sub.get("filings", {}).get("recent", {}) or {}).get("form") or []) & SEEN_FORMS)
+    """{form: latest filing date} for the forms that tell a fund or a BDC from a company."""
+    rec = sub.get("filings", {}).get("recent", {}) or {}
+    out = {}
+    for f, d in zip(rec.get("form") or [], rec.get("filingDate") or []):
+        if f in SEEN_FORMS and d > out.get(f, ""):
+            out[f] = d
+    return dict(sorted(out.items()))
 
 
-def kind_from(sic, forms):
-    forms = set(forms)
+def kind_from(sic, forms, now=None):
+    now = now or dt.date.today().isoformat()
+    since = (dt.date.fromisoformat(now) - dt.timedelta(days=RECENT_DAYS)).isoformat()
+    recent = {f for f, d in forms.items() if d >= since}
     if sic in SHELL_SIC:
         return "shell"
-    return "fund" if forms & FUND_FORMS else "bdc" if forms & BDC_FORMS and "N-54C" not in forms else "company"
+    if recent & FUND_FORMS:
+        return "fund"
+    return "bdc" if set(forms) & BDC_FORMS and "N-54C" not in forms else "company"
 
 
 def load_kinds():
@@ -77,7 +91,7 @@ def load_kinds():
         kinds = json.load(open(SEC_KINDS))
     except (OSError, ValueError):
         return {}
-    return {t: dict(v, kind=kind_from(v.get("sic", ""), v["forms"])) for t, v in kinds.items() if "forms" in v}
+    return {t: dict(v, kind=kind_from(v.get("sic", ""), v["forms"])) for t, v in kinds.items() if isinstance(v.get("forms"), dict)}
 
 
 def sec_ciks(fetch=None):
@@ -101,7 +115,7 @@ def refresh_kinds(tickers, limit, fetch=None, now=None, ciks=None):
         except Exception as e:
             print(f"{t}: SEC lookup failed ({e}); tried again next time")
             continue
-        kinds[t] = dict(cik=ciks[t], kind=kind_of(sub), sic=str(sub.get("sic") or ""), forms=forms_of(sub), checked=now)
+        kinds[t] = dict(cik=ciks[t], kind=kind_of(sub, now), sic=str(sub.get("sic") or ""), forms=forms_of(sub), checked=now)
         time.sleep(0.13)
     for t in [t for t in kinds if t not in tickers]:
         del kinds[t]                       # no longer listed
