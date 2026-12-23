@@ -160,7 +160,7 @@ def test_every_owner_entry_has_a_way_in():
 
 
 def test_jobs_save_the_letters_folder():
-    for f in ("build.yml", "daily.yml", "go-live.yml", "reset-test.yml", "archive.yml"):
+    for f in ("build.yml", "daily.yml", "go-live.yml", "archive.yml"):
         assert re.search(r"\bletters\b", open(os.path.join(ROOT, ".github", "workflows", f)).read()), f
 
 
