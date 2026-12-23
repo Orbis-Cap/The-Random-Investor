@@ -3,7 +3,7 @@
  "bot": "Munger Bot",
  "role": "munger",
  "model": "openrouter:nvidia/nemotron-3.5-super-vl:free",
- "written": "2026-12-19T16:22Z",
+ "written": "2026-12-22T23:43Z",
  "note": "Plain-words retelling of Munger Bot's own working (house style). The calls are the research file's.",
  "tests": {
   "understand": "Pass. It runs a plain digital toll bridge for web addresses. All four core questions are answered directly from the filing. Revenue comes from 173.5 million active .com and .net registrations.",
@@ -15,175 +15,175 @@
  "long": {
   "understand": [
    {
-    "point": "**What it sells**",
+    "point": "What it sells",
     "detail": "The firm sells authoritative directory and registration services for .com, .net, .name, and .cc names, plus root zone services and two global root servers."
    },
    {
-    "point": "**Who pays**",
+    "point": "Who pays",
     "detail": "Registrars are the direct customers, while end-user registrants seek online identities and pay for reliable, secure, always-on access to communicate and transact."
    },
    {
-    "point": "**Main costs**",
-    "detail": "Salaries and benefits cost $244.6 million, stock-based pay $69.7 million, equipment and software $50.2 million, and registry fees to Name D $47.8 million."
+    "point": "Main costs",
+    "detail": "Salaries and benefits cost $244.6 million, stock-based pay $69.7 million, equipment and software $50.2 million, and registry fees to ICANN $47.8 million."
    },
    {
-    "point": "**Profit drivers**",
+    "point": "Profit drivers",
     "detail": "New registrations, renewal rates, and allowed wholesale price increases drive revenue over a mostly fixed infrastructure cost base."
    },
    {
-    "point": "**One segment**",
+    "point": "One segment",
     "detail": "The company reports a single operating segment, and the annual report describes that entire business in one place."
    },
    {
-    "point": "**Fatal unknowns check**",
+    "point": "Fatal unknowns check",
     "detail": "No unproven product or pending lawsuit decides more than half of expected revenue; the arbitration touches only an unlaunched domain."
    },
    {
-    "point": "**Contract length**",
+    "point": "Contract length",
     "detail": "Revenue flows from 173.5 million active .com and .net registrations under a renewed agreement running through November 30, 2030."
    },
    {
-    "point": "**A toll bridge works**",
+    "point": "A toll bridge works",
     "detail": "A toll bridge works only while the road stays open and the contract holds."
    }
   ],
   "moat": [
    {
-    "point": "**Sole operator**",
+    "point": "Sole operator",
     "detail": "The firm is the sole registry operator for .com through November 30, 2030, and for .net through June 30, 2029."
    },
    {
-    "point": "**Domain base**",
+    "point": "Domain base",
     "detail": "Active .com and .net registrations reached 173.5 million in 2025, up from 169.0 million in 2024 and 172.7 million in 2023."
    },
    {
-    "point": "**Pricing power**",
+    "point": "Pricing power",
     "detail": "Wholesale prices rose to $10.26 for .com and $10.91 for .net, while the renewal rate climbed to 75.4 percent."
    },
    {
-    "point": "**Margin leadership**",
+    "point": "Margin leadership",
     "detail": "Ten-year average gross margin, or profit after direct costs, is 85.54 percent against a peer median of 71.28 percent, and operating margin, or profit after running costs, averages 64.87 percent versus a peer median of minus 0.19 percent."
    },
    {
-    "point": "**Margin trend**",
+    "point": "Margin trend",
     "detail": "Gross margin moved 2.61 points from its ten-year average, with negative meaning expansion, beating the peer median improvement of 1.82 points."
    },
    {
-    "point": "**Customer concentration**",
+    "point": "Customer concentration",
     "detail": "The largest customer is 31 percent of revenue, below half, and a filing note says losing that registrar would shift registrants to other existing registrars."
    },
    {
-    "point": "**Rival pressure**",
+    "point": "Rival pressure",
     "detail": "Registrars may push rival domains, and the risk factors name no replacement technology able to displace .com within ten years."
    },
    {
-    "point": "**Moat durability**",
+    "point": "Moat durability",
     "detail": "Exclusivity, scale, pricing power within caps, and a growing domain base suggest the advantage should last ten years, subject to renewal after 2030."
    },
    {
-    "point": "**A toll owner**",
+    "point": "A toll owner",
     "detail": "A toll owner can raise prices only until travelers find another road."
    }
   ],
   "management": [
    {
-    "point": "**Clean restatements**",
+    "point": "Clean restatements",
     "detail": "The filings show zero restatement items over the last five or ten years."
    },
    {
-    "point": "**No enforcement**",
+    "point": "No enforcement",
     "detail": "The risk section discloses only a competitor's arbitration and routine matters, with no enforcement action against the company."
    },
    {
-    "point": "**Controls work**",
+    "point": "Controls work",
     "detail": "The internal control report concludes financial reporting is effective, with no material weakness and an auditor attestation."
    },
    {
-    "point": "**No related-party deals**",
+    "point": "No related-party deals",
     "detail": "The pay disclosure reports zero related-party transactions above $120,000 since January 1, 2025."
    },
    {
-    "point": "**Pay versus results**",
+    "point": "Pay versus results",
     "detail": "Chief pay rose from $12.25 million in 2023 to $15.54 million in 2025 while operating income grew each year and shares shrank."
    },
    {
-    "point": "**No empire building**",
+    "point": "No empire building",
     "detail": "No acquisition above 10 percent of assets was made or written down in the last five years."
    },
    {
-    "point": "**Cash returned**",
+    "point": "Cash returned",
     "detail": "The company spent $858.6 million on buybacks in 2025 under a $1.50 billion authorization and began a quarterly dividend of $0.81."
    },
    {
-    "point": "**Honest disclosures**",
+    "point": "Honest disclosures",
     "detail": "Management disclosed the 2024 domain-base decline, lower interest income, higher interest expense, added legal costs, and the paused .web launch."
    },
    {
-    "point": "**Watchpoints remain**",
+    "point": "Watchpoints remain",
     "detail": "Missing insider trading records, rising chief pay, and insider ownership below one percent deserve continued sceptical monitoring."
    },
    {
-    "point": "**A good steward**",
+    "point": "A good steward",
     "detail": "A good steward keeps the house in order and does not borrow to buy back the furniture."
    }
   ],
   "balance": [
    {
-    "point": "**Not a bank**",
+    "point": "Not a bank",
     "detail": "The firm is not a bank or insurer, so the standard balance sheet test applies."
    },
    {
-    "point": "**Net debt too high**",
-    "detail": "Net debt means total debt minus cash and investments; total debt of $1,788.2 million minus cash and securities of $580.5 million leaves $1,207.7 million, or 1.5414 years of owner earnings."
+    "point": "Net debt too high",
+    "detail": "Net debt means total debt minus cash and investments; total debt of $1,788.2 million minus cash and securities of $580.5 million leaves $1,207.7 million, or 1.5 years of owner earnings."
    },
    {
-    "point": "**Peer comparison**",
-    "detail": "The peer median holds net cash of zero years, and even the peer 75th percentile is only 1.1577 years, so this firm does not meet the leverage test."
+    "point": "Peer comparison",
+    "detail": "The peer median holds net cash of zero years, and even the peer 75th percentile is only 1.2 years, so this firm does not meet the leverage test."
    },
    {
-    "point": "**Interest coverage**",
-    "detail": "Operating income of $1,121.0 million covers interest expense of $77.0 million 14.5584 times, well above the peer median of 2.9666 times."
+    "point": "Interest coverage",
+    "detail": "Operating income of $1,121.0 million covers interest expense of $77.0 million 14.6 times, well above the peer median of 3.0 times."
    },
    {
-    "point": "**Near-term debt covered**",
+    "point": "Near-term debt covered",
     "detail": "No debt is due within two years, and cash plus one year of owner earnings easily covers the $550.0 million of notes due 2027."
    },
    {
-    "point": "**No distress signs**",
+    "point": "No distress signs",
     "detail": "There is no going-concern warning, no covenant breach or waiver, and diluted shares shrank 13.15 percent over three years."
    },
    {
-    "point": "**A strong stream**",
+    "point": "A strong stream",
     "detail": "A strong stream of cash cannot fix a bucket that keeps leaking out the bottom."
    }
   ],
   "predict": [
    {
-    "point": "**No turnaround**",
+    "point": "No turnaround",
     "detail": "The company is not a turnaround, a young spin-off, or a single product facing patent expiry within five years."
    },
    {
-    "point": "**Contracts not cliffs**",
+    "point": "Contracts not cliffs",
     "detail": "The .net agreement ends June 30, 2029 and the .com agreement runs through November 30, 2030, but both are renewable service deals."
    },
    {
-    "point": "**Earnings streak**",
+    "point": "Earnings streak",
     "detail": "Operating income was positive in all ten known years, a 100 percent record that beats the peer 75th percentile of 92.5 percent."
    },
    {
-    "point": "**Revenue never fell**",
+    "point": "Revenue never fell",
     "detail": "Revenue rose every year from $1,142.2 million in 2016 to $1,656.6 million in 2025, with a worst peak-to-trough decline of zero percent."
    },
    {
-    "point": "**Risk factors checked**",
+    "point": "Risk factors checked",
     "detail": "The risk factors discuss cyberattacks, automated threats, data center interruptions, and routing dependencies, but not commodity prices or interest rates as material swing factors."
    },
    {
-    "point": "**Truncated text**",
+    "point": "Truncated text",
     "detail": "Over 44,707 characters of the risk section are truncated, so some longer-term competitive pressures may not be fully visible."
    },
    {
-    "point": "**A clock**",
+    "point": "A clock",
     "detail": "A clock that ticks every year is worth trusting—until the contract runs out."
    }
   ]

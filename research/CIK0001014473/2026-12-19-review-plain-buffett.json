@@ -3,14 +3,14 @@
  "bot": "Warren Bot",
  "role": "buffett",
  "model": "gemini:gemini-4-helium, openrouter:google/gemma-4-31b-it:free, openrouter:nvidia/nemotron-3.5-super-vl:free",
- "written": "2026-12-19T16:00Z",
+ "written": "2026-12-22T23:43Z",
  "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
  "tests": {
-  "understand": "Pass. VeriSign runs a plain toll-bridge business as the authoritative directory for .com and .net web addresses. Registrars pay wholesale fees each year so customers keep secure online identities across 173.5 million registrations. Operating costs cover staff, servers, and fees paid to Name D, with no confusing side lines. Existing registrations supply $1,656.6 million in revenue, and the same simple service should still be running ten years out.",
+  "understand": "Pass. VeriSign runs a plain toll-bridge business as the authoritative directory for .com and .net web addresses. Registrars pay wholesale fees each year so customers keep secure online identities across 173.5 million registrations. Operating costs cover staff, servers, and fees paid to ICANN, with no confusing side lines. Existing registrations supply $1,656.6 million in revenue, and the same simple service should still be running ten years out.",
   "moat": "Pass. VeriSign holds an exclusive, contract-backed hold on the .com and .net web directories, plus two of thirteen global root servers. Renewed contracts protect that position for years while permitting steady annual fee increases. Higher prices did not chase customers away, as renewals climbed and the domain base kept growing. Gross margins far outstrip industry peers and continue widening over time.",
   "economics": "Fail. Ten straight years of negative shareholders' equity leave key return-on-equity yardsticks uncomputable, while net debt lags peers and equity keeps shrinking. The underlying engine still mints cash every year with tiny upkeep spending. Owner earnings topped reported profit at $834.1 million, and cash flows stayed even stronger thanks to upfront customer prepayments. Even so, buybacks exceeding profits drove equity down to -$2,154.2 million and pushed debt higher than a decade ago.",
   "management": "Pass. Management keeps clean books with no restatements, no weak internal controls, and no related-party deals. Leaders avoided ego-driven takeovers completely, spending $0 on acquisitions over five years. Instead, they returned surplus cash through steady share buybacks and a newly launched dividend while shrinking the share count. Operating income climbed alongside CEO pay, and management names adverse costs plainly.",
-  "balance": "Fail. Net debt of 1.5414 years of owner earnings tops the peer median of 0.0, because most peers hold net cash. On a practical yardstick, though, the debt looks very manageable. Operating income covers interest expense 14.5584 times, well ahead of peers. Cash alone clears the next bond maturity, leaving annual owner earnings and an untouched backup bank line intact.",
+  "balance": "Fail. Net debt of 1.5 years of owner earnings tops the peer median of 0.0, because most peers hold net cash. On a practical yardstick, though, the debt looks very manageable. Operating income covers interest expense 14.6 times, well ahead of peers. Cash alone clears the next bond maturity, leaving annual owner earnings and an untouched backup bank line intact.",
   "predict": "Pass. Few businesses produce a ten-year staircase as straight as VeriSign's. Revenue and operating profit rose every single year from 2016 through 2025, with no down years. Its core registry contracts stretch well past the next few years, with no patent cliff or turnaround story to guess at. Unlike cyclical peers that dipped into losses, VeriSign runs like a steady toll booth."
  },
  "long": {
@@ -29,7 +29,7 @@
    },
    {
     "point": "Main operating costs",
-    "detail": "Running the directory mainly costs salaries and employee benefits for technical staff, depreciation (the gradual write-down of aging gear), routine operating expenses, and fees paid to Name D."
+    "detail": "Running the directory mainly costs salaries and employee benefits for technical staff, depreciation (the gradual write-down of aging gear), routine operating expenses, and fees paid to ICANN."
    },
    {
     "point": "Three simple levers",
@@ -59,7 +59,7 @@
   "moat": [
    {
     "point": "Exclusive contractual franchise",
-    "detail": "VeriSign holds sole-operator registry contracts with Name D and a cooperative agreement with Name K for .com, creating a legal barrier that rivals cannot simply outspend to copy."
+    "detail": "VeriSign holds sole-operator registry contracts with ICANN and a cooperative agreement with DOC for .com, creating a legal barrier that rivals cannot simply outspend to copy."
    },
    {
     "point": "Hard-to-replace infrastructure",
@@ -79,15 +79,15 @@
    },
    {
     "point": "Growing industry share",
-    "detail": "Among 46 publicly traded peers in its broad industry group, VeriSign's revenue share reached 4.12% (rank 5), up from 3.92% five years earlier, a conservative floor that still reflects steady progress."
+    "detail": "Among 46 publicly traded peers in its broad industry group, VeriSign's revenue share reached 4.1% (rank 5), up from 3.9% five years earlier, a conservative floor that still reflects steady progress."
    },
    {
     "point": "Towering gross margins",
-    "detail": "Its ten-year average gross margin (gross profit divided by revenue, showing what remains after direct service costs) is 85.54% (89th percentile), well above the peer median of 71.28% and top-quarter mark of 77.20%."
+    "detail": "Its ten-year average gross margin (gross profit divided by revenue, showing what remains after direct service costs) is 85.5% (89th percentile), well above the peer median of 71.3% and top-quarter mark of 77.2%."
    },
    {
     "point": "Peerless operating profitability",
-    "detail": "For extra context, its ten-year operating margin of 64.87% sits at the 100th percentile against a peer median of -0.19%, showing how little of every sales dollar disappears into overhead."
+    "detail": "For extra context, its ten-year operating margin of 64.9% sits at the 100th percentile against a peer median of -0.2%, showing how little of every sales dollar disappears into overhead."
    },
    {
     "point": "Widening margin advantage",
@@ -109,7 +109,7 @@
   "economics": [
    {
     "point": "Missing equity return yardsticks",
-    "detail": "Both ten-year average return on equity (net income divided by shareholders' equity) and ten-year median return on tangible equity (leaving out goodwill and intangibles) cannot be calculated, versus peer top-quarter marks of 5.23% and 14.16%."
+    "detail": "Both ten-year average return on equity (net income divided by shareholders' equity) and ten-year median return on tangible equity (leaving out goodwill and intangibles) cannot be calculated, versus peer top-quarter marks of 5.2% and 14.2%."
    },
    {
     "point": "Ten years below zero",
@@ -125,7 +125,7 @@
    },
    {
     "point": "Ten straight cash years",
-    "detail": "Owner earnings (net income plus depreciation and amortisation minus total capital spending, since upkeep spending is not separated out) were positive in 10 of 10 years, ranking at the 100th percentile against a peer median of 28.57%."
+    "detail": "Owner earnings (net income plus depreciation and amortisation minus total capital spending, since upkeep spending is not separated out) were positive in 10 of 10 years, ranking at the 100th percentile against a peer median of 28.6%."
    },
    {
     "point": "Cash beats reported profit",
@@ -137,7 +137,7 @@
    },
    {
     "point": "Net debt exceeds peers",
-    "detail": "On the balance sheet, net debt (total debt minus cash and short-term investments) equals 1.5414 years of owner earnings, exceeding the peer median of 0.0 years."
+    "detail": "On the balance sheet, net debt (total debt minus cash and short-term investments) equals 1.5 years of owner earnings, exceeding the peer median of 0.0 years."
    },
    {
     "point": "Debt up, cash down",
@@ -163,7 +163,7 @@
    },
    {
     "point": "Every year profitable",
-    "detail": "Operating income was positive in 10 of 10 known years (100% profitable share, 100th percentile), beating the peer top-quarter mark of 92.5% and towering above the peer median of 58.34%."
+    "detail": "Operating income was positive in 10 of 10 known years (100% profitable share, 100th percentile), beating the peer top-quarter mark of 92.5% and towering above the peer median of 58.3%."
    },
    {
     "point": "Smooth operating profit climb",
@@ -171,7 +171,7 @@
    },
    {
     "point": "Zero peak-to-trough revenue drop",
-    "detail": "Its worst revenue decline from a prior high was 0.0%, matching the peer median of 0.0% and easily beating the peer 75th-percentile fall of 22.43%."
+    "detail": "Its worst revenue decline from a prior high was 0.0%, matching the peer median of 0.0% and easily beating the peer 75th-percentile fall of 22.4%."
    },
    {
     "point": "Ten straight revenue gains",
@@ -188,31 +188,31 @@
   ],
   "balance": [
    {
-    "point": "**Net debt**",
-    "detail": "Net debt, which is debt minus cash, is $1,207.7 million, or 1.5414 years of average owner earnings, ranking in the 73rd percentile of peers."
+    "point": "Net debt",
+    "detail": "Net debt, which is debt minus cash, is $1,207.7 million, or 1.5 years of average owner earnings, ranking in the 73rd percentile of peers."
    },
    {
-    "point": "**Peer comparison**",
+    "point": "Peer comparison",
     "detail": "The peer median holds net cash, so the strict net-debt test ends poorly despite comfortable coverage."
    },
    {
-    "point": "**Interest cover**",
-    "detail": "Interest cover shows how many times operating income pays interest, and it is 14.5584 times, far above the peer median of 2.9666 times."
+    "point": "Interest cover",
+    "detail": "Interest cover shows how many times operating income pays interest, and it is 14.6 times, far above the peer median of 3.0 times."
    },
    {
-    "point": "**Debt due**",
+    "point": "Debt due",
     "detail": "Cash and marketable securities of $580.5 million cover the $550.0 million of notes due in 2027 outright."
    },
    {
-    "point": "**Other maturities**",
+    "point": "Other maturities",
     "detail": "Further notes mature in 2031 and 2032, and an undrawn $200.0 million credit facility runs to 2028."
    },
    {
-    "point": "**No distress**",
+    "point": "No distress",
     "detail": "There is no going-concern warning, no covenant breach, and shares have shrunk 13.15 percent over three years."
    },
    {
-    "point": "**Farm mortgage**",
+    "point": "Farm mortgage",
     "detail": "A modest mortgage that can be paid in eighteen months of farm income is still a debt, even if the bank is not worried."
    }
   ],

@@ -225,7 +225,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
 
 <section class="card" id="comments">
   <header><h2>Comments waiting for me</h2>
-  <p class="lead">The automatic checker wasn't sure about these, so they wait for me. Approve puts a comment on the site; Reject deletes it for good.</p></header>
+  <p class="lead">The automatic checker wasn't sure about these, so they wait for me. Approve puts a comment on the site; Reject deletes it for good. Requests to take a comment down are listed here too.</p></header>
   <div class="queue" id="held"><p class="empty">Loading…</p></div>
 </section>
 
@@ -711,8 +711,9 @@ async function loadHeld() {
     if (!r.ok) throw new Error(j.error || r.status);
     $("#tComments b").textContent = j.comments.length; $("#tComments").classList.toggle("alert", j.comments.length > 0);
     box.innerHTML = j.comments.length ? j.comments.map(c => `<div class="citem"><div class="meta"><b>${esc(c.name)}</b>${c.reply ? " (a reply)" : ""} on ${threadName(c.thread)} · ${fmt(String(c.at).slice(0, 10))}</div>
-      <p class="body">${esc(c.body)}</p>${c.why ? `<p class="why">Why it was held: ${esc(c.why)}</p>` : ""}
-      <div class="actions"><button class="btn small" data-mod="approve" data-t="${esc(c.thread)}" data-c="${esc(c.id)}">Approve</button><button class="btn small danger" data-mod="reject" data-t="${esc(c.thread)}" data-c="${esc(c.id)}">Reject</button></div>
+      <p class="body">${esc(c.body)}</p>${c.remove ? `<p class="why">${c.remove.gone ? "It asks for a comment to be removed, and that comment is already gone." : `It asks for this comment by <b>${esc(c.remove.name)}</b> to be removed: “${esc(c.remove.body)}”<br>${c.remove.same ? "The request came from the same internet connection as the comment, so it is probably the writer." : "The request came from a different internet connection than the comment, so it may not be the writer."}`}</p>` : c.why ? `<p class="why">Why it was held: ${esc(c.why)}</p>` : ""}
+      <div class="actions">${(c.remove ? [...(c.remove.gone ? [] : [["remove", "Remove that comment", " danger"]]), ["reject", c.remove.gone ? "Clear this request" : "Keep it, clear this request", ""]] : [["approve", "Approve", ""], ["reject", "Reject", " danger"]])
+        .map(([d, t, k]) => `<button class="btn small${k}" data-mod="${d}" data-t="${esc(c.thread)}" data-c="${esc(c.id)}">${t}</button>`).join("")}</div>
       <div class="status" data-res="${esc(c.id)}"></div></div>`).join("") : '<p class="empty">Nothing is waiting. Every recent comment was clearly fine or clearly not.</p>';
     if (j.locked) box.insertAdjacentHTML("afterbegin", `<p class="empty">${j.locked} held comment${j.locked === 1 ? "" : "s"} couldn't be opened: they were locked with a different key. Put the old desk address (or old DESK_KEY) in the Vercel variable DESK_KEY_OLD and reload. They are kept safe meanwhile.</p>`);
   } catch (err) { $("#tComments b").textContent = "?"; box.innerHTML = `<p class="empty">Couldn't load them just now (${esc(err.message)}). Reload the page to try again.</p>`; }
@@ -723,7 +724,7 @@ document.addEventListener("click", async ev => {
   try {
     const r = await fetch("/api/admin?action=moderate", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({thread: b.dataset.t, comment: b.dataset.c, decision: b.dataset.mod})});
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status);
-    status(out, "ok", j.result === "approved" ? "Approved. It's on the site now." : j.result === "rejected" ? "Rejected and deleted." : "This one was already dealt with.");
+    status(out, "ok", j.result === "approved" ? "Approved. It's on the site now." : j.result === "removed" ? "Removed. It leaves the page within a minute or so. An older copy can stay in the site's file history on GitHub." : j.result === "rejected" ? "Deleted." : "This one was already dealt with.");
     b.parentElement.querySelectorAll("button").forEach(x => x.disabled = true);
   } catch (e) { status(out, "err", "Not saved. " + esc(e.message)); }
 });

@@ -143,16 +143,17 @@ function show(tab, {push = true, focus = false} = {}) {
   $$(".panel").forEach(p => {
     const on = p.id === tab;
     p.hidden = !on;
-    if (on) { p.scrollTop = 0; p.classList.remove("entering"); void p.offsetWidth; p.classList.add("entering"); p.querySelectorAll("img[loading=lazy]").forEach(i => i.loading = "eager"); }
+    if (on) { p.scrollTop = 0; p.classList.remove("entering"); void p.offsetWidth; p.classList.add("entering"); p.querySelectorAll(".hero-img img, .tab-bg img").forEach(i => i.loading = "eager"); }
   });
   if (tab !== "experiment") $("#story").hidden = true;
-  const bgi = $("#" + tab).querySelector(".tab-bg img, .hero-img img"); if (bgi) $("#backdrop").style.backgroundImage = `url("${bgi.src}")`;
+  const bgi = $("#" + tab).querySelector(".tab-bg img, .hero-img img"); if (bgi) $("#backdrop").style.backgroundImage = `url("${bgi.src.replace(".webp", "-m.webp")}")`;
   if (push && location.hash !== "#" + tab) history.pushState(null, "", "#" + tab);
-  document.title = (tab === "experiment" ? "" : $(`#tab-${tab}`).textContent + " · ") + "The Random Investor";
+  tabTitle();
   if (focus) $("#" + tab).focus({preventScroll:true});
   if (tab === "experiment") fitHero();
   updateChrome();
 }
+function tabTitle() { document.title = (current === "experiment" ? "" : $(`#tab-${current}`).textContent + " · ") + "The Random Investor"; }
 $$(".nav [role=tab]").forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
 $(".nav").addEventListener("keydown", e => {
   const i = TABS.indexOf(current); let n = null;
@@ -166,10 +167,11 @@ $$("[data-goto]").forEach(b => b.addEventListener("click", () => show(b.dataset.
 $$("[data-scroll]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); $("#" + a.dataset.scroll).scrollIntoView({behavior:"smooth"}); }));
 addEventListener("popstate", () => route());
 function route() {
+  document.documentElement.classList.remove("deep");
   let h = location.hash.slice(1);
   try { h = decodeURIComponent(h); } catch { /* a mangled link still opens the site */ }
   if (!h.startsWith("co/")) $$("dialog[open]").forEach(d => d.close());   // the Back button leaves an open record too
-  if (h.startsWith("co/")) { show("companies", {push: false}); openCompany(h.slice(3)); }
+  if (h.startsWith("co/")) { if (!current || current === "experiment") show("companies", {push: false}); openCompany(h.slice(3)); }
   else show(h || "experiment", {push: false});
 }
 
@@ -188,8 +190,15 @@ function openSheet() {
   sheet.hidden = false;
   const sc = sheet.querySelector(".scroller"); sc.style.scrollBehavior = "auto"; sc.scrollTop = 0; sc.style.scrollBehavior = "";
   updateChrome();
+  sheetFrom = document.activeElement; sheet.focus({preventScroll: true});
 }
-function closeSheet() { sheet.hidden = true; updateChrome(); }
+let sheetFrom = null;   // what opened the sheet: the keyboard goes back there
+function closeSheet() { sheet.hidden = true; updateChrome(); if (sheetFrom?.isConnected) sheetFrom.focus({preventScroll: true}); sheetFrom = null; }
+sheet.addEventListener("keydown", e => {   // Tab goes round inside the sheet, not into the page behind it
+  if (e.key !== "Tab") return;
+  const all = $$("a[href], button:not([disabled]), summary, [tabindex='0']", sheet).filter(x => x.offsetParent), i = all.indexOf(document.activeElement);
+  if (e.shiftKey ? i <= 0 : i === all.length - 1) { e.preventDefault(); all.at(e.shiftKey ? -1 : 0).focus(); }
+});
 $$("[data-sheet]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); openSheet(); }));
 $("[data-close-sheet]").addEventListener("click", closeSheet);
 addEventListener("keydown", e => {
@@ -223,6 +232,12 @@ $("#downBtn").addEventListener("click", () => { const p = panel(); if (!p) retur
 function openDialog(d) { if (!d.open) d.showModal(); }
 $$("dialog").forEach(d => {
   d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+});
+$("#feedUrl").value = new URL("feed.xml", location.href).href.replace(/[?#].*$/, "");
+$("#followBtn").addEventListener("click", e => { e.preventDefault(); $("#feedMsg").textContent = ""; openDialog($("#followDialog")); });
+$("#feedCopy").addEventListener("click", async () => {
+  const f = $("#feedUrl"); f.select();
+  try { await navigator.clipboard.writeText(f.value); $("#feedMsg").textContent = "Copied."; } catch { $("#feedMsg").textContent = "Selected. Copy it from the box."; }
 });
 $("#previewBadge")?.addEventListener("click", () => openDialog($("#aboutDialog")));
 
@@ -260,16 +275,18 @@ function renderCalendar(focusSel = false) {
   $("#monthLabel").textContent = first.toLocaleDateString("en-US", {month:"long", year:"numeric"});
   $("#prevMonth").disabled = new Date(vy, vm, 0) < minDate;
   $("#nextMonth").disabled = new Date(vy, vm + 1, 1) > maxDate;
-  let h = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<div class="dow" role="columnheader">${d}</div>`).join("");
-  for (let i = 0; i < first.getDay(); i++) h += `<div aria-hidden="true"></div>`;
+  const blank = `<div role="gridcell"></div>`, cells = Array(first.getDay()).fill(blank);
+  let h = `<div role="row">${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map(d => `<div class="dow" role="columnheader" aria-label="${d}">${d.slice(0, 3)}</div>`).join("")}</div>`;
   const selKey = iso(selected), tKey = iso(today);
   for (let n = 1; n <= days; n++) {
     const d = new Date(vy, vm, n), k = iso(d), recs = byDate[k] || [], wk = d.getDay() % 6 === 0;
     const out = d < minDate || d > maxDate;
     const cls = ["day", wk && "weekend", recs.length && "has", k === tKey && "today", k === selKey && "selected", out && "out"].filter(Boolean).join(" ");
     const label = `${longDate(d)}${recs.length ? ", " + recs.map(r => r.ticker + " " + DECISION[r.decision]).join(", ") : ", no pick"}`;
-    h += `<button type="button" class="${cls}" data-d="${k}" role="gridcell" aria-label="${esc(label)}" aria-selected="${k === selKey}" tabindex="${k === selKey ? 0 : -1}" ${out ? "disabled" : ""}><span class="dn">${n}</span>${dayChips(recs, REVIEWS_BY_DATE[k] || [])}</button>`;
+    cells.push(`<button type="button" class="${cls}" data-d="${k}" role="gridcell" aria-label="${esc(label)}" aria-selected="${k === selKey}" tabindex="${k === selKey ? 0 : -1}" ${out ? "disabled" : ""}><span class="dn">${n}</span>${dayChips(recs, REVIEWS_BY_DATE[k] || [])}</button>`);
   }
+  while (cells.length % 7) cells.push(blank);
+  for (let i = 0; i < cells.length; i += 7) h += `<div role="row">${cells.slice(i, i + 7).join("")}</div>`;
   g.innerHTML = h;
   picker.value = selKey;
   renderEntry();
@@ -371,7 +388,12 @@ function niceTicks(lo, hi, n = 5) {
   for (let v = a; v <= b + step / 2; v += step) out.push(+v.toFixed(10));
   return out;
 }
-function drawChart(el, rowsAll, pfName) {
+// On a computer the chart takes the height its panel has left, so its dates never fall below the edge.
+let chartOver = 130;   // what else is in the chart's box: buttons and figures, measured after each drawing
+const chartRoom = el => { const pane = el.closest(".pane"); return pane.clientHeight - (el.getBoundingClientRect().top - pane.getBoundingClientRect().top) / (stageScale() || 1) - pane.scrollTop - 4; };
+const stageScale = () => +getComputedStyle(document.documentElement).getPropertyValue("--s") || 1;
+const chartH = el => el.closest(".pane").clientHeight ? Math.round(Math.min(340, Math.max(170, chartRoom(el) - chartOver))) : 260;
+function drawChart(el, rowsAll, pfName, again = false) {
   rowsAll = (rowsAll || []).filter(r => r.dep > 0);
   if (rowsAll.length < 2) { el.innerHTML = `<div class="empty">${rowsAll.length ? "The chart starts once a second closing price is recorded." : "Nothing bought yet, so there is nothing to chart."}</div>`; return; }
   const DAY = 864e5, lastT = dnum(rowsAll[rowsAll.length - 1].d), spanDays = (lastT - dnum(rowsAll[0].d)) / DAY;
@@ -390,7 +412,7 @@ function drawChart(el, rowsAll, pfName) {
   const hasB = SER.some(([k]) => k === "b");
   // Phones get the whole width for the lines; the figures sit in the readout above, not beside the lines.
   // Computers: drawn at its real size, so its words never shrink with it; short screens get a lower chart.
-  const W = P ? 360 : Math.max(560, el.clientWidth - 30 || 900), H = P ? 250 : Math.min(340, Math.max(190, innerHeight - 470)), m = P ? {l:42, r:12, t:12, b:26} : {l:58, r:168, t:14, b:30};
+  const W = P ? 360 : Math.max(560, el.clientWidth - 30 || 900), H = P ? 250 : chartH(el), m = P ? {l:42, r:12, t:12, b:26} : {l:58, r:168, t:14, b:30};
   const xs = rows.map(r => dnum(r.d)), x0 = xs[0], x1 = xs[xs.length - 1];
   const vals = rows.flatMap(r => SER.map(([k]) => val(r, k))).concat([0]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
@@ -462,6 +484,10 @@ function drawChart(el, rowsAll, pfName) {
     <line class="xh" y1="${m.t}" y2="${H - m.b}" x1="-10" x2="-10"/><g class="xdots">${SER.map(([k, , c]) => `<circle r="4" cx="-10" cy="-10" fill="${c}" stroke="#fff" stroke-width="2" data-k="${k}"/>`).join("")}</g>
     <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" class="hit"/>
   </svg>`;
+  if (!P && el.clientWidth) {   // drawn once more if the room was guessed wrong
+    chartOver = el.offsetHeight - el.querySelector("svg").getBoundingClientRect().height / stageScale();
+    if (!again && Math.abs(chartH(el) - H) > 3) return drawChart(el, rowsAll, pfName, true);
+  }
   el.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { CH.mode = b.dataset.mode; drawChart(el, rowsAll, pfName); });
   el.querySelectorAll("[data-range]").forEach(b => b.onclick = () => { CH.range = b.dataset.range; drawChart(el, rowsAll, pfName); });
   const svg = el.querySelector("svg"), ro = el.querySelector(".readout"), xh = el.querySelector(".xh"), dots = el.querySelectorAll(".xdots circle");
@@ -478,11 +504,14 @@ function drawChart(el, rowsAll, pfName) {
   svg.addEventListener("keydown", e => { if (e.key === "Escape") leave(); });
 }
 
-let pfSel = "random", chartW = 0;
-new ResizeObserver(([e]) => {   // the tab opened or the window changed: draw the chart again at its new width
-  const w = Math.round(e.contentRect.width); if (!w || Math.abs(w - chartW) < 2) return;
-  chartW = w; const P = perf(pfSel); if (P.pos.length) drawChart($("#pfChart"), P.rows, PF_META[pfSel].title);
-}).observe($("#pfChart"));
+let pfSel = "random", chartW = 0, paneH = 0;
+const chartFit = new ResizeObserver(() => {   // the tab opened or the window changed: draw the chart again at its new size
+  const box = $("#pfChart"), w = Math.round(box.clientWidth), h = root.classList.contains("portrait") ? 0 : box.closest(".pane").clientHeight;
+  if (!w) { chartW = 0; return; }   // hidden: whatever is drawn meanwhile has the wrong size
+  if (Math.abs(w - chartW) < 2 && Math.abs(h - paneH) < 2) return;
+  chartW = w; paneH = h; const P = perf(pfSel); if (P.pos.length) drawChart(box, P.rows, PF_META[pfSel].title);
+});
+chartFit.observe($("#pfChart")); chartFit.observe($("#pfChart").closest(".pane"));
 const PF_META = {
   random: {title:"The Random Portfolio", desc:"Every draw is bought at the first market close after it, paid from Cash first. Once a year an unweighted random draw decides Hold or Sell for each holding, whatever its size or result. Sale proceeds and dividends wait in Cash, earning the T-bill rate, until the next pick spends them."},
   wc: {title:"The Warren–Charlie Portfolio", desc:"Only companies that pass all seven of Buffett and Munger’s tests are entered. Each is looked at again when a new annual report or material news arrives. A business that still passes, at a price that still passes Test 7, gets topped up from Cash. Sales happen only for one of their four reasons, listed under Rules; a falling price is never one."}
@@ -540,8 +569,8 @@ function renderPortfolios() {
     const adj = shareChange(x) ? `<div class="note">${esc(shareChange(x))}</div>` : "";
     const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(upFirst(RULE_NAMES[rule]))}</div>` : `<span class="chip pass">Held</span>${added ? `<div class="note">${added} top-up${added > 1 ? "s" : ""}</div>` : ""}`;
     const more = posMore(x), open = firstPos; firstPos = false;
-    return `<tr class="pos-row" data-open="${esc(x.p.id)}" tabindex="0"><td><button type="button" class="pos-tg" aria-expanded="${open}" aria-label="Show or hide ${esc(x.ticker)}'s purchases"></button><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${esc(shortDate(x.date))}</td>
-      <td class="num">${px(x.entry)}${adj}</td><td class="num">${px(x.last)}${x.live ? ' <span class="live-dot" title="Live price">live</span>' : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : ""}</td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
+    return `<tr class="pos-row" data-open="${esc(x.p.id)}" tabindex="0"><td><button type="button" class="pos-tg" aria-expanded="${open}" aria-label="Show or hide ${esc(x.ticker)}'s purchases"></button><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}${adj}</td><td>${esc(shortDate(x.date))}</td>
+      <td class="num">${px(x.entry)}</td><td class="num">${px(x.last)}${x.live ? ' <span class="live-dot" title="Live price">live</span>' : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : ""}</td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
       <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>${more}`;
   };
   const groups = byYear(P.pos.slice().reverse(), x => x.date), tbl = $("#posTbl");
@@ -555,8 +584,37 @@ function renderPortfolios() {
     <tr class="total-row"><td><b>TOTAL</b></td><td>Capital in ${fmtUSD(P.dep)}</td><td></td><td></td><td></td><td></td><td class="num"><b>${fmtUSD(P.value)}</b></td><td class="num"><b>${pctFmt(P.ret)}</b></td><td class="num">${pctFmt(P.bret)}</td><td class="num ${diff >= 0 ? "pos" : "neg"}">${ppFmt(diff)}</td><td class="num">${fmtUSD(T.fees)}</td><td></td></tr></tbody>`);
   labelCells(tbl.parentNode);
   const nStale = P.pos.filter(stale).length;
-  $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC Section 31 fee ${fmtUSD(T.sec)}, FINRA TAF ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
+  $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC fee on sales ${fmtUSD(T.sec)}, FINRA fee on sales ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>Full ledger (JSONL)</a>`;
+  filterPositions();
 }
+/* Search in Holdings. Closed positions of older years load first, so a company sold long ago is found too. */
+let posFailed = false;
+function filterPositions() {
+  const words = $("#posSearch").value.toLowerCase().split(/\s+/).filter(Boolean), out = $("#posFound"), on = words.length > 0;
+  $("#posFold").hidden = on;
+  $("#posTable").classList.toggle("pos-out", on);   // Cash and the total aren't companies
+  if (!on) { out.textContent = ""; return; }
+  let n = 0, held = 0;
+  $$("#posTbl tbody.tfold").forEach(t => {
+    let any = false;
+    t.querySelectorAll("tr.pos-row").forEach(r => {
+      const text = (r.cells[0].textContent + " " + r.cells[1].firstChild.textContent).toLowerCase(), hit = words.every(w => text.includes(w));
+      r.classList.toggle("pos-out", !hit); r.nextElementSibling.classList.toggle("pos-out", !hit);
+      if (hit) { any = true; n++; if (r.querySelector(".chip.pass")) held++; }
+    });
+    t.classList.toggle("pos-out", !any);
+    if (any) setTfold(t, true);
+  });
+  const waiting = $$("#posTbl [data-load-year]").length > 0;
+  out.textContent = waiting && !posFailed ? "Searching the closed positions too…"
+    : (n ? `${n} found: ${held} held, ${n - held} closed.` : "No company in this portfolio matches.") + (waiting ? " Some older years couldn’t be loaded, so they weren’t searched." : "");
+}
+$("#posSearch").addEventListener("input", () => {
+  const later = $$("#posTbl [data-load-year]").map(t => t.dataset.loadYear);
+  if (!$("#posSearch").value.trim()) { renderPortfolios(); return; }   // back to the list as it was
+  filterPositions();
+  if (later.length) { posFailed = false; Promise.allSettled(later.map(loadYear)).then(rs => { posFailed = rs.some(r => r.status === "rejected"); renderPortfolios(); }); }
+});
 function orderRules() {   // the rules of the portfolio on show come first, then the shared ones
   const g = $("#rules .rule-grid"), rank = c => [pfSel, "both", pfSel === "random" ? "wc" : "random", "last"].indexOf(c.dataset.for);
   [...g.children].map((c, i) => [rank(c), i, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(x => g.append(x[2]));
@@ -583,7 +641,8 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
 (function comments() {
   const STATIC = window.TRI_COMMENTS || {};
   $("#thread").innerHTML = `<option value="general">General</option>` + yearOptions(PICKS.slice().reverse(), p => p.date, p => `<option value="${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`);
-  let opened = Date.now(), live = false, cur = "general", votes = {};
+  $("#cRules").innerHTML = $("#houseRules").innerHTML;   // on phones the side panel sits below every comment
+  let opened = performance.now(), live = false, cur = "general", votes = {};
   const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "") ?? d; } catch { return d; } };
   const mine = store("tri-votes", {});
   const nameKept = () => { try { return localStorage.getItem("tri-name") || ""; } catch { return ""; } };   // which way this browser voted, so the button shows it
@@ -612,12 +671,12 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
     cur = thread; votes = {}; shown = withSent(thread, STATIC[thread] || []); draw(shown);
     try {
       const r = await fetch("/api/comments?thread=" + encodeURIComponent(thread));
-      if (r.ok) { const j = await r.json(); if (thread !== cur) return; votes = j.votes || {}; if (j.comments?.length || !STATIC[thread]) shown = withSent(thread, j.comments || []); draw(shown); }
+      if (r.ok) { const j = await r.json(); if (thread !== cur) return; votes = j.votes || {}; if (j.comments && !j.note) shown = withSent(thread, j.comments); draw(shown); }   // a note means the storage couldn't be read: keep the built-in copy
     } catch { /* offline copy: the built-in comments stand */ }
   };
   fetch("/api/comments?status=1").then(r => r.ok ? r.json() : {}).then(j => {
     if (!j.enabled) return;
-    live = true; $("#discOff").hidden = true; $("#cForm").hidden = false; opened = Date.now(); draw(shown);
+    live = true; $("#discOff").hidden = true; $("#cForm").hidden = false; opened = performance.now(); draw(shown);
     fetch("/api/comments?counts=1").then(r => r.ok ? r.json() : {}).then(k => { Object.assign(CCOUNT, k.counts || {}); CCOUNT[cur] = Math.max(CCOUNT[cur] || 0, shown.length); drawThreads(); }).catch(() => {});
   }).catch(() => {});
   const send = async (payload, msg, done) => {
@@ -625,7 +684,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
       const r = await fetch("/api/comments", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
       const j = await r.json().catch(() => ({}));
       if (j.status === "posted") { if (j.comment) (sent[payload.thread] ||= []).push(j.comment); msg("Posted."); done(); if (payload.thread === cur) load(cur); }
-      else if (j.status === "held") { msg(j.message || "Thanks. It will appear once it has been read."); done(); }
+      else if (j.status === "held") { msg(j.message || "Thanks. It's waiting for me to read."); done(); }
       else msg(j.error || "Something went wrong. It usually clears in a minute.");
     } catch { msg("The comment box couldn't be reached. It usually clears in a minute."); }
   };
@@ -634,8 +693,8 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
     const msg = t => { $("#cMsg").textContent = t; };
     $("#cPost").disabled = true; msg("Posting…");
     try { localStorage.setItem("tri-name", $("#cName").value.trim()); } catch {}
-    await send({thread: cur, name: $("#cName").value, body: $("#cBody").value, website: $("#cSite").value, opened}, msg, () => { $("#cBody").value = ""; });
-    $("#cPost").disabled = false; opened = Date.now() - 5000;
+    await send({thread: cur, name: $("#cName").value, body: $("#cBody").value, website: $("#cSite").value, spent: Math.round(performance.now() - opened)}, msg, () => { $("#cBody").value = ""; });
+    $("#cPost").disabled = false; opened = performance.now() - 5000;
   });
   // Thumbs up / down: one per comment per person; a second press on the same thumb takes it back
   $("#cList").addEventListener("click", async e => {
@@ -644,7 +703,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
     if (rb) {
       const art = rb.closest(".c-item");
       if (art.querySelector(":scope > .c-rform")) { art.querySelector(":scope > .c-rform textarea").focus(); return; }
-      const f = document.createElement("form"); f.className = "c-rform"; f.dataset.opened = Date.now(); f.setAttribute("aria-label", "Reply");
+      const f = document.createElement("form"); f.className = "c-rform"; f.dataset.opened = performance.now(); f.setAttribute("aria-label", "Reply");
       f.innerHTML = `<input class="field" name="name" placeholder="Name" maxlength="40" autocomplete="nickname" required aria-label="Name" value="${esc(nameKept() || $("#cName").value || "")}">
         <textarea class="field" name="body" placeholder="A reply, with a source if there is one…" maxlength="2000" required aria-label="Reply"></textarea>
         <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -655,7 +714,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
         const m = t => { f.querySelector("[role=status]").textContent = t; }, go = f.querySelector("button");
         go.disabled = true; m("Posting…");
         try { localStorage.setItem("tri-name", f.elements.name.value.trim()); } catch {}
-        await send({thread: cur, parent: art.dataset.cid, name: f.elements.name.value, body: f.elements.body.value, website: f.elements.website.value, opened: Number(f.dataset.opened)},
+        await send({thread: cur, parent: art.dataset.cid, name: f.elements.name.value, body: f.elements.body.value, website: f.elements.website.value, spent: Math.round(performance.now() - Number(f.dataset.opened))},
           m, () => { f.elements.body.value = ""; });
         go.disabled = false;
       });
@@ -826,7 +885,10 @@ function openCompany(id, as_is = false) {
   }
   if (p.stub && !as_is) { loadYear(p.date.slice(0, 4)).then(() => openCompany(id), () => openCompany(id, true)); return; }
   $("#coDialog").classList.remove("wide");
-  history.replaceState(null, "", "#co/" + encodeURIComponent(id));
+  // Opened from a page: its own step, so Back returns to that page exactly as it was. From one company to another: the same step.
+  const at = "#co/" + encodeURIComponent(id);
+  if (location.hash !== at) history[$("#coDialog").open ? "replaceState" : "pushState"]($("#coDialog").open ? history.state : {fromPage: true}, "", at);
+  document.title = `${p.ticker} · ${p.name} · The Random Investor`;
   $("#coEyebrow").textContent = `${p.ticker} · ${p.exchange}${IS_SAMPLE ? " · sample record" : ""}`;
   $("#coTitle").textContent = p.name;
   const crit = verdictBlock(p);
@@ -838,6 +900,7 @@ function openCompany(id, as_is = false) {
       <div><span>Decision</span><b>${chip(p.decision)}</b></div>
       <div><span>Portfolios</span><b>${inPortfolios(p)}</b></div>
     </div>
+    ${mergedAi(p) || p.owner ? `<nav class="t-jump" aria-label="Go to a test"><span>Go to:</span>${CRITERIA.map(([k, t]) => { const r = p.owner?.tests?.[k] || (p.criteria?.[k] || [])[0]; return `<button type="button" data-totest="${k}" class="${esc(r || "")}">${esc(t)}${r ? `<span class="sr-only">, ${r === "pass" ? "Pass" : "Fail"}</span>` : ""}</button>`; }).join("")}</nav>` : ""}
     ${crit}${botReviewBlock(p)}
     ${drawHtml(p)}
     ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${foldYears(RANDOM_REVIEWS[p.id].slice().reverse(), x => x.date, xs => xs.map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtUSD(x.price) + " at the close." : "Kept for another year."}${x.digest ? `<details class="src-d"><summary><span class="src-h">How chance decided</span></summary><p class="note">That day's public random number was joined with the company's number and the date, then scrambled with SHA-256, a public formula. The result ends in “${esc(x.digest.slice(-1))}”, an ${parseInt(x.digest.slice(-1), 16) % 2 ? "odd digit, which means Sell" : "even digit, which means Hold"}. Letters count too: a is 10, b is 11, up to f, which is 15.</p><dl class="proof"><dt>What was scrambled</dt><dd>${esc(x.seed)}</dd><dt>Result</dt><dd>${esc(x.digest)}</dd></dl></details>` : ""}</div>`).join(""), plural("review", "reviews"))}</div>` : ""}
@@ -1028,6 +1091,14 @@ function fillResearch(p, r) {
       f.innerHTML = `<details class="src-d"><summary><span class="src-h">${t.sources.length > 1 ? "Sources" : "Source"}</span> <span class="src-n">(${t.sources.length})</span></summary><ol>${srcGroups(t.sources).map(x => `<li>${x}</li>`).join("")}</ol></details>`; }
   }
 }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-totest]"), row = b && $(`#coBody .vs-row[data-k="${b.dataset.totest}"]`); if (!row) return;
+  row.scrollIntoView({block: "start"}); row.tabIndex = -1; row.focus({preventScroll: true});
+});
+// A printed company record holds everything, the folded parts too; the folds return afterwards
+let unfolded = [];
+addEventListener("beforeprint", () => { if (!$("#coDialog").open) return; unfolded = $$("#coBody details:not([open])"); unfolded.forEach(d => { d.open = true; }); });
+addEventListener("afterprint", () => { unfolded.forEach(d => { d.open = false; }); unfolded = []; });
 // "Bigger": the verdict section takes the whole screen, and back again
 document.addEventListener("click", e => {
   const b = e.target.closest(".vh-expand"); if (!b) return;
@@ -1145,7 +1216,7 @@ function sha256(str) {
     const created = u?.created && Object.values(u.created)[0];
     const none = !u;                                       // day one: nothing drawn, no list yet
     [".ld-count", ".ld-stage", ".ld-legend", ".ld-reel", "#ldTry", "#ldCheck"].forEach(q => { $("#drawDialog " + q).hidden = none; });
-    $("#ldSrc").textContent = none ? "Nothing has been drawn yet. The first draw fetches that day's full list of U.S.-listed common stocks, puts it on the record, and only then picks one company from it. Every draw can be watched again here." : `${u.live ? "Fetched live" : "A list taken"}${u.fetched_at ? " " + when(u.fetched_at) : ""} from ${/^Nasdaq Trader/.test(u.source) ? "Nasdaq Trader's symbol directory, the list the U.S. exchanges publish themselves" : u.source.replace(/\s*\(.*$/, "")}${created ? `, a list the exchanges last refreshed ${created}` : ""}. Funds, foreign share receipts (ADRs), warrants, preferred shares, bonds, shell companies (SPACs) and test lines are left out; shells and funds are known by their own SEC filings.`;
+    $("#ldSrc").textContent = none ? "Nothing has been drawn yet. The first draw fetches that day's full list of U.S.-listed common stocks, puts it on the record, and only then picks one company from it. Every draw can be watched again here." : `${u.live ? "Fetched live" : "A list taken"}${u.fetched_at ? " " + when(u.fetched_at) : ""} from ${/^Nasdaq Trader/.test(u.source) ? "Nasdaq Trader's symbol directory, the list the U.S. exchanges publish themselves" : u.source.replace(/\s*\(.*$/, "")}${created ? `, a list the exchanges last refreshed ${TRI_ENTRY.dates(created)}` : ""}. Funds, foreign share receipts (ADRs), warrants, preferred shares, bonds, shell companies (SPACs) and test lines are left out; shells and funds are known by their own SEC filings.`;
     $("#ldFind").hidden = $("#ldReplay").hidden = !draws().length || !!D?.open;
     $("#ldEyebrow").textContent = o ? "A real draw is under way" : kind === "pretend" ? "A pretend draw" : l ? `The draw of ${shortDate(l.date)}` : "The draws";
     $("#ldHowTitle").textContent = kind === "pretend" ? "How this pretend draw worked, and why it counts for nothing" : "How anyone can check this draw";
@@ -1231,10 +1302,12 @@ function sha256(str) {
 /* Responsive canvas: the stage always fills the screen. Layout units grow with
    the screen's own shape (no fixed ratio, no bars); the scale s keeps type fluid. */
 function fitStage() {
-  const W = innerWidth, H = innerHeight, portrait = W / H < 0.95 || W < 760;
-  document.documentElement.classList.toggle("portrait", portrait);
-  const minW = portrait ? (W >= 700 ? 640 : 400) : 1280, minH = portrait ? 700 : 760;   // tablets get more room, not giant type
+  const W = innerWidth, H = innerHeight, flat = W >= H && H < 500 && W < 1000, portrait = W / H < 0.95 || W < 760 || flat;   // flat: a phone held sideways, at its real size
+  document.documentElement.classList.toggle("portrait", portrait); document.documentElement.classList.toggle("flat", flat);
+  const minW = flat ? W : portrait ? (W >= 700 ? 640 : 400) : 1280, minH = flat ? H : portrait ? 700 : 760;   // tablets get more room, not giant type
   const s = Math.min(W / minW, H / minH);
+  // Most computer screens, big ones too, are this low once scaled: Portfolios drops its spare lines so the whole chart shows
+  document.documentElement.classList.toggle("compact", !portrait && H / s < 900);
   const st = $("#stage"); st.style.width = W / s + "px"; st.style.height = H / s + "px";
   st.style.transform = `scale(${s})`;
   document.documentElement.style.setProperty("--s", s.toFixed(4));
@@ -1263,9 +1336,34 @@ new ResizeObserver(setNavH).observe($("#topbar")); setNavH();
 
 /* ---------------- Start ---------------- */
 route();
-$("#coDialog").addEventListener("close", () => { if (location.hash.startsWith("#co/")) history.replaceState(null, "", "#" + (current || "companies")); });
+$("#coDialog").addEventListener("close", () => {
+  tabTitle();
+  if (!location.hash.startsWith("#co/")) return;
+  if (history.state?.fromPage) history.back(); else history.replaceState(null, "", "#" + (current || "companies"));
+});
 // For anyone checking a draw in the browser console: TRI.pick(randomness, date, listSha256, listSize) gives the index
 window.TRI = {sha256, data: LEDGER, pick: (rnd, date, usha, n) => Number(BigInt("0x" + sha256(`${rnd}|TRI|draw|${date}|${usha}`)) % BigInt(n))};
+
+/* ---------------- A reload keeps the view ---------------- */
+// Search, filters, the open pane, the portfolio, the discussion and a half-written comment, for as long as this browser tab is open.
+(() => {
+  let K; try { K = JSON.parse(sessionStorage.getItem("tri.view")) || {}; } catch { K = {}; }
+  const keep = (k, v) => { K[k] = v; try { sessionStorage.setItem("tri.view", JSON.stringify(K)); } catch { /* private window: nothing is kept */ } };
+  for (const id of ["search", "fStatus", "fPf", "fAgree", "thread", "cBody"]) {
+    const el = $("#" + id), ev = /search|cBody/.test(id) ? "input" : "change";
+    if (K[id]) { el.value = K[id]; if (el.value) el.dispatchEvent(new Event(ev, {bubbles: true})); else el.selectedIndex = 0; }
+    el.addEventListener(ev, () => keep(id, el.value));
+  }
+  $("#cForm").addEventListener("submit", () => setTimeout(() => keep("cBody", $("#cBody").value), 4000));
+  $$(".seg").forEach((g, i) => {
+    if (K["seg" + i]) $(`[data-pane="${K["seg" + i]}"]`, g)?.click();
+    g.addEventListener("click", e => { const b = e.target.closest("[data-pane]"); if (b) keep("seg" + i, b.dataset.pane); });
+  });
+  if (K.filter) $(`#filters [data-f="${K.filter}"]`)?.click();
+  $("#filters").addEventListener("click", () => keep("filter", filter));
+  if (K.pf) $(`.pf-switch [data-pf="${K.pf}"]`)?.click();
+  ["click", "keyup"].forEach(ev => $(".pf-switch").addEventListener(ev, () => keep("pf", pfSel)));
+})();
 
 /* ---------------- View controls ---------------- */
 const store = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };

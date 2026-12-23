@@ -30,6 +30,8 @@ window.TRI_ENTRY = (() => {
   // openrouter:nvidia/nemotron-3-ultra-550b-a55b:free -> Nemotron 3 Ultra
   const model = m => String(m).replace(/^[a-z]+:/, "").replace(/:free$/, "").split("/").pop().split("-").filter(w => !/^(a?\d+(\.\d+)?[bm]|reasoning|instruct|it|preview|latest|exp|\d{3,})$/i.test(w))
     .map(w => /^(glm|gpt|lfm|oss)$/i.test(w) ? w.toUpperCase() : /^\d/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  // A date inside a sentence, in the same style as the rest; file names and lines that are scrambled stay as they are
+  const dates = s => String(s ?? "").replace(/(^|[\s(])(\d{4}-\d\d-\d\d)(?![-\/\w]|\.\w)/g, (_, a, d) => a + day(d));
   function word(k, v) {
     if (k === "random_review" && /SHA-256/.test(v)) return "Once a year from each holding's first purchase, a public random number decides: odd means Sell, even means Hold";
     if (v === null || v === undefined || v === "") return "Not available";
@@ -39,7 +41,8 @@ window.TRI_ENTRY = (() => {
     if (WORDED.has(k)) return WORD[v] || v;
     if (DAY.test(v)) return day(v);
     if (TIME.test(v)) return `${day(v)}, ${v.slice(11, 16)} UTC`;
-    return LABEL[v] && /^(disputed|changed|disagreements|tests_overridden)$/.test(k) ? LABEL[v] : v;
+    if (k === "sec_fee_note") return dates(String(v).replace(/; update with a config_change.*/, ""));
+    return LABEL[v] && /^(disputed|changed|disagreements|tests_overridden)$/.test(k) ? LABEL[v] : dates(v);
   }
   function value(k, v) {
     if (Array.isArray(v)) return !v.length ? "None" : v.some(x => x && typeof x === "object") ? `<ol>${v.map(x => `<li>${value(k, x)}</li>`).join("")}</ol>` : v.map(x => esc(word(k, x))).join(", ");
@@ -48,5 +51,5 @@ window.TRI_ENTRY = (() => {
   }
   const TAIL = ["seq", "v", "prev", "hash"];
   const rows = e => ["date", ...Object.keys(e).filter(k => k !== "type" && k !== "date" && !TAIL.includes(k)).sort(), ...TAIL].filter(k => k in e).map(k => `<tr><td>${esc(label(k))}</td><td>${value(k, e[k])}</td></tr>`).join("");
-  return {rows, day, label, model};
+  return {rows, day, dates, label, model};
 })();

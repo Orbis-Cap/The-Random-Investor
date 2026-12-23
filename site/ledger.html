@@ -170,7 +170,7 @@ function says(e) {   // one plain line per entry
     case "split": return `${t}: ${esc(splitWords(e.ratio))}`;
     case "ticker_change": return `${t} now trades as ${esc(e.ticker)}`;
     case "corporate": return `${t}: ${esc(String(e.action).replace(/_/g, " "))}`;
-    case "correction": return e.adds === "dividend" ? `${t}: late dividend of ${usd(e.amount)} a share added, ex-dividend date ${esc(day(e.ex_date))}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(day(e.ex_date))}` : `Corrects entry ${esc(e.target_seq)}: ${esc(e.reason)}`;
+    case "correction": return e.adds === "dividend" ? `${t}: late dividend of ${usd(e.amount)} a share added, ex-dividend date ${esc(day(e.ex_date))}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(day(e.ex_date))}` : `Corrects entry ${esc(e.target_seq)}: ${esc(TRI_ENTRY.dates(e.reason))}`;
     case "config_change": return cfgSays(e);
     case "archive": return `${esc(e.file)}`;
     case "seal": return `${esc(e.year)} closed for good`;
