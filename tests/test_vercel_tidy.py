@@ -1,4 +1,4 @@
-"""The job that deletes old site versions on Vercel: it never touches the live one, and keeps the newest six."""
+"""The job that deletes old site versions on Vercel: it never touches the live one, and keeps one backup."""
 import os, sys
 
 import pytest
@@ -18,17 +18,17 @@ def ids(rows):
 NEWEST_FIRST = [ver(n) for n in range(10, 0, -1)]
 
 
-def test_the_newest_six_stay():
-    assert ids(v.to_delete(NEWEST_FIRST, "d10")) == ["d1", "d2", "d3", "d4"]
+def test_the_live_version_and_the_one_before_it_stay():
+    assert ids(v.to_delete(NEWEST_FIRST, "d10")) == [f"d{n}" for n in range(1, 9)]
 
 
 def test_an_older_live_version_is_never_deleted():
-    assert ids(v.to_delete(NEWEST_FIRST, "d2")) == ["d1", "d3", "d4", "d5"]
+    assert ids(v.to_delete(NEWEST_FIRST, "d2")) == ["d1", *(f"d{n}" for n in range(3, 10))]
 
 
 def test_failed_and_preview_versions_go_and_unfinished_ones_stay():
-    found = [ver(9, "BUILDING"), ver(8, "ERROR"), ver(7, "CANCELED"), ver(6, target=None), ver(5)]
-    assert ids(v.to_delete(found, "d5")) == ["d6", "d7", "d8"]
+    found = [ver(10, "BUILDING"), ver(9, "BLOCKED"), ver(8, "ERROR"), ver(7, "CANCELED"), ver(6, target=None), ver(5)]
+    assert ids(v.to_delete(found, "d5")) == ["d6", "d7", "d8", "d9"]
 
 
 def test_nothing_goes_when_the_live_version_is_unknown():
@@ -54,7 +54,7 @@ def test_every_page_is_read_and_only_the_old_ones_are_deleted(monkeypatch):
     calls = []
     v.main(fake(calls))
     assert calls[0] == ("GET", "/v13/deployments/the-random-investor.vercel.app")
-    assert [p.rsplit("/", 1)[1] for m, p in calls if m == "DELETE"] == ["d1", "d2", "d3", "d4"]
+    assert [p.rsplit("/", 1)[1] for m, p in calls if m == "DELETE"] == [f"d{n}" for n in range(1, 9)]
 
 
 def test_listing_deletes_nothing():
