@@ -3,8 +3,9 @@
  "bot": "Abacus Bot",
  "role": "mechanical",
  "model": "gemini:gemini-4-helium",
- "written": "2026-12-22T23:43Z",
+ "written": "2026-12-23T11:59Z",
  "note": "Plain-words retelling of Abacus Bot's own working (house style). The calls are the research file's.",
+ "needs_check": true,
  "tests": {
   "understand": "Pass. VeriSign runs a plain domain-name registry whose revenue, buyers, pricing, and costs are stated plainly. Registrars pay advance wholesale fees, generating $1,656.6 million across 173.5 million active .com and .net names. Profit depends on new registrations, renewal rates, and permitted price increases. No pending lawsuit or unproven product determines more than half of revenue.",
   "moat": "Pass. VeriSign holds sole-operator rights to run .com and .net, prepaid customer funding, rising renewals, and higher fees with growing volume. Its ten-year gross margin averaged 85.5%, exceeding the 71.3% peer median. Margins widened 2.61 percentage points above that average instead of shrinking. No excerpt names a rival technology currently replacing core domain registrations.",
