@@ -47,6 +47,7 @@ process.chdir(made);
 clock = RealDate.parse("2026-12-22T15:00:00Z"); asked.length = 0;
 let a = await call(); const first = asked.length;
 assert.ok(Object.keys(a.body.quotes).length > 50, "past the old limit of 50"); assert.ok(first <= 2);
+assert.ok(a.body.quotes.SPY && a.body.quotes.RSP, "the index funds come with the holdings, so both sides can be compared at the same time");
 clock += 150e3; a = await call(); assert.equal(asked.length, first); assert.match(a.h["Cache-Control"], /s-maxage=150,/);
 clock += 151e3; await call(); assert.equal(asked.length, 2 * first);
 a = await call({ symbols: "SPY,ZZZZQ" }); assert.deepEqual(Object.keys(a.body.quotes), ["SPY"]);
