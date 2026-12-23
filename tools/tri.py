@@ -24,7 +24,7 @@ import argparse, csv, datetime as dt, glob, hashlib, io, json, os, re, shutil, s
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-import ledger, engine  # noqa: E402
+import company_pages, engine, ledger  # noqa: E402
 
 TEST_KEYS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
 
@@ -1202,6 +1202,8 @@ def cmd_build(args):
     site = to_site(res, evs, sample, as_of, head, data)
     out = os.path.join(ROOT, "site", "data")
     os.makedirs(out, exist_ok=True)
+    base = os.environ.get("SITE_URL", "https://the-random-investor.vercel.app").rstrip("/")
+    company_pages.write(site, chain, os.path.join(ROOT, "site", "company"), base, staging=sample or ledger.mode(ROOT) == "staging")
     years = split_years(site, as_of)
     ydir = os.path.join(out, "years")
     shutil.rmtree(ydir, ignore_errors=True)
@@ -1267,7 +1269,6 @@ def cmd_build(args):
     # RSS feed of record entries (newest 50)
     from xml.sax.saxutils import escape
     items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"]) for pk in site["picks"] for h in pk.get("history", [])), reverse=True)[:50]
-    base = os.environ.get("SITE_URL", "https://the-random-investor.vercel.app").rstrip("/")
     when = lambda d: dt.datetime.fromisoformat(d).strftime('%a, %d %b %Y 21:00:00 +0000')
     rss = ['<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>The Random Investor</title>',
            f'<link>{base}/</link><atom:link href="{base}/feed.xml" rel="self" type="application/rss+xml"/>',

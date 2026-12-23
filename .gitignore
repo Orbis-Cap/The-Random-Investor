@@ -8,3 +8,5 @@ research/**/tmp/
 research/cache/
 # Company website documents (full text and originals) are copyrighted: kept only in the private repo
 research/**/web/
+# Made by tools/company_pages.py in every build, so a new pick gets its page by itself
+site/company/
