@@ -40,7 +40,7 @@ export const JOBS = [
     does: "Backs up both repositories, proves the copy restores, and keeps the newest three.", label: "Rehearse", liveLabel: "Run now", ask: "Rehearse the backup? The trial copy is deleted at the end.", run: live => ({ rehearse: live ? "false" : "true" }) },
 ];
 // Workflows that are not automatic jobs, so the tab leaves them out (the test checks that none is forgotten)
-export const NOT_JOBS = ["go-live.yml", "go-live-rehearsal.yml", "reset-test.yml", "site-check.yml", "test-companies.yml", "tests.yml"];
+export const NOT_JOBS = ["go-live.yml", "site-check.yml", "tests.yml"];
 
 // ---------------------------------------------------------------- when a job runs next
 const field = (s, lo, hi) => {
