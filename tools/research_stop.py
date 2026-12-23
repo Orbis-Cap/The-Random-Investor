@@ -6,7 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 if __name__ == "__main__":
     cid, src = sys.argv[1], sys.argv[2]
-    if not re.fullmatch(r"CIK\d{10}", cid):
+    if not re.fullmatch(r"CIK\d{10}(-[A-Z.]{1,8})?", cid):
         sys.exit("not a company id")
     out = os.path.join(ROOT, "data", "research-stops")
     os.makedirs(out, exist_ok=True)

@@ -16,6 +16,36 @@ jobs:
         with: { ref: main }   # main as it is now, not as it was when this run joined the queue
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Set every test-run file in the private repo aside first (kept, not deleted); stop here if any move fails
+        # Comments, votes, reports, desk notes and asks, uploads for finishing research, draft letters and unfinished
+        # research runs. The owner's edited prompts and the desk lock stay. Nothing goes live unless this worked.
+        run: |
+          set -euo pipefail
+          [ -n "$TRI_PRIVATE_TOKEN" ] || { echo "::error::TRI_PRIVATE_TOKEN is missing, so the test run's private files can't be set aside. Nothing was changed."; exit 1; }
+          D=$(date -u +%Y-%m-%d)
+          aside() {   # branch, then the paths to move
+            local br=$1; shift
+            rm -rf /tmp/priv; git clone -q --branch "$br" --depth 1 "https://x-access-token:${TRI_PRIVATE_TOKEN}@github.com/Orbis-Cap/TRI-private.git" /tmp/priv
+            cd /tmp/priv
+            for p in "$@"; do
+              for f in $p; do
+                [ -e "$f" ] || continue
+                mkdir -p "test-run/$D/$(dirname "$f")"; git mv "$f" "test-run/$D/$f"
+              done
+            done
+            if [ -f "test-run/$D/comments/README.md" ]; then mkdir -p comments; git mv "test-run/$D/comments/README.md" comments/README.md; fi
+            if git -c user.name=Orbis-Cap -c user.email=367696448+Orbis-Cap@users.noreply.github.com commit -qm "Go live: the test run's files moved to test-run/$D [skip ci]"; then
+              ok=; for i in 1 2 3; do git push -q origin "$br" && { ok=1; break; }; sleep 5; done
+              [ -n "$ok" ] || { echo "::error::Couldn't save the move on the private repo's $br branch. Nothing went live; run Go live again."; exit 1; }
+            fi
+            cd - >/dev/null
+          }
+          aside comments 'comments/*' 'desk/notes' 'desk/asks' 'desk/uploads' 'desk/letters' 'desk/reports'
+          aside main 'pending-runs'
+          # what is left must be only what stays
+          git clone -q --branch comments --depth 1 "https://x-access-token:${TRI_PRIVATE_TOKEN}@github.com/Orbis-Cap/TRI-private.git" /tmp/check
+          left=$(cd /tmp/check && ls -A comments desk 2>/dev/null | grep -v -E '^(comments:|desk:|README.md|prompts|lock.json|)$' || true)
+          [ -z "$left" ] || { echo "::error::Test-run files are still in the private repo: $left. Nothing went live."; exit 1; }
       - run: python3 tools/tri.py go-live "${{ inputs.confirm }}"
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
       - name: Timestamp the genesis (OpenTimestamps)
@@ -27,18 +57,6 @@ jobs:
       - run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           tools/push.sh "Go live: the permanent record starts [skip ci]" events config data letters proofs research site/data site/archive site/feed.xml
-      - name: Set the test run's comments, votes and desk notes aside in the private repo (kept, not deleted)
-        if: env.TRI_PRIVATE_TOKEN != ''
-        run: |
-          D=$(date -u +%Y-%m-%d)
-          git clone -q --branch comments --depth 1 "https://x-access-token:${TRI_PRIVATE_TOKEN}@github.com/Orbis-Cap/TRI-private.git" /tmp/priv
-          cd /tmp/priv
-          for p in comments desk/notes desk/asks; do
-            if [ -e "$p" ]; then mkdir -p "test-run/$D/$(dirname "$p")"; git mv "$p" "test-run/$D/$p"; fi
-          done
-          if [ -f "test-run/$D/comments/README.md" ]; then mkdir -p comments; cp "test-run/$D/comments/README.md" comments/; git add comments/README.md; fi
-          git -c user.name=Orbis-Cap -c user.email=367696448+Orbis-Cap@users.noreply.github.com commit -qm "Go live: the test run's comments, votes and desk notes moved to test-run/$D [skip ci]" || echo "nothing to set aside"
-          for i in 1 2 3; do git push -q origin comments && break; sleep 5; done
       - name: Close the test run's open issues (alerts from the test run; kept, with a note)
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |

@@ -529,13 +529,18 @@ def run(events, data, params, as_of):
             priced = (ex["date"] if ex and ex["price"] is not None else ser.date_at(end) if ser else None)
             value = pos["shares"] * (last or 0) if open_ else (ex["proceeds"] or 0)
             first_lot = pos["lots"][0] if pos["lots"] else dict(date=pos["opened"], price=None)
-            s0, s1 = spy.at(first_lot["date"]), spy.at(end)
+            # the S&P 500 bought with the same dollars on the same days as each lot, so a holding bought more than once is
+            # measured against the market from each purchase, not from the first one only
+            s1 = spy.at(end)
+            lots_in = [(lt["amount"], spy.at(lt["date"])) for lt in pos["lots"] if lt.get("amount")]
+            same = sum(a / s0 for a, s0 in lots_in if s0) if s1 and lots_in and all(s0 for _, s0 in lots_in) else None
+            put_in = sum(a for a, _ in lots_in)
             positions.append(dict(id=pos["id"], ticker=c.get("ticker"), name=c.get("name"), date=first_lot["date"],
                                   entry=first_lot["price"], avg_cost=round(pos["cost"] / pos["shares"], 4) if pos["shares"] else None,
                                   shares=round(pos["shares"], 6), invested=round(pos["cost"], 2), last=last,
                                   value=round(value, 2), dividends=round(pos["dividends"], 2), fees=round(pos["fees"], 2),
                                   ret=(value + pos["dividends"]) / pos["cost"] - 1 if pos["cost"] else None,
-                                  bret=(s1 / s0 - 1) if s0 and s1 else None, lots=pos["lots"], exit=ex, opened=pos["opened"], priced=priced))
+                                  bret=(same * s1 / put_in - 1) if same and put_in else None, lots=pos["lots"], exit=ex, opened=pos["opened"], priced=priced))
         positions.sort(key=lambda x: x["date"])
         last = rs[-1] if rs else dict(v=0, b=0, r=0, dep=0, cash=0)
         out[k] = dict(rows=rs, positions=positions, cash=round(p.cash, 2), deposits=round(p.deposits, 2),
