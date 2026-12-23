@@ -3,7 +3,7 @@
 //   GET  /api/comments?thread=general        approved comments for one thread (newest last), with replies and vote counts
 //   GET  /api/comments?counts=1               { counts: {thread: number of comments, replies included} }
 //   GET  /api/comments?status=1               { enabled } so the page knows whether to open the form
-//   POST /api/comments  {thread, name, body, website, opened, parent?}   a comment, or a reply when parent is set
+//   POST /api/comments  {thread, name, body, website, spent, parent?}   a comment, or a reply when parent is set
 //   POST /api/comments  {action: "vote", thread, id, v: 1 | -1 | 0}      thumbs up, thumbs down, or take it back
 //
 // Votes: one per comment per address (hashed with a server-only salt, never stored plain;
@@ -274,9 +274,6 @@ const LINK = new RegExp(LINK_SRC, "i"), LINK_G = new RegExp(LINK_SRC, "gi");
 export function check(b, known) {
   const name = String(b.name || "").replace(/\s+/g, " ").trim(), body = String(b.body || "").replace(/\r/g, "").trim();
   const thread = String(b.thread || "");
-  if (b.website) return { err: "spam" };                                    // a field only bots fill in
-  const took = Date.now() - Number(b.opened || 0);
-  if (!b.opened || took < 4000 || took > 86400000) return { err: "too fast" }; // typed in under four seconds, or no form at all
   if (!known.has(thread)) return { err: "That thread doesn't exist." };
   if (name.length < 2 || name.length > 40) return { err: "Names run 2 to 40 characters." };
   if (body.length < 10 || body.length > 2000) return { err: "A comment runs 10 to 2,000 characters. Charlie managed in fewer." };
@@ -287,10 +284,17 @@ export function check(b, known) {
   if (!/\p{L}{2,}/u.test(name)) return { err: "A name needs a few letters." };
   // A few real words at least: a lone word or noise never reaches the moderator
   const words = (body.match(/\p{L}{2,}/gu) || []).length;
-  if (words < 3) return { err: "Say a little more: a few words at least." };
+  if (words < 3 && !(b.parent && ASKS_REMOVAL.test(body))) return { err: "Say a little more: a few words at least." };
   const links = (body.match(LINK_G) || []).length;
-  return { name, body, thread, links };
+  // Signs of a bot, which a person can also show (a quick paste, a browser that fills in every field), so these are kept
+  // for the owner and never dropped. The page sends how long its form was open (spent): a visitor's clock can be wrong.
+  const took = b.spent != null ? Number(b.spent) : b.opened ? Date.now() - Number(b.opened) : NaN;
+  const odd = b.website ? "A field that is hidden from people was filled in, so it may be a bot." : !(took >= 4000) ? "It was sent within four seconds of the page opening, so it may be a bot." : "";
+  return { name, body, thread, links, odd };
 }
+// A reply that asks for the comment above it to be taken down goes to the owner's desk, not onto the page
+export const ASKS_REMOVAL = /\b(please (remove|delete)|(remove|delete) (this|my|the) (comment|reply|post))\b/i;
+const ODD_PER_DAY = 60;   // held without the AI's reading, on a tally of their own, so a bot can't fill the day's 300 for people
 
 const voted = new Map();   // per warm instance: voter -> last vote time
 let restUntil = 0;          // per warm instance: GitHub said slow down, so votes rest and the budget stays with comments and the desk
@@ -349,7 +353,7 @@ export default async function handler(req, res) {
       try { return res.status(200).json({ counts: await cached("counts", readCounts) }); } catch { return res.status(200).json({ counts: {}, note: "storage unavailable" }); }
     }
     const thread = String(req.query?.thread || "general");
-    if (!on || !(await threads()).has(thread)) return res.status(200).json({ comments: [] });
+    if (!on || !(await threads()).has(thread)) return res.status(200).json({ comments: [], note: "no thread to read" });
     res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30");
     try {
       const [cs, vf] = await cached("t|" + thread, () => Promise.all([getFile(`comments/${thread}.jsonl`), readVotes()]));
@@ -368,7 +372,6 @@ export default async function handler(req, res) {
   if (!b || typeof b !== "object") return res.status(400).json({ error: "That didn't arrive as a comment." });
   if (b.action === "vote") return vote(req, res, b, voter);
   const c = check(b, await threads());
-  if (c.err === "spam" || c.err === "too fast") return res.status(200).json({ status: "held", message: "Thanks. It will appear once it has been read." }); // tell bots nothing
   if (c.err) return res.status(400).json({ error: c.err });
 
   const iph = voter;
@@ -378,10 +381,11 @@ export default async function handler(req, res) {
   const daily = await getFile(dayPath).catch(() => ({ text: "", sha: null }));
   let counts = {}; try { counts = JSON.parse(daily.text || "{}"); } catch {}
   if ((counts[iph] || 0) >= 10) return res.status(429).json({ error: "Ten comments a day is the limit, across all threads. Even Charlie stopped talking eventually." });
-  if ((counts._all || 0) >= 300) return res.status(429).json({ error: "The comment box is full for today. It reopens tomorrow." });
+  if (c.odd && (counts._odd || 0) >= ODD_PER_DAY) return res.status(429).json({ error: "Not sent. Too many comments that look automatic came in today, and this one looked like them. It reopens tomorrow." });
+  if (!c.odd && (counts._all || 0) >= 300) return res.status(429).json({ error: "The comment box is full for today. It reopens tomorrow." });
   recent.set(iph, now);
   const count = async () => {                         // one small file a day: hashed address -> comments sent
-    counts[iph] = (counts[iph] || 0) + 1; counts._all = (counts._all || 0) + 1;
+    counts[iph] = (counts[iph] || 0) + 1; const k = c.odd ? "_odd" : "_all"; counts[k] = (counts[k] || 0) + 1;
     await ensureBranch();
     const body = { message: `Comment count ${day} [skip ci]`, content: Buffer.from(JSON.stringify(counts)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
     if (daily.sha) body.sha = daily.sha;
@@ -390,19 +394,21 @@ export default async function handler(req, res) {
   await count().catch(() => {});                      // the tally is a limit, not the comment: storage trouble shows below
 
   // A reply answers an approved comment in the same thread, one level deep (a reply to a reply joins its comment)
-  let parent = null;
+  let parent = null, remove = null;
   if (b.parent) {
     const shown = lines((await getFile(`comments/${c.thread}.jsonl`).catch(() => ({ text: "" }))).text);
     const p = shown.find(x => x.id === String(b.parent));
     if (!p) return res.status(400).json({ error: "That comment has gone, so the reply has nowhere to sit." });
     parent = p.parent || p.id;
+    if (ASKS_REMOVAL.test(c.body)) remove = { id: p.id, same: p.iph === iph };
   }
   // Every comment is read by the AI moderator. One with a link is never posted straight away: if the
   // moderator lets it through, it still waits for the owner, so no unsafe link reaches the page unseen.
-  let mod = await moderate(c);
+  let mod = remove ? { decision: "hold", why: "It asks for a comment to be removed.", model: null }
+    : c.odd ? { decision: "hold", why: c.odd, model: null } : await moderate(c);
   if (c.links && mod.decision === "approve") mod = { ...mod, decision: "hold", why: "It has a link, so the owner reads it first." };
   if (mod.decision === "reject") return res.status(422).json({ status: "rejected", error: "Not posted: the moderator read it as breaking the house rules. " + mod.why });
-  const entry = { id: now.toString(36) + randomBytes(3).toString("hex"), thread: c.thread, ...(parent ? { parent } : {}), name: c.name, body: c.body, at: new Date(now).toISOString(), iph,
+  const entry = { id: now.toString(36) + randomBytes(3).toString("hex"), thread: c.thread, ...(parent ? { parent } : {}), ...(remove ? { remove } : {}), name: c.name, body: c.body, at: new Date(now).toISOString(), iph,
                   mod: { decision: mod.decision, why: mod.why, model: mod.model } };
   try {
     if (mod.decision === "approve") {
@@ -416,8 +422,9 @@ export default async function handler(req, res) {
     if (!open.length) await gh(`/repos/${REPO}/issues`, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: "Comments are waiting for the owner", labels: ["comment-held"],
         body: "The AI moderator held at least one comment. They are listed on the owner desk, with Approve and Reject. Close this issue once the desk is clear; the next held comment opens a new one." }) }).catch(() => {});
-    return res.status(200).json({ status: "held", message: "Thanks. It will appear once it has been read." });
+    return res.status(200).json({ status: "held", message: remove ? "Thanks. The request is waiting for me to read." : "Thanks. It's waiting for me to read, and appears here if I approve it." });
   } catch (e) {
-    return res.status(503).json({ error: "The comment box jammed. It usually clears in a minute." });
+    recent.delete(iph);   // nothing was kept, so the next try needn't wait a minute
+    return res.status(503).json({ error: "Not sent: the comment box jammed. It usually clears in a minute." });
   }
 }

@@ -630,7 +630,10 @@ def comment_files():
             out = []
             for t, n in sorted(rd("?counts=1").get("counts", {}).items()):
                 if n:
-                    cs = rd("?thread=" + urllib.parse.quote(t)).get("comments", [])
+                    got = rd("?thread=" + urllib.parse.quote(t))
+                    if got.get("note"):   # the storage couldn't be read: an empty list here isn't "no comments"
+                        raise OSError(got["note"])
+                    cs = got.get("comments", [])
                     out.append((t, "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cs)))
             return out
         except Exception as e:
