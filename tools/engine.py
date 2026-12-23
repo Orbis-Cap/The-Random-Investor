@@ -317,6 +317,7 @@ def run(events, data, params, as_of):
                 p.totals["dividends"] += amt
 
     start = min(by_day) if by_day else as_of
+    sessions = set(spy.d)
     d = start
     while d <= as_of:
         # 1) interest on yesterday's cash
@@ -498,8 +499,9 @@ def run(events, data, params, as_of):
                 hist(cid, d, f"{REVIEW_WORDS.get(ev['kind'], 'Review')}: kept. It still passes, and so does its price, so {usd(amt)} more was bought from Cash")
             elif cid in p.pos:
                 hist(cid, d, f"{REVIEW_WORDS.get(ev['kind'], 'Review')}: kept")
-        # 3) record values (weekly + every event day + the last day)
-        if todays or d.weekday() == 4 or d == as_of or (d.month, d.day) == (12, 31):   # 31 December: the annual letter's figures
+        # 3) record values: every trading day (a day SPY has a close), so the largest fall misses none, and every event day
+        #    and the last day, which can fall on a weekend
+        if todays or d in sessions or d == as_of:
             for k, p in pf.items():
                 if p.deposits <= 0:
                     continue
