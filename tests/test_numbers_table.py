@@ -33,7 +33,8 @@ def test_every_fail_shows_its_limit():
 
 
 def test_exchange_names_and_price_source():
-    assert tri.display_exchange("NASDAQ NMS - GLOBAL SELECT MARKET") == "Nasdaq Global Select Market"
+    assert tri.display_exchange("NASDAQ NMS - GLOBAL SELECT MARKET") == "Nasdaq"
+    assert tri.display_exchange("NASDAQ CAPITAL MARKET") == "Nasdaq"
     assert tri.display_exchange("TXSE") == "Texas Stock Exchange"
     assert tri.display_exchange("TORONTO STOCK EXCHANGE") == "U.S.-listed · home exchange Toronto Stock Exchange"
     assert tri.display_exchange("NYSE", "TORONTO STOCK EXCHANGE") == "NYSE"
