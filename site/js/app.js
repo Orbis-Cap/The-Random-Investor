@@ -580,9 +580,13 @@ function renderPortfolios() {
   // Both from the same day: the later of the two first purchases, so neither gets credit for days the other wasn't invested
   const invested = P => (P.rows || []).filter(r => r.dep > 0 && r.u > 0);
   const common = [R, WC].every(P => invested(P).length) ? [R, WC].map(P => invested(P)[0].d).sort().pop() : null;
-  const since = P => { const h = invested(P), s = common && h.find(r => r.d >= common); return P.ret == null || !s ? null : (1 + P.ret) * h[0].u / s.u - 1; };
-  const rJ = since(R), wJ = since(WC), jvc = rJ != null && wJ != null ? wJ - rJ : null;
-  $("#jvc").innerHTML = jvc == null ? "" : `<b>Judgment vs Chance: ${ppFmt(jvc)}</b> · since ${esc(shortDate(common))}, when both were invested: Warren–Charlie ${pctFmt(wJ)} against Random ${pctFmt(rJ)}. ${jvc >= 0 ? "So far, reading the annual report beats throwing the dart." : "So far, the dart is winning. It happens."}`;
+  const since = (P, ret, u) => { const h = invested(P), s = common && h.find(r => r.d >= common); return ret == null || !s ? null : s === h[0] ? ret : (1 + ret) / s[u] - 1; };
+  const rJ = since(R, R.ret, "u"), wJ = since(WC, WC.ret, "u"), sJ = since(WC, WC.bret, "ub"), jvc = rJ != null && wJ != null ? wJ - rJ : null;
+  // Under three years a lead says little: that is the shortest test Buffett himself accepted for an investor
+  const early = common && (dnum(AS_OF) - dnum(common)) / 864e5 < 3 * 365.25, best = Math.max(rJ, wJ), worst = Math.min(rJ, wJ);
+  const versus = sJ == null ? "" : `The S&amp;P 500 made ${pctFmt(sJ)}, ${best < sJ ? "more than both" : worst > sJ ? "less than both" : `less than ${wJ > rJ ? "Warren–Charlie" : "Random"} and more than ${wJ > rJ ? "Random" : "Warren–Charlie"}`}. `;
+  const verdict = early ? "It is too early to call: under three years, a lead is mostly luck." : Math.abs(jvc) < 0.0005 ? "So far, judgment and chance are level." : jvc > 0 ? "So far, judgment is ahead of chance." : "So far, chance is ahead of judgment.";
+  $("#jvc").innerHTML = jvc == null ? "" : `<b>Judgment vs Chance: ${ppFmt(jvc)}</b> · since ${esc(shortDate(common))}, when both were invested: Warren–Charlie ${pctFmt(wJ)} against Random ${pctFmt(rJ)}. ${versus}${verdict}`;
   $("#pfSubWc").textContent = sub(WC);
   heroNow(R, WC);
   $$(".pf-switch [role=tab]").forEach(b => { const on = b.dataset.pf === pfSel; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
@@ -899,9 +903,13 @@ function archiveList() {
 const coBody = p => {
   const crit = CRITERIA.filter(([k]) => p.criteria?.[k]), awaiting = p.agreement === "awaiting";
   const wc = !p.in_wc ? "not bought" : p.held?.wc ? "held" : "exited";
+  // The one line on each test is the AI's, so where I decided otherwise it says so and gives my reason instead of leaving
+  // the AI's praise beside my Fail
+  const said = k => { const [r, line] = p.criteria[k], ai = p.ai?.tests?.[k]; if (!ai || ai === r) return line || "";
+    return `The AI said ${ai === "pass" ? "Pass" : "Fail"}. My reason: ${(p.owner?.test_notes || {})[k] || p.owner?.reason || "not written down"}`; };
   return `<div class="co-more">
     ${p.now ? `<p class="note"><b>${esc(p.now.line)}</b></p>` : ""}<p class="note">Drawn ${esc(andList([p, ...(p.redraws || [])].map(d => shortDate(d.date))))}${p.entry?.price ? ` · bought for the Random Portfolio at ${fmtPrice(p.entry.price)} (${esc(plainDates(p.entry.asOf))})` : ""} · Random Portfolio: ${p.held?.random ? "held" : "sold"} · Warren–Charlie: ${wc}</p>
-    ${crit.length ? `<p class="co-th">${awaiting ? "The seven tests, as the AI answered them (my decision is still to come)" : "The seven tests"}</p><ul class="co-tests">${crit.map(([k, t]) => { const [r, line] = p.criteria[k]; return `<li>${chip(r)}<span><b>${esc(t)}.</b> ${esc(line || "")}</span></li>`; }).join("")}</ul>` : `<p class="note">No verdict yet.</p>`}
+    ${crit.length ? `<p class="co-th">${awaiting ? "The seven tests, as the AI answered them (my decision is still to come)" : "The seven tests"}</p><ul class="co-tests">${crit.map(([k, t]) => { return `<li>${chip(p.criteria[k][0])}<span><b>${esc(t)}.</b> ${esc(said(k))}</span></li>`; }).join("")}</ul>` : `<p class="note">No verdict yet.</p>`}
     <p class="co-acts"><button type="button" class="btn btn-primary btn-small" data-open="${esc(p.id)}">Open the full record</button>${window.TRI_discuss ? `<button type="button" class="linkish" data-discuss="${esc(p.id)}">Discuss ${esc(p.ticker)}</button>` : ""}</p></div>`;
 };
 const coRow = (p, open) => `<details class="co-d"${open ? " open" : ""}><summary class="co" data-month="${p.date.slice(0, 7)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}${p.old_tickers?.length ? " · was " + p.old_tickers.map(esc).join(", ") : ""}</span></span><span class="dt">${esc(shortDate(p.date))}</span><span class="chips">${chip(p.decision)}${flag(p.agreement)}${p.test_entry ? '<span class="chip">Test entry</span>' : ""}</span></summary>${coBody(p)}</details>`;
@@ -1051,7 +1059,7 @@ function verdictBlock(p) {
     return `<article class="vs-row${diff ? " diff" : ""}" data-k="${k}">
       <header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5><span class="vs-tag" hidden></span></div>
         <div class="vs-calls">${mini("AI", ai)}${mini("Me", mine)}${diff ? '<span class="vs-changed">I changed it</span>' : ""}</div></header>
-      <div class="vs-plain">${one ? `<p>${esc(one)}</p>` : ""}</div>
+      <div class="vs-plain">${one ? `<p>${diff ? "<b>The AI:</b> " : ""}${esc(one)}</p>` : ""}</div>
       ${A?.revised?.[k] ? `<p class="vs-note">Corrected after a second AI questioned it (it was ${A.revised[k] === "pass" ? "Pass" : "Fail"}).</p>` : ""}
       ${A?.review?.disputed?.includes(k) ? `<p class="vs-note">A second AI still disagrees with this call. The first AI's call stands; my call is the one that counts.</p>` : ""}
       ${notes[k] ? `<p class="vs-note"><b>My note:</b> ${esc(notes[k])}${helped(k)}</p>` : ""}

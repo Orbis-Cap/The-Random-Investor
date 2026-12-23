@@ -123,7 +123,8 @@ def page(p, slug, base, staging):
         if not r:
             continue
         said = (ai.get("tests") or {}).get(k)
-        note = f"The AI: {line}" if line and said and said != r else line   # the line is the AI's; where I differ, say whose it is
+        mine = (own.get("test_notes") or {}).get(k) or own.get("reason") or "not written down"
+        note = f"My reason: {mine}" if said and said != r else line   # the line is the AI's, so where I differ it gives way to mine
         differ = f' <span class="note">(the AI said {WORD.get(said, said)})</span>' if said and said != r else ""
         rows.append(f"<li><b>{esc(n)}</b> {chip(r)}{differ}{f'<p>{esc(note)}</p>' if note else ''}</li>")
     held = p.get("held") or {}

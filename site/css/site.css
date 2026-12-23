@@ -941,7 +941,7 @@ html:not(.portrait) .c-rules{display:none}
 :root{--gold-ink:#7f5a16}
 .eyebrow,.criterion b span,.step::before,.rule-card ol b,.ld-left,.port-card li::before{color:var(--gold-ink)}
 .finish .eyebrow,.pf-switch button[aria-selected="true"] .eyebrow{color:var(--gold-soft)}
-.day.weekend{color:#5f635b}
+.day.weekend:not(.selected){color:#5f635b}
 .chart .ax{fill:#565d57}.chart .readout .ro-n{color:#565d57}
 .dock-t{font:700 12px var(--sans);padding:0 2px 0 8px;color:#fff}.portrait .dock-t{display:none}
 /* On the home page the big button already opens the story */
