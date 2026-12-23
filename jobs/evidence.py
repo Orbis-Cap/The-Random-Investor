@@ -971,7 +971,7 @@ def extra_metrics(h, yrs, last, oe, avg_oe5, net_debt, due2, cash_last, roe):
     )
 
 
-def metrics(h):
+def metrics(h, ticker=None):
     yrs = h["years"]
     roe = {y: _div(h["net_income"].get(y), h["equity"].get(y)) for y in yrs}
     roe = {y: v for y, v in roe.items() if v is not None and h["equity"].get(y, 0) > 0}
@@ -1020,10 +1020,22 @@ def metrics(h):
     sh = h["diluted_shares"]
     shy = sorted(sh)
     share_change_3y = (sh[shy[-1]] / sh[shy[-4]] - 1) if len(shy) >= 4 and sh[shy[-4]] else None
+    share_change_note = None
     if share_change_3y is not None:
-        ratio = 1 + share_change_3y
-        if any(abs(ratio / k - 1) < 0.08 for k in (1.5, 2, 3, 4, 5, 7, 10, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 10)):
-            share_change_3y = None    # looks like a stock split between filings, not issuance
+        # Two years' counts taken from different filings can sit on different split bases. The real split records
+        # (the price history's split factors between the two filings) put the older count on the newer basis, so heavy
+        # issuing (50% or 100% more shares) is never mistaken for a split. Without a price history (a peer, or no
+        # prices) a change close to a usual split ratio can't be told apart, so it is left blank and said to be.
+        filed = h.get("diluted_shares_filed") or {}
+        rows = tiingo_rows(ticker, "2005-01-01", "9999") if ticker else []
+        if rows:
+            f = split_multiplier(ticker, filed.get(shy[-4]), filed.get(shy[-1]) or "9999")
+            share_change_3y = sh[shy[-1]] / (sh[shy[-4]] * f) - 1
+            if f != 1:
+                share_change_note = f"the older count is put on today's basis with the split records ({f:g} new shares for each old one)"
+        elif any(abs((1 + share_change_3y) / k - 1) < 0.08 for k in (1.5, 2, 3, 4, 5, 7, 10, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 10)):
+            share_change_3y = None
+            share_change_note = "no split records to tell a split between filings from new shares issued, so the change is not shown"
     acq5 = sum(h["acquisitions"].get(y) or 0 for y in yrs[-6:-1]) if yrs else 0
     gwi = max([h["goodwill_impairment"].get(y) or 0 for y in yrs[-5:]] or [0])
     big_acq = bool(last and h["assets"].get(last) and acq5 > 0.10 * h["assets"][last])
@@ -1059,7 +1071,7 @@ def metrics(h):
                        (math.inf if debt_last == 0 and h["operating_income"].get(last, 0) > 0 else None),
         debt_due_2y=due2, cash_plus_1y_oe_covers_2y_debt=(None if due2 is None or oe.get(last) is None
                                                           else (cash_last or 0) + max(oe.get(last), 0) >= due2),
-        diluted_share_change_3y=share_change_3y,
+        diluted_share_change_3y=share_change_3y, diluted_share_change_note=share_change_note,
         acquisitions_5y=acq5, goodwill_impairment_5y_max=gwi,
         acquisition_written_down=bool(big_acq and gwi > 0.25 * acq5),
     )
@@ -1857,7 +1869,7 @@ def build(cik, date, price=None, ticker=None):
     added_reports = add_missing_reports(cik, facts, date)
     MAIN[0] = cik
     h = history(facts, date, cik=cik)
-    m = metrics(h)
+    m = metrics(h, ticker)
     yrs = m["years"]
     last = yrs[-1] if yrs else int(date[:4]) - 1
     stale = stale_at = None   # the newest annual report filed by the judging date is newer than the newest year of figures
@@ -2057,7 +2069,8 @@ def build(cik, date, price=None, ticker=None):
         row(5, "cash_plus_1y_owner_earnings_covers_debt_due_2y", m["cash_plus_1y_oe_covers_2y_debt"], "value == true",
             m["cash_plus_1y_oe_covers_2y_debt"], dict(debt_due_2y=m["debt_due_2y"]), basis="fact"),
         row(5, "diluted_shares_change_3y", m["diluted_share_change_3y"], "value <= 0.10 unless an acquisition explains it",
-            None if m["diluted_share_change_3y"] is None else m["diluted_share_change_3y"] <= 0.10, basis="fact"),
+            None if m["diluted_share_change_3y"] is None else m["diluted_share_change_3y"] <= 0.10, basis="fact",
+            calc=m.get("diluted_share_change_note") or ""),
         row(6, "operating_income_profitable_share", m["operating_income_profitable_share"],
             f"value >= peer_p75; needs an operating income figure for at least {MIN_KNOWN} years (owner's rule)",
             ge(m["operating_income_profitable_share"], s_opy, "peer_p75"), s_opy,
