@@ -1,0 +1,1434 @@
+{
+ "pack_version": "2.0",
+ "protocol_version": "2.5",
+ "as_of": "2026-12-18",
+ "company": {
+  "cik": "0001829726",
+  "name": "Triple Flag Precious Metals Corp.",
+  "former_names": [],
+  "ticker": "TFPM",
+  "tickers": [
+   "TFPM"
+  ],
+  "sic": "6795",
+  "sic_description": "Mineral Royalty Traders",
+  "bank_or_insurer": false
+ },
+ "price": 29.95,
+ "years_of_history": 5,
+ "history": {
+  "revenue": {
+   "2021": 150421000,
+   "2022": 151885000,
+   "2023": 204024000,
+   "2024": 268991000,
+   "2025": 388704000
+  },
+  "gross_profit_calc": {
+   "2021": 83253000,
+   "2022": 87004000,
+   "2023": 102076000,
+   "2024": 155210000,
+   "2025": 262918000
+  },
+  "operating_income": {
+   "2021": 68744000,
+   "2022": 64107000,
+   "2023": 40932000,
+   "2024": -17984000,
+   "2025": 220819000
+  },
+  "net_income": {
+   "2021": 45527000,
+   "2022": 55086000,
+   "2023": 36282000,
+   "2024": -23084000,
+   "2025": 240005000
+  },
+  "da": {},
+  "capex": {
+   "2021": 51263000,
+   "2022": 52280000,
+   "2023": 190895000,
+   "2024": 57489000,
+   "2025": 218619000
+  },
+  "owner_earnings": {
+   "2021": 68752000,
+   "2022": 66096000,
+   "2023": -36757000,
+   "2024": 156014000,
+   "2025": 94213000
+  },
+  "op_cash": {
+   "2021": 120015000,
+   "2022": 118376000,
+   "2023": 154138000,
+   "2024": 213503000,
+   "2025": 312832000
+  },
+  "equity": {
+   "2020": 1018943000,
+   "2021": 1294622000,
+   "2022": 1318479000,
+   "2023": 1810741000,
+   "2024": 1735720000,
+   "2025": 2045217000
+  },
+  "assets": {
+   "2021": 1303409000,
+   "2022": 1337031000,
+   "2023": 1894464000,
+   "2024": 1769979000,
+   "2025": 2113478000
+  },
+  "cash_total": {
+   "2020": 20637000,
+   "2021": 40672000,
+   "2022": 71098000,
+   "2023": 17379000,
+   "2024": 36245000,
+   "2025": 71284000
+  },
+  "debt": {
+   "2020": 0,
+   "2021": 0,
+   "2022": 0,
+   "2023": 0,
+   "2024": 0,
+   "2025": 0
+  },
+  "interest": {
+   "2021": 5673000,
+   "2022": 1413000,
+   "2023": 4122000,
+   "2024": 5073000,
+   "2025": 3459000
+  },
+  "diluted_shares": {
+   "2021": 146861290,
+   "2022": 155950659,
+   "2023": 199519312,
+   "2024": 201304234,
+   "2025": 204071985
+  },
+  "buybacks": {
+   "2021": 1679000,
+   "2022": 4127000,
+   "2023": 20713000,
+   "2024": 8917000,
+   "2025": 9013000
+  },
+  "dividends": {
+   "2021": 14838000,
+   "2022": 30406000,
+   "2023": 41311000,
+   "2024": 43279000,
+   "2025": 45845000
+  },
+  "acquisitions": {},
+  "goodwill_impairment": {}
+ },
+ "history_notes": {
+  "owner_earnings": "operating cash flow - capital spending for every year (some years have no depreciation or depletion figure; one basis for the whole window; TRI working rule); capital spending includes purchases of new mineral, stream and royalty interests in 2021, 2022, 2023, 2024, 2025 (TRI working rule)",
+  "debt_basis": {
+   "2020": "no debt reported in any filing",
+   "2021": "no debt reported in any filing",
+   "2022": "no debt reported in any filing",
+   "2023": "no debt reported in any filing",
+   "2024": "no debt reported in any filing",
+   "2025": "no debt reported in any filing"
+  },
+  "backfill": [
+   "backfill: no readable tables in the older 10-Ks",
+   "diluted shares implied as net income / diluted EPS for [2021] (share counts are tagged by class only)"
+  ],
+  "sources_other_than_xbrl": {
+   "capex": {
+    "2021": "purchases of mineral, stream and royalty interests, new ones included (no property-and-equipment figure reported; TRI working rule)",
+    "2022": "purchases of mineral, stream and royalty interests, new ones included (no property-and-equipment figure reported; TRI working rule)",
+    "2023": "purchases of mineral, stream and royalty interests, new ones included (no property-and-equipment figure reported; TRI working rule)",
+    "2024": "purchases of mineral, stream and royalty interests, new ones included (no property-and-equipment figure reported; TRI working rule)",
+    "2025": "purchases of mineral, stream and royalty interests, new ones included (no property-and-equipment figure reported; TRI working rule)"
+   }
+  },
+  "restated": "each figure is the latest value (restated where restated) in an annual report filed on or before as_of; nothing filed later is used"
+ },
+ "audit": {
+  "simfin": [
+   "SimFin cross-check: 0 year-figures compared, 0 differ by more than 2%"
+  ]
+ },
+ "metrics": {
+  "years_of_history": 5,
+  "roe_10y_avg": 0.0402066672187632,
+  "gross_margin_10y_avg": 0.5760026013767815,
+  "gross_margin_fall": -0.10039383395704582,
+  "operating_margin_10y_avg": 0.31618862843578655,
+  "operating_margin_fall": -0.2519017436725529,
+  "owner_earnings_positive_years": 4,
+  "owner_earnings_years_known": 5,
+  "owner_earnings_last5_known": 5,
+  "owner_earnings_gap": false,
+  "owner_earnings_5y_avg": 69663600,
+  "owner_earnings_growth_10y": 0.08194796451088804,
+  "operating_income_positive_years": 4,
+  "operating_income_years_known": 5,
+  "operating_income_profitable_share": null,
+  "worst_revenue_fall": 0.0,
+  "turnaround": false,
+  "net_debt": -71284000,
+  "net_debt_in_years_of_owner_earnings": 0,
+  "net_cash": true,
+  "interest_cover": 63.838970800809484,
+  "debt_due_2y": 0,
+  "cash_plus_1y_oe_covers_2y_debt": true,
+  "diluted_share_change_3y": 0.3085676348440438,
+  "acquisitions_5y": 0,
+  "goodwill_impairment_5y_max": 0,
+  "acquisition_written_down": false
+ },
+ "peer_set": {
+  "rule": "1b",
+  "sic_level": 3,
+  "sic_code": "6795",
+  "revenue_band": [
+   97176000.0,
+   1554816000
+  ],
+  "members": [
+   {
+    "cik": "0001095651",
+    "name": "Safehold Inc.",
+    "tickers": [
+     "SAFE"
+    ],
+    "revenue": 385552000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001561894",
+    "name": "HA Sustainable Infrastructure Capital, Inc.",
+    "tickers": [
+     "HASI"
+    ],
+    "revenue": 400502000,
+    "sic": "6799"
+   },
+   {
+    "cik": "0000877860",
+    "name": "NATIONAL HEALTH INVESTORS INC",
+    "tickers": [
+     "NHI"
+    ],
+    "revenue": 375628000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001755755",
+    "name": "VINEBROOK HOMES TRUST, INC.",
+    "tickers": [],
+    "revenue": 371277000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0000899629",
+    "name": "ACADIA REALTY TRUST",
+    "tickers": [
+     "AKR"
+    ],
+    "revenue": 410757000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001496454",
+    "name": "CNL Healthcare Properties, Inc.",
+    "tickers": [],
+    "revenue": 365960000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001498547",
+    "name": "CIM GROUP, INC.",
+    "tickers": [
+     "CMRF"
+    ],
+    "revenue": 416004000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001585101",
+    "name": "HINES GLOBAL INCOME TRUST, INC.",
+    "tickers": [
+     "HGIT"
+    ],
+    "revenue": 425203000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0000910108",
+    "name": "LXP Industrial Trust",
+    "tickers": [
+     "LXP",
+     "LXP-PC"
+    ],
+    "revenue": 350228000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001500217",
+    "name": "American Assets Trust, Inc.",
+    "tickers": [
+     "AAT"
+    ],
+    "revenue": 436204000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001561032",
+    "name": "National Healthcare Properties, Inc.",
+    "tickers": [
+     "NHP"
+    ],
+    "revenue": 342279000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001622194",
+    "name": "Easterly Government Properties, Inc.",
+    "tickers": [
+     "DEA"
+    ],
+    "revenue": 336099000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001314152",
+    "name": "JLL Income Property Trust, Inc.",
+    "tickers": [],
+    "revenue": 453854000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001424182",
+    "name": "Broadstone Net Lease, Inc.",
+    "tickers": [
+     "BNL"
+    ],
+    "revenue": 454138000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001717547",
+    "name": "BrightSpire Capital, Inc.",
+    "tickers": [
+     "BRSP"
+    ],
+    "revenue": 330587000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001590717",
+    "name": "CareTrust REIT, Inc.",
+    "tickers": [
+     "CTRE"
+    ],
+    "revenue": 476393000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0000790816",
+    "name": "BRANDYWINE REALTY TRUST",
+    "tickers": [
+     "BDN"
+    ],
+    "revenue": 484454000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0000052827",
+    "name": "RAYONIER INC",
+    "tickers": [
+     "RYN"
+    ],
+    "revenue": 484485000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001526113",
+    "name": "Global Net Lease, Inc.",
+    "tickers": [
+     "GNL",
+     "GNL-PA",
+     "GNL-PB",
+     "GNL-PD",
+     "GNL-PE"
+    ],
+    "revenue": 495286000,
+    "sic": "6798"
+   },
+   {
+    "cik": "0001689796",
+    "name": "JBG SMITH Properties",
+    "tickers": [
+     "JBGS"
+    ],
+    "revenue": 498598000,
+    "sic": "6798"
+   }
+  ],
+  "enough_peers": true,
+  "sic_note": "SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"
+ },
+ "figures": [
+  {
+   "test": 2,
+   "metric": "gross_margin_10y_avg",
+   "value": 0.576,
+   "rule": "value >= peer_median",
+   "met": false,
+   "basis": "peer",
+   "calculation": "gross profit / revenue, average of up to 10 years",
+   "peer_median": 0.7103,
+   "peer_p25": 0.6141,
+   "peer_p75": 0.8867,
+   "company_percentile": 20,
+   "peer_n": 10,
+   "enough_peers": true
+  },
+  {
+   "test": 2,
+   "metric": "gross_margin_fall_from_10y_avg",
+   "value": -0.1004,
+   "rule": "value <= peer_median (fell no more than peers)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "10-year average gross margin minus latest year (positive = fallen)",
+   "peer_median": 0.0021,
+   "peer_p25": -0.005,
+   "peer_p75": 0.017,
+   "company_percentile": 0,
+   "peer_n": 10,
+   "enough_peers": true
+  },
+  {
+   "test": 2,
+   "metric": "operating_margin_10y_avg (context; use under section 1c if gross margin is not reported)",
+   "value": 0.3162,
+   "rule": "context only",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": 0.2244,
+   "peer_p25": 0.1351,
+   "peer_p75": 0.2817,
+   "company_percentile": 80,
+   "peer_n": 10,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "roe_10y_avg",
+   "value": 0.0402,
+   "rule": "value >= peer_p75",
+   "met": false,
+   "basis": "peer",
+   "calculation": "net income / year-end equity; years with negative equity excluded",
+   "peer_median": 0.0159,
+   "peer_p25": -0.018,
+   "peer_p75": 0.0566,
+   "company_percentile": 65,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "roe_years_below_peer_median",
+   "value": 1,
+   "rule": "value <= 2",
+   "met": true,
+   "basis": "peer",
+   "calculation": "",
+   "years_compared": 5
+  },
+  {
+   "test": 3,
+   "metric": "owner_earnings_positive_years",
+   "value": 4,
+   "rule": "value >= peer_median",
+   "met": false,
+   "basis": "peer",
+   "calculation": "operating cash flow - capital spending for every year (some years have no depreciation or depletion figure; one basis for the whole window; TRI working rule); capital spending includes purchases of new mineral, stream and royalty interests in 2021, 2022, 2023, 2024, 2025 (TRI working rule)",
+   "peer_median": 9.0,
+   "peer_p25": 7.5,
+   "peer_p75": 10.0,
+   "company_percentile": 14,
+   "peer_n": 7,
+   "enough_peers": true
+  },
+  {
+   "test": 4,
+   "metric": "acquisition_over_10pct_assets_written_down_25pct",
+   "value": false,
+   "rule": "value == false",
+   "met": true,
+   "basis": "fact",
+   "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+  },
+  {
+   "test": 4,
+   "metric": "ceo_pay_vs_roe",
+   "value": null,
+   "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+   "met": null,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 5,
+   "metric": "net_debt_in_years_of_owner_earnings",
+   "value": 0,
+   "rule": "net cash, or value <= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash",
+   "peer_median": 16.8073,
+   "peer_p25": 6.9929,
+   "peer_p75": 23.7727,
+   "company_percentile": 0,
+   "peer_n": 6,
+   "enough_peers": true
+  },
+  {
+   "test": 5,
+   "metric": "interest_cover",
+   "value": 63.839,
+   "rule": "value >= peer_median, or net cash (TRI working rule)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)",
+   "peer_median": 0.5807,
+   "peer_p25": 0.3283,
+   "peer_p75": 0.7035,
+   "company_percentile": 100,
+   "peer_n": 7,
+   "enough_peers": true
+  },
+  {
+   "test": 5,
+   "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+   "value": true,
+   "rule": "value == true",
+   "met": true,
+   "basis": "fact",
+   "calculation": "",
+   "debt_due_2y": 0
+  },
+  {
+   "test": 5,
+   "metric": "diluted_shares_change_3y",
+   "value": 0.3086,
+   "rule": "value <= 0.10 unless an acquisition explains it",
+   "met": false,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "operating_income_profitable_share",
+   "value": null,
+   "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+   "met": null,
+   "basis": "data gap",
+   "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)",
+   "peer_median": 0.9,
+   "peer_p25": 0.875,
+   "peer_p75": 1.0,
+   "company_percentile": null,
+   "peer_n": 8,
+   "enough_peers": true
+  },
+  {
+   "test": 6,
+   "metric": "worst_revenue_fall_from_peak",
+   "value": 0.0,
+   "rule": "value <= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": 0.1322,
+   "peer_p25": 0.0163,
+   "peer_p75": 0.2357,
+   "company_percentile": 25,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 6,
+   "metric": "turnaround",
+   "value": false,
+   "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+   "met": true,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "peer_median_operating_income_negative_in_any_year",
+   "value": false,
+   "rule": "context for step 4 rubric",
+   "met": null,
+   "basis": "peer",
+   "calculation": ""
+  }
+ ],
+ "test7": {
+  "rule": "Pass if price <= conservative value per share AND price multiple <= peer 25th percentile",
+  "base_owner_earnings": 69663600,
+  "growth_company": 0.08194796451088804,
+  "growth_peer_median": 0.11467051056479494,
+  "growth_used": 0.08194796451088804,
+  "growth_note": "lower of the company's and the peer median growth",
+  "discount_rate": 0.049,
+  "diluted_shares": 204071985.0,
+  "conservative_value_per_share": 13.55,
+  "price": 29.95,
+  "price_multiple": 87.74,
+  "peer_multiple_p25": null,
+  "peer_multiples_n": 3,
+  "own_history_multiples_n": 0,
+  "multiple_comparison_basis": null,
+  "price_at_or_below_value": false,
+  "multiple_at_or_below_peer_p25": null,
+  "missing": [
+   "price-multiple comparison (5+ peers, or 5+ years of own history)"
+  ],
+  "result": "fail",
+  "margin_of_safety": -1.21
+ },
+ "documents": {
+  "annual_report": {
+   "doc": "40-F",
+   "filed": "2026-03-27",
+   "period": "2025-12-31",
+   "length": 24089,
+   "labels": {
+    "1": "Annual information form (Business)",
+    "1a": "Annual information form (Risk factors)",
+    "3": "Annual information form (Legal proceedings)",
+    "7": "Management's discussion and analysis",
+    "9a": "Controls and procedures"
+   },
+   "sections": {
+    "item_1": "DESCRIPTION OF OUR BUSINESS\nOverview\nTriple Flag, formed in 2016, is a precious-metals-focused streaming and royalty company offering bespoke financing solutions to the metals and mining industry. Our mission is to be a sought-after, long-term funding partner to mining companies throughout the commodity cycle, while generating attractive returns for our investors.\nWe have systematically developed a long-life, low-cost, high-quality, diversified portfolio of streams and royalties providing exposure primarily to gold and silver in the Americas and Australia.\nOur portfolio is underpinned by a stable base of cash flow generating streams and royalties and is designed to grow over time through exposure to potential mine life extensions, exploration success, new mine builds and throughput expansions. In addition, we are focused on generating additional shareholder value by executing accretive investments to increase the scale and quality of our portfolio of precious metal streams and royalties. We believe we have a differentiated approach to deal origination and due diligence, that enables us to increase the applicability of stream and royalty financing to an underserved mining sector, expanding the application of this form of financing through bespoke deal generation for miners and create a high-quality, precious metals-focused portfolio of streams and royalties for our investors.\nStreaming and Royalty Business\nIn a stream, the holder makes an upfront deposit and ongoing payments in exchange for a percentage of specified metals (often a by-product of the mine) determined with reference to metals produced from a mine, at a pre-agreed price or percentage of market price. A royalty is a payment to a royalty holder by an operator or owner of a mining property and is typically based on a percentage of the minerals produced or the revenues or profits generated from the property. Stream interests and, typically, royalty interests, are established through a contract between the holder and the property owner. Streams and royalties are not typically working interests in a property and, therefore, the holder is generally not responsible for contributing additional funds for any purpose, including operating or capital costs or environmental and reclamation liabilities.\nStream interests and revenue-based royalty interests (as opposed to profit-based royalty interests) have no direct exposure to operating and capital costs incurred at the property level. As a result, a holder of such stream or revenue-based royalty is typically insulated from inflation in operating and capital costs, as well as care and maintenance costs associated with temporary mine suspensions. However, since streams and royalties are usually structured for the entire life-of-mine and as a percentage of metal production, the holders benefit from the upside provided by exploration success, mine life extensions and operational expansions within the areas covered by the streams and royalties, typically without sharing in the costs that operators incur to realize such upside. A streaming and royalty business model also facilitates greater diversification than is typical for mining companies.\nSummary of Our Asset Portfolio\nAs at the date of this AIF, we own a portfolio of 239 streams and royalties that includes 16 streams and 223 royalties. Of these assets, 34 investments are on currently producing operations and 205 are on projects at a development or exploration stage.\n- 7 -\nTable of Contents\nOur Material Property\nNorthparkes Mine \u2014 New South Wales, Australia\nOn July 10, 2020, Triple Flag International Ltd. (\u201cTF International\u201d) entered into a metal purchase and sale agreement, effective as of July 1, 2020, (the \u201cNorthparkes Stream Agreement\u201d) with CMOC Metals Holding Limited (\u201cCMOC\u201d), CMOC Mining Pty Limited and CMOC Mining Services Pty Limited (subsidiaries of CMOC) and CMOC, pursuant to which, in exchange for total upfront cash consideration of $550 million paid by us, plus a payment equal to 10% of the spot gold price and spot silver price for each ounce of gold and silver purchased, we agreed to purchase from CMOC Metals Holding Limited: (i) gold equivalent to 54% of the payable gold produced from the Northparkes mine until such time as an aggregate of 630,000 ounces have been delivered to us, and thereafter 27% of payable gold; and (ii) silver equivalent to 80% of the payable silver produced from the Northparkes mine until such time as an aggregate of nine million ounces of silver have been delivered to us, and 40% of the silver thereafter for the remainder of the life of the mine. Our stream interest covers an area of approximately 1,094 square kilometers. Under the terms of the agreement, Triple Flag was granted a ROFR over future streaming agreements, royalty agreements or similar transactions related to minerals produced at the Northparkes mine. The parties\u2019 obligations under the stream are unsecured.\nOn December 18, 2023, Evolution announced that it had completed the acquisition of CMOC\u2019s 80% interest in the Northparkes mine. In connection with such acquisition, Evolution assumed the obligations of CMOC and its subsidiaries under the Northparkes Stream Agreement.\nOn February 10, 2026, Triple Flag announced that TF International had agreed with Evolution to fund $84.3 million in the fourth quarter of 2026 to develop the new gold-dominant E44 open pit deposit at Northparkes. In addition, Evolution has committed to guaranteed minimum deliveries of 45,052 ounces of gold and 446,200 ounces of silver over the 2030 to 2037 period from the E44 gold deposit. Deliveries to Triple Flag from the E44 gold deposit are excluded for the purpose of calculating the step-down milestones under the Northparkes Stream Agreement.\nOperations\nEmployees\nWe currently have 20 employees, 16 of whom are employed in Canada and 4 employed internationally. Our employees are not subject to a labor contract or collective bargaining agreement. We consider our overall employee relations to be good.\nSale of Precious Metals Credits\nUnder our precious metals streaming agreements, precious metals are acquired by us from the mine operator in the form of precious metals credits, which we then sell through financial institutions specializing in precious metals dealing such as third-party dealers and brokers. We recognize revenue from the sale of precious metals credits at the time of the sale of such credits, which is the date that control of the credits is transferred to the purchaser. We would not be materially affected if any of these financial institutions cease to purchase precious metals credits from us as there are alternative precious metals dealers available to us.\nRegulation of Operations/Interests\nWe have stream, royalty and other similar interests in respect of mines and properties in Argentina, Australia, Bolivia, Botswana, Brazil, Burkina Faso, Canada, Chile, Colombia, C\u00f4te d\u2019Ivoire, the Dominican Republic, French Guiana, Ghana, Guatemala, Honduras, Mexico, Mongolia, New Zealand, Nicaragua, Peru, Russia, South Africa, Tanzania and the United States. Those operations are subject to regulation (and changes thereto) in those jurisdictions with respect to land tenure, productions, export controls, taxation, environmental legislation, land and water use, local indigenous people\u2019s interests, mine safety and expropriation of property. Although we, as a stream or royalty interest owner, are not responsible for ensuring compliance with these laws and regulations, failure by the operators to comply with applicable laws, regulations and permits could result in injunctive action, orders to suspend or cease operations, damages and civil and criminal penalties on the operators, which could have a material adverse effect on our results of operations and financial condition.\n- 8 -\nTable of Contents\nCompetitive Conditions\nWe compete with other providers of streaming and royalty financing, and in particular Franco-Nevada Corporation, Wheaton Precious Metals Corp., Royal Gold, Inc. and OR Royalties Inc., among others. In addition, we compete with many other alternative providers of finance to the mining sector, as well as providers of traditional debt and equity financing. Many of our competitors have been established longer than us and may have larger financial resources than we do. Our ability to acquire additional precious metals streams and royalties in the future will depend on our ability to select suitable properties, be successful in any competitive process initiated by a mine operator in respect of a property, and to obtain required financing.\nTHREE-YEAR HISTORY\nEvents Subsequent to December 31, 2025\nAgreement with Evolution for the Development of the E44 Deposit\nOn February 10, 2026, Triple Flag announced that TF International had agreed with Evolution to fund $84.3 million in the fourth quarter of 2026 to develop the new gold-dominant E44 open pit deposit at Northparkes. In addition, Evolution has committed to guaranteed minimum deliveries of 45,052 ounces of gold and 446,200 ounces of silver over the 2030 to 2037 period from the E44 gold deposit (collectively, the \u201cE44 Amendment\u201d). \nThe E44 gold deposit is a gold-dominant deposit located approximately 21 kilometers away from current mill infrastructure and mining areas. Pursuant to the E44 Amendment, TF International is entitled to purchase 20% of payable gold and 30% of payable silver from the E44 gold deposit for an ongoing payment of 10% of the spot gold and silver price for each ounce delivered.\nFinancial Year Ended December 31, 2025\nRenewal of Normal Course Issuer Bid\nIn November 2025, Triple Flag received approval from the Toronto Stock Exchange (the \u201cTSX\u201d) to renew its normal course issuer bid (\u201cNCIB\u201d) and Triple Flag also re-established an Automatic Share Purchase Plan (\u201cASPP\u201d) with the designated broker responsible for the NCIB to allow for the purchase of common shares under the NCIB at times when Triple Flag would ordinarily not be permitted to purchase common shares due to regulatory restrictions and customary self-imposed blackout periods. See \u201cCapital Structure \u2013 Normal Course Issuer Bid\u201d. As at December 31, 2025, the Company had purchased 518,300 of its common shares under the NCIB for $9.0 million. From January 1, 2026, to March 25, 2026, the Company had purchased 26,459 of its common shares under the NCIB for $1 million.\nAcquisition of Minera Florida Royalties (1.5% and 0.8% net smelter returns (\u201cNSR\u201d) royalties)\nOn August 27, 2025, Triple Flag acquired a portfolio of royalties (the \u201cMinera Florida Royalties\u201d) on the Minera Florida gold mine in Chile, operated by Pan American Silver Corp., from unrelated third parties for total cash consideration of $23.0 million. The portfolio consists of a 0.8% NSR royalty on the Agua Fria concessions, a 1.5% NSR royalty on the Mila concessions, and a 1.5% NSR royalty on the Los Moscos and Piche concessions.\n- 9 -\nTable of Contents\nAcquisition of Orogen Royalties Inc. (\u201cOrogen\u201d)\nOn July 9, 2025, Triple Flag completed the acquisition of all the issued and outstanding common shares of Orogen pursuant to the plan of arrangement (the \u201cOrogen Transaction\u201d). Triple Flag paid C$171.5 million in cash in total and issued 5,633,629 Triple Flag common shares to Orogen shareholders. All of Orogen\u2019s royalty assets, except for the 1.0% NSR royalty on the Arthur gold project (formerly the Expanded Silicon project) in Nevada, were spun off to a separate publicly traded company (\u201cOrogen Spinco\u201d) as part of the Orogen Transaction. In conjunction with the completion of the Orogen Transaction, Triple Flag invested C$10.0 million to acquire 6,756,757 common shares (an approximate ownership interest of 11%) of Orogen Spinco. Following the acquisition, Orogen Royalties Inc. was renamed to Triple Flag Nevada Inc. and Orogen Spinco assumed the name of Orogen Royalties Inc.\nAcquisition of 1.5% gross revenue royalty (\u201cGRR\u201d) on the Johnson Camp Mine\nOn June 26, 2025, Triple Flag acquired a 1.5% GRR from Greenstone Excelsior Holdings L.P. (\u201cGreenstone\u201d) on the Johnson Camp Mine in Arizona, United States, operated by Gunnison Copper Corp. for total cash consideration of $4.0 million. This royalty is in addition to the pre-existing 1.5% GRR which Triple Flag already owns on the Johnson Camp Mine.\nRenewal of Credit Facility\nOn April 22, 2025, Triple Flag renewed and upsized its revolving credit facility (the \u201cCredit Facility\u201d) at more favorable terms. Following the renewal, Triple Flag has a Credit Facility of $700 million with an additional uncommitted accordion of up to $300 million, for total available liquidity of $1 billion. This represents an increase from the previous credit facility agreement which had credit facility of $500 million and an accordion of up to $200 million.\nAcquisition of 0.5% GRR on the Tres Quebradas lithium project\nOn March 19, 2025, Triple Flag completed the acquisition of an existing 0.5% GRR from Lithium Royalty Corp. for total cash consideration of $28.0 million. The royalty covers all mineral properties comprising the Tres Quebradas lithium project. The project is located in Catamarca province, Argentina and is 100%-owned and operated by Zijin Mining Group Co., Ltd. through its subsidiary Liex SA.\nAcquisition of 5% silver and gold streams on Arcata and Azuca mines\nOn February 27, 2025, Triple Flag completed the acquisition of 5% silver and gold streams on each of the Arcata and Azuca mines (the \u201cSierra Sun Streams\u201d) operated by Sierra Precious Metals S.A.C., for total cash consideration of $35.0 million. Triple Flag will make ongoing payments of 10% of the spot silver and gold price for each ounce delivered under the Sierra Sun Streams. The Sierra Sun Streams cover the existing mining and exploration licenses for the Arcata and Azuca mines, both located in Peru, for the life of the operations. There is no step-down in stream rates.\nFinancial Year Ended December 31, 2024\nNormal Course Issuer Bid\nIn November 2024, Triple Flag received approval from the TSX to renew its NCIB and Triple Flag also re-established an ASPP with the designated broker responsible for the NCIB to allow for the purchase of common shares under the NCIB at times when Triple Flag would ordinarily not be permitted to purchase common shares due to regulatory restrictions and customary self-imposed blackout periods. See \u201cCapital Structure \u2013 Normal Course Issuer Bid\u201d. As at December 31, 2024, the Company had purchased 615,200 of its common shares under the NCIB for $8.916 million. From January 1, 2025, to March 26, 2025, the Company had purchased 488,600 of its common shares under the NCIB for $8.0 million.\n- 10 -\nTable of Contents\nExecutive Leadership Transition\nOn September 26, 2024, following the departure of our founder and former Chief Executive Officer, Shaun Usmar, Sheldon Vanderkooy was appointed as Chief Executive Officer, James Dendle as Chief Operating Officer and Eban Bari as Chief Financial Officer. Drawing upon our succession planning matrix, we successfully filled the roles internally.\nAcquisition of 3% Gold Streams on Agbaou and Bonikro\nOn August 14, 2024, Triple Flag completed the acquisition of 3% gold streams on each of the Agbaou and Bonikro mines (the \u201cAllied Streams\u201d) operated by Allied Gold Corp. (\u201cAllied\u201d) and also acquired the right to purchase metal based on production from January 1, 2024, to August 14, 2024 (\u201cInitial Ounces\u201d), for total cash consideration of $53.0 million. Triple Flag will make ongoing payments of 10% of the spot gold price for each ounce delivered under the streams. The streams cover the existing mining and exploration licenses for the Agbaou and Bonikro mines, both located in Cote d\u2019Ivoire.\nThe Agbaou gold stream will step down to 2% payable gold after the delivery of 29,000 ounces of gold, and the Bonikro gold stream will step down to 2% payable gold after the delivery of 39,300 ounces of gold. From 2024 to 2027, both streams are subject to a period of annual minimum deliveries. Under the Agbaou stream, an annual minimum of approximately 2,500 to 2,750 ounces will be delivered and under the Bonikro stream, an annual minimum of approximately 3,500 to 4,200 ounces will be delivered. Allied has granted a parent guarantee in favour of the Company under the terms of the respective stream agreements.\nThe total cash consideration of $53.0 million was comprised of $46.1 million relating to the Allied Streams and $6.9 million relating to the Initial Ounces. These ounces were sold prior to the end of the third quarter of 2024.\nAcquisition of Additional Tamarack Royalty\nOn July 5, 2024, Triple Flag acquired an additional 1.0% NSR royalty from Talon Nickel (USA) LLC (\u201cTalon\u201d), a wholly owned subsidiary of Talon Metals Corp., a TSX-listed company, which will be paid out of Talon\u2019s participating interest in the Tamarack project for total consideration of $8 million (\u201cAdditional Tamarack Royalty\u201d). The Additional Tamarack Royalty is subject to a buydown right to reduce the royalty rate to 0.6% for $5.0 million, exercisable for a period of two years, subject to certain conditions. The Additional Tamarack Royalty is in addition to the 1.11% NSR royalty which Triple Flag already owns on the Tamarack project.\nKensington Litigation Settlement\nOn March 28, 2024, Triple Flag and Coeur Mining (\u201cCoeur\u201d) entered into a settlement agreement to resolve litigation regarding the terms of a royalty held by Triple Flag on Coeur\u2019s Kensington gold mine.\nAs part of the settlement agreement, Triple Flag will receive $6.75 million in Coeur shares ($3.0 million received in April 2024, and $3.75 million to be received in the first quarter of 2025). The Coeur share consideration is in settlement of royalties in arrears and litigation expenses incurred.\nFurther to that settlement, Triple Flag and Coeur agreed to amend the terms of the existing Kensington royalty to provide that: effective January 1, 2024, the royalty will pay at a rate of 1.25% of net [\u2026cut at 18,000 characters of 29,029]",
+    "item_1a": "RISK FACTORS\nRisk is an inherent component of Triple Flag\u2019s business. The ability to deliver on our vision and strategic objectives depends on our ability to understand and effectively respond to and mitigate the risks or uncertainties we face. Investors should carefully consider all the information disclosed in this AIF. Other risks and uncertainties that we do not presently consider to be material, or of which we are not presently aware, may become important factors that affect our future financial condition and results of operations. The occurrence of any of the risks discussed below could materially adversely affect our business, prospects, financial condition, results of operations or cash flow.\nRisks Related to Our Business and Industry\nChanges in commodity prices will affect the revenues generated from our portfolio and our profitability\nThe revenue derived by us from our asset portfolio is and will continue to be significantly affected by changes in the price of the commodities underlying our streams, royalties and other similar interests, and in particular, the price of gold and silver. Commodity prices, including those to which we are exposed, fluctuate on a daily basis and are affected by numerous factors beyond our control, including levels of supply and demand, industrial investment levels, inflation and interest rates, the strength of the U.S. dollar and geopolitical events. Global conflicts and the restrictive actions that have been or may be taken by Canada, the U.S., and other countries in response thereto, including sanctions and export controls, have had and could continue to have negative impacts on commodity prices. Such external economic factors are in turn influenced by changes in international investment patterns, monetary systems and political developments.\nFuture material price declines may result in a decrease in revenue or, in the case of severe declines that cause a suspension or termination of production by relevant operators, a complete cessation of revenue from streams, royalties and other similar interests applicable to one or more relevant commodities. Moreover, despite our commodity diversification, the broader commodity market tends to be cyclical, and a general downturn in overall commodity prices could result in a significant decrease in overall revenue. Any such price decline may result in a material adverse effect on our profitability, results of operations and financial condition.\n- 14 -\nTable of Contents\nThe precious metals subject to our stream, royalty or other similar interests are produced or will generally be produced as by-product metals at some of the properties in respect of which we hold a stream, royalty or other similar interest; therefore, production decisions and the economic cut-off applied to the reporting of Mineral Resources and Mineral Reserves, as applicable, will be influenced by changes in the commodity prices of other metals at the mines. Where our interest is in respect of a by-product metal, commodity prices of the by-product metal and the principal metal may diverge such that the interests of owners or operators and our interests may not be aligned. Where such misalignment occurs, such owners or operators may, for example, decide to develop or mine portions of a deposit which may have a lower by-product metal content. Such a decision could adversely affect the timing of, or reduce, deliveries under our stream, royalty or other similar interests.\nWe have limited or no control over the operation of the properties in which we hold an interest and the operators\u2019 failure to perform or decision to cease or suspend operations will affect our revenues\nWe are not directly involved in the operation of mines. The revenue derived from our asset portfolio is based on production by third-party property owners and operators. The owners and operators generally will have the power to determine the way the properties are exploited, including decisions to expand, continue or reduce, suspend or discontinue production from a property, decisions about the marketing of products extracted from the property and decisions to advance exploration efforts and conduct development of non-producing properties. The interests of third-party owners and operators and our interests in the relevant properties may not always be aligned. For example, it will usually be in our interest to advance development and production on properties as rapidly as possible to maximize near-term cash flow, while third-party owners and operators may take a more cautious approach to development as they are at risk regarding the cost of development and operations. Likewise, it may be in the interest of property owners to invest in the development of and emphasize production from projects or areas of a project that are not subject to stream, royalty or other similar interests or which may have lower grades of metals or reduced recoveries of metals subject to such stream, royalty or other similar interests. Our inability to control the operations for the properties in respect of which we have a stream, royalty or other similar interest may result in a material adverse effect on our profitability, results of operations and financial condition. In addition, the owners or operators may take action contrary to our policies or objectives, be unable or unwilling to fulfill their obligations under their contracts with Triple Flag, have difficulty obtaining or be unable to obtain the financing necessary to advance projects or experience financial, operational or other difficulties, including insolvency, which could limit the owner or operator\u2019s ability to perform its obligations under arrangements with us.\nAt any time, any of the operators of the properties in respect of which we hold a stream, royalty or other similar interest or their successors may decide to suspend or discontinue operations. We may not be entitled to any material compensation if any of the properties in respect of which we hold a stream, royalty or other similar interest shuts down or discontinues their operations on a temporary or permanent basis.\nAny adverse development related to our material streams and royalty interests, and other assets and properties that we may acquire in the future, may affect the revenue derived from such assets and could have a material adverse effect on our financial results\nCurrently, our most significant assets and properties are the streams on the Northparkes mine, Cerro Lindo mine and Buritica mine. In addition, we may acquire additional significant assets and properties in the future and some of our existing assets may become significant if and as they move into production. Any adverse development affecting the development or operation of, production from or recoverability of Mineral Reserves from the Northparkes mine, Cerro Lindo mine and Buritica mine or any other material property in the asset portfolio from time to time, such as, but not limited to, unusual and unexpected geologic formations, seismic activity, rock bursts, cave-ins, pit wall failures, tailings dam failures, flooding and other conditions involved in the drilling and removal of material, any of which could result in damage to, or destruction of, mines and other producing facilities, damage to life or property, environmental damage, or the inability to hire suitable personnel and engineering contractors or secure supply agreements on commercially suitable terms, would affect the revenues of such assets and may have a material adverse effect on our profitability, results of operations and financial condition. Any adverse decision made by the owners and operators, including for example, alterations to development or mine plans or production schedules, or any other adverse developments in respect of the mines or their productivity, may impact the timing and amount of revenue that we receive from such assets and properties, and likewise may have a material adverse effect on our profitability, results of operations and financial condition.\n- 15 -\nTable of Contents\nA significant portion of our revenue comes from a small number of operating properties, which means that adverse developments at these properties could have a more significant or lasting impact on our results of operations than if our revenue was less concentrated\nA significant portion of our revenue for the year ended December 31, 2025, came from three of our assets, being our streams on the Northparkes mine, Cerro Lindo mine and Buritica mine. These assets may continue to represent a significant portion of our revenue for future periods. This concentration of revenue could mean that adverse developments, including any adverse decisions made by the operators of one or more of these properties could have a more significant or longer-term impact on our results of operations than if our revenue was less concentrated.\nMany of the properties in respect of which we hold an interest may never achieve commercial production, and we may lose our entire investment\nMany of the projects or properties in respect of which we hold an interest are in the development, exploration or expansion stage. There can be no assurance that construction, development or expansion will be completed on a timely basis or at all. If such properties do not reach commercial production, we will not be able to secure repayment of any upfront deposit paid to the counterparty under the terms of the applicable contract, which may have a material adverse effect on our profitability, results of operations and financial condition.\nIn addition, due to the early-stage or development nature of many of the properties in respect of which we hold an interest, the owners or operators of some of such properties have experienced financial difficulties and, in some cases, required covenant waivers pursuant to their credit and other financing documents. To the extent that any of the owners or operators of properties in respect of which we hold a stream, royalty or other similar interest default under their credit or other financing documents, this could delay or inhibit operations at the relevant properties, which may have a material adverse effect on our profitability, results of operations and financial condition.\nWhere material uncertainty exists that may cast significant doubt on an operator\u2019s ability to continue as a going concern, we may be asked to provide additional capital to these entities and may decide to do so to preserve the value of our initial investment. There is a risk that the values of certain of our assets may not be recoverable if the operating entities cannot raise additional capital to continue to explore and develop their assets. The value of our interests in these projects could thus be negatively affected by many factors, some of which cannot be assessed at the time of investment. Although we undertake a due diligence process for every investment, mining exploration and development are subject to many risks, and it is possible that the value realized by us will be less than the original investment.\nIn addition, until a deposit is mined, and ore is processed, the quantity of metal and grades must be considered as estimates only. A development project has no relevant commercial operating history upon which to base estimates of future production and cash operating costs. Estimates of proven and probable Mineral Reserves, Mineral Resources and cash operating costs are, to a large extent, based upon the interpretation of geologic data obtained from drill holes and other sampling techniques, and studies that derive estimates of cash operating costs from anticipated tonnage and grades of ore to be mined and processed, the configuration of the ore body, expected recovery rates of gold from the ore, estimated operating costs, anticipated climatic conditions and other factors. As a result, it is possible that actual capital and operating costs will differ significantly from those currently estimated by the owner or operator of the project prior to production. Moreover, it is not unusual in new mining operations to experience construction delays or unexpected problems during the start-up phase. Delays can also occur at the start of commercial production or during ramp up to nameplate capacity. In addition, experience from actual mining or processing operations may identify new or unexpected conditions that could reduce production below or increase capital or operating costs above estimates. The occurrence of any of these events could have a material adverse effect on our profitability, results of operations and financial condition.\n- 16 -\nTable of Contents\nSales of assets in respect of which we hold an interest may result in a new operator and any failure of such operator to perform could affect our revenues\nThe owners or operators of the projects or mines in respect of which we hold an interest may from time to time announce transactions, including the sale or transfer of the projects or mines or of the operator itself, over which we have little or no control. If such transactions are completed, they may result in a new operator controlling the project or mine, who may or may not operate the project or mine in a similar manner as the current operator which may positively or negatively impact us. If any such transaction is announced, there is no certainty that such transaction will be completed, or completed as announced, and any consequences of such non-completion for Triple Flag may be difficult or impossible to predict.\nWe may acquire streams, royalties or other similar interests in respect of properties that are speculative and there can be no guarantee that mineable deposits will be discovered, developed or mined successfully\nExploration for metals and minerals is a speculative venture that involves substantial risk. There is no certainty that the expenditures made by the operator of any given project will result in discoveries of commercial quantities of minerals on lands where we hold streams, royalties or other similar interests.\nIf mineable deposits are discovered, substantial expenditures are required to establish Mineral Reserves through drilling, to develop processes to extract the Mineral Resources and, in the case of new properties, to develop the extraction and processing facilities and infrastructure at any site chosen for extraction. Although substantial benefits may be derived from the discovery of a major deposit, no assurance can be given that Mineral Resources will be discovered in sufficient quantities to justify commercial operations or that the funding required for development can be obtained on terms acceptable to the operator or at all. Although, in respect of these properties, we intend to hold only streams, royalties or other similar interests and not be responsible for these expenditures, the operator may not be in a financial position to obtain the necessary funding to advance the project.\nWe have limited access to data and disclosure regarding the operation of properties in respect of which we hold interests, which will affect our ability to assess and predict the performance of our streams, royalties and other similar interests\nAs a holder of streams, royalties and other similar interests, we generally have limited access to data on the operations or on actual properties themselves. Accordingly, we must rely on the accuracy and timeliness of the public disclosure and other information we receive from the owners and operators of the properties in respect of which we hold streams, royalties and other similar interests. We use such information, including production estimates, in our analyses, forecasts and assessments related to our own business. If such information contains material inaccuracies or omissions, our ability to assess and accurately forecast performance or achieve our stated objectives may be materially impaired. In addition, some streams, royalties or other [\u2026cut at 16,000 characters of 59,999]",
+    "item_3": "LEGAL PROCEEDINGS & REGULATORY ACTIONS\nWe are, from time to time, involved in legal proceedings of a nature considered normal to our business. We believe that none of the litigation in which we are currently involved or have been involved since the beginning of the most recently completed financial year, individually or in the aggregate, is material to our consolidated financial condition or results of operations.\nThere have been no penalties or sanctions imposed against Triple Flag by a court related to securities legislation or by a securities regulatory authority during the most recently completed financial year, and there have been no other penalties or sanctions imposed by a court or regulatory body against Triple Flag that would likely be considered important to a reasonable investor in making an investment decision. Triple Flag has not entered into any settlement agreement before a court related to securities legislation or with a securities regulatory authority during the most recently completed financial year.\n\u200b\n- 78 -\nTable of Contents\nINTERESTS OF MANAGEMENT AND OTHERS IN MATERIAL TRANSACTIONS\nOther than as described elsewhere in this AIF, there are no other material interests, direct or indirect, of any of our directors or executive officers, any shareholder that beneficially owns, or controls or directs (directly or indirectly), more than 10% of the aggregate votes attached to the common shares, or any associate or affiliate of any of the foregoing persons, in any transaction within the three years before the date hereof that has materially affected or is reasonably expected to materially affect us or any of our subsidiaries.\nREGISTRAR AND TRANSFER AGENT\nThe registrar and transfer agent for the common shares of Triple Flag listed on the TSX is Computershare Investor Services Inc., located at 100 University Ave, Toronto, ON M5J 2Y1. The transfer agent and registrar for the common shares of Triple Flag listed on the NYSE is Computershare Trust Company, N.A., located at 150 Royall Street, Canton, MA, 02021, United States.",
+    "item_7": "EX-99.3\n4\ntfpm-20251231xex99d3.htm\nEX-99.3\nTable of Contents\nExhibit 99.3\n\u200b\n\u200b\nManagement\u2019s Discussion and Analysis of\nTriple Flag Precious Metals Corp.\nFor the three months and year ended December 31, 2025\n(Expressed in United States Dollars)\n\u200b\n\u200b\nTable of Contents\nMANAGEMENT\u2019S DISCUSSION AND ANALYSIS OF\nFINANCIAL CONDITION AND RESULTS OF OPERATIONS\nThis Management\u2019s Discussion and Analysis (\u2018\u2018MD&A\u2019\u2019) is intended to help the reader understand Triple Flag Precious Metals Corp. (\u2018\u2018TF Precious Metals\u2019\u2019), its operations, financial performance and the present and anticipated future business environment. This MD&A, which has been prepared as of February 18, 2026, should be read in conjunction with the audited consolidated financial statements of TF Precious Metals for the years ended December 31, 2025 and 2024 (the \u201cAnnual Financial Statements\u201d), which have been prepared in accordance with International Financial Reporting Standards as issued by the International Accounting Standards Board (\u201cIFRS Accounting Standards\u201d). Certain notes to the Annual Financial Statements are specifically referred to in this MD&A. All amounts in this MD&A are in U.S. dollars unless otherwise indicated. References to \u201cUS$\u201d, \u201c$\u201d or \u201cdollars\u201d are to United States dollars, references to \u201cC$\u201d are to Canadian dollars and references to \u201cA$\u201d are to Australian dollars. In this MD&A, all references to \u201cTriple Flag\u201d, the \u201cCompany\u2019\u2019, \u2018\u2018we\u2019\u2019, \u2018\u2018us\u2019\u2019 or \u2018\u2018our\u2019\u2019 refer to TF Precious Metals together with its subsidiaries, on a consolidated basis.\nThis MD&A contains forward-looking information. Forward-looking information is necessarily based on a number of opinions, estimates and assumptions that we considered appropriate and reasonable as of the date such statements were made, and are subject to known and unknown risks, uncertainties, assumptions and other factors that may cause the actual results, level of activity, performance or achievements to be materially different from those expressed or implied by such forward-looking information, including but not limited to the risk factors described in the \u2018\u2018Risk Factors\u201d section of the Company\u2019s most recent annual information form available from time to time on SEDAR+ at www.sedarplus.ca and on EDGAR at www.sec.gov. There can be no assurance that such forward-looking information will prove to be accurate, as actual results and future events could differ materially from those anticipated in such information. Accordingly, users should not place undue reliance on forward-looking information, which speaks only as of the date made. See \u2018\u2018Forward-Looking Information\u2019\u2019 in this MD&A.\n\u200b\n2\nTable of Contents\nTable of Contents \n\u200b\n\u200b\n | \n\u200b\n | \nCompany Overview\n | \n4\n | \nMarket Overview\n | \n5\n | \nFinancial and Operating Highlights\n | \n7\n | \n2025 Guidance\n | \n7\n | \n2026 Guidance\n | \n8\n | \nPortfolio of Streaming and Related Interests and Royalty Interests\n | \n8\n | \nKey Developments\n | \n11\n | \nOperating Assets \u2013 Performance\n | \n13\n | \nPrepaid Gold Interests, Investments and other\n | \n17\n | \nFinancial Condition and Shareholders\u2019 Equity Review\n | \n18\n | \nResults of Operations Review\n | \n20\n | \nLiquidity and Capital Resources\n | \n27\n | \nQuarterly Information\n | \n28\n | \nCommitments and Contingencies\n | \n29\n | \nRisk and Risk Management\n | \n31\n | \nDisclosure Controls & Procedures\n | \n33\n | \nInternal Controls over Financial Reporting\n | \n33\n | \nIFRS Accounting Standards Critical Accounting Policies and Accounting Estimates\n | \n34\n | \nNon-IFRS Financial Performance Measures\n | \n36\n | \nPublic Securities Filings and Regulatory Announcements\n | \n40\n | \nForward-Looking Information\n | \n41\n | \nCautionary Statement to U.S. Investors\n | \n42\n | \nTechnical and Third-Party Information\n | \n42\n | \n\u200b\n\u200b\n3\nTable of Contents\nCompany Overview\nTriple Flag is a precious metals streaming and royalty company. We offer investors exposure to gold and silver, primarily from the Americas and Australia. Our mission is to be a preferred funding partner to mining companies throughout the commodity cycle by providing customized streaming and royalty financing. \nSince inception, we have invested in and systematically developed a long-life, high-margin, top-tier diversified portfolio of streams and royalties providing exposure primarily to gold and silver. As at February 18, 2026, our portfolio is comprised of 239 assets, consisting of 16 streams and 223 royalties.\nThe following charts highlight the Company\u2019s five-year performance: \n\u200b\n \u200b\n\u200b\n | \n\u200b\n | \n\u200b\n | \nAsset Count1\n | \n \u200b \u200b \u200b\n | \n \u200b \u200b \u200b\n | \nProducing\n | \n | \n 34\n | \nDevelopment & Exploration\n | \n | \n 205\n | \nTotal\n | \n | \n 239\n | \n1. | Asset count as at February 18, 2026. | \n\u200b\nOur portfolio is underpinned by a stable base of cash flow generating streams and royalties and is designed to grow intrinsically over time through exposure to potential mine life extensions, exploration success, new mine builds and throughput expansions. In addition, we are focused on further enhancing portfolio quality by executing accretive investments to grow the scale and enhance the quality of our portfolio of precious metals streams and royalties. We focus on \u2018\u2018per share\u2019\u2019 metrics with the objective of pursuing accretive new investments while managing the capital structure to effectively compete for quality assets without incurring long-term financial leverage. \n\u200b\n\u200b\n4\nTable of Contents\nMarket Overview\nThe market prices of gold and silver are primary drivers of our profitability and ability to generate free cash flow.\nThe following table sets forth the average gold and silver prices, and the average exchange rate between the Canadian and United States (\u201cU.S.\u201d) dollars, for the periods indicated.\n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \nThree months ended December 31\n | \n\u200b\n | \nYear ended December 31\n | \nAverage Metal Prices/Exchange rate\n | \n \u200b \u200b \u200b\n | \n2025\n | \n \u200b \u200b \u200b\n | \n2024\n | \n \u200b \u200b \u200b\n | \n2025\n | \n \u200b \u200b \u200b\n | \n2024\n | \nGold (US$/oz)1\n | \n\u200b\n | \n 4,135\n | \n\u200b\n | \n 2,663\n | \n\u200b\n | \n 3,432\n | \n\u200b\n | \n 2,386\n | \nSilver (US$/oz)2\n | \n | \n 54.73\n | \n | \n 31.38\n | \n | \n 40.03\n | \n\u200b\n | \n 28.27\n | \nExchange rate (US$/C$)3\n | \n | \n 1.3947\n | \n | \n 1.3982\n | \n | \n 1.3978\n | \n\u200b\n | \n 1.3698\n | \n | 1. | Based on the London Bullion Market Association (\u201cLBMA\u201d) PM fix. | \n2. | Based on the LBMA fix. | \n3. | Based on the Bank of Canada daily average exchange rate. | \nGold\nThe market price of gold is subject to significant volatility over short periods of time and can be affected by a range of macroeconomic and geopolitical factors, including, but not limited to, movements in the value of the U.S. dollar, real and nominal interest rates, inflation expectations, fiscal and monetary policy, central bank purchases and sales of gold, global and regional supply and demand dynamics, and broader political and economic conditions. In recent periods, gold prices have also been affected by heightened geopolitical tensions, increased trade and economic fragmentation, elevated sovereign debt levels and concerns regarding the long-term stability of major currencies. The market price of gold is a significant contributor to the performance of our gold streams and related interests and royalty portfolio.\nDuring the three months ended December 31, 2025, the gold price experienced continued volatility and remained at historically elevated levels, supported by safe haven demand and uncertainty around global economic and policy conditions. For the quarter, the gold price ranged from approximately $3,872 to $4,449 per ounce, averaging $4,135 per ounce, representing an increase of approximately 55% compared to the same period in the prior year. During the year ended December 31, 2025, the gold price ranged from approximately $2,633 to $4,449 per ounce, averaging $3,432 per ounce, an increase of approximately 44% compared to the same period in the prior year. As at December 31, 2025, the gold price was $4,368 per ounce (based on the most recent LBMA PM fix), reflecting the strong pricing environment prevailing at year end. The average gold price also improved during the fourth quarter of 2025 compared to the prior quarter, consistent with the broader trend of strengthening prices over the second half of the year.\nSubsequent to year end, the gold price has continued its upward trajectory. This strength has been supported by ongoing safe-haven demand amid continued geopolitical tensions, elevated fiscal and monetary policy uncertainty, sustained central bank demand for gold and the impact of renewed trade tensions and supply chain realignments. These factors, individually or in combination, may continue to contribute to elevated price volatility and could have a material impact, positive or negative, on the value and cash flows associated with our gold streams and related interests and royalty portfolio. \nSilver\nThe market price of silver is subject to significant volatility over short periods of time and is influenced by its dual role as both an industrial metal and an investment asset. Demand for silver is closely linked to global industrial activity, including its use in electronics, photovoltaics, automotive applications and other technology-related end markets, and is also affected by broader macroeconomic conditions, investor sentiment, currency movements and monetary policy expectations. In recent periods, silver demand has been further supported by growth in renewable energy and electrification-related applications, while supply has been constrained by limited new mine development and declining production from certain primary and by-product sources. A sustained recovery or expansion in manufacturing activity and technology-related investment is generally expected to have a positive effect on silver demand and pricing.\n5\nTable of Contents\nThe market price of silver is influenced by many of the same factors that affect the market price of gold, including real interest rate expectations, inflation trends, fiscal and monetary policy developments and geopolitical conditions. Silver prices may also be subject to amplified volatility due to their smaller market size and greater sensitivity to changes in industrial demand. The market price of silver is a significant contributor to the performance of our silver streams and royalty portfolio.\nDuring the three months ended December 31, 2025, the silver price experienced pronounced volatility but remained at historically elevated levels, reflecting a combination of tight physical supply, strong investor interest and ongoing macroeconomic uncertainty. For the quarter, the silver price ranged from approximately $46.44 to $74.84 per ounce, averaging $54.73 per ounce, representing an increase of approximately 74% compared to the same period in the prior year. During the year ended December 31, 2025, the silver price ranged from approximately $29.41 to $74.84 per ounce, averaging $40.03 per ounce, an increase of approximately 42% compared to the same period in the prior year. As at December 31, 2025, the silver price was $71.99 per ounce (based on the most recent LBMA fix), capping a year in which silver significantly outperformed many other asset classes and recorded one of its strongest annual gains in recent decades.\nSubsequent to year end, silver has continued to trade at elevated levels. This strength has been supported by ongoing safe-haven demand amid heightened geopolitical tensions, continued uncertainty regarding global economic and monetary conditions and persistent structural tightness in the silver market driven by energy transition-related demand. These factors, individually or in combination, may continue to contribute to elevated price volatility and could have a material impact, positive or negative, on the value and cash flows associated with our silver streams and royalty portfolio. \nCurrency Exchange Rates\nWe are subject to minimal currency fluctuations as the majority of our revenue and cost of sales are denominated in U.S. dollars, with the majority of general administration costs denominated in Canadian dollars. The Company monitors foreign currency risk as part of its risk management program. As at December 31, 2025, there were no hedging programs in place for non-U.S. denominated dollar expenses.\n6\nTable of Contents\nFinancial and Operating Highlights\nThree months and year ended December 31, 2025, compared to three months and year ended December 31, 2024\n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \nThree months ended December 31, \n | \n\u200b\n | \nYear ended December 31, \n | \n($ thousands except GEOs, per share metrics, and asset margin)\n | \n2025\n | \n \u200b \u200b \u200b\n | \n2024\n | \n \u200b \u200b \u200b\n | \n\u200b\n | \n2025\n | \n \u200b \u200b \u200b\n | \n\u200b\n | \n2024\n | \nFinancial measures:\n | \n\u200b\n | \n \u200b\n | \n\u200b\n | \n\u200b\n | \n \u200b\n | \n\u200b\n | \n\u200b\n | \n \u200b\n | \n\u200b\n | \n\u200b\n | \n \u200b\n | \nRevenue\n | \n$\n | \n 118,916\n | \n\u200b\n | \n$\n | \n 74,213\n | \n\u200b\n | \n$\n | \n 388,704\n | \n\u200b\n | \n$\n | \n 268,991\n | \nGross Profit\n | \n | \n 86,589\n | \n\u200b\n | \n | \n 46,384\n | \n\u200b\n | \n | \n 262,918\n | \n\u200b\n | \n | \n 155,210\n | \nDepletion\n | \n | \n 19,401\n | \n\u200b\n | \n | \n 19,186\n | \n\u200b\n | \n | \n 79,255\n | \n\u200b\n | \n | \n 75,554\n | \nGeneral Administration Costs\n | \n | \n 8,801\n | \n\u200b\n | \n | \n 4,626\n | \n\u200b\n | \n | \n 30,452\n | \n\u200b\n | \n | \n 21,755\n | \nImpairment (reversal) charges and expected credit losses1\n | \n\u200b\n | \n \u2014\n | \n\u200b\n | \n\u200b\n | \n \u2014\n | \n\u200b\n | \n\u200b\n | \n (4,300)\n | \n\u200b\n | \n\u200b\n | \n 148,034\n | \nNet earnings (loss)\n | \n | \n 76,832\n | \n\u200b\n | \n | \n 41,280\n | \n\u200b\n | \n | \n 240,005\n | \n\u200b\n | \n | \n (23,084)\n | \nNet earnings (loss) per Share \u2013 basic and diluted\n | \n | \n 0.37\n | \n\u200b\n | \n | \n 0.20\n | \n\u200b\n | \n | \n 1.18\n | \n\u200b\n | \n | \n (0.11)\n | \nOperating Cash Flow\n | \n | \n 89,497\n | \n\u200b\n | \n | \n 63,473\n | \n\u200b\n | \n | \n 312,832\n | \n\u200b\n | \n | \n 213,503\n | \nOperating Cash Flow per Share - basic\n | \n | \n 0.43\n | \n\u200b\n | \n | \n 0.32\n | \n\u200b\n | \n | \n 1.54\n | \n\u200b\n | \n | \n 1.06\n | \nOperating Cash Flow per Share - diluted\n | \n\u200b\n | \n 0.43\n | \n\u200b\n | \n\u200b\n | \n 0.32\n | \n\u200b\n | \n\u200b\n | \n 1.53\n | \n\u200b\n | \n\u200b\n | \n 1.06\n | \nGEOs\n | \n | \n 28,757\n | \n\u200b\n | \n | \n 27,864\n | \n\u200b\n | \n | \n 113,237\n | \n\u200b\n | \n | \n 112,623\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \nNon-IFRS measures2:\n | \n | \n \u200b\n | \n\u200b\n | \n | \n \u200b\n | \n\u200b\n | \n | \n \u200b\n | \n\u200b\n | \n | \n \u200b\n | \nAdjusted Net Earnings\n | \n | \n 67,561\n | \n\u200b\n | \n | \n 36,252\n | \n\u200b\n | \n | \n 205,465\n | \n\u200b\n | \n | \n 109,607\n | \nAdjusted Net Earnings per Share - basic and diluted\n | \n | \n 0.33\n | \n\u200b\n | \n | \n 0.18\n | \n\u200b\n | \n | \n 1.01\n | \n\u200b\n | \n | \n 0.54\n | \nAdjusted EBITDA\n | \n | \n 101,000\n | \n\u200b\n | \n | \n 62,980\n | \n\u200b\n | \n | \n 325,014\n | \n\u200b\n | \n | \n 220,200\n | \nFree Cash Flow\n | \n | \n 89,497\n | \n\u200b\n | \n | \n 63,473\n | \n\u200b\n | \n | \n 312,832\n | \n\u200b\n | \n | \n 213,503\n | \nAsset Margin\n | \n | \n94%\n | \n\u200b\n | \n | \n92%\n | \n\u200b\n | \n | \n93%\n | \n\u200b\n | \n | \n92%\n | \n1. | Impairment reversals for the year ended December 31, 2025 are due to a reversal of impairment losses relating to previous impairments taken on the Elevation Gold Mining Corp. (\u201cElevation Gold\u201d) loan receivables, following a recovery under a formal process under the Companies\u2019 Creditors Arrangement Act (the \u201cCCAA\u201d). Impairment charges and expected credit losses for the year ended December 31, 2024, are largely due to impairments taken on the Nevada Copper Corp. (\u201cNevada Copper\u201d) stream and related interests, as well as impairments taken on the Elevation Gold stream and related interests. Refer to the \u201cIFRS Accounting Standards Critical Accounting Policies and Accounting Estimates - Critical Accounting Estimates and Judgments\u201d section for more details. | \n2. | Adjusted net earnings, adjusted net earnings per share, adjusted EBITDA, free cash flow and asset margin as presented above are non-IFRS financial performance measures with no standardized meaning under IFRS Accounting Standards and therefore may not be comparable to similar measures presented by other issuers. For further information and a detailed reconciliation of each non-IFRS measure to the most directly comparable IFRS Accounting Standards measure, see \u2018\u2018Non-IFRS Financial Performance Measures\u2019\u2019 in this MD&A. | \n2025 Guidance\nThe Company achieved 113,237 GEOs for the year ended December 31, 2025, which was within the upper half of 2025 guidance, representing a ninth consecutive annual GEOs sales record. Depletion in 2025 totaled $79.3 million, which was also within the upper end of the Company\u2019s depletion guidance range, consistent with our GEOs sales. As expected, general administration costs of $30.5 million exceeded the top end of our guidance range of $25 million due to non-cash, mark-to-market adjustments relating to stock-based compensation as a result of Triple Flag\u2019s strong share price performance in 2025. Cash taxes in Australia of 24% was in line with expectations. \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n \u200b \u200b \u200b\n | \n\u200b\n | \n2025 Guidance\n | \n\u200b\n | \n2025 Actual\n | \nGEOs\n | \n | \n105,000 to 115,000 GEOs\n | \n\u200b\n | \n113,237 GEOs\n | \nDepletion\n | \n\u200b\n | \n$70 million to $80 million\n | \n\u200b\n | \n$79.3 million\n | \nGeneral administration costs\n | \n\u200b\n | \n$24 million to $25 million\n | \n\u200b\n | \n$30.5 million \n | \nAustralian Cash Tax rate1\n | \n\u200b\n | \n~25%\n | \n\u200b\n | \n24%\n | \n1. | Australian Cash Taxes are payable for Triple Flag\u2019s Australian royalty interests, which include Beta Hunt, Fosterville, Stawell, and Henty. | \n\u200b\n7\nTable of Contents\n\u200b\n2026 Guidance \nThe following contains forward-looking information. Reference should be made to the \u201cForward-Looking Information\u201d and \u201cTechnical and Third-Party Information\u201d sections at the end of this MD&A.\nIn 2026, we expect stream sales and royalty revenue of 95,000 to 105,000 GEOs.\nOur 2026 outlook on stream and royalty interests is based on publicly available forecasts of the owners or operators of the underlying properties and/or operations on which we have stream and royalty interests. When publicly available forecasts on properties are not available, we obtain internal forecasts from the owners or operators or use our own best estimate. We conduct our own independent analysis of this information to reflect our expectations based on an operator\u2019s historical performance and track record of replenishing mineral reserves and their publicly disclosed guidance on future production, the conversion of mineral resources to mineral reserves, timing risk adjustments, drill results, our view on opportunities for mine plan optimization and other factors. We may also make allowances for the risk of uneven stream deliveries, timing differences in the deliveries under our streams or the payment of our royalties, and the attainment of public guidance ranges for our counterparties. Achievement of the GEOs and the other metrics set forth in the guidance above is subject to risks and uncertainties, including changes in commodity prices and the ability of operators to attain the results set out in their forecasts. Accordingly, we can provide no assurance that the actual GEOs and such other metrics for 2026 will be within the ranges set forth below. In addition, we may revise our guidance during the year to reflect more current information. If we are unable to achieve our anticipated guidance, or if we revise our guidance, our future results of operations may be adversely affected, and our share price may decline.\nKey assumptions include:\n | \u25cf | The expected mine sequencing at Northparkes. High-grade gold production at the operation has transitioned from the E31 and E31N open pits to the E48 sub-level cave (\u201cSLC\u201d), which started production in the third quarter of 2025 and is expected to ramp-up through 2026. | \n | \u25cf | A step-down in the stream rate from 65% to 25% at Cerro Lindo starting in the second quarter, following the cumulative delivery of 19.5 million ounces of silver since we acquired the stream in 2016. | \n | \u25cf | The ramp-up of the Arcata silver and gold mine, which commenced production in the fourth quarter of 2025. | \nThe following table provides our full year 2026 guidance:\n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n2026 Guidance\n | \nGEOs1\n | \n | \n95,000 to 105,000 GEOs\n | \nDepletion\n | \n\u200b\n | \n$65 million to $75 million\n | \nGeneral administration costs\n | \n\u200b\n | \n$30 million to $32 million\n | \nAustralian Cash Tax rate2\n | \n\u200b\n | \n~25%\n | \n1. | A gold-to-silver price ratio assumption of 64x in the first quarter, 70x in the second quarter, 75x in the third quarter and 80x in the fourth quarter. We have not assumed any GEOs from Altan Tsagaan Ovoo (\u201cATO\u201d) in 2026. | \n2. | Australian Cash Taxes are payable for Triple Flag\u2019s Australian royalty interests, which include Beta Hunt, Fosterville, Stawell and Henty. | \n\u200b\nPortfolio of Streaming and Related Interests and Royalty Interests \nThe following tables present our revenue and GEOs sold by asset for the periods indicated. GEOs are based on stream and related interests as well as royalty interests and are calculated on a quarterly basis by dividing all revenue from such interests for the quarter by the average gold price during that quarter. The gold price is determined based on the LBMA PM fix. For periods greater than one quarter, GEOs are summed for each quarter in the period. Management uses this measure internally to evaluate our underlying operating performance across our stream and royalty portfolio for the reporting period presented and to assist with the planning and forecasting of future operating results.\n8\nTable of Contents\nThree months and year ended December 31, 2025, compared to three months and year ended December 31, 2024\n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \nThree months ended December 31, \n | \n\u200b\n | \nYear ended December 31, \n | \nRevenue ($000s)\n | \n \u200b \u200b \u200b\n | \n2025\n | \n \u200b \u200b \u200b\n | \n2024\n | \n \u200b \u200b \u200b\n | \n2025\n | \n \u200b \u200b \u200b\n | \n2024\n | \nStream and Related Interests\n | \n\u200b\n | \n\u200b\n | \n \u200b\n | \n\u200b\n | \n\u200b\n | \n \u200b\n | \n\u200b\n | \n\u200b\n | \n \u200b\n | \n\u200b\n | \n\u200b\n | \n \u200b\n | \nNorthparkes \n | \n\u200b\n | \n$\n | \n 15,989\n | \n\u200b\n | \n$\n | \n 19,477\n | \n\u200b\n | \n$\n | \n 109,653\n | \n\u200b\n | \n$\n | \n 64,636\n | \nCerro Lindo \n | \n\u200b\n | \n\u200b\n | \n 38,534\n | \n\u200b\n | \n\u200b\n | \n 18,879\n | \n\u200b\n | \n\u200b\n | \n 92,601\n | \n\u200b\n | \n\u200b\n | \n 69,876\n | \nBuritic\u00e1\n | \n\u200b\n | \n | \n 7,508\n | \n\u200b\n | \n | \n 6,397\n | \n\u200b\n | \n | \n 21,808\n | \n\u200b\n | \n | \n 16,352\n | \nEl Mochito\n | \n\u200b\n | \n\u200b\n | \n 19,636\n | \n\u200b\n | \n\u200b\n | \n 189\n | \n\u200b\n | \n\u200b\n | \n 19,727\n | \n\u200b\n | \n\u200b\n | \n 274\n | \nImpala Bafokeng\n | \n\u200b\n | \n | \n 4,530\n | \n\u200b\n | \n | \n 4,117\n | \n\u200b\n | \n | \n 18,583\n | \n\u200b\n | \n | \n 13,998\n | \nAuramet\n | \n\u200b\n | \n\u200b\n | \n 5,400\n | \n\u200b\n | \n\u200b\n | \n 3,313\n | \n\u200b\n | \n\u200b\n | \n 17,844\n | \n\u200b\n | \n\u200b\n | \n 11,919\n | \nBonikro\n | \n\u200b\n | \n\u200b\n | \n 1,201\n | \n\u200b\n | \n\u200b\n | \n 2,297\n | \n\u200b\n | \n\u200b\n | \n 10,759\n | \n\u200b\n | \n\u200b\n | \n 7,335\n | \nAgbaou\n | \n\u200b\n | \n\u200b\n | \n 2,292\n | \n\u200b\n | \n\u200b\n | \n 1,417\n | \n\u200b\n | \n\u200b\n | \n 9,457\n | \n\u200b\n | \n\u200b\n | \n 4,731\n | \nLa Colorada\n | \n\u200b\n | \n\u200b\n | \n 903\n | \n\u200b\n | \n\u200b\n | \n 522\n | \n\u200b\n | \n\u200b\n | \n 4,516\n | \n\u200b\n | \n\u200b\n | \n 3,344\n | \nATO\n | \n\u200b\n | \n | \n \u2014\n | \n\u200b\n | \n | \n 990\n | \n\u200b\n | \n | \n 2,690\n | \n\u200b\n | \n | \n 10,706\n | \nOther\n | \n\u200b\n | \n | \n 339\n | \n\u200b\n | \n | \n 562\n | \n\u200b\n | \n | \n 1,471\n | \n\u200b\n | \n | \n 2,398\n | \n\u200b\n | \n\u200b\n | \n$\n | \n 96,332\n | \n\u200b\n | \n$\n | \n 58,160\n | \n\u200b\n | \n$\n | \n 309,109\n | \n\u200b\n | \n$\n | \n 205,569\n | \nRoyalty Interests\n | \n\u200b\n | \n | \n \u200b\n | \n\u200b\n | \n | \n \u200b\n | \n\u200b\n | \n | \n \u200b\n | \n\u200b\n | \n | \n \u200b\n | \nBeta Hunt\n | \n\u200b\n | \n$\n | \n 4,436\n | \n\u200b\n | \n$\n | \n 2,991\n | \n\u200b\n | \n$\n | \n 17,710\n | \n\u200b\n | \n$\n | \n 11,605\n | \nFosterville \n | \n\u200b\n | \n\u200b\n | \n 3,338\n | \n\u200b\n | \n\u200b\n | \n 2,522\n | \n\u200b\n | \n\u200b\n | \n 11,411\n | \n\u200b\n | \n\u200b\n | \n 9,907\n | \nYoung-Davidson \n | \n\u200b\n | \n | \n 2,237\n | \n\u200b\n | \n | \n 1,706\n | \n\u200b\n | \n | \n 8,384\n | \n\u200b\n | \n | \n 6,397\n | \nCamino Rojo\n | \n\u200b\n | \n\u200b\n | \n 2,272\n | \n\u200b\n | \n\u200b\n | \n 2,371\n | \n\u200b\n | \n\u200b\n | \n 7,706\n | \n\u200b\n | \n\u200b\n | \n 6,732\n | \nFlorida Canyon\n | \n\u200b\n | \n\u200b\n | \n 1,616\n | \n\u200b\n | \n\u200b\n | \n 1,625\n | \n\u200b\n | \n\u200b\n | \n 7,125\n | \n\u200b\n | \n\u200b\n | \n 4,959\n | \nAgbaou\n | \n\u200b\n | \n\u200b\n | \n 2,410\n | \n\u200b\n | \n\u200b\n | \n 963\n | \n\u200b\n | \n\u200b\n | \n 6,750\n | \n\u200b\n | \n\u200b\n | \n 2,975\n | \nKensington\n | \n\u200b\n | \n\u200b\n | \n 1,458\n | \n\u200b\n | \n\u200b\n | \n 864\n | \n\u200b\n | \n\u200b\n | \n 4,484\n | \n\u200b\n | \n\u200b\n | \n 6,715\n | \nStawell\n | \n\u200b\n | \n\u200b\n | \n 1,154\n | \n\u200b\n | \n\u200b\n | \n 995\n | \n\u200b\n | \n\u200b\n | \n 4,062\n | \n\u200b\n | \n\u200b\n | \n 3,337\n | \nHenty\n | \n\u200b\n | \n\u200b\n | \n 858\n | \n\u200b\n | \n\u200b\n | \n 168\n | \n\u200b\n | \n\u200b\n | \n 3,191\n | \n\u200b\n | \n\u200b\n | \n 1,639\n | \nEagle River\n | \n\u200b\n | \n\u200b\n | \n 496\n | \n\u200b\n | \n\u200b\n | \n 287\n | \n\u200b\n | \n\u200b\n | \n 1,868\n | \n\u200b\n | \n\u200b\n | \n 997\n | \nMinera Florida \n | \n\u200b\n | \n\u200b\n | \n 551\n | \n\u200b\n | \n\u200b\n | \n \u2014\n | \n\u200b\n | \n\u200b\n | \n 999\n | \n\u200b\n | \n\u200b\n | \n \u2014\n | \nOther\n | \n\u200b\n | \n | \n 1,758\n | \n\u200b\n | \n | \n 1,561\n | \n\u200b\n | \n | \n 5,905\n | \n\u200b\n | \n | \n 6,787\n | \n\u200b\n | \n\u200b\n | \n$\n | \n 22,584\n | \n\u200b\n | \n$\n | \n 16,053\n | \n\u200b\n | \n$\n | \n 79,595\n | \n\u200b\n | \n$\n | \n 62,050\n | \nRevenue from contracts with customers\n | \n\u200b\n | \n$\n | \n 118,916\n | \n\u200b\n | \n$\n | \n 74,213\n | \n\u200b\n | \n$\n | \n 388,704\n | \n\u200b\n | \n$\n | \n 267,619\n | \nRevenue \u2013 Other\n | \n\u200b\n | \n$\n | \n \u2014\n | \n\u200b\n | \n$\n | \n \u2014\n | \n\u200b\n | \n$\n | \n \u2014\n | \n\u200b\n | \n$\n | \n 1,372\n | \nTotal\n | \n\u200b\n | \n$\n | \n 118,916\n | \n\u200b\n | \n$\n | \n 74,213\n | \n\u200b\n | \n$\n | \n 388,704\n | \n\u200b\n | \n$\n | \n 268,991\n | \n\u200b\n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \nThree months ended December 31, \n | \n\u200b\n | \nYear ended December 31, \n | \nRevenue ($000s)\n | \n \u200b \u200b \u200b\n | \n2025\n | \n \u200b \u200b \u200b\n | \n2024\n | \n \u200b \u200b \u200b\n | \n2025\n | \n \u200b \u200b \u200b\n | \n2024\n | \nGold\n | \n\u200b\n | \n$\n | \n 48,712\n | \n\u200b\n | \n$\n | \n 46,564\n | \n\u200b\n | \n$\n | \n 243,003\n | \n\u200b\n | \n$\n | \n 171,265\n | \nSilver\n | \n\u200b\n | \n | \n 70,204\n | \n\u200b\n | \n | \n 27,649\n | \n\u200b\n | \n | \n 145,701\n | \n\u200b\n | \n | \n 97,726\n | \nTotal\n | \n\u200b\n | \n$\n | \n 118,916\n | \n\u200b\n | \n$\n | \n 74,213\n | \n\u200b\n | \n$\n | \n 388,704\n | \n\u200b\n | \n$\n | \n 268,991\n | \n\u200b\nThe following tables reconciles Revenue with GEOs:\n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n\u200b\n | \n \u200b \u200b \u200b\n | \n2025\n | \n($ thousands, except average gold price and GEOs information)\n | \n\u200b\n | \nQ4\n | \n\u200b\n | \nQ3\n | \n\u200b\n | \nQ2\n | \n\u200b\n | \nQ1\n | \n\u200b\n | \nYear ended December 31\n | \nRevenue\n | \n | \n 118,916\n | \n | \n 93,456\n | \n\u200b\n | \n 94,087\n | \n\u200b\n | \n 82,245\n | \n | \n 388,704\n | \nAverage gold price per ounce\n | \n | \n 4,135\n | \n | \n 3,457\n | \n\u200b\n | \n 3,280\n | \n\u200b\n | \n 2,860\n | \n | \n\u200b\n | \nGEOs1\n | \n | \n 28,757\n | \n | \n 27,037\n | \n\u200b\n | \n 28,682\n | \n\u200b\n | \n 28,761\n | \n | \n 113,237\n | \n1. | GEOs are calculated on [\u2026cut at 26,000 characters of 154,478]",
+    "item_9a": "DISCLOSURE CONTROLS AND PROCEDURES\nThe information relating to the Registrant\u2019s disclosure controls and procedures and management\u2019s evaluation thereof that is included under the heading \u201cDisclosure Controls & Procedures\u201d in the MD&A is hereby incorporated by reference herein.\nMANAGEMENT\u2019S REPORT ON INTERNAL CONTROL OVER FINANCIAL REPORTING\nThe management\u2019s report on internal control over financial reporting is included with the Audited Financial Statements and incorporated by reference herein.\nATTESTATION REPORT OF INDEPENDENT REGISTERED PUBLIC ACCOUNTING FIRM\nPricewaterhouseCoopers LLP (PCAOB ID#271), an independent registered public accounting firm, audited the effectiveness of the Registrant\u2019s internal control over financial reporting as of December 31, 2025, and issued an unqualified opinion thereon, as stated in their report included in the Audited Financial Statements and incorporated by reference herein.\nCHANGES IN INTERNAL CONTROL OVER FINANCIAL REPORTING\nThe information relating to changes in the Registrant\u2019s internal control over financial reporting that is included under the heading \u201cInternal Controls Over Financial Reporting\u201d in the MD&A is hereby incorporated by reference herein."
+   },
+   "segment_note": "Segment reporting\n | \nThe Company\u2019s business is organized and reported as a single operating segment, consisting of acquiring and managing precious metals and other high-quality streams, royalties and other mineral interests. The Company\u2019s chief operating decision-maker, the Chief Executive Officer (\u201cCEO\u201d), makes capital allocation decisions, reviews operating results and assesses performance.\nm.\n | \nStock-based compensation\n | \nThe Company offers equity-settled (Stock Option Plan (\u201cSOP\u201d)) and cash-settled (Restricted Share Units (\u201cRSUs\u201d), Performance Share Units (\u201cPSUs\u201d) and Deferred Share Units (\u201cDSUs\u201d)) awards to certain employees, officers and Directors of the Company.\nEquity-settled awards are measured at fair value using the Black-Scholes model with market-related inputs as of the date of the grant. The cost is recorded over the vesting period of the award and recorded in general administration costs with the corresponding entry recorded in equity. Equity-settled awards are not re-measured subsequent to the initial grant date.\nThe Company uses the accelerated method (also referred to as \u201dgraded\u201d vesting) for attributing stock option expense over the vesting period. Stock option expense incorporates an expected forfeiture rate which is estimated based on a number of factors, including historical forfeiture rates and expectations of future forfeiture rates. The Company makes adjustments if the actual forfeiture rate differs from the expected rate.\nCash-settled awards are measured at the fair value of the underlying shares at each reporting period subject to forfeitures and graded vesting. The change in both the fair value of the underlying shares and the recognition of the liability over the vesting period is recorded as an expense in general administration costs. \nStock option plan \nUnder the Company\u2019s SOP, certain employees and officers may purchase common shares at an exercise price determined by the Board. The exercise price is the higher of the fair market value of a common share as of the grant date or the volume weighted average trading price of the common shares on the New York Stock Exchange (\u201cNYSE\u201d) on the five trading days immediately prior to the grant date. The grant date is the date on which the details of the award, including the number of options granted to the individual and the exercise price, are approved by the Board and communicated to the employee. Stock options vest equally over three years and have a seven-year expiry. The SOP arrangement has graded vesting terms. The cost of the instruments issued under the SOP is calculated using the Black-Scholes model. The cost is adjusted by the expected forfeiture rate, which is estimated based on historical forfeiture rates and expectations of future forfeiture rates. The Company makes adjustments if the actual forfeiture rate differs from the expected rate. \nRestricted share units\nUnder the Company\u2019s RSU plan, employees and officers are granted RSUs where each RSU has a value equal to one common share. The RSUs have either a 36 month cliff vesting period or vest over a period of 36-months in three equal tranches, depending on the grant year. All RSUs are settled in cash on the vesting date and additional RSUs are credited to reflect dividends paid on common shares over the vesting period. A liability for RSUs is measured at fair value on the grant date and is subsequently adjusted for changes in fair value. The liability is recognized over the vesting period, with a corresponding charge to employee costs, as a component of general administration costs. \n\u200b\n\u200b\nTriple Flag Precious Metals Corp.\nNotes to the Consolidated Financial Statements\nFor the years ended December 31, 2025 and 2024\n(Tabular amounts expressed in thousands of US dollars, except share and per share information)\nPerformance share units\nUnder the Company\u2019s PSU plan, employees and officers are granted PSUs where each PSU has a value equal to one common share. The PSUs have a 36-month cliff vesting period and are settled in cash 36 months after the grant date. The PSUs have a corresponding 36-month performance period. The Performance Vesting Condition for this award is based on certain performance measures compared to the Company\u2019s peer group over the Performance Period. The number of the Participant\u2019s PSUs granted under this award that will vest on the Vesting Date will be adjusted by the application of the Performance Factor. Additional PSUs are credited to reflect dividends paid on common shares over the vesting period. A liability for PSUs is measured at fair value on the grant date and is subsequently adjusted for changes in fair value factoring in the share price as well as the Performance Factor. The liability is recognized on a straight-line basis over the vesting period, with a corresponding charge to employee costs, as a component of general administration costs. \nDeferred share units\nUnder the Company\u2019s DSU plan, most Directors receive a specified portion of their basic annual retainer in the form of DSUs, with the option to elect to receive all of their annual retainer in the form of DSUs. Each DSU has the same value as one common share of Triple Flag. DSUs must be retained until the Director leaves the Board. Following an eligible Director ceasing to hold all positions with the Company, the Director will receive a payment in cash at the fair market value of the common shares represented by his or her DSUs on the Director\u2019s elected redemption date. Additional DSUs are credited to reflect dividends paid on common shares. A liability for DSUs is measured at fair value on the grant date and is subsequently adjusted for changes in fair value. The liability is recognized on the grant date, with a corresponding charge to employee costs, as a component of general administration costs.\nn.Derivative instruments and hedge accounting \nDerivative instruments are recorded at fair value on the balance sheet, with the classification based on contractual [\u2026cut at 6,000 characters of 6,999]",
+   "fact_flags": {
+    "going_concern": [],
+    "covenant_breach_or_waiver": [],
+    "customer_concentration": [],
+    "material_weakness": [],
+    "non_gaap_adjusted": [
+     "| \u200b | | 36,252 | \u200b | | 205,465 | \u200b | | 109,607 | Adjusted Net Earnings per Share - basic and diluted | | 0.33 | \u200b | | 0.18 | \u200b | | 1.01 | \u200b | | 0.54 | Adjusted EBITDA | | 101,000 | \u200b | | 62,980 | \u200b | | 325,014 | \u200b | | 220,200 | Free Cash Flow | | 89,497 | \u200b | | 63,473 | \u200b | | 312,832 | \u200b | | 213,503 | Asset Margin",
+     "Standards Critical Accounting Policies and Accounting Estimates - Critical Accounting Estimates and Judgments\u201d section for more details. | 2. | Adjusted net earnings, adjusted net earnings per share, adjusted EBITDA, free cash flow and asset margin as presented above are non-IFRS financial performance measures with no standardized meaning under IFRS Accounting Standards and therefore may not be comparable to similar",
+     "22,903 | \u200b | 22,180 | | Adjusted Net Earnings per share | | 0.33 | \u200b | 0.24 | \u200b | 0.24 | \u200b | 0.20 | \u200b | 0.18 | \u200b | 0.14 | \u200b | 0.11 | \u200b | 0.11 | | Adjusted EBITDA | | 101,000 | \u200b | 78,509 | \u200b | 76,166 | \u200b | 70,694 | \u200b | 62,980 | \u200b | 61,702 | \u200b | 49,553 | \u200b | 45,964 | | \u200b | \u200b | \u200b | \u200b | \u200b | \u200b | \u200b | \u200b | \u200b",
+     "share information, and average gold and silver price. | 2. | Sum of all the quarters may not add up to the annual total due to rounding. | 3. | Adjusted net earnings, adjusted net earnings per share and adjusted EBITDA as presented above are non-IFRS financial performance measures with no standardized meaning under IFRS Accounting Standards and therefore may not be comparable to similar measures presented by other issuers."
+    ]
+   },
+   "found": {
+    "1": true,
+    "1a": true,
+    "3": true,
+    "7": true,
+    "9a": true
+   }
+  },
+  "proxy": null,
+  "eight_k_items_10y": [],
+  "item_4_02_restatements_10y": [],
+  "item_4_02_restatements_5y": [],
+  "ten_qs_since_annual": [],
+  "form_10_registration": null,
+  "spin_off_within_5y": false,
+  "not_collected": [
+   "SEC litigation releases (read Item 3 Legal Proceedings; an action disclosed there counts)"
+  ],
+  "company_website": {
+   "source": "company website (not filed with the SEC)",
+   "why": [
+    "no proxy statement on EDGAR (pay, related parties, ownership)",
+    "letters to shareholders (EDGAR holds them only inside an annual report)"
+   ],
+   "as_of": "2026-12-18",
+   "site": "tripleflagpm.com",
+   "site_check": "named 7 time(s) in its own filing; its home page names the company (triple flag)",
+   "home": "https://www.tripleflagpm.com/home/default.aspx",
+   "searched": [],
+   "pages_read": 44,
+   "documents": [
+    {
+     "id": "W1",
+     "type": "circular",
+     "title": "2026 \u2013 Management Information Circular",
+     "year": 2026,
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2026/04/2026-Management-Proxy-Circular.pdf",
+     "found_on": "https://www.tripleflagpm.com/investors/key-documents/default.aspx",
+     "published": "2026-04-01",
+     "date_basis": {
+      "listed": "2026-04-01",
+      "CreationDate": "2026-03-23",
+      "ModDate": "2026-03-23"
+     },
+     "period_end": "2025-12-31",
+     "pages": 76,
+     "sha256": "306d9e2b37d64adf1dddcbafbe3cf3cac727f70f6001983f56f954256a2a026d",
+     "bytes": 7015775,
+     "text_file": "web/306d9e2b37d64adf.txt",
+     "sections": [
+      "ownership",
+      "related_party",
+      "summary_compensation"
+     ],
+     "archive": "kept privately (TRI-private, web-sources): 306d9e2b37d64adf1dddcbafbe3cf3cac727f70f6001983f56f954256a2a026d.pdf",
+     "source": "company website (not filed with the SEC)"
+    },
+    {
+     "id": "W2",
+     "type": "annual_report",
+     "title": "2025 \u2013 Form 40-F",
+     "year": 2025,
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2026/03/2025-Form-40-F.pdf",
+     "found_on": "https://www.tripleflagpm.com/investors/key-documents/default.aspx",
+     "published": "2026-03-27",
+     "date_basis": {
+      "listed": "2026-03-27",
+      "CreationDate": "2026-03-27",
+      "ModDate": "2026-03-27"
+     },
+     "period_end": "2025-12-31",
+     "pages": 192,
+     "sha256": "731bd6dd92129375c246d0fcd79f8243e935b4933e01361a87aa8a656e90ec2d",
+     "bytes": 2666415,
+     "text_file": "web/731bd6dd92129375.txt",
+     "sections": [
+      "item_1",
+      "item_1a",
+      "item_3",
+      "item_7",
+      "item_9a"
+     ],
+     "archive": "kept privately (TRI-private, web-sources): 731bd6dd92129375c246d0fcd79f8243e935b4933e01361a87aa8a656e90ec2d.pdf",
+     "source": "company website (not filed with the SEC)"
+    },
+    {
+     "id": "W3",
+     "type": "annual_information_form",
+     "title": "2025 \u2013 Annual Information Form",
+     "year": 2025,
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2026/03/2025-Annual-Information-Form.pdf",
+     "found_on": "https://www.tripleflagpm.com/investors/key-documents/default.aspx",
+     "published": "2026-03-27",
+     "date_basis": {
+      "listed": "2026-03-27",
+      "CreationDate": "2026-03-27",
+      "ModDate": "2026-03-27"
+     },
+     "period_end": "2025-12-31",
+     "pages": 86,
+     "sha256": "a02b29b108c5d15b4f52270262ad8cd5ce5b641aac591dda90c537fe666bfcf6",
+     "bytes": 1960084,
+     "text_file": "web/a02b29b108c5d15b.txt",
+     "sections": [
+      "item_1",
+      "item_1a",
+      "item_3"
+     ],
+     "archive": "kept privately (TRI-private, web-sources): a02b29b108c5d15b4f52270262ad8cd5ce5b641aac591dda90c537fe666bfcf6.pdf",
+     "source": "company website (not filed with the SEC)"
+    },
+    {
+     "id": "W4",
+     "type": "mda",
+     "title": "Financial Report (opens in new window)",
+     "year": 2025,
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2025/q4/TFPM-Q4-2025-Financial-Report.pdf",
+     "found_on": "https://www.tripleflagpm.com/investors/financials/default.aspx",
+     "published": "2026-02-18",
+     "date_basis": {
+      "CreationDate": "2026-02-18",
+      "ModDate": "2026-02-18"
+     },
+     "period_end": "2025-12-31",
+     "pages": 101,
+     "sha256": "a811016bddca20a9d5cfd5a79d42cb172bb8d31e79cc6bd30c4ff1dce887d0ba",
+     "bytes": 4777520,
+     "text_file": "web/a811016bddca20a9.txt",
+     "sections": [
+      "item_7"
+     ],
+     "archive": "kept privately (TRI-private, web-sources): a811016bddca20a9d5cfd5a79d42cb172bb8d31e79cc6bd30c4ff1dce887d0ba.pdf",
+     "source": "company website (not filed with the SEC)"
+    }
+   ],
+   "sections": {
+    "summary_compensation": [
+     {
+      "doc": "W1",
+      "type": "circular",
+      "year": 2026,
+      "text": "[p. 61]\nSUMMARY COMPENSATION TABLE\nThe following table sets out information concerning the fiscal 2025 compensation earned by, paid to or awarded to the NEOs, denoted in USD.\nName Year\nBase\nSalary1\n($)\nShare-based\nAwards2\n($)\nOption-based\nAwards2\n($)\nAnnual \nIncentive \nPlans \n($)\nLong-term \nIncentive \nPlans \n($)\nAll Other\nCompensation3\n($)\nTotal \n($)\nSheldon Vanderkooy \nChief Executive Officer6\n2025\n2024\n2023\n536,557\n431,672\n383,419\n1,341,394\n908,892\n132,176\n\u2013\n\u2013\n528,705\n1,031,230\n663,065 \n546,736\n\u2013\n\u2013 \n\u2013 \n\u2013\n\u2013 \n\u2013 \n2,909,181\n2,003,628\n1,591,036 \nEban Bari \nChief Financial Officer6\n2025\n2024\n2023\n321,934\n293,065\n275,061\n643,869\n542,050\n50,487\n\u2013\n\u2013 \n201,947 \n484,230\n368,303\n330,293\n\u2013\n\u2013 \n\u2013 \n\u2013\n\u2013 \n\u2013 \n1,450,033\n1,203,418 \n857,789 \nJames Dendle \nChief Operating Officer6\n2025\n2024\n2023\n429,246\n393,691\n370,638\n858,492\n730,399\n75,995\n\u2013\n\u2013\n303,981 \n717,377\n572,664 \n492,355\n\u2013\n\u2013 \n\u2013 \n\u2013\n\u2013 \n\u2013 \n2,005,115\n1,696,753 \n1,242,970 \nC. Warren Beil4 \nVice President & \nGeneral Counsel\n2025\n2024\n2023\n279,010\n275,788 \n256,215\n432,422\n399,693 \n702,155\n\u2013\n\u2013 \n\u2013\n349,721\n314,502 \n304,437\n\u2013\n\u2013 \n\u2013\n\u2013 \n1,061,154\n989,984 \n1,262,807\nFraser Cunningham \nManaging Director \nTriple Flag International Ltd.\n2025\n20245\n2023\n300,000\n137,500\n\u2013\n550,000\n438,020 \n\u2013\n\u2013\n\u2013 \n\u2013\n376,031\n165,245 \n\u2013\n\u2013\n\u2013 \n\u2013\n120,000\n60,000 \n\u2013\n1,346,031\n808,169\n\u2013\n1 Compensation in respect of all the NEOs (except for Mr. Cunningham) is determined and paid in CAD and converted to USD for reporting purposes using the Bank of Canada daily average \nexchange rate. The rate used for currency exchange into USD is the Bank of Canada daily average rate for the relevant year, being C$1.3978=US$1.00 for 2025, C$1.3698=US$1.00 for 2024 and \nC$1.3497=US$1.00 for 2023.\n2 The value of the long-term incentive grant is calculated as a multiple of the NEO\u2019s base salary. This value is then allocated 50% PSUs and 50% RSUs. The calculation to determine the \nnumber of units granted divides the total grant value by the 5-day volume-weighted average of the Common Share price preceding the grant date.\n3 None of the NEOs is entitled to perquisites or other personal benefits which, in aggregate, are worth over $50,000 or over 10% of their base salary.\n4 In 2023, Mr. Beil received a grant of RSUs in connection with his transition to Triple Flag from Maverix Metals Inc.\n5 Mr. Cunningham joined as Managing Director of Triple Flag International Ltd. in July 2024. He received a one-time grant in connection with joining Triple Flag International Ltd.\n6 Messrs. Vanderkooy, Bari and Dendle were promoted to Chief Executive Officer, Chief Financial Officer and Chief Operating Officer, respectively, effective September 26, 2024.\nTRIPLE FLAG 2026 MANAGEMENT INFORMATION CIRCULAR\n60\n[p. 62]\nCompensation Discussion and Analysis"
+     }
+    ],
+    "related_party": [
+     {
+      "doc": "W1",
+      "type": "circular",
+      "year": 2026,
+      "text": "[p. 24]\nrelated party transactions\nQuarterly reports on related party transactions provided \nto the Audit & Risk Committee\nThere were no related party transactions in 2025\nMeeting of Independent \nDirectors\nSee p. 31 of the Circular Open and candid discussion among \nindependent directors to facilitate \nindependent judgment\nEach meeting agenda includes in-camera sessions, \nwith only the independent directors in attendance\nTRIPLE FLAG 2026 MANAGEMENT INFORMATION CIRCULAR\n23\n[p. 25]\nStatement of Corporate Governance Practices\nGOVERNANCE\nGuidance Reference Overview Application\nMandate of the \nCompensation & Talent \nCommittee\nSee p. 27 of the Circular Oversight of executive talent, performance, \ncompensation and succession\nCommittee meets several times per year to review \nrelevant talent and compensation-related initiatives, \nwith regular reporting to the Board\nAdvisory Vote on \nExecutive Compensation \n(Say on Pay)\nSee p. 22 of the Circular Oversight of executive talent, performance, \ncompensation and succession; providing \nshareholders with an opportunity to cast \nadvisory votes on the Company\u2019s approach \nto executive compensation\nAdvisory vote will be held annually at the Company\u2019s \nAnnual Meeting\n2025 advisory vote result was 99.42% in favor of our \nsay on pay resolution\nCompensation \nRecovery Policy\nSee p. 58 of the Circular Deterrent to executives against fraud, theft, \nembezzlement or other similar intentional \nand serious misconduct\nIf a recovery is triggered, the executive must repay \nthe excess annual bonus payments and incentive \npayments received\nCode of Business Conduct \n& Ethics\nSee p. 26 of the Circular Deterrent to executives against fraud, theft, \nembezzlement or other similar intentional \nand serious misconduct that results in \nrestatements of financial statements\nProvides guidance for maintaining integrity, trust \nand respect\nWhistleblower Policy See p. 26 of the Circular Confidential access (hotline or email) to \nthe Audit & Risk Committee Chair to report \nany alleged violations or complaints\nProtects those who act in good faith from retaliation \nInsider Trading and \nAnti-Hedging Policy\nSee p. 26 of the Circular Prohibits trading in our securities while \nin possession of material undisclosed \ninformation about the Company\nAll directors and employees, including the named \nexecutive officers (\u2018\u2018NEOs\u2019\u2019), are deemed insiders\nInsiders can trade in the Company\u2019s securities only during \nprescribed trading windows\nInsiders are also prohibited from entering into any \nhedging transactions involving securities of the Company, \nwhich could insulate an insider from a decrease in share \nprice, such as short sales, puts, calls, prepaid variable \nforward contracts and equity swaps\nDisclosure Policy See p. 26 of the Circular The management Disclosure Committee \nis responsible for the implementation and \nadministration of the Disclosure Policy\nThe Disclosure Committee is responsible for \noverseeing and monitoring the disclosure \nprocesses and practices and reports to the \nAudit & Risk Committee of the Board\nReviews and approves all public disclosure prior \nto release\nAnti-Bribery & \nAnti-Corruption \nCompliance Policy\nSee p. 26 of the Circular Establishes the Company\u2019s commitment to \ncomply fully with relevant Anti-Corruption \nlegislation and requires the Company (and its \nrepresentatives) to conduct business legally \nand ethically\nSets out strategies to mitigate bribery and corruption risk\nBribes, kickbacks or other questionable inducements \ndirectly or indirectly to government officials to influence \nbusiness are prohibited\nTRIPLE FLAG 2026 MANAGEMENT INFORMATION CIRCULAR\n24\n[p. 26]\nStatement of Corporate Governance Practices\nESG\nGuidance Reference Overview Application\nESG Policy See p. 32 of the Circular To continue to invest in opportunities \nwhere operating partners\u2019 values \nare aligned\nTwo -pronged approach: 1) conducting rigorous due \ndiligence and 2) partnering with our counterparties in \nlocal social initiatives\nEstablished an ESG Policy that was approved by the Board\nSustainability Report See p. 32 of the Circular Provides context and meaningful \ndemonstration of the Company\u2019s \nsustainability initiatives in a single, \neasy-to-understand report\nAnnual publications\nDiversity & Inclusion \nPolicy\nSee p. 33 of the Circular Values diversity of abilities, experience, \nperspectives, education, age, ethnicity, race, \ngender, diverse backgrounds \nAs at the date of publication and as approved by the Board:\n43% of independent Board Directors and 33% of all \ndirectors identify as women\n40% of senior management identify as members of \nunderrepresented groups and/or women\n40% of senior management identify as members of \nunderrepresented groups and 10% as women\n60% of non-senior management workforce and 50% \nof total workforce identify as underrepresented groups \nand/or women\nENTERPRISE RISK MANAGEMENT\nGuidance Reference Overview Application\nMandate of the Audit & \nRisk Committee\nSee p. 30 of the Circular Audit & Risk [\u2026cut at 5,000 characters of 6,008]"
+     }
+    ],
+    "ownership": [
+     {
+      "doc": "W1",
+      "type": "circular",
+      "year": 2026,
+      "text": "[p. 72]\nprincipal shareholders (the \u2018\u2018Investor Rights Agreement\u2019\u2019). Certain of \nthe provisions of the Mandate may be modified or superseded by the \nprovisions of the Investor Rights Agreement. In the event of a conflict \nbetween this Mandate and the Investor Rights Agreement, the Investor \nRights Agreement shall prevail.\n2. ROLE AND RESPONSIBILITIES OF THE BOARD\nThe Board is responsible for supervising the management of the busi-\nness and affairs of the Company and is expected to focus on guidance \nand strategic oversight with a view to increasing shareholder value.\nIn accordance with the Canada Business Corporations Act, in discharging \nhis or her duties, each Director must act honestly and in good faith, \nwith a view to the best interests of the Company. Each Director must \nalso exercise the care, diligence and skill that a reasonably prudent \nperson would exercise in comparable circumstances.\n3. CHAIR OF THE BOARD\nThe Board will appoint an independent director to act as Chair of the \nBoard (the \u2018\u2018Chair\u2019\u2019). If the Board determines that this is not appropriate \nin the circumstances and instead appoints a non-independent director \nto act as a Chair, the Board will also appoint an independent director \nto act as lead director (the \u2018\u2018Lead Director\u2019\u2019). Either an independent \nChair or the Lead Director will act as the effective leader of the Board \nand ensure that the Board\u2019s agenda will enable it to successfully carry \nout its duties. The Chair and the Lead Director, as applicable, may be \nremoved at any time at the discretion of the Board.\n4. POSITION DESCRIPTIONS\nThe Board shall review and, if determined appropriate, approve the \nrecommendations of the Governance & Sustainability Committee, con-\ncerning formal position descriptions for: \n(a) the Chair;\n(b) the Lead Director, if the Chair is not an independent Director;\n(c) the chair of each standing committee of the Board; and\n(d) the CEO.\n5. BOARD SIZE\nThe constating documents of the Company provide that the Board shall \nbe comprised of a minimum of three (3) Directors and a maximum of \nten (10) Directors, as determined from time to time by the Directors. \nThe Board shall initially be comprised of seven (7) Directors. The Board \nshall periodically review its size in light of its duties and responsibilities. \nApplicable residency requirements will be complied with in respect of \nthe composition of the Board.\nTRIPLE FLAG 2025 MANAGEMENT INFORMATION CIRCULAR\n71\n[p. 73]\nAppendix A: Board of Directors Mandate\n6. INDEPENDENCE\nThe Board shall be comprised of a majority of independent Directors. \nA Director shall be considered independent if they would be con-\nsidered independent for the purposes of National Instrument 58-101 \u2013 \nDisclosure of Corporate Governance Practices and any other applicable \nsecurities laws and the rules of any stock exchanges upon which the \nCompany\u2019s securities are listed.\n7. BOARD MEETINGS\n(a) The proceedings and meetings of the Board are governed by the \nprovisions of the [\u2026cut at 3,000 characters of 4,008]"
+     }
+    ]
+   },
+   "not_used": [
+    {
+     "title": "Asset Handbook within the Our Assets section Asset Handbook",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2026/07/2026-Triple-Flag-Asset-Handbook.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "2025 \u2013 Sustainability Report",
+     "url": "https://s29.q4cdn.com/841442677/files/content_files/2025-Sustainability-Report.pdf",
+     "type": "sustainability",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window) PDF 331 KB",
+     "url": "https://s29.q4cdn.com/841442677/files/content_files/2026-11-03-Triple-Flag-Announces-Strong-Growth-in-Operating-Cash-Flow-per-Share-in-Q3-2026.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/content_files/Q3-2026-Financial-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "View this Presentation (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/content_files/TFPM-Q3-2026-Results-Presentation-11-04-26.pdf",
+     "type": "presentation",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window) PDF 393 KB",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2026/q2/2026-08-05-Triple-Flag-Q2-2026-Results.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2026/q2/Q2-2026-Financial-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "View this Presentation (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2026/q2/TFPM-Q2-2026-Results-Presentation-08-06-26.pdf",
+     "type": "presentation",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window) PDF 392 KB",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2026/q1/2026-05-05-Triple-Flag-Announces-Record-Q1-2026-Results.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2026/q1/V2/Q1-2026-TFPM-Financial-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "View this Presentation (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2026/q1/TFPM-Q1-2026-Results-Presentation-05-06-26.pdf",
+     "type": "presentation",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window) PDF 411 KB",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2025/q4/2026-02-18-Triple-Flag-Delivers-Record-Earnings-Per-Share-and-Operating-Cash-Flow-Per-Share-Growth-in-2025.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "View This Presentation (opens in new window) PDF 1.89 MB",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2025/q4/TFPM-2025-Results-Presentation-02-19-26.pdf",
+     "type": "presentation",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2025/q3/2025-11-04-Triple-Flag-Announces-Record-Operating-Cash-Flow-per-Share-in-Q3-2025.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2025/q3/TFPM-Q3-2025-Financial-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2025/q2/2025-08-06-Triple-Flag-Announces-Record-Operating-Cash-Flow-per-Share-in-Q2-2025-and-Increases-Dividend.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2025/q2/Q2-2025-Triple-Flag-Financial-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2025/q1/2025-05-06-Triple-Flag-Announces-Record-Quarterly-Cash-Flow-and-Strong-Q1-2025-Results.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2025/q1/Q1-2025-TFPM-Financial-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2024/q4/2025-02-19-Triple-Flag-Announces-Record-2024-Results.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2024/q3/2024-11-05-Triple-Flag-Announces-Q3-2024-Record-Results.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2024/q3/Q3-2024-TFPM-Financial-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2024/q2/2024-08-07-Triple-Flag-Announces-Q2-2024-Results-Management-Appointments-and-2028-GEOs-Outlook.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2024/q2/Q2-2024-TFPM-Financial-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2024/q1/2024-05-07-Triple-Flag-Announces-Strong-Q1-2024-Results-Driven-by-Growth-at-Northparkes.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2024/q1/Q1-2024-TFPM-Financial-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2023/q4/2024-02-21-Triple-Flag-Announces-Q4-and-Full-Year-2023-Results-FINAL.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2023/q3/2023-11-07-Triple-Flag-Announces-Q3-2023-Results-On-Track-to-Achieve-Guidance.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2023/q3/TFPM-Q3-2023-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2023/q2/2023-08-08-Triple-Flag-Announces-Q2-2023-Record-Results-and-Increases-Dividend.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2023/q2/TFPM-Q2-2023-Report-08-08-2023.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2023/q1/2023-05-09-Triple-Flag-Announces-Q1-2023-Results-Record-GEOs-and-Operating-Cash-Flow.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2023/q1/Q1-2023-TFPM-Financial-report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2022/q4/2023.02.21-Triple-Flag-Announces-Record-Full-Year-and-Fourth-Quarter-2022-Results.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2022/q3/2022.11.07-Triple-Flag-Reports-Q3-2022-Results.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2022/q3/TFPM-Q3-2022-Report-Final-(1).pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window) PDF 378 KB",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2022/q2/2022.08.09-Triple-Flag-Reports-Q2-2022-Results-and-Increases-Dividend.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2022/q2/TFPM-Q2-2022-Report-(Final)-v3.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window) PDF 349 KB",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2022/q1/2022.05.10-Triple-Flag-Announces-Q1-2022-Results.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2022/q1/TFPM-Q1-2022-Report-FINAL.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2021/q4/2022-02-22-Triple-Flag-Announces-Record-Full-Year-2021-Results.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2021/q3/2021-11-10-Triple-Flag-Reports-Strong-Q3-2021-Results-(1).pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2021/q3/TFPM-Q3-2021-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2021/q2/2021-08-10-Triple-Flag-Reports-Record-Q2-2021-Cash-Flows-(1).pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2021/q2/TFPM-Q2-2021-Report.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Maverix Metals Inc. PFIC Annual Information Statement for U.S. Shareholders",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2023/04/maverix-metals-inc-pfic-statement-2022.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "IPO Prospectus",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/other_documents/TFPM-Prospectus-05.19.21.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Anti-Bribery and Anti-Corruption Policy PDF Format (opens in new window) Anti-Bribery and Anti-Corruption Policy PDF For",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/Anti-Bribery-and-Anti-Corruption-Policy-May-7-2020.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Articles and By-Laws PDF Format (opens in new window) Articles and By-Laws PDF Format (opens in new window) Articles and",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/Triple-Flag-Precious-Metals-Corp.-Articles-and-By-Laws.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Audit & Risk Committee Charter PDF Format (opens in new window) Audit & Risk Committee Charter PDF Format (opens in new ",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/2025/Audit-and-Risk-Committee-Charter.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Board of Directors Mandate PDF Format (opens in new window) Board of Directors Mandate PDF Format (opens in new window) ",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/2025/Board-of-Directors-Mandate.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Code of Business Conduct and Ethics PDF Format (opens in new window) Code of Business Conduct and Ethics PDF Format (ope",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/2023/2023-03-06-code-of-business-conduct-ethics-as-amended-and-restated-mar-6-2023.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Compensation & Talent Committee Charter PDF Format (opens in new window) Compensation & Talent Committee Charter PDF For",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/2025/Compensation-Talent-Committee-Charter.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Compensation Recovery Policy PDF Format (opens in new window) Compensation Recovery Policy PDF Format (opens in new wind",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2024/1/compensation-recovery-policy-final.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Director Share Ownership Guidelines PDF Format (opens in new window) Director Share Ownership Guidelines PDF Format (ope",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2023/05/director-share-ownership-guidelines-21-02-23-current-copy.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Disclosure Policy PDF Format (opens in new window) Disclosure Policy PDF Format (opens in new window) Disclosure Policy ",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/2025/Disclosure-Policy.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Executive Share Ownership Guidelines PDF Format (opens in new window) Executive Share Ownership Guidelines PDF Format (o",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/2025/Executive-Share-Ownership-Guidelines.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Governance & Sustainability Committee Charter PDF Format (opens in new window) Governance & Sustainability Committee Cha",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/2025/Governance-Sustainability-Committee-Charter.pdf",
+     "type": "sustainability",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Human Rights Policy PDF Format (opens in new window) Human Rights Policy PDF Format (opens in new window) Human Rights P",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2023/05/human-rights-policy-21-02-23-current.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Insider Trading and Anti Hedging Policy PDF Format (opens in new window) Insider Trading and Anti Hedging Policy PDF For",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2023/05/insider-trading-and-anti-hedging-policy-21-02-23-current.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Majority Voting Policy PDF Format (opens in new window) Majority Voting Policy PDF Format (opens in new window) Majority",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/Majority-Voting-Policy-May-3-2021.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Position Descriptions PDF Format (opens in new window) Position Descriptions PDF Format (opens in new window) Position D",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/2025/Position-Descriptions.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Supplier Code of Conduct PDF Format (opens in new window) Supplier Code of Conduct PDF Format (opens in new window) Supp",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/2023/11/supplier-code-of-conduct-final-24-07-23-v2-1.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "SUSTAINABILITY POLICY PDF Format (opens in new window) SUSTAINABILITY POLICY PDF Format (opens in new window) SUSTAINABI",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/2026/Sustainability-Policy.pdf",
+     "type": "sustainability",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Whistleblower Policy PDF Format (opens in new window) Whistleblower Policy PDF Format (opens in new window) Whistleblowe",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/policy-and-mandates/Whistleblower-Policy-May-3-2021.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Download PDF (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_presentations/2026/Dec/01/TFPM-Corporate-Presentation.pdf",
+     "type": "presentation",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Triple Flag Receives Approval for Nor... (opens in new window) November 13, 2026 Read More (opens in new window)",
+     "url": "https://www.tripleflagpm.com/files/doc_news/2026/11/2026-11-13-Triple-Flag-Receives-Approval-for-Normal-Course-Issuer-Bid-Renewal.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Triple Flag Announces Strong Growth i... (opens in new window) November 3, 2026 Read More (opens in new window)",
+     "url": "https://www.tripleflagpm.com/files/content_files/2026-11-03-Triple-Flag-Announces-Strong-Growth-in-Operating-Cash-Flow-per-Share-in-Q3-2026.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Triple Flag Declares Q4 2026 Dividend... (opens in new window) November 3, 2026 Read More (opens in new window)",
+     "url": "https://www.tripleflagpm.com/files/doc_financials/2026/q3/2026-11-03-Triple-Flag-Declares-Q4-2026-Dividend.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Triple Flag Acquires US$440M Ravenswood Gold Stream Producing Gold Stream In Australia",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_presentations/2026/June/2026-06-12-Triple-Flag-Announces-US-440-Million-Gold-Stream-on-the-Ravenswood-Mine-Presentation.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Press Release (opens in new window) PDF 271 KB",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2026/2026-06-12-Triple-Flag-Announces-US-440-Million-Gold-Stream-on-the-Ravenswood-Mine.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Dividend Reinvestment Plan",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/TFPM-Dividend-Reinvestment-Plan.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "Dividend Reinvestment Plan Enrollment Form",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/TFPM-Dividend-Reinvestment-Plan-Enrollment-Form.pdf",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "",
+     "url": "https://s29.q4cdn.com/841442677/files/js/map/TF-Assets-Oct_8_2026.json",
+     "type": "other",
+     "why": "not a kind of document the tests read"
+    },
+    {
+     "title": "2025 \u2013 Management Information Circular",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2025/key-documents/Triple-Flag-2025-Management-Information-Circular.pdf",
+     "type": "circular",
+     "listed": "2025-03-28",
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2025 - Annual Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2026/03/2025-Annual-Report.pdf",
+     "type": "annual_report",
+     "listed": null,
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2024 \u2013 Annual Information Form",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2025/key-documents/Triple-Flag-2024-AIF.pdf",
+     "type": "annual_information_form",
+     "listed": "2025-03-28",
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2024 \u2013 Form 40-F",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2025/key-documents/Triple_Flag_Precious_Metals_Corp-_20250328_40-F_EDGAR_Bannerless.pdf",
+     "type": "annual_report",
+     "listed": "2025-03-28",
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2024 \u2013 Management Proxy Circular",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2025/key-documents/2024-Management-Proxy-Circular.pdf",
+     "type": "circular",
+     "listed": "2024-03-27",
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2024 - Annual Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2025/key-documents/Triple-Flag-2024-Annual-Report.pdf",
+     "type": "annual_report",
+     "listed": null,
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2024/q4/Q4-2024-TFPM-Financial-Report.pdf",
+     "type": "mda",
+     "listed": null,
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2023 \u2013 Annual Information Form",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2024/2023-annual-information-form.pdf",
+     "type": "annual_information_form",
+     "listed": "2024-03-28",
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2023 \u2013 Management Proxy Circular",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/key_documents/2023-Management-Proxy-Circular.pdf",
+     "type": "circular",
+     "listed": "2023-03-31",
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2023 - Annual Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2024/2023-annual-report.pdf",
+     "type": "annual_report",
+     "listed": null,
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2023/q4/tfpm-q4-2023-report.pdf",
+     "type": "mda",
+     "listed": null,
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2022 \u2013 Annual Report",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2023/triple-flag-2022-annual-report.pdf",
+     "type": "annual_report",
+     "listed": "2023-03-31",
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "Read More PDF",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/2023/2022-aif-triple-flag.pdf",
+     "type": "annual_information_form",
+     "listed": "2023-03-31",
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2022 \u2013 Management Proxy Circular",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/key_documents/2022-Management-Proxy-Circular.pdf",
+     "type": "circular",
+     "listed": "2022-03-30",
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2022 - Annual Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2022/q4/triple-flag-2022-annual-report.pdf",
+     "type": "annual_report",
+     "listed": null,
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2022/q4/TFPM-FY-2022-Report-Final.pdf",
+     "type": "mda",
+     "listed": null,
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "Read More PDF",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/other_documents/TFPM-2021-AIF.pdf",
+     "type": "annual_information_form",
+     "listed": "2022-03-30",
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "2021 - Annual Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_downloads/other_documents/TFPM-2021-Annual-Report.pdf",
+     "type": "annual_report",
+     "listed": null,
+     "why": "an older one of a kind already read"
+    },
+    {
+     "title": "Financial Report (opens in new window)",
+     "url": "https://s29.q4cdn.com/841442677/files/doc_financials/2021/q4/TFPM-Q4-2021-Report.pdf",
+     "type": "mda",
+     "listed": null,
+     "why": "an older one of a kind already read"
+    }
+   ],
+   "pages": [
+    "https://www.tripleflagpm.com/home/default.aspx",
+    "https://www.tripleflagpm.com/esg/sustainability-reports/default.aspx",
+    "https://www.tripleflagpm.com/investors/financials/default.aspx",
+    "https://www.tripleflagpm.com/investors/key-documents/default.aspx",
+    "https://www.tripleflagpm.com/esg/our-sustainability-approach/default.aspx",
+    "https://www.tripleflagpm.com/esg/rigorous-esg-due-diligence/default.aspx",
+    "https://www.tripleflagpm.com/esg/environment/default.aspx",
+    "https://www.tripleflagpm.com/esg/social/default.aspx",
+    "https://www.tripleflagpm.com/esg/governance/default.aspx",
+    "https://www.tripleflagpm.com/esg/policies-and-mandates/default.aspx",
+    "https://www.tripleflagpm.com/investors/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2026/29th-Annual-CIBC-Western-Institutional-Investor-Conference-2026--h78rDd6uH/default.aspx",
+    "https://www.tripleflagpm.com/investors/stock-quote-and-chart/default.aspx",
+    "https://www.tripleflagpm.com/investors/dividend-information/default.aspx",
+    "https://www.tripleflagpm.com/investors/analyst-coverage/default.aspx",
+    "https://www.tripleflagpm.com/investors/tax-disclosures/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/default.aspx?ShowEvents=FUTURE",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/default.aspx?ShowEvents=PAST",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2026/Triple-Flag-Precious-Metals-Q3-2026-Conference-Call/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2026/Mining-Forum-Americas-2026-2026-Z_e-4ZTDKI/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2026/Triple-Flag-Precious-Metals-Q2-2026-Conference-Call/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2026/Triple-Flag-Announces-US440-Million-Gold-Stream-on-the-Ravenswood-Gold-Mine-and-Increases-2030-Outlook/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2026/Triple-Flag-Precious-Metals-Q1-2026-Conference-Call/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2026/Mining-Forum-Europe-2026-2026-ymjRFsg6Jz/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2026/John-Tumazos-Very-Independent-Research-Virtual-Conference-2026-LZoYId_wr1/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2026/Triple-Flag-Precious-Metals-Q4-2025-Conference-Call/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2022/CIBC-Western-Institutional-Investor-Conference/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2022/TD-Securities-Global-Mining-Conference/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2022/BMO-Metals--Mining-Conference/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2022/Triple-Flag-Precious-Metals-Q1-2022-Results-Call/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2022/BofA-Securities-2022-Global-Metals-Mining--Steel-Conference/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2022/RBC-Global-Mining-and-Materials-Conference/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2022/PDAC/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2022/Triple-Flag-Precious-Metals-Q2-2022-Results-Call-/default.aspx",
+    "https://www.tripleflagpm.com/investors/events-and-presentations/event-details/2022/2022-Precious-Metals-Summit-Beaver-Creek/default.aspx",
+    "https://www.tripleflagpm.com/home/default.aspx",
+    "https://www.tripleflagpm.com/who-we-are/our-company/default.aspx",
+    "https://www.tripleflagpm.com/who-we-are/business-model/default.aspx",
+    "https://www.tripleflagpm.com/who-we-are/our-team/default.aspx",
+    "https://www.tripleflagpm.com/who-we-are/board-of-directors/default.aspx",
+    "https://www.tripleflagpm.com/our-assets/asset-map/default.aspx",
+    "https://www.tripleflagpm.com/our-assets/asset-map/default.aspx",
+    "https://www.tripleflagpm.com/legal/default.aspx"
+   ],
+   "seconds": 199,
+   "requests": 72,
+   "note": "Documents from the company's own website, not filed with the SEC. They fill what EDGAR lacked (listed under why). Cite them by id (W1, W2...) with the page shown as [p. N]. Where an SEC filing covers the same ground, the filing is the source of record."
+  }
+ },
+ "note": "All figures computed by the script from SEC filings filed on or before as_of. The model judges; it does not recalculate."
+}

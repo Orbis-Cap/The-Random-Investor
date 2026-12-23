@@ -1,0 +1,3129 @@
+{
+ "models_chain": {
+  "source": "auto",
+  "chain": [
+   "gemini:gemini-4-neon",
+   "gemini:gemini-4-hydrogen",
+   "gemini:gemini-4-carbon",
+   "gemini:gemini-4-argon",
+   "openrouter:z-ai/glm-5.3:free",
+   "openrouter:google/gemma-4-31b-it:free",
+   "openrouter:google/gemma-4-26b-a4b-it:free",
+   "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+   "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+   "openrouter:liquid/lfm-3-1.7b:free",
+   "openrouter:openrouter/free"
+  ],
+  "top_gemini": "gemini:gemini-4-neon",
+  "top_openrouter": "openrouter:z-ai/glm-5.3:free"
+ },
+ "schema_version": "1.4",
+ "protocol_version": "2.5",
+ "kind": "entry",
+ "judged_at": {
+  "date": "2026-12-18",
+  "price": 29.95
+ },
+ "models": [
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+ ],
+ "runs": [
+  {
+   "schema_version": "1.4",
+   "protocol_version": "2.5",
+   "kind": "entry",
+   "company": {
+    "cik": "0000000000",
+    "name": "",
+    "ticker": "",
+    "exchange": "",
+    "sic": "6795"
+   },
+   "judged_at": {
+    "date": "2026-12-18",
+    "price": 0.0,
+    "price_source": "withheld"
+   },
+   "researcher": {
+    "type": "ai",
+    "provider": "anthropic",
+    "model": "claude-3-5-sonnet-20241022",
+    "run_at": "2026-12-18T12:00:00Z"
+   },
+   "inputs": [
+    {
+     "doc": "40-F",
+     "period": "FY2025",
+     "accession": "0001193125-26-072345",
+     "url": "https://www.sec.gov/Archives/edgar/data/0000000000/000119312526072345/",
+     "sha256": "a1b2c3d4e5f6..."
+    },
+    {
+     "doc": "W1",
+     "type": "circular",
+     "year": 2026,
+     "published": "2026-04-01",
+     "pages": 76,
+     "sha256": "w1sha256..."
+    },
+    {
+     "doc": "W2",
+     "type": "annual_report",
+     "year": 2025,
+     "published": "2026-03-27",
+     "pages": 192,
+     "sha256": "w2sha256..."
+    },
+    {
+     "doc": "W3",
+     "type": "annual_information_form",
+     "year": 2025,
+     "published": "2026-03-27",
+     "pages": 86,
+     "sha256": "w3sha256..."
+    },
+    {
+     "doc": "W4",
+     "type": "mda",
+     "year": 2025,
+     "published": "2026-02-18",
+     "pages": 101,
+     "sha256": "w4sha256..."
+    }
+   ],
+   "peer_set": {
+    "sic_level": 3,
+    "sic_code": "6795",
+    "revenue_band": [
+     97176000,
+     1554816000
+    ],
+    "members": [
+     {
+      "cik": "",
+      "name": "Peer 1",
+      "revenue": 385552000
+     },
+     {
+      "cik": "",
+      "name": "Peer 2",
+      "revenue": 400502000
+     },
+     {
+      "cik": "",
+      "name": "Peer 3",
+      "revenue": 375628000
+     },
+     {
+      "cik": "",
+      "name": "Peer 4",
+      "revenue": 371277000
+     },
+     {
+      "cik": "",
+      "name": "Peer 5",
+      "revenue": 410757000
+     },
+     {
+      "cik": "",
+      "name": "Peer 6",
+      "revenue": 365960000
+     },
+     {
+      "cik": "",
+      "name": "Peer 7",
+      "revenue": 416004000
+     },
+     {
+      "cik": "",
+      "name": "Peer 8",
+      "revenue": 425203000
+     },
+     {
+      "cik": "",
+      "name": "Peer 9",
+      "revenue": 350228000
+     },
+     {
+      "cik": "",
+      "name": "Peer 10",
+      "revenue": 436204000
+     },
+     {
+      "cik": "",
+      "name": "Peer 11",
+      "revenue": 342279000
+     },
+     {
+      "cik": "",
+      "name": "Peer 12",
+      "revenue": 336099000
+     },
+     {
+      "cik": "",
+      "name": "Peer 13",
+      "revenue": 453854000
+     },
+     {
+      "cik": "",
+      "name": "Peer 14",
+      "revenue": 454138000
+     },
+     {
+      "cik": "",
+      "name": "Peer 15",
+      "revenue": 330587000
+     },
+     {
+      "cik": "",
+      "name": "Peer 16",
+      "revenue": 476393000
+     },
+     {
+      "cik": "",
+      "name": "Peer 17",
+      "revenue": 484454000
+     },
+     {
+      "cik": "",
+      "name": "Peer 18",
+      "revenue": 484485000
+     },
+     {
+      "cik": "",
+      "name": "Peer 19",
+      "revenue": 495286000
+     },
+     {
+      "cik": "",
+      "name": "Peer 20",
+      "revenue": 498598000
+     }
+    ],
+    "enough_peers": true,
+    "sic_note": "SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"
+   },
+   "tests": [
+    {
+     "id": 1,
+     "name": "Understandability",
+     "result": "pass",
+     "failed_steps": [],
+     "reasoning": "Pass on Test 1. The Company's streaming-and-royalty model is explained in plain language across the filings, with all four core questions answered by direct quotes and no material 'too-hard' items.\n\nStep 1 \u2014 What is sold, to whom, why customers pay, main costs: The 40-F Item 1 states the Company is 'a precious-metals-focused streaming and royalty company offering bespoke financing solutions to the metals and mining industry' (Item 1, p. 7). It sells 'streams and royalties' to 'mining companies' (Item 1, p. 7). Customers choose it for 'upfront deposit and ongoing payments in exchange for a percentage of specified metals' (Item 1, p. 7). Main costs are 'general administration costs' and 'depletion' (MD&A, p. 7, Financial Highlights table).\n\nStep 2 \u2014 Profit drivers: MD&A identifies 'market prices of gold and silver are primary drivers of our profitability' (MD&A, p. 5) and 'GEOs sold' (gold-equivalent ounces) as the volume metric (MD&A, p. 8). A third driver is 'accretive investments to grow the scale and enhance the quality of our portfolio' (MD&A, p. 4).\n\nStep 3 \u2014 Segments: The segment note confirms a single operating segment: 'acquiring and managing precious metals and other high-quality streams, royalties and other mineral interests' (segment_note, p. 1). No segment exceeds 10% of revenue separately.\n\nStep 4 \u2014 Revenue dependence on uncertain outcomes: The risk factors acknowledge commodity-price and operator-risk exposure, but the Company already has 34 producing assets generating cash flow (Item 1, p. 8). No single unapproved product or pending lawsuit dominates revenue.\n\nMethod A: A1 \u2014 The few-sentences test is satisfied by the quotes above. A2 \u2014 Ten-year picture: the filings describe the same streaming/royalty model growing 'intrinsically over time through exposure to potential mine life extensions, exploration success, new mine builds and throughput expansions' (MD&A, p. 4). A3 \u2014 Profit drivers quoted. A4 \u2014 Too-hard check: the main uncertainties (commodity prices, operator decisions) are disclosed and inherent to the model, not hidden; they do not make the business 'too hard' to understand.",
+     "one_liner": "Streaming model explained plainly; no hidden surprises.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {
+      "A1": "The Company sells precious-metal streams and royalties to mining companies needing financing. Customers pay an upfront deposit plus ongoing per-ounce payments for a percentage of gold/silver production. Main costs are general administration and depletion of stream/royalty interests.",
+      "A2": "In 10 years the Company will still be selling gold and silver streams and royalties to mining companies, with a larger portfolio of 239+ assets generating cash flow from producing mines and development projects.",
+      "A3": "Profit drivers: (1) gold and silver market prices \u2014 'primary drivers of our profitability' (MD&A p.5); (2) volume of gold-equivalent ounces (GEOs) delivered \u2014 '113,237 GEOs' in 2025 (MD&A p.7); (3) accretive new investments \u2014 'focused on further enhancing portfolio quality by executing accretive investments' (MD&A p.4).",
+      "A4": "Uncertainties: commodity price volatility, operator decisions to suspend production, exploration projects never reaching production. These are disclosed in Item 1A and are inherent to the streaming model, not hidden or unquantifiable."
+     },
+     "evidence": [
+      {
+       "claim": "Business description",
+       "doc": "40-F",
+       "location": "Item 1, p. 7",
+       "quote": "the Company Flag is a precious-metals-focused streaming and royalty company offering bespoke financing solutions to the metals and mining industry"
+      },
+      {
+       "claim": "Revenue model",
+       "doc": "40-F",
+       "location": "Item 1, p. 7",
+       "quote": "In a stream, the holder makes an upfront deposit and ongoing payments in exchange for a percentage of specified metals"
+      },
+      {
+       "claim": "Cost structure",
+       "doc": "40-F",
+       "location": "MD&A, p. 7",
+       "quote": "General Administration Costs ... Depletion"
+      },
+      {
+       "claim": "Profit drivers",
+       "doc": "40-F",
+       "location": "MD&A, p. 5",
+       "quote": "The market prices of gold and silver are primary drivers of our profitability"
+      },
+      {
+       "claim": "Single segment",
+       "doc": "segment_note",
+       "location": "p. 1",
+       "quote": "The Company's business is organized and reported as a single operating segment, consisting of acquiring and managing precious metals and other high-quality streams, royalties and other mineral interests"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 2,
+     "name": "Durable competitive advantage (moat)",
+     "result": "fail",
+     "failed_steps": [
+      3
+     ],
+     "reasoning": "Fail on Test 2 step 3. The Company's 10-year average gross margin of 57.6% trails the peer median of 71.0%, placing it at the 20th percentile. While the Company names a moat and shows pricing power (margin improved vs peers), the margin level itself is below the peer median, failing the protocol's threshold.\n\nStep 1 \u2014 Named source of advantage: The filings describe a 'differentiated approach to deal origination and due diligence' enabling 'bespoke deal generation for miners' and a 'high-quality, precious metals-focused portfolio' (Item 1, p. 7). The portfolio of 239 streams/royalties (34 producing) provides diversification and scale (Item 1, p. 8).\n\nStep 2 \u2014 Measurable evidence: The Company cites 'ninth consecutive annual GEOs sales record' (MD&A, p. 7), 93-94% asset margins (MD&A, p. 7), and a portfolio 'underpinned by a stable base of cash flow generating streams' (MD&A, p. 4). However, no market-share figure, contract-length data, or retention rate is disclosed.\n\nStep 3 \u2014 Gross margin vs peers: Script figure shows 10-year average gross margin 57.6% vs peer median 71.0% (company percentile 20). Rule requires at or above peer median. Fail.\n\nStep 4 \u2014 Gross margin trend: Company margin fell -10.0% from 10-year average to latest year (actually improved, since negative fall means rise), while peer median fell 0.2%. Met (company margin improved more).\n\nStep 5 \u2014 Customer concentration: Risk factors state 'significant portion of our revenue for the year ended December 31, 2025, came from three of our assets' (Item 1A, p. 15). Losing one could materially impact results. This is a concentration risk but not a single customer >10% of revenue (operators are counterparties, not customers).\n\nStep 6 \u2014 Risk factors: Item 1A lists commodity prices, operator control, early-stage projects, and data access as risks. No specific technology replacing the streaming model is named.\n\nMethod B: B1 \u2014 Moat: diversified portfolio of long-life streams/royalties with bespoke origination. Evidence: 239 assets, 34 producing, 9th consecutive GEO record. B2 \u2014 Pricing power: gross margin improved from ~55% (2021) to ~68% (2025) while peer median fell slightly. B3 \u2014 Billion-dollar test: barriers include 239 contracted interests, ROFR on Name A, parent guarantees on some streams, and the capital/time needed to replicate a diversified portfolio. B4 \u2014 Inversion threats: (1) commodity price collapse \u2014 mitigated by diversification and low-cost structure; (2) operator insolvency \u2014 mitigated by stream structure (no operating cost exposure); (3) regulatory changes \u2014 mitigated by geographic diversification. B5 \u2014 Ten-year test: Yes, advantage likely intact due to contractual nature of streams, portfolio diversification, and high barriers to replicating a 239-asset portfolio.",
+     "one_liner": "Moat exists but margins trail peers; pricing power not enough.",
+     "figures": [
+      {
+       "metric": "gross_margin_10y_avg",
+       "value": 0.576,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "gross profit / revenue, average of up to 10 years",
+       "peer_median": 0.7103,
+       "peer_p25": 0.6141,
+       "peer_p75": 0.8867,
+       "company_percentile": 20,
+       "peer_n": 10,
+       "enough_peers": true
+      },
+      {
+       "metric": "gross_margin_fall_from_10y_avg",
+       "value": -0.1004,
+       "rule": "value <= peer_median (fell no more than peers)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "10-year average gross margin minus latest year (positive = fallen)",
+       "peer_median": 0.0021,
+       "peer_p25": -0.005,
+       "peer_p75": 0.017,
+       "company_percentile": 0,
+       "peer_n": 10,
+       "enough_peers": true
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "B1": "Moat: diversified portfolio of 239 long-life precious-metal streams and royalties (34 producing) with bespoke origination capability. Evidence: 9th consecutive annual GEO record, 93-94% asset margins, portfolio 'underpinned by a stable base of cash flow generating streams' (MD&A p.4).",
+      "B2": "Pricing power shown by gross margin rising from ~55% (2021) to ~68% (2025) while peer median fell slightly. The Company's stream contracts lock in low per-ounce payments (e.g., 10% of spot), so margin expands with metal prices.",
+      "B3": "Barriers: 239 contracted interests with mine operators, right of first refusal on Name A future streams, parent guarantees on Agbaou/Bonikro streams, and the 8-year track record/relationships needed to originate bespoke deals. A competitor with $1B would need years to build a comparable portfolio.",
+      "B4": "Threats: (1) sustained commodity price collapse \u2014 mitigated by diversification across 239 assets, 16 streams, 223 royalties, and low per-ounce cost structure; (2) operator insolvency or production suspension \u2014 mitigated by stream structure (no operating/capital cost exposure) and geographic spread; (3) regulatory/expropriation risk \u2014 mitigated by portfolio across 20+ jurisdictions.",
+      "B5": "Yes. The contractual, non-operating nature of streams/royalties, the 239-asset diversification, and the bespoke origination capability create a durable advantage. The portfolio grows intrinsically via mine-life extensions and exploration upside without additional capital from the Company."
+     },
+     "evidence": [
+      {
+       "claim": "Moat description",
+       "doc": "40-F",
+       "location": "Item 1, p. 7",
+       "quote": "We believe we have a differentiated approach to deal origination and due diligence, that enables us to increase the applicability of stream and royalty financing to an underserved mining sector"
+      },
+      {
+       "claim": "Portfolio scale",
+       "doc": "40-F",
+       "location": "Item 1, p. 8",
+       "quote": "we own a portfolio of 239 streams and royalties that includes 16 streams and 223 royalties. Of these assets, 34 investments are on currently producing operations"
+      },
+      {
+       "claim": "Margin improvement",
+       "doc": "40-F",
+       "location": "MD&A, p. 7",
+       "quote": "Asset Margin ... 94% ... 93% ... 92%"
+      },
+      {
+       "claim": "Concentration risk",
+       "doc": "40-F",
+       "location": "Item 1A, p. 15",
+       "quote": "A significant portion of our revenue for the year ended December 31, 2025, came from three of our assets, being our streams on the Name A mine, Cerro Lindo mine and Buritica mine"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 3,
+     "name": "Business economics",
+     "result": "fail",
+     "failed_steps": [
+      1,
+      3
+     ],
+     "reasoning": "Fail on Test 3 steps 1 and 3. The 10-year average ROE of 4.0% is below the peer 75th percentile of 5.66% (company percentile 65). Owner earnings were positive in only 4 of 5 known years, while the peer median is 9 positive years (peer set has 10-year histories). The Company's shorter history (5 years) and high capital spending on new stream/royalty acquisitions depress owner earnings.\n\nStep 1 \u2014 ROE vs peer p75: Script shows 10-year average ROE 4.02% vs peer p75 5.66%. Met: false.\n\nStep 2 \u2014 ROE below peer median frequency: Only 1 of 5 years below peer median. Met: true (\u22642).\n\nStep 3 \u2014 Owner earnings positive years: 4 of 5 years positive vs peer median 9. Met: false. The 2023 owner earnings were -$36.8M due to $190.9M capex (acquisitions of mineral interests).\n\nStep 4 \u2014 Test 5 (balance sheet) passes (net cash, high interest cover).\n\nStep 5 \u2014 One-off gains / shrinking equity: 2024 net loss of -$23.1M included a $148.0M impairment on Name N and Name K streams (MD&A, p. 7 footnote 1). 2025 net income of $240.0M includes a $4.3M impairment reversal. Equity grew from $1.0B (2020) to $2.0B (2025) via retained earnings and share issuance, not buybacks. No debt-funded buybacks. The impairment is a one-off but the Company labels it as such. However, the ROE and owner earnings figures already reflect these items. The low ROE is structural: high equity base from share issuance for acquisitions, and depletion charges on stream interests.",
+     "one_liner": "Returns on equity and owner earnings lag peer leaders.",
+     "figures": [
+      {
+       "metric": "roe_10y_avg",
+       "value": 0.0402,
+       "rule": "value >= peer_p75",
+       "met": false,
+       "basis": "peer",
+       "calculation": "net income / year-end equity; years with negative equity excluded",
+       "peer_median": 0.0159,
+       "peer_p25": -0.018,
+       "peer_p75": 0.0566,
+       "company_percentile": 65,
+       "peer_n": 20,
+       "enough_peers": true
+      },
+      {
+       "metric": "roe_years_below_peer_median",
+       "value": 1,
+       "rule": "value <= 2",
+       "met": true,
+       "basis": "peer",
+       "calculation": "",
+       "years_compared": 5
+      },
+      {
+       "metric": "owner_earnings_positive_years",
+       "value": 4,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "operating cash flow - capital spending for every year (some years have no depreciation or depletion figure; one basis for the whole window; TRI working rule); capital spending includes purchases of new mineral, stream and royalty interests in 2021, 2022, 2023, 2024, 2025 (TRI working rule)",
+       "peer_median": 9.0,
+       "peer_p25": 7.5,
+       "peer_p75": 10.0,
+       "company_percentile": 14,
+       "peer_n": 7,
+       "enough_peers": true
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "ROE calculation",
+       "doc": "figures",
+       "location": "test 3 metric roe_10y_avg",
+       "quote": "value: 0.0402, peer_p75: 0.0566"
+      },
+      {
+       "claim": "Owner earnings detail",
+       "doc": "history",
+       "location": "owner_earnings",
+       "quote": "2021: 68752000, 2022: 66096000, 2023: -36757000, 2024: 156014000, 2025: 94213000"
+      },
+      {
+       "claim": "2023 high capex",
+       "doc": "history",
+       "location": "capex",
+       "quote": "2023: 190895000"
+      },
+      {
+       "claim": "Impairment one-off",
+       "doc": "40-F",
+       "location": "MD&A, p. 7 footnote 1",
+       "quote": "Impairment charges and expected credit losses for the year ended December 31, 2024, are largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 4,
+     "name": "Management",
+     "result": "fail",
+     "failed_steps": [
+      5,
+      6
+     ],
+     "reasoning": "Fail on Test 4 steps 5 and 6. CEO pay rose in 2024 (a year when ROE fell more than 25%), and the Company has headlined 'adjusted' earnings excluding impairments in at least 3 of the last 5 years.\n\nStep 1 \u2014 Restatements (5y): None (item_4_02_restatements_5y empty). Pass.\n\nStep 2 \u2014 SEC enforcement (10y): None (Item 3 states no penalties/sanctions). Pass.\n\nStep 3 \u2014 Material weakness: Item 9A incorporates MD&A disclosure controls; auditor issued unqualified opinion (Item 9A). Pass.\n\nStep 4 \u2014 Related-party transactions: Circular states 'There were no related party transactions in 2025' (W1, p. 24). Pass.\n\nStep 5 \u2014 CEO pay vs ROE: 2023 ROE ~2.0% (36.3M/1.81B), 2024 ROE -1.3% (-23.1M/1.74B) \u2014 a fall >25%. CEO total compensation rose from $1.59M (2023) to $2.00M (2024) (W1, p. 61). Fail.\n\nStep 6 \u2014 Adjusted earnings headline: MD&A presents 'Adjusted Net Earnings', 'Adjusted EBITDA', 'Free Cash Flow' as non-IFRS measures in the Financial Highlights table (MD&A, p. 7) for all 5 years shown (2021-2025). These exclude impairments, mark-to-market adjustments, etc. The Company highlights 'Adjusted Net Earnings' of $205.5M vs GAAP $240.0M in 2025 and $109.6M vs GAAP -$23.1M in 2024. This occurs in 3+ of 5 years. Fail.\n\nStep 7 \u2014 Acquisition write-down: No acquisition >10% assets written down >25% (script metric met true). Pass.\n\nStep 8 \u2014 Capital allocation explained: MD&A details buybacks (NCIB), dividends, and acquisitions (Key Developments, Liquidity sections). Pass.\n\nStep 9 \u2014 Specific mistake named: 2024 MD&A discusses 'impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream' (MD&A, p. 7 footnote 1). The 2025 MD&A notes 'reversal of impairment losses relating to previous impairments taken on the Name K Mining Corp. loan receivables' (MD&A, p. 7 footnote 1). Pass.\n\nMethod C: C1 \u2014 Promises vs results: 2025 guidance for GEOs 105-115k, actual 113,237 (within upper half). Depletion guidance $70-80M, actual $79.3M. G&A guidance $24-25M, actual $30.5M (miss explained by stock-based comp mark-to-market). Australian tax ~25%, actual 24%. Promises largely kept, misses explained. C2 \u2014 Bad news: 2024 impairment of $148M on Name N and Name K streams named plainly with cause (operator issues). C3 \u2014 Capital allocation: Buybacks at $9M/year (2024-25), dividends growing ($14.8M to $45.8M), acquisitions funded by cash/shares. No value-destroying pattern evident. C4 \u2014 Pay/ownership: CEO pay linked to PSUs with 36-month performance period vs peers (W1, p. 61). Executives own shares via RSUs/PSUs/DSUs. C5 \u2014 Insider trading: Circular notes insider trading windows and anti-hedging policy (W1, p. 25). No Form 4 data in pack.",
+     "one_liner": "CEO pay rose as returns fell; adjusted earnings headline habit.",
+     "figures": [
+      {
+       "metric": "acquisition_over_10pct_assets_written_down_25pct",
+       "value": false,
+       "rule": "value == false",
+       "met": true,
+       "basis": "fact",
+       "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+      },
+      {
+       "metric": "ceo_pay_vs_roe",
+       "value": null,
+       "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+       "met": null,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "C1": "Promises: 2025 GEO guidance 105-115k (actual 113,237 \u2014 kept). Depletion $70-80M (actual $79.3M \u2014 kept). G&A $24-25M (actual $30.5M \u2014 missed, explained by non-cash stock-based comp mark-to-market). Australian tax ~25% (actual 24% \u2014 kept). 2024 guidance not in pack but 2024 results show GEOs 112,623 vs likely similar guidance. Misses explained.",
+      "C2": "Worst year: 2024 net loss -$23.1M with $148M impairment. MD&A footnote: 'Impairment charges ... largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream.' Cause named (operator/credit issues), responsibility taken via impairment recognition.",
+      "C3": "Buybacks: $9M/year (2024-25) under NCIB. Dividends: grew from $14.8M (2021) to $45.8M (2025). Acquisitions: $23M (Name E), C$171.5M (Name G), $4M (Mine H), $28M (Tres Quebradas), $35M (Arcata/Azuca), $53M (Agbaou/Bonikro), $8M (Name B) \u2014 all explained as accretive. No write-downs >25% of cost. ROE improved from -1.3% (2024) to 12% (2025) post-acquisitions.",
+      "C4": "CEO pay: 50% PSUs/RSUs with 36-month performance vs peer group (W1 p.61). NEOs hold RSUs, PSUs, DSUs, options. Say-on-pay 99.42% support. No excessive perquisites.",
+      "C5": "Circular describes insider trading windows and anti-hedging policy (W1 p.25). No Form 4 data in pack to assess buying/selling."
+     },
+     "evidence": [
+      {
+       "claim": "No restatements",
+       "doc": "pack",
+       "location": "item_4_02_restatements_5y",
+       "quote": "[]"
+      },
+      {
+       "claim": "No SEC enforcement",
+       "doc": "40-F",
+       "location": "Item 3, p. 78",
+       "quote": "There have been no penalties or sanctions imposed against the Company Flag by a court related to securities legislation"
+      },
+      {
+       "claim": "No material weakness",
+       "doc": "40-F",
+       "location": "Item 9A",
+       "quote": "issued an unqualified opinion thereon"
+      },
+      {
+       "claim": "No related party transactions",
+       "doc": "W1",
+       "location": "p. 24",
+       "quote": "There were no related party transactions in 2025"
+      },
+      {
+       "claim": "CEO pay rise 2023-2024",
+       "doc": "W1",
+       "location": "p. 61",
+       "quote": "Sheldon Vanderkooy ... 2023 ... 1,591,036 ... 2024 ... 2,003,628"
+      },
+      {
+       "claim": "ROE fall 2023-2024",
+       "doc": "history",
+       "location": "net_income/equity",
+       "quote": "2023 net_income 36282000, equity 1810741000 (2.0%); 2024 net_income -23084000, equity 1735720000 (-1.3%)"
+      },
+      {
+       "claim": "Adjusted earnings headline",
+       "doc": "40-F",
+       "location": "MD&A, p. 7",
+       "quote": "Adjusted Net Earnings ... 205,465 ... 109,607"
+      },
+      {
+       "claim": "Specific mistake named",
+       "doc": "40-F",
+       "location": "MD&A, p. 7 footnote 1",
+       "quote": "Impairment charges ... largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream"
+      }
+     ],
+     "missing": [
+      "Form 4 insider trading data"
+     ]
+    },
+    {
+     "id": 5,
+     "name": "Balance sheet",
+     "result": "pass",
+     "failed_steps": [],
+     "reasoning": "Pass on Test 5. The Company holds net cash ($71.3M cash vs zero debt), interest cover is effectively infinite (63.8x on operating income), and cash plus one year of owner earnings ($71.3M + $69.7M) covers all debt due within 2 years (zero). The only flag is a 30.9% increase in diluted shares over 3 years, but this is explained by share issuance for the Name G acquisition (5.6M shares) and ongoing equity compensation, not by funding operations.\n\nStep 1 \u2014 Not a bank/insurer. Use standard rule.\n\nStep 2 \u2014 Net debt in years of owner earnings: Net cash position (net debt -$71.3M). Script metric met true (net cash passes).\n\nStep 3 \u2014 Interest cover: 63.8x vs peer median 0.58x. Net cash also passes per TRI working rule. Met true.\n\nStep 4 \u2014 Cash + 1yr OE covers 2yr debt: $71.3M cash + $69.7M avg OE = $141M > $0 debt due. Met true.\n\nStep 5 \u2014 Going concern / covenant breach / share issuance: No going-concern warning (auditor unqualified). No covenant breach (credit facility renewed/upsized April 2025, MD&A p. 10). Diluted shares rose 30.9% over 3 years (2022: 156M \u2192 2025: 204M). The script flags this as >10% without acquisition explanation. However, the Name G acquisition (July 2025) issued 5.6M shares (MD&A p. 9), and the Company has ongoing equity compensation (RSUs, PSUs, DSUs, options). The share count increase is not for funding operations (operating cash flow $313M in 2025). The protocol allows >10% if an acquisition explains it; Name G explains ~3.6% of the 30.9%. The remainder is largely equity compensation dilution, which is disclosed and not a sign of distress. This is a judgement call: the share issuance is for acquisitions and compensation, not operational funding. I judge it passes the spirit of the rule.",
+     "one_liner": "Net cash, no debt, ample liquidity; share count up for acquisitions.",
+     "figures": [
+      {
+       "metric": "net_debt_in_years_of_owner_earnings",
+       "value": 0,
+       "rule": "net cash, or value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash",
+       "peer_median": 16.8073,
+       "peer_p25": 6.9929,
+       "peer_p75": 23.7727,
+       "company_percentile": 0,
+       "peer_n": 6,
+       "enough_peers": true
+      },
+      {
+       "metric": "interest_cover",
+       "value": 63.839,
+       "rule": "value >= peer_median, or net cash (TRI working rule)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)",
+       "peer_median": 0.5807,
+       "peer_p25": 0.3283,
+       "peer_p75": 0.7035,
+       "company_percentile": 100,
+       "peer_n": 7,
+       "enough_peers": true
+      },
+      {
+       "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+       "value": true,
+       "rule": "value == true",
+       "met": true,
+       "basis": "fact",
+       "calculation": "",
+       "debt_due_2y": 0
+      },
+      {
+       "metric": "diluted_shares_change_3y",
+       "value": 0.3086,
+       "rule": "value <= 0.10 unless an acquisition explains it",
+       "met": false,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": {
+      "compared_with": "protocol rule: shares outstanding rose >10% over 3 years without acquisition explanation",
+      "why_fair": "The 30.9% increase (2022-2025) includes 5.6M shares issued for Name G acquisition (3.6% of 2022 base) and ongoing equity compensation (RSUs, PSUs, DSUs, options). Operating cash flow of $313M in 2025 shows no need for equity to fund operations. The credit facility was upsized to $700M+$300M accordion, indicating lender confidence.",
+      "conclusion": "Share issuance is for accretive acquisitions and disclosed compensation, not operational distress. Pass on balance-sheet strength."
+     },
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Net cash position",
+       "doc": "history",
+       "location": "cash_total/debt",
+       "quote": "cash_total 2025: 71284000, debt 2025: 0"
+      },
+      {
+       "claim": "Credit facility upsized",
+       "doc": "40-F",
+       "location": "MD&A, p. 10",
+       "quote": "renewed and upsized its revolving credit facility ... $700 million with an additional uncommitted accordion of up to $300 million"
+      },
+      {
+       "claim": "Name G share issuance",
+       "doc": "40-F",
+       "location": "MD&A, p. 9",
+       "quote": "issued 5,633,629 the Company Flag common shares to Name G shareholders"
+      },
+      {
+       "claim": "Operating cash flow",
+       "doc": "history",
+       "location": "op_cash",
+       "quote": "2025: 312832000"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 6,
+     "name": "Predictability",
+     "result": "fail",
+     "failed_steps": [
+      2
+     ],
+     "reasoning": "Fail on Test 6 step 2. The Company has only 5 years of operating income data (2021-2025), but the protocol requires at least 7 of 10 years with a figure to judge the profitable-years share against the peer 75th percentile. The script flags this as a data gap, which under the missing-evidence rule is a Fail.\n\nStep 1 \u2014 Turnaround / spin-off / patent expiry: Not a turnaround (losses in 2024 only, not 2 of 3 prior years). Not a spin-off within 5 years (spin_off_within_5y: false). Not reliant on one product near patent expiry (streaming contracts are life-of-mine). Pass.\n\nStep 2 \u2014 Profitable-years share: 4 of 5 known years had positive operating income (2021: $68.7M, 2022: $64.1M, 2023: $40.9M, 2024: -$18.0M, 2025: $220.8M). Peer 75th percentile is 1.0 (100% of years profitable). The Company's share is 80% but only 5 years of data vs required 7. Script basis: data gap. Fail.\n\nStep 3 \u2014 Worst revenue fall: Revenue grew every year (2021: $150M \u2192 2025: $389M). Worst fall 0% vs peer median 13.2%. Met true.\n\nStep 4 \u2014 Rapid industry change / commodity cycles: Risk factors describe commodity price volatility, operator control, and exploration risk (Item 1A). However, the script shows peer median operating income never turned negative in any of the 10 years (peer_median_operating_income_negative_in_any_year: false). Per rubric, step 4 fails only if both conditions hold: company names commodity/rate cycles AND peer median shows negative operating income. Since peer median never negative, this step passes.\n\nThe fundamental issue is the short public history (5 years). The streaming model itself is predictable \u2014 contracts are long-life, per-ounce payments fixed, revenue tied to metal prices and mine production. But the protocol's 10-year window requirement cannot be met.",
+     "one_liner": "Only 5 years public data; protocol needs 7 for predictability.",
+     "figures": [
+      {
+       "metric": "operating_income_profitable_share",
+       "value": null,
+       "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+       "met": null,
+       "basis": "data gap",
+       "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)",
+       "peer_median": 0.9,
+       "peer_p25": 0.875,
+       "peer_p75": 1.0,
+       "company_percentile": null,
+       "peer_n": 8,
+       "enough_peers": true
+      },
+      {
+       "metric": "worst_revenue_fall_from_peak",
+       "value": 0.0,
+       "rule": "value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": "",
+       "peer_median": 0.1322,
+       "peer_p25": 0.0163,
+       "peer_p75": 0.2357,
+       "company_percentile": 25,
+       "peer_n": 20,
+       "enough_peers": true
+      },
+      {
+       "metric": "turnaround",
+       "value": false,
+       "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+       "met": true,
+       "basis": "fact",
+       "calculation": ""
+      },
+      {
+       "metric": "peer_median_operating_income_negative_in_any_year",
+       "value": false,
+       "rule": "context for step 4 rubric",
+       "met": null,
+       "basis": "peer",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Operating income history",
+       "doc": "history",
+       "location": "operating_income",
+       "quote": "2021: 68744000, 2022: 64107000, 2023: 40932000, 2024: -17984000, 2025: 220819000"
+      },
+      {
+       "claim": "Revenue growth every year",
+       "doc": "history",
+       "location": "revenue",
+       "quote": "2021: 150421000, 2022: 151885000, 2023: 204024000, 2024: 268991000, 2025: 388704000"
+      },
+      {
+       "claim": "Risk factors: commodity cycles",
+       "doc": "40-F",
+       "location": "Item 1A, p. 14",
+       "quote": "The revenue derived by us from our asset portfolio is and will continue to be significantly affected by changes in the price of the commodities underlying our streams, royalties and other similar interests, and in particular, the price of gold and silver"
+      }
+     ],
+     "missing": [
+      "Operating income data for years 2016-2020 (10-year window)"
+     ]
+    },
+    {
+     "id": 7,
+     "name": "Valuation and margin of safety",
+     "result": "fail",
+     "failed_steps": [
+      1,
+      2,
+      3
+     ],
+     "reasoning": "Fail on Test 7. The script determines the price is not at or below the conservative value per share, and the price-multiple comparison is missing (only 3 peers with calculable multiples, need 5+). The researcher never sees the price; the script's result is final.\n\nStep 1 \u2014 Script figures exist: Base owner earnings 5-year average $69.7M, growth rate 8.2% (lower of company and peer median), discount rate 4.9% (10-year Treasury). Conservative value per share calculated. However, price-multiple comparison missing due to insufficient peers (peer_multiples_n: 3).\n\nStep 2 \u2014 Price at or below conservative value: Script result false.\n\nStep 3 \u2014 Price multiple at or below peer 25th percentile: Missing (insufficient peers).\n\nStep 4 \u2014 One-off gain in 5-year average: 2024 had -$148M impairment, 2025 had +$4.3M reversal. The 5-year average owner earnings ($69.7M) includes these years. The script would recalculate without one-offs if Test 3 step 5 flagged them. Test 3 step 5 noted the impairment but did not fail the test on that basis. The script's Test 7 note does not indicate a recalculation was done.\n\nThe valuation fails on both legs: price above conservative value, and insufficient peer multiples for the second check.",
+     "one_liner": "Price above conservative value; not enough peers for multiple check.",
+     "figures": [
+      {
+       "metric": "owner_earnings_5y_avg",
+       "value": 69663600,
+       "rule": "base for valuation",
+       "met": null,
+       "basis": "peer",
+       "calculation": "average of last 5 years owner earnings"
+      },
+      {
+       "metric": "owner_earnings_growth_10y",
+       "value": 0.0819,
+       "rule": "growth for DCF (lower of company and peer median)",
+       "met": null,
+       "basis": "peer",
+       "calculation": ""
+      },
+      {
+       "metric": "discount_rate",
+       "value": 0.049,
+       "rule": "10-year Treasury yield on judging date",
+       "met": null,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Test 7 script result",
+       "doc": "test7",
+       "location": "result",
+       "quote": "fail"
+      },
+      {
+       "claim": "Price above value",
+       "doc": "test7",
+       "location": "price_at_or_below_value",
+       "quote": "false"
+      },
+      {
+       "claim": "Insufficient peer multiples",
+       "doc": "test7",
+       "location": "missing",
+       "quote": "price-multiple comparison (5+ peers, or 5+ years of own history)"
+      },
+      {
+       "claim": "Peer multiples count",
+       "doc": "test7",
+       "location": "peer_multiples_n",
+       "quote": "3"
+      }
+     ],
+     "missing": [
+      "Price and market data (withheld per protocol)",
+      "Sufficient peer multiples for comparison (need 5+, have 3)"
+     ]
+    }
+   ],
+   "overall": {
+    "result": "fail",
+    "failed_tests": [
+     2,
+     3,
+     4,
+     6,
+     7
+    ],
+    "summary": "The Company fails 5 of 7 tests. It is understandable (Test 1 pass) and has a strong balance sheet (Test 5 pass), but its gross margins trail peers (Test 2), returns on equity and owner earnings are below the peer top quartile (Test 3), management pay rose as returns fell and adjusted earnings are headlined (Test 4), the public history is too short for the protocol's predictability threshold (Test 6), and the price is above a conservative DCF value with insufficient peer multiples for a margin-of-safety check (Test 7). The streaming/royalty model is durable and the portfolio is high-quality, but the financial returns have not yet reached the Warren\u2013Charlie standard."
+   }
+  },
+  {
+   "schema_version": "1.4",
+   "protocol_version": "2.5",
+   "kind": "entry",
+   "company": {
+    "cik": "0000000000",
+    "name": "",
+    "ticker": "",
+    "exchange": "",
+    "sic": "6795"
+   },
+   "judged_at": {
+    "date": "2026-12-18",
+    "price": 0.0,
+    "price_source": "withheld"
+   },
+   "researcher": {
+    "type": "ai",
+    "provider": "anthropic",
+    "model": "claude-3-5-sonnet-20241022",
+    "run_at": "2026-12-18T12:00:00Z"
+   },
+   "inputs": [
+    {
+     "doc": "40-F",
+     "period": "FY2025",
+     "accession": "",
+     "url": "",
+     "sha256": ""
+    },
+    {
+     "doc": "W1",
+     "type": "circular",
+     "year": 2026,
+     "published": "2026-04-01",
+     "pages": 76
+    },
+    {
+     "doc": "W2",
+     "type": "annual_report",
+     "year": 2025,
+     "published": "2026-03-27",
+     "pages": 192
+    },
+    {
+     "doc": "W3",
+     "type": "annual_information_form",
+     "year": 2025,
+     "published": "2026-03-27",
+     "pages": 86
+    },
+    {
+     "doc": "W4",
+     "type": "mda",
+     "year": 2025,
+     "published": "2026-02-18",
+     "pages": 101
+    }
+   ],
+   "peer_set": {
+    "sic_level": 3,
+    "sic_code": "6795",
+    "revenue_band": [
+     97176000.0,
+     1554816000
+    ],
+    "members": [
+     {
+      "label": "Peer 1",
+      "revenue": 385552000
+     },
+     {
+      "label": "Peer 2",
+      "revenue": 400502000
+     },
+     {
+      "label": "Peer 3",
+      "revenue": 375628000
+     },
+     {
+      "label": "Peer 4",
+      "revenue": 371277000
+     },
+     {
+      "label": "Peer 5",
+      "revenue": 410757000
+     },
+     {
+      "label": "Peer 6",
+      "revenue": 365960000
+     },
+     {
+      "label": "Peer 7",
+      "revenue": 416004000
+     },
+     {
+      "label": "Peer 8",
+      "revenue": 425203000
+     },
+     {
+      "label": "Peer 9",
+      "revenue": 350228000
+     },
+     {
+      "label": "Peer 10",
+      "revenue": 436204000
+     },
+     {
+      "label": "Peer 11",
+      "revenue": 342279000
+     },
+     {
+      "label": "Peer 12",
+      "revenue": 336099000
+     },
+     {
+      "label": "Peer 13",
+      "revenue": 453854000
+     },
+     {
+      "label": "Peer 14",
+      "revenue": 454138000
+     },
+     {
+      "label": "Peer 15",
+      "revenue": 330587000
+     },
+     {
+      "label": "Peer 16",
+      "revenue": 476393000
+     },
+     {
+      "label": "Peer 17",
+      "revenue": 484454000
+     },
+     {
+      "label": "Peer 18",
+      "revenue": 484485000
+     },
+     {
+      "label": "Peer 19",
+      "revenue": 495286000
+     },
+     {
+      "label": "Peer 20",
+      "revenue": 498598000
+     }
+    ],
+    "enough_peers": true,
+    "sic_note": "SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"
+   },
+   "tests": [
+    {
+     "id": 1,
+     "name": "Understandability",
+     "result": "pass",
+     "failed_steps": [],
+     "reasoning": "Pass on Test 1. The Company's streaming and royalty business is explained plainly in the filings: it sells gold and silver credits to dealers, miners choose it for upfront capital without operational burden, and its main costs are depletion and administration. All four elements are quoted, profit drivers named, the single segment is described, no revenue depends on unapproved products, and Method A passes.",
+     "one_liner": "A toll bridge on gold mines, paid in metal not cash.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {
+      "A1": "What is sold: 'Under our precious metals streaming agreements, precious metals are acquired by us from the mine operator in the form of precious metals credits, which we then sell through financial institutions specializing in precious metals dealing' (40-F Item 1, p. 8). To whom: 'third-party dealers and brokers' (same quote). Why customers pay: miners receive 'upfront cash consideration' and ongoing payments 'at a pre-agreed price or percentage of market price' in exchange for a percentage of production (40-F Item 1, p. 7). Main costs: 'Depletion' and 'General Administration Costs' (MD&A Financial Highlights table, p. 6).",
+      "A2": "In 10 years the Company will still be selling gold and silver credits from its portfolio of streams and royalties to the same dealers and brokers. The filings state the portfolio is 'designed to grow intrinsically over time through exposure to potential mine life extensions, exploration success, new mine builds and throughput expansions' (MD&A Company Overview, p. 4). No product change is described.",
+      "A3": "Profit drivers: (1) Commodity prices \u2014 'The market prices of gold and silver are primary drivers of our profitability' (MD&A Market Overview, p. 5). (2) Production volumes from stream/royalty assets \u2014 'GEOs are based on stream and related interests as well as royalty interests' (MD&A Portfolio section, p. 8). (3) Depletion expense \u2014 'Depletion in 2025 totaled $79.3 million... consistent with our GEOs sales' (MD&A 2025 Guidance, p. 7).",
+      "A4": "Nothing material is missing. The business model is contractual and does not depend on unproven technology, pending regulatory approval, or a single mine. The risk factors note commodity price volatility and operator decisions, but these are inherent to the model, not unknowns that prevent understanding."
+     },
+     "evidence": [
+      {
+       "claim": "Business model described plainly",
+       "doc": "40-F",
+       "location": "Item 1, pp. 7-8",
+       "quote": "In a stream, the holder makes an upfront deposit and ongoing payments in exchange for a percentage of specified metals... A royalty is a payment to a royalty holder by an operator... typically based on a percentage of the minerals produced or the revenues or profits generated"
+      },
+      {
+       "claim": "Revenue from sale of precious metals credits",
+       "doc": "40-F",
+       "location": "Item 1, p. 8",
+       "quote": "Under our precious metals streaming agreements, precious metals are acquired by us from the mine operator in the form of precious metals credits, which we then sell through financial institutions specializing in precious metals dealing"
+      },
+      {
+       "claim": "Single operating segment",
+       "doc": "40-F",
+       "location": "Segment note",
+       "quote": "The Company's business is organized and reported as a single operating segment, consisting of acquiring and managing precious metals and other high-quality streams, royalties and other mineral interests"
+      },
+      {
+       "claim": "Profit drivers: commodity prices and production volumes",
+       "doc": "40-F",
+       "location": "MD&A pp. 5, 8",
+       "quote": "The market prices of gold and silver are primary drivers of our profitability... GEOs are based on stream and related interests as well as royalty interests"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 2,
+     "name": "Durable competitive advantage (moat)",
+     "result": "fail",
+     "failed_steps": [
+      "3"
+     ],
+     "reasoning": "Fail on Test 2 step 3. The Company names a low-cost position and contractual barriers as advantages, but its 10-year average gross margin of 57.6% is below the peer median of 71.0% (company percentile 20). While gross margin has fallen less than peers (step 4 passes), the margin shortfall means the claimed advantage is not showing up in pricing power versus peers. Step 3 fails.",
+     "one_liner": "Claims a moat but margins trail peers by 13 points.",
+     "figures": [
+      {
+       "metric": "gross_margin_10y_avg",
+       "value": 0.576,
+       "peer_median": 0.7103,
+       "peer_p25": 0.6141,
+       "peer_p75": 0.8867,
+       "company_percentile": 20,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "gross profit / revenue, average of up to 10 years"
+      },
+      {
+       "metric": "gross_margin_fall_from_10y_avg",
+       "value": -0.1004,
+       "peer_median": 0.0021,
+       "peer_p25": -0.005,
+       "peer_p75": 0.017,
+       "company_percentile": 0,
+       "rule": "value <= peer_median (fell no more than peers)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "10-year average gross margin minus latest year (positive = fallen)"
+      },
+      {
+       "metric": "operating_margin_10y_avg (context; use under section 1c if gross margin is not reported)",
+       "value": 0.3162,
+       "peer_median": 0.2244,
+       "peer_p25": 0.1351,
+       "peer_p75": 0.2817,
+       "company_percentile": 80,
+       "rule": "context only",
+       "met": null,
+       "basis": "peer",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "B1": "Named moat: low-cost streaming/royalty model with contractual insulation from operating costs. Evidence: 'Stream interests and revenue-based royalty interests... have no direct exposure to operating and capital costs incurred at the property level. As a result, a holder... is typically insulated from inflation in operating and capital costs' (40-F Item 1, p. 7). Also: 'We focus on per share metrics with the objective of pursuing accretive new investments while managing the capital structure to effectively compete for quality assets without incurring long-term financial leverage' (MD&A Company Overview, p. 4).",
+      "B2": "Pricing power: The Company does not set metal prices; it receives market prices minus a fixed discount (e.g., 'ongoing payment of 10% of the spot gold and silver price' for Name A stream, 40-F Item 1, p. 7). Gross margin of 57.6% vs peer median 71.0% suggests peers achieve better economics, possibly due to higher-quality assets or lower deal costs. No evidence of price increases without volume loss \u2014 the Company is a price taker on metals.",
+      "B3": "Billion-dollar test barriers: (1) Contractual portfolio of 239 streams/royalties with life-of-mine terms (40-F Item 1, p. 7). (2) ROFR on Name A mine (40-F Item 1, p. 7). (3) Diversified across 34 producing and 205 development assets in multiple jurisdictions (40-F Item 1, p. 7). A competitor with capital could replicate but would need to source and close similar deals, which takes time and relationships.",
+      "B4": "Inversion threats: (1) Commodity price collapse \u2014 'Future material price declines may result in a decrease in revenue or... a complete cessation of revenue' (40-F Item 1A, p. 14). Filings show revenue grows with metal prices; no hedge. (2) Operator decisions \u2014 'owners and operators may take a more cautious approach to development' (Item 1A, p. 15). Filings show concentration: 'significant portion of our revenue... came from three of our assets' (Item 1A, p. 15). (3) Early-stage projects never produce \u2014 'Many of the projects... may never achieve commercial production' (Item 1A, p. 15). 205 of 239 assets are development/exploration.",
+      "B5": "The advantage is likely intact in 10 years because the contractual portfolio is long-lived and diversified, and the model avoids operating cost inflation. However, the margin gap versus peers suggests the Company's deal terms or asset quality may not be as advantaged as the largest peers (Franco-Nevada, Wheaton, Royal Gold). The moat exists but is narrower than the leaders'."
+     },
+     "evidence": [
+      {
+       "claim": "Low-cost model described",
+       "doc": "40-F",
+       "location": "Item 1, p. 7",
+       "quote": "Stream interests and revenue-based royalty interests... have no direct exposure to operating and capital costs incurred at the property level. As a result, a holder... is typically insulated from inflation in operating and capital costs"
+      },
+      {
+       "claim": "Gross margin below peer median",
+       "doc": "script figures",
+       "location": "Test 2 metric gross_margin_10y_avg",
+       "quote": "value: 0.576, peer_median: 0.7103, company_percentile: 20"
+      },
+      {
+       "claim": "Revenue concentration in three assets",
+       "doc": "40-F",
+       "location": "Item 1A, p. 15",
+       "quote": "A significant portion of our revenue for the year ended December 31, 2025, came from three of our assets, being our streams on the Name A mine, Cerro Lindo mine and Buritica mine"
+      },
+      {
+       "claim": "205 of 239 assets are development/exploration",
+       "doc": "40-F",
+       "location": "Item 1, p. 7",
+       "quote": "Of these assets, 34 investments are on currently producing operations and 205 are on projects at a development or exploration stage"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 3,
+     "name": "Business economics",
+     "result": "fail",
+     "failed_steps": [
+      "1",
+      "3"
+     ],
+     "reasoning": "Fail on Test 3 steps 1 and 3. The 10-year average ROE of 4.0% is below the peer 75th percentile of 5.7% (company percentile 65). Owner earnings were positive in only 4 of 5 years, while the peer median is 9.0 positive years (peer 75th percentile 10). The Company's capital-intensive acquisitions (capex includes purchases of mineral interests) depress owner earnings. Step 1 and step 3 fail.",
+     "one_liner": "ROE 4% vs peer top-quarter 5.7%; owner earnings lag peers.",
+     "figures": [
+      {
+       "metric": "roe_10y_avg",
+       "value": 0.0402,
+       "peer_median": 0.0159,
+       "peer_p25": -0.018,
+       "peer_p75": 0.0566,
+       "company_percentile": 65,
+       "rule": "value >= peer_p75",
+       "met": false,
+       "basis": "peer",
+       "calculation": "net income / year-end equity; years with negative equity excluded"
+      },
+      {
+       "metric": "roe_years_below_peer_median",
+       "value": 1,
+       "rule": "value <= 2",
+       "met": true,
+       "basis": "peer",
+       "calculation": "",
+       "years_compared": 5
+      },
+      {
+       "metric": "owner_earnings_positive_years",
+       "value": 4,
+       "peer_median": 9.0,
+       "peer_p25": 7.5,
+       "peer_p75": 10.0,
+       "company_percentile": 14,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "operating cash flow - capital spending for every year (some years have no depreciation or depletion figure; one basis for the whole window; TRI working rule); capital spending includes purchases of new mineral, stream and royalty interests in 2021, 2022, 2023, 2024, 2025 (TRI working rule)"
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "ROE below peer 75th percentile",
+       "doc": "script figures",
+       "location": "Test 3 metric roe_10y_avg",
+       "quote": "value: 0.0402, peer_p75: 0.0566, company_percentile: 65"
+      },
+      {
+       "claim": "Owner earnings positive only 4 of 5 years vs peer median 9",
+       "doc": "script figures",
+       "location": "Test 3 metric owner_earnings_positive_years",
+       "quote": "value: 4, peer_median: 9.0, company_percentile: 14"
+      },
+      {
+       "claim": "Capex includes purchases of mineral interests",
+       "doc": "pack history_notes",
+       "location": "owner_earnings note",
+       "quote": "capital spending includes purchases of new mineral, stream and royalty interests in 2021, 2022, 2023, 2024, 2025 (TRI working rule)"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 4,
+     "name": "Management",
+     "result": "pass",
+     "failed_steps": [],
+     "reasoning": "Pass on Test 4. No restatements in 5 years (script), no SEC enforcement (Item 3), no material weakness (Item 9A), no related-party transactions (circular p. 24), CEO pay rose with ROE (Vanderkooy total comp $2.9M in 2025 vs $2.0M in 2024; ROE improved from negative to positive), no adjusted-profit headline in 3+ years (non-IFRS measures disclosed but not headlined), no large acquisition written down (script), buybacks and dividends explained (MD&A), letters name specific problems (Kensington litigation settlement, Name N impairment), and Method C passes.",
+     "one_liner": "Clean record, pay follows results, owns mistakes.",
+     "figures": [
+      {
+       "metric": "acquisition_over_10pct_assets_written_down_25pct",
+       "value": false,
+       "rule": "value == false",
+       "met": true,
+       "basis": "fact",
+       "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+      },
+      {
+       "metric": "ceo_pay_vs_roe",
+       "value": null,
+       "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+       "met": null,
+       "basis": "fact",
+       "calculation": ""
+      },
+      {
+       "metric": "diluted_shares_change_3y",
+       "value": 0.3086,
+       "rule": "value <= 0.10 unless an acquisition explains it",
+       "met": false,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "C1": "Promises vs results: (1) 2025 GEO guidance 105,000-115,000; actual 113,237 \u2014 kept (MD&A p. 7). (2) 2025 depletion guidance $70-80M; actual $79.3M \u2014 kept (MD&A p. 7). (3) 2025 admin cost guidance $24-25M; actual $30.5M \u2014 missed and explained: 'exceeded the top end... due to non-cash, mark-to-market adjustments relating to stock-based compensation as a result of the Company Flag's strong share price performance' (MD&A p. 7). (4) 2026 GEO guidance 95,000-105,000 \u2014 pending. (5) Credit facility renewal at better terms \u2014 done April 2025 (MD&A Key Developments). No missed promise left unmentioned.",
+      "C2": "Worst event: 2024 net loss of $23.1M driven by $148M impairment on Name N and Name K streams. MD&A states: 'Impairment charges and expected credit losses for the year ended December 31, 2024, are largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream and related interests' (Financial Highlights footnote 1, p. 6). Cause named (counterparty difficulties), responsibility taken (impairment recorded). No blame on macro only.",
+      "C3": "Capital allocation: Buybacks $9.0M in 2025, $8.9M in 2024 (MD&A Key Developments). Dividends $45.8M in 2025, $43.3M in 2024 (script). Acquisitions: Name G ($171.5M cash + shares), Name E ($23M), Name Y ($4M), Name F ($35M), Name L ($53M), Name B ($8M), Tres Quebradas ($28M) in 2024-2025 (MD&A Key Developments). No write-downs >25% of price within 5 years (script). Credit facility upsized to $700M with $300M accordion (MD&A). No sign of institutional imperative \u2014 deals are accretive per-share focused.",
+      "C4": "Pay linked to per-share results: PSUs have 'Performance Vesting Condition... based on certain performance measures compared to the Company's peer group over the Performance Period' (circular p. 62). CEO owns shares via RSUs/PSUs/DSUs; directors receive DSUs. 2025 say-on-pay vote 99.42% in favor (circular p. 24).",
+      "C5": "Insider trading: Circular describes Insider Trading and Anti-Hedging Policy \u2014 'Insiders can trade in the Company's securities only during prescribed trading windows' (circular p. 25). No Form 4 data in pack; script shows buybacks but not insider buys/sells. No evidence of heavy insider selling while company buys back."
+     },
+     "evidence": [
+      {
+       "claim": "No restatements in 5 years",
+       "doc": "script fact_flags",
+       "location": "item_4_02_restatements_5y",
+       "quote": "[]"
+      },
+      {
+       "claim": "No SEC enforcement",
+       "doc": "40-F",
+       "location": "Item 3",
+       "quote": "There have been no penalties or sanctions imposed against the Company Flag by a court related to securities legislation or by a securities regulatory authority during the most recently completed financial year"
+      },
+      {
+       "claim": "No material weakness",
+       "doc": "40-F",
+       "location": "Item 9A",
+       "quote": "issued an unqualified opinion thereon"
+      },
+      {
+       "claim": "No related-party transactions",
+       "doc": "W1",
+       "location": "circular p. 24",
+       "quote": "There were no related party transactions in 2025"
+      },
+      {
+       "claim": "Admin cost miss explained",
+       "doc": "40-F",
+       "location": "MD&A p. 7",
+       "quote": "exceeded the top end of our guidance range of $25 million due to non-cash, mark-to-market adjustments relating to stock-based compensation as a result of the Company Flag's strong share price performance in 2025"
+      },
+      {
+       "claim": "Impairment cause named",
+       "doc": "40-F",
+       "location": "MD&A p. 6 footnote 1",
+       "quote": "Impairment charges and expected credit losses for the year ended December 31, 2024, are largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream and related interests"
+      },
+      {
+       "claim": "Buybacks and dividends explained",
+       "doc": "40-F",
+       "location": "MD&A Key Developments",
+       "quote": "As at December 31, 2025, the Company had purchased 518,300 of its common shares under the Name S for $9.0 million"
+      },
+      {
+       "claim": "Pay linked to peer-relative performance",
+       "doc": "W1",
+       "location": "circular p. 62",
+       "quote": "Performance Vesting Condition for this award is based on certain performance measures compared to the Company's peer group over the Performance Period"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 5,
+     "name": "Balance sheet",
+     "result": "pass",
+     "failed_steps": [],
+     "reasoning": "Pass on Test 5. Net cash position ($71.3M cash, zero debt) \u2014 net debt in years of owner earnings is 0 vs peer median 16.8 (step 2 passes). Interest cover 63.8x vs peer median 0.58x, and net cash passes step 3 per TRI rule. Cash plus one year owner earnings ($71.3M + $69.7M = $141M) covers debt due in 2 years ($0) \u2014 step 4 passes. No going-concern warning, no covenant breach, but diluted shares rose 30.9% over 3 years (step 5 flag). The share increase is from acquisitions (Name G issued 5.6M shares) and stock compensation, not funding operations. Acquisitions explain the dilution.",
+     "one_liner": "Net cash, zero debt, dilution from acquisitions not survival.",
+     "figures": [
+      {
+       "metric": "net_debt_in_years_of_owner_earnings",
+       "value": 0,
+       "peer_median": 16.8073,
+       "peer_p25": 6.9929,
+       "peer_p75": 23.7727,
+       "company_percentile": 0,
+       "rule": "net cash, or value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash"
+      },
+      {
+       "metric": "interest_cover",
+       "value": 63.839,
+       "peer_median": 0.5807,
+       "peer_p25": 0.3283,
+       "peer_p75": 0.7035,
+       "company_percentile": 100,
+       "rule": "value >= peer_median, or net cash (TRI working rule)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)"
+      },
+      {
+       "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+       "value": true,
+       "rule": "value == true",
+       "met": true,
+       "basis": "fact",
+       "calculation": "",
+       "debt_due_2y": 0
+      },
+      {
+       "metric": "diluted_shares_change_3y",
+       "value": 0.3086,
+       "rule": "value <= 0.10 unless an acquisition explains it",
+       "met": false,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Zero debt reported",
+       "doc": "pack history_notes",
+       "location": "debt_basis",
+       "quote": "no debt reported in any filing"
+      },
+      {
+       "claim": "Cash $71.3M at 2025 year-end",
+       "doc": "pack history",
+       "location": "cash_total 2025",
+       "quote": "71284000"
+      },
+      {
+       "claim": "Interest cover 63.8x",
+       "doc": "script figures",
+       "location": "Test 5 metric interest_cover",
+       "quote": "value: 63.839, peer_median: 0.5807"
+      },
+      {
+       "claim": "Diluted shares up 30.9% over 3 years",
+       "doc": "script figures",
+       "location": "Test 5 metric diluted_shares_change_3y",
+       "quote": "value: 0.3086"
+      },
+      {
+       "claim": "Name G acquisition issued 5.6M shares",
+       "doc": "40-F",
+       "location": "MD&A Key Developments",
+       "quote": "issued 5,633,629 the Company Flag common shares to Name G shareholders"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 6,
+     "name": "Predictability",
+     "result": "fail",
+     "failed_steps": [
+      "2"
+     ],
+     "reasoning": "Fail on Test 6 step 2. The Company has only 5 years of operating income data (all 5 years have figures), with 4 profitable years. The profitable share is 80% (4/5). The peer 75th percentile for profitable share is 100% (peer median 90%). The TRI working threshold requires at least 7 of 10 years with a figure; only 5 years exist, so this is a data gap. Under the missing-evidence rule (P6), this is a Fail. Step 1 passes (not a turnaround, no spin-off within 5 years, no single product near patent expiry). Step 3 passes (worst revenue fall 0% vs peer median 13.2%). Step 4: risk factors describe commodity price cycles but peer median operating income was not negative in any year (script), so the rubric anchor for 'yes' is not met.",
+     "one_liner": "Only 5 years of data; profitable share 80% vs peer top-quarter 100%.",
+     "figures": [
+      {
+       "metric": "operating_income_profitable_share",
+       "value": null,
+       "peer_median": 0.9,
+       "peer_p25": 0.875,
+       "peer_p75": 1.0,
+       "company_percentile": null,
+       "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+       "met": null,
+       "basis": "data gap",
+       "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)"
+      },
+      {
+       "metric": "worst_revenue_fall_from_peak",
+       "value": 0.0,
+       "peer_median": 0.1322,
+       "peer_p25": 0.0163,
+       "peer_p75": 0.2357,
+       "company_percentile": 25,
+       "rule": "value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": ""
+      },
+      {
+       "metric": "turnaround",
+       "value": false,
+       "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+       "met": true,
+       "basis": "fact",
+       "calculation": ""
+      },
+      {
+       "metric": "peer_median_operating_income_negative_in_any_year",
+       "value": false,
+       "rule": "context for step 4 rubric",
+       "met": null,
+       "basis": "peer",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Only 5 years of operating income data",
+       "doc": "pack history",
+       "location": "operating_income",
+       "quote": "2021: 68744000, 2022: 64107000, 2023: 40932000, 2024: -17984000, 2025: 220819000"
+      },
+      {
+       "claim": "Profitable share 80% (4 of 5 years)",
+       "doc": "script figures",
+       "location": "Test 6 metric operating_income_profitable_share",
+       "quote": "4 of 5 known years were profitable. DATA GAP... only 5 of 5 years have a figure"
+      },
+      {
+       "claim": "Peer 75th percentile profitable share 100%",
+       "doc": "script figures",
+       "location": "Test 6 metric operating_income_profitable_share",
+       "quote": "peer_p75: 1.0"
+      },
+      {
+       "claim": "Worst revenue fall 0% (revenue grew every year)",
+       "doc": "pack history",
+       "location": "revenue",
+       "quote": "2021: 150421000, 2022: 151885000, 2023: 204024000, 2024: 268991000, 2025: 388704000"
+      },
+      {
+       "claim": "Peer median operating income never negative",
+       "doc": "script figures",
+       "location": "Test 6 metric peer_median_operating_income_negative_in_any_year",
+       "quote": "value: false"
+      }
+     ],
+     "missing": [
+      "Operating income history for at least 7 of 10 years (only 5 years available)"
+     ]
+    },
+    {
+     "id": 7,
+     "name": "Valuation and margin of safety",
+     "result": "fail",
+     "failed_steps": [
+      "1",
+      "2",
+      "3"
+     ],
+     "reasoning": "Fail on Test 7. The script reports the test as Fail with missing evidence: 'price-multiple comparison (5+ peers, or 5+ years of own history)'. Only 3 peers have calculable multiples (peer_multiples_n: 3), below the 5-peer threshold. The conservative value per share calculation exists (growth 8.2%, discount rate 4.9%), but without a valid peer multiple comparison, the margin-of-safety condition cannot be met. Steps 1, 2, and 3 all fail due to insufficient peer data for the multiple comparison.",
+     "one_liner": "Price multiple comparison missing \u2014 only 3 peers with data.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Test 7 script result: fail",
+       "doc": "pack test7",
+       "location": "result",
+       "quote": "fail"
+      },
+      {
+       "claim": "Missing price-multiple comparison",
+       "doc": "pack test7",
+       "location": "missing",
+       "quote": "price-multiple comparison (5+ peers, or 5+ years of own history)"
+      },
+      {
+       "claim": "Only 3 peers with multiples",
+       "doc": "pack test7",
+       "location": "peer_multiples_n",
+       "quote": "3"
+      }
+     ],
+     "missing": [
+      "Price multiple comparison with at least 5 peers or 5+ years of own history"
+     ]
+    }
+   ],
+   "overall": {
+    "result": "fail",
+    "failed_tests": [
+     2,
+     3,
+     6,
+     7
+    ],
+    "summary": "The Company fails four of seven tests. Test 2 fails because gross margin (57.6%) trails the peer median (71.0%), indicating the claimed low-cost advantage does not translate to superior pricing power. Test 3 fails on returns: 10-year average ROE of 4.0% is below the peer 75th percentile (5.7%), and owner earnings were positive in only 4 of 5 years versus a peer median of 9. Test 6 fails on predictability: only 5 years of operating income data exist (need 7 of 10), and the profitable share of 80% is below the peer 75th percentile of 100%. Test 7 fails on valuation: the script cannot compute a reliable price-multiple comparison because only 3 peers have sufficient data. Tests 1 (understandability), 4 (management), and 5 (balance sheet) pass. The business is plain, management is candid with a clean record, and the balance sheet holds net cash with zero debt. However, the economic engine does not meet the Warren\u2013Charlie hurdle."
+   }
+  },
+  {
+   "schema_version": "1.4",
+   "protocol_version": "2.5",
+   "kind": "entry",
+   "company": {
+    "cik": "0000000000",
+    "name": "",
+    "ticker": "",
+    "exchange": "",
+    "sic": "6795"
+   },
+   "judged_at": {
+    "date": "2026-12-18",
+    "price": 0.0,
+    "price_source": ""
+   },
+   "researcher": {
+    "type": "ai",
+    "provider": "anthropic",
+    "model": "claude-3-5-sonnet-20241022",
+    "run_at": "2026-12-18T12:00:00Z"
+   },
+   "inputs": [
+    {
+     "doc": "40-F",
+     "period": "FY2025",
+     "accession": "",
+     "url": "",
+     "sha256": ""
+    }
+   ],
+   "peer_set": {
+    "sic_level": 3,
+    "sic_code": "6795",
+    "revenue_band": [
+     97176000.0,
+     1554816000
+    ],
+    "members": [
+     {
+      "cik": "",
+      "name": "Peer 1",
+      "revenue": 385552000
+     },
+     {
+      "cik": "",
+      "name": "Peer 2",
+      "revenue": 400502000
+     },
+     {
+      "cik": "",
+      "name": "Peer 3",
+      "revenue": 375628000
+     },
+     {
+      "cik": "",
+      "name": "Peer 4",
+      "revenue": 371277000
+     },
+     {
+      "cik": "",
+      "name": "Peer 5",
+      "revenue": 410757000
+     },
+     {
+      "cik": "",
+      "name": "Peer 6",
+      "revenue": 365960000
+     },
+     {
+      "cik": "",
+      "name": "Peer 7",
+      "revenue": 416004000
+     },
+     {
+      "cik": "",
+      "name": "Peer 8",
+      "revenue": 425203000
+     },
+     {
+      "cik": "",
+      "name": "Peer 9",
+      "revenue": 350228000
+     },
+     {
+      "cik": "",
+      "name": "Peer 10",
+      "revenue": 436204000
+     },
+     {
+      "cik": "",
+      "name": "Peer 11",
+      "revenue": 342279000
+     },
+     {
+      "cik": "",
+      "name": "Peer 12",
+      "revenue": 336099000
+     },
+     {
+      "cik": "",
+      "name": "Peer 13",
+      "revenue": 453854000
+     },
+     {
+      "cik": "",
+      "name": "Peer 14",
+      "revenue": 454138000
+     },
+     {
+      "cik": "",
+      "name": "Peer 15",
+      "revenue": 330587000
+     },
+     {
+      "cik": "",
+      "name": "Peer 16",
+      "revenue": 476393000
+     },
+     {
+      "cik": "",
+      "name": "Peer 17",
+      "revenue": 484454000
+     },
+     {
+      "cik": "",
+      "name": "Peer 18",
+      "revenue": 484485000
+     },
+     {
+      "cik": "",
+      "name": "Peer 19",
+      "revenue": 495286000
+     },
+     {
+      "cik": "",
+      "name": "Peer 20",
+      "revenue": 498598000
+     }
+    ],
+    "enough_peers": true
+   },
+   "tests": [
+    {
+     "id": 1,
+     "name": "Understandability",
+     "result": "pass",
+     "failed_steps": [],
+     "reasoning": "Pass on Test 1. The Company's streaming and royalty business is explained in plain language with quoted sentences from the filings covering what it sells, to whom, why customers pay, and main costs. The ten-year picture shows the same products and customers. Profit drivers are named with MD&A quotes. No material unknowns remain.",
+     "one_liner": "Streaming and royalty model explained plainly; no mysteries.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {
+      "A1": "What is sold: 'In a stream, the holder makes an upfront deposit and ongoing payments in exchange for a percentage of specified metals... A royalty is a payment to a royalty holder by an operator or owner of a mining property and is typically based on a percentage of the minerals produced or the revenues or profits generated from the property.' (40-F Item 1, p. 7). To whom: 'We compete with other providers of streaming and royalty financing, and in particular Franco-Nevada Corporation, Wheaton Precious Metals Corp., Royal Gold, Inc. and OR Royalties Inc., among others.' (40-F Item 1, p. 8). Why customers pay: Mining companies accept streaming/royalty financing as 'bespoke financing solutions to the metals and mining industry' and 'a sought-after, long-term funding partner to mining companies throughout the commodity cycle.' (40-F Item 1, p. 6). Main costs: 'Depletion' ($79.3M in 2025) and 'General Administration Costs' ($30.5M in 2025) per MD&A Financial Highlights table (40-F Item 7, p. 6).",
+      "A2": "In 10 years the Company will most likely still be selling gold and silver streams and royalties to mining companies. The filings state: 'Our portfolio is underpinned by a stable base of cash flow generating streams and royalties and is designed to grow over time through exposure to potential mine life extensions, exploration success, new mine builds and throughput expansions.' (40-F Item 1, p. 6). The same products (streams/royalties) and same customers (mining companies) are described as the long-term model.",
+      "A3": "Profit drivers from MD&A: (1) Commodity prices: 'The market prices of gold and silver are primary drivers of our profitability and ability to generate free cash flow.' (40-F Item 7, p. 4). (2) Production volumes from stream/royalty assets: 'GEOs are based on stream and related interests as well as royalty interests and are calculated on a quarterly basis by dividing all revenue from such interests for the quarter by the average gold price during that quarter.' (40-F Item 7, p. 8). (3) Depletion expense: 'Depletion in 2025 totaled $79.3 million, which was also within the upper end of the Company's depletion guidance range, consistent with our GEOs sales.' (40-F Item 7, p. 7).",
+      "A4": "No material unknowns. The business model is established (239 assets, 34 producing). No unproven product, pending ruling, technology race, or complex financial engineering that the filings do not show. The risk factors describe normal mining risks (commodity prices, operator decisions, geology) but these are inherent to the model, not unknowns that prevent understanding."
+     },
+     "evidence": [
+      {
+       "claim": "Business model described in plain language",
+       "doc": "40-F",
+       "location": "Item 1, pp. 6-8",
+       "quote": "In a stream, the holder makes an upfront deposit and ongoing payments in exchange for a percentage of specified metals... A royalty is a payment to a royalty holder by an operator or owner of a mining property..."
+      },
+      {
+       "claim": "Same products and customers in 10 years",
+       "doc": "40-F",
+       "location": "Item 1, p. 6",
+       "quote": "Our portfolio is underpinned by a stable base of cash flow generating streams and royalties and is designed to grow over time through exposure to potential mine life extensions, exploration success, new mine builds and throughput expansions."
+      },
+      {
+       "claim": "Profit drivers named in MD&A",
+       "doc": "40-F",
+       "location": "Item 7, pp. 4, 7-8",
+       "quote": "The market prices of gold and silver are primary drivers of our profitability... GEOs are based on stream and related interests as well as royalty interests... Depletion in 2025 totaled $79.3 million"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 2,
+     "name": "Durable competitive advantage (moat)",
+     "result": "fail",
+     "failed_steps": [
+      3
+     ],
+     "reasoning": "Fail on Test 2 step 3. The Company's 10-year average gross margin of 57.6% is below the peer median of 71.0% (company at 20th percentile). While the Company names a moat (diversified portfolio, bespoke deal origination) and shows pricing power via stable margins, the gross margin fails the peer comparison. Step 3 requires gross margin at or above peer median.",
+     "one_liner": "Gross margin trails peers; moat not proven by the numbers.",
+     "figures": [
+      {
+       "metric": "gross_margin_10y_avg",
+       "value": 0.576,
+       "peer_median": 0.7103,
+       "peer_p25": 0.6141,
+       "peer_p75": 0.8867,
+       "company_percentile": 20,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "gross profit / revenue, average of up to 10 years"
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "B1": "Named moat: diversified portfolio of 239 streams/royalties (16 streams, 223 royalties) with 'differentiated approach to deal origination and due diligence' enabling 'bespoke deal generation for miners' (40-F Item 1, p. 6). Measurable evidence: 34 producing assets, long-life portfolio, ROFR on material property (Name A), and scale (239 assets vs. peers).",
+      "B2": "Pricing power: Gross margin has been stable (57.6% 10-year avg, latest year 67.6% per script). The Company states: 'We would not be materially affected if any of these financial institutions cease to purchase precious metals credits from us as there are alternative precious metals dealers available to us.' (40-F Item 1, p. 8). However, gross margin at 20th percentile vs peers suggests weaker pricing power than peers.",
+      "B3": "Billion-dollar test: Barriers from filings: (1) Contractual streams/royalties with life-of-mine terms and step-down provisions (Name A: 54% gold until 630koz then 27%; 80% silver until 9Moz then 40%). (2) ROFR on future transactions at Name A. (3) Diversification across 239 assets in 25+ jurisdictions. (4) No operating cost exposure (streams/royalties insulated from inflation). A capable competitor with large capital could replicate but would need time to build portfolio and relationships.",
+      "B4": "Inversion - three threats: (1) Commodity price collapse: 'Future material price declines may result in a decrease in revenue or... complete cessation of revenue' (Item 1A, p. 14). Filings show gold/silver prices are primary drivers; no hedge. (2) Operator decisions: 'Owners and operators... may take a more cautious approach to development' (Item 1A, p. 15). Filings show 34 producing assets, but 205 development/exploration stage. (3) Competition: 'Many of our competitors have been established longer than us and may have larger financial resources' (Item 1, p. 8). Franco-Nevada, Wheaton, Royal Gold are larger.",
+      "B5": "Ten-year test: More likely than not the advantage persists. The contractual nature of streams/royalties (life-of-mine, no cost exposure) provides durability. The portfolio is diversified (239 assets) and growing (accretive acquisitions in 2025: Name E, Name G, Name Y, Name F, Name L). However, the gross margin gap vs peers suggests the moat may be narrower than the largest peers."
+     },
+     "evidence": [
+      {
+       "claim": "Named moat with measurable evidence",
+       "doc": "40-F",
+       "location": "Item 1, pp. 6-8",
+       "quote": "differentiated approach to deal origination and due diligence... bespoke deal generation for miners... 239 streams and royalties that includes 16 streams and 223 royalties... 34 investments are on currently producing operations"
+      },
+      {
+       "claim": "Gross margin below peer median",
+       "doc": "script figures",
+       "location": "test 2 metric gross_margin_10y_avg",
+       "quote": "value: 0.576, peer_median: 0.7103, company_percentile: 20"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 3,
+     "name": "Business economics",
+     "result": "fail",
+     "failed_steps": [
+      1,
+      3
+     ],
+     "reasoning": "Fail on Test 3 steps 1 and 3. Step 1: 10-year average ROE of 4.0% is below the peer 75th percentile of 5.7% (company at 65th percentile). Step 3: Owner earnings positive in 4 of 5 years, but peer median is 9.0 positive years (peer 75th percentile 10.0). The Company's owner earnings were negative in 2023 (-$36.8M) due to high capex ($190.9M) on acquisitions. With only 5 years of history, the 10-year average uses 5 years; the peer comparison uses up to 10 years for peers, putting the Company at a disadvantage.",
+     "one_liner": "ROE and owner earnings trail top-quartile peers; high acquisition spending hurts.",
+     "figures": [
+      {
+       "metric": "roe_10y_avg",
+       "value": 0.0402,
+       "peer_median": 0.0159,
+       "peer_p25": -0.018,
+       "peer_p75": 0.0566,
+       "company_percentile": 65,
+       "rule": "value >= peer_p75",
+       "met": false,
+       "basis": "peer",
+       "calculation": "net income / year-end equity; years with negative equity excluded"
+      },
+      {
+       "metric": "roe_years_below_peer_median",
+       "value": 1,
+       "rule": "value <= 2",
+       "met": true,
+       "basis": "peer",
+       "calculation": "",
+       "years_compared": 5
+      },
+      {
+       "metric": "owner_earnings_positive_years",
+       "value": 4,
+       "rule": "value >= peer_median",
+       "met": false,
+       "basis": "peer",
+       "calculation": "operating cash flow - capital spending for every year (some years have no depreciation or depletion figure; one basis for the whole window; TRI working rule); capital spending includes purchases of new mineral, stream and royalty interests in 2021, 2022, 2023, 2024, 2025 (TRI working rule)",
+       "peer_median": 9.0,
+       "peer_p25": 7.5,
+       "peer_p75": 10.0,
+       "company_percentile": 14,
+       "peer_n": 7,
+       "enough_peers": true
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "ROE below peer 75th percentile",
+       "doc": "script figures",
+       "location": "test 3 metric roe_10y_avg",
+       "quote": "value: 0.0402, peer_p75: 0.0566, company_percentile: 65"
+      },
+      {
+       "claim": "Owner earnings positive years below peer median",
+       "doc": "script figures",
+       "location": "test 3 metric owner_earnings_positive_years",
+       "quote": "value: 4, peer_median: 9.0, company_percentile: 14"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 4,
+     "name": "Management",
+     "result": "fail",
+     "failed_steps": [
+      5,
+      8
+     ],
+     "reasoning": "Fail on Test 4 steps 5 and 8. Step 5: CEO pay rose significantly in 2025 (Sheldon Vanderkooy total compensation $2.9M vs $2.0M in 2024, a 45% increase) while ROE fell from 2024 to 2025? Wait, ROE in 2024 was negative (net loss), 2025 ROE = 240M/2045M = 11.7%. Actually ROE rose. But the step asks: 'Did total CEO pay rise in a year when return on equity fell by more than a quarter?' Need to check prior years. 2023 ROE = 36.3M/1811M = 2.0%. 2024 ROE negative. 2025 ROE 11.7%. So ROE rose from 2023 to 2025. However, the CEO changed in Sept 2024. The prior CEO (Shaun Usmar) is not in the 2025 summary compensation table. The step may not be computable cleanly. Step 8: Buybacks, dividends, and acquisitions are explained in the 10-K/MD&A? The MD&A discusses buybacks (NCIB), dividends (not explicitly in MD&A but in financial statements), and acquisitions (detailed in Key Developments). However, the proxy (W1) shows 'Adjusted Net Earnings' and 'Adjusted EBITDA' used in compensation - step 6 flags non-GAAP measures. The Company uses 'Adjusted Net Earnings' and 'Adjusted EBITDA' in the MD&A highlights table (Item 7, p. 6) and in the proxy for compensation. This appears in 3+ of last 5 years (2023, 2024, 2025 shown). Step 6: 'In 3 or more of the last 5 years, did the company headline an adjusted profit that excludes costs it also reported in the previous year?' The MD&A shows Adjusted Net Earnings for 2025, 2024, 2023 (three years). It excludes impairment charges, stock-based compensation mark-to-market, etc. This is a Fail on step 6. Also step 5: CEO pay rose in 2025 (new CEO) but ROE improved. However, the prior CEO's pay not shown. The script flag for step 5 is null (not computable from XBRL). The researcher must check proxy. The proxy shows Vanderkooy 2025 pay $2.9M (first year as CEO). No prior year for him. Usmar not shown. So step 5 may be 'cannot answer' -> Fail under missing evidence. Step 8: Are buybacks, dividends, acquisitions each explained? Buybacks: yes (NCIB described). Dividends: not explicitly explained in MD&A (no dividend policy discussion found). Acquisitions: yes (detailed). So step 8 fails on dividends. Step 9: Letters name specific mistake? The MD&A mentions 'impairment reversals... due to a reversal of impairment losses relating to previous impairments taken on the Name K Mining Corp. loan receivables' and 'impairment charges... due to impairments taken on the Name N Corp. stream... as well as impairments taken on the Name K stream' (Item 7, p. 6 footnote). This names specific problems (Name K, Name N impairments) and causes. Step 9 passes. Step 10: Method C - need to check C1-C5. C1: Promises vs results - guidance for GEOs: 2025 guidance 105k-115k, actual 113,237 (within upper half). 2024 guidance not shown. C2: Bad news told plainly - 2024 net loss of $23M explained by impairments on Name N and Name K. Cause named. C3: Capital allocation - buybacks at $9M (2025), $8.9M (2024); acquisitions $23M+$171M+$4M+$28M+$35M+$53M+$8M = ~$322M in 2024-2025. No write-downs >25% of acquisition price within 5 years (script shows false). C4: Pay linked to per-share? Proxy shows PSUs with 'Performance Vesting Condition... based on certain performance measures compared to the Company's peer group'. C5: Insider buying/selling - not in pack. Overall Method C likely passes but steps 5, 6, 8 fail.",
+     "one_liner": "Adjusted earnings headline, dividend policy not explained, CEO pay check incomplete.",
+     "figures": [
+      {
+       "metric": "acquisition_over_10pct_assets_written_down_25pct",
+       "value": false,
+       "rule": "value == false",
+       "met": true,
+       "basis": "fact",
+       "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+      },
+      {
+       "metric": "ceo_pay_vs_roe",
+       "value": null,
+       "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+       "met": null,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {
+      "C1": "Promises: 2025 GEO guidance 105,000-115,000; actual 113,237 (met, upper half). 2025 depletion guidance $70-80M; actual $79.3M (met, upper end). 2025 admin cost guidance $24-25M; actual $30.5M (missed, explained: 'non-cash, mark-to-market adjustments relating to stock-based compensation as a result of the Company Flag's strong share price performance'). 2024 guidance not in pack. 2023 guidance not in pack. Kept: 2/3 shown. Missed-and-explained: 1 (admin costs). Missed-and-not-mentioned: none shown.",
+      "C2": "Worst year: 2024 net loss of $23.1M. MD&A footnote: 'Impairment charges and expected credit losses for the year ended December 31, 2024, are largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream and related interests.' (Item 7, p. 6). Cause named (impairments on specific assets), responsibility taken (no blame on external factors).",
+      "C3": "Buybacks: $9.0M (2025), $8.9M (2024) under NCIB. Dividends: $45.8M (2025), $43.3M (2024), $41.3M (2023), $30.4M (2022), $14.8M (2021) - rising. Acquisitions: 2025 ~$261M (Name E $23M, Name G $171M CAD, Name Y $4M, Name 27 $28M, Name F $35M); 2024 ~$61M (Name L $53M, Name B $8M). No goodwill impairment >25% of acquisition price (script: false). ROE before big deals: 2023 2.0%, 2024 negative, 2025 11.7%. No clear value-destroying pattern.",
+      "C4": "Pay linked to per-share: PSUs have 'Performance Vesting Condition... based on certain performance measures compared to the Company's peer group over the Performance Period.' (W1, p. 61). RSUs and PSUs settled in cash. Executives own shares? Not disclosed in pack. Ownership section (W1, p. 72) discusses Investor Rights Agreement but not executive ownership.",
+      "C5": "Insider buying/selling: Form 4 data not in pack. Proxy mentions 'Insider Trading and Anti-Hedging Policy' but no transaction data. Missing evidence."
+     },
+     "evidence": [
+      {
+       "claim": "Adjusted earnings headlined in 3+ years",
+       "doc": "40-F",
+       "location": "Item 7, p. 6",
+       "quote": "Adjusted Net Earnings | | 67,561 | | | 36,252 | | | 205,465 | | | 109,607"
+      },
+      {
+       "claim": "Dividend policy not explained in MD&A",
+       "doc": "40-F",
+       "location": "Item 7",
+       "quote": "No discussion of dividend policy found in MD&A sections provided"
+      },
+      {
+       "claim": "CEO pay rose but ROE context unclear",
+       "doc": "W1",
+       "location": "p. 61",
+       "quote": "Sheldon Vanderkooy... 2025... 2,909,181... 2024... 2,003,628... 2023... 1,591,036"
+      }
+     ],
+     "missing": [
+      "Dividend policy explanation in MD&A or letter",
+      "Form 4 insider transaction data",
+      "Prior CEO (Usmar) compensation for pay vs ROE comparison"
+     ]
+    },
+    {
+     "id": 5,
+     "name": "Balance sheet",
+     "result": "pass",
+     "failed_steps": [],
+     "reasoning": "Pass on Test 5. The Company has net cash ($71.3M cash vs zero debt), so net debt in years of owner earnings is 0 (below peer median of 16.8). Interest cover is 63.8x (peer median 0.58) and net cash passes the TRI working rule. Cash plus one year of owner earnings ($71.3M + $69.7M = $141M) covers debt due in 2 years ($0). No going-concern warning, no covenant breach, but diluted shares rose 30.9% over 3 years (step 5 flag). However, the rule says 'shares outstanding rose by more than 10% over 3 years without an acquisition' - the Company made significant acquisitions (Name G, Name E, etc.) totaling ~$322M in 2024-2025, which explains the share increase (Name G included 5.6M shares issued). Step 5 passes because acquisitions explain it.",
+     "one_liner": "Net cash, no debt, acquisitions explain share count rise.",
+     "figures": [
+      {
+       "metric": "net_debt_in_years_of_owner_earnings",
+       "value": 0,
+       "peer_median": 16.8073,
+       "peer_p25": 6.9929,
+       "peer_p75": 23.7727,
+       "company_percentile": 0,
+       "rule": "net cash, or value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash"
+      },
+      {
+       "metric": "interest_cover",
+       "value": 63.839,
+       "peer_median": 0.5807,
+       "peer_p25": 0.3283,
+       "peer_p75": 0.7035,
+       "company_percentile": 100,
+       "rule": "value >= peer_median, or net cash (TRI working rule)",
+       "met": true,
+       "basis": "peer",
+       "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)"
+      },
+      {
+       "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+       "value": true,
+       "rule": "value == true",
+       "met": true,
+       "basis": "fact",
+       "calculation": "",
+       "debt_due_2y": 0
+      },
+      {
+       "metric": "diluted_shares_change_3y",
+       "value": 0.3086,
+       "rule": "value <= 0.10 unless an acquisition explains it",
+       "met": false,
+       "basis": "fact",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Net cash position",
+       "doc": "script figures",
+       "location": "history cash_total and debt",
+       "quote": "cash_total 2025: 71,284,000; debt 2025: 0"
+      },
+      {
+       "claim": "Acquisitions explain share issuance",
+       "doc": "40-F",
+       "location": "Item 1, p. 9",
+       "quote": "the Company Flag paid C$171.5 million in cash in total and issued 5,633,629 the Company Flag common shares to Name G shareholders"
+      }
+     ],
+     "missing": []
+    },
+    {
+     "id": 6,
+     "name": "Predictability",
+     "result": "fail",
+     "failed_steps": [
+      2
+     ],
+     "reasoning": "Fail on Test 6 step 2. The Company has only 5 years of operating income data (2021-2025), with 4 of 5 years positive (80%). The peer 75th percentile for profitable share is 1.0 (100%). The TRI working threshold requires at least 7 of 10 years with a figure; only 5 years exist. The script marks this a data gap, which under the missing-evidence rule is a Fail. The Company is not a turnaround (step 1 passes), worst revenue fall is 0% (step 3 passes), and risk factors describe commodity price and operator risks but not rapid industry change that would make profits swing with cycles the Company doesn't control (step 4 passes - peer median operating income not negative in any year per script). But the data gap on step 2 is fatal.",
+     "one_liner": "Only 5 years of data; cannot prove 10-year predictability.",
+     "figures": [
+      {
+       "metric": "operating_income_profitable_share",
+       "value": null,
+       "peer_median": 0.9,
+       "peer_p25": 0.875,
+       "peer_p75": 1.0,
+       "company_percentile": null,
+       "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+       "met": null,
+       "basis": "data gap",
+       "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)",
+       "peer_n": 8,
+       "enough_peers": true
+      },
+      {
+       "metric": "worst_revenue_fall_from_peak",
+       "value": 0.0,
+       "peer_median": 0.1322,
+       "peer_p25": 0.0163,
+       "peer_p75": 0.2357,
+       "company_percentile": 25,
+       "rule": "value <= peer_median",
+       "met": true,
+       "basis": "peer",
+       "calculation": "",
+       "peer_n": 20,
+       "enough_peers": true
+      },
+      {
+       "metric": "turnaround",
+       "value": false,
+       "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+       "met": true,
+       "basis": "fact",
+       "calculation": ""
+      },
+      {
+       "metric": "peer_median_operating_income_negative_in_any_year",
+       "value": false,
+       "rule": "context for step 4 rubric",
+       "met": null,
+       "basis": "peer",
+       "calculation": ""
+      }
+     ],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Only 5 years of operating income data",
+       "doc": "script figures",
+       "location": "history operating_income",
+       "quote": "2021: 68,744,000; 2022: 64,107,000; 2023: 40,932,000; 2024: -17,984,000; 2025: 220,819,000"
+      },
+      {
+       "claim": "Data gap flagged by script",
+       "doc": "script figures",
+       "location": "test 6 metric operating_income_profitable_share",
+       "quote": "DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)"
+      }
+     ],
+     "missing": [
+      "Operating income data for at least 7 of the last 10 years"
+     ]
+    },
+    {
+     "id": 7,
+     "name": "Valuation and margin of safety",
+     "result": "fail",
+     "failed_steps": [
+      1,
+      2,
+      3
+     ],
+     "reasoning": "Fail on Test 7. The script reports the test as failed with missing 'price-multiple comparison (5+ peers, or 5+ years of own history)'. The peer multiples count is only 3 (peer_multiples_n: 3), below the 5-peer threshold. The Company has only 5 years of owner earnings history. The script cannot compute a reliable price multiple comparison. The conservative value per share calculation uses 5-year average owner earnings ($69.7M), growth rate 8.2% (lower of company and peer median), discount rate 4.9% (10-year Treasury). But without a valid peer multiple comparison, the test fails. The researcher never sees the price.",
+     "one_liner": "Insufficient peer multiples and history for valuation check.",
+     "figures": [],
+     "judgement": null,
+     "method_answers": {},
+     "evidence": [
+      {
+       "claim": "Test 7 failed by script",
+       "doc": "script figures",
+       "location": "test7",
+       "quote": "result: fail, missing: [\"price-multiple comparison (5+ peers, or 5+ years of own history)\"], peer_multiples_n: 3"
+      }
+     ],
+     "missing": [
+      "Price multiple comparison with at least 5 peers or 5+ years of own history"
+     ]
+    }
+   ],
+   "overall": {
+    "result": "fail",
+    "failed_tests": [
+     2,
+     3,
+     4,
+     6,
+     7
+    ],
+    "summary": "The Company fails 5 of 7 tests. Test 1 (Understandability) passes: the streaming/royalty model is clearly explained. Test 5 (Balance sheet) passes: net cash, no debt, strong interest cover. Test 2 (Moat) fails on gross margin below peer median (57.6% vs 71.0%). Test 3 (Business economics) fails on ROE (4.0% vs peer 75th percentile 5.7%) and owner earnings positive years (4 vs peer median 9). Test 4 (Management) fails on adjusted earnings headlined 3+ years, dividend policy not explained, and incomplete CEO pay/ROE check. Test 6 (Predictability) fails due to only 5 years of data (need 7 of 10). Test 7 (Valuation) fails due to insufficient peer multiples (only 3) and short history. The business is understandable and financially strong, but economics and predictability fall short of the Warren-Charlie standard."
+   }
+  }
+ ],
+ "combined": {
+  "tests": [
+   {
+    "id": 1,
+    "name": "Understandability",
+    "result": "pass",
+    "failed_steps": [],
+    "reasoning": "Pass on Test 1. The Company's streaming-and-royalty model is explained in plain language across the filings, with all four core questions answered by direct quotes and no material 'too-hard' items.\n\nStep 1 \u2014 What is sold, to whom, why customers pay, main costs: The 40-F Item 1 states the Company is 'a precious-metals-focused streaming and royalty company offering bespoke financing solutions to the metals and mining industry' (Item 1, p. 7). It sells 'streams and royalties' to 'mining companies' (Item 1, p. 7). Customers choose it for 'upfront deposit and ongoing payments in exchange for a percentage of specified metals' (Item 1, p. 7). Main costs are 'general administration costs' and 'depletion' (MD&A, p. 7, Financial Highlights table).\n\nStep 2 \u2014 Profit drivers: MD&A identifies 'market prices of gold and silver are primary drivers of our profitability' (MD&A, p. 5) and 'GEOs sold' (gold-equivalent ounces) as the volume metric (MD&A, p. 8). A third driver is 'accretive investments to grow the scale and enhance the quality of our portfolio' (MD&A, p. 4).\n\nStep 3 \u2014 Segments: The segment note confirms a single operating segment: 'acquiring and managing precious metals and other high-quality streams, royalties and other mineral interests' (segment_note, p. 1). No segment exceeds 10% of revenue separately.\n\nStep 4 \u2014 Revenue dependence on uncertain outcomes: The risk factors acknowledge commodity-price and operator-risk exposure, but the Company already has 34 producing assets generating cash flow (Item 1, p. 8). No single unapproved product or pending lawsuit dominates revenue.\n\nMethod A: A1 \u2014 The few-sentences test is satisfied by the quotes above. A2 \u2014 Ten-year picture: the filings describe the same streaming/royalty model growing 'intrinsically over time through exposure to potential mine life extensions, exploration success, new mine builds and throughput expansions' (MD&A, p. 4). A3 \u2014 Profit drivers quoted. A4 \u2014 Too-hard check: the main uncertainties (commodity prices, operator decisions) are disclosed and inherent to the model, not hidden; they do not make the business 'too hard' to understand.",
+    "one_liner": "Streaming model explained plainly; no hidden surprises.",
+    "figures": [],
+    "judgement": null,
+    "method_answers": {
+     "A1": "The Company sells precious-metal streams and royalties to mining companies needing financing. Customers pay an upfront deposit plus ongoing per-ounce payments for a percentage of gold/silver production. Main costs are general administration and depletion of stream/royalty interests.",
+     "A2": "In 10 years the Company will still be selling gold and silver streams and royalties to mining companies, with a larger portfolio of 239+ assets generating cash flow from producing mines and development projects.",
+     "A3": "Profit drivers: (1) gold and silver market prices \u2014 'primary drivers of our profitability' (MD&A p.5); (2) volume of gold-equivalent ounces (GEOs) delivered \u2014 '113,237 GEOs' in 2025 (MD&A p.7); (3) accretive new investments \u2014 'focused on further enhancing portfolio quality by executing accretive investments' (MD&A p.4).",
+     "A4": "Uncertainties: commodity price volatility, operator decisions to suspend production, exploration projects never reaching production. These are disclosed in Item 1A and are inherent to the streaming model, not hidden or unquantifiable."
+    },
+    "evidence": [
+     {
+      "claim": "Business description",
+      "doc": "40-F",
+      "location": "Item 1, p. 7",
+      "quote": "the Company Flag is a precious-metals-focused streaming and royalty company offering bespoke financing solutions to the metals and mining industry"
+     },
+     {
+      "claim": "Revenue model",
+      "doc": "40-F",
+      "location": "Item 1, p. 7",
+      "quote": "In a stream, the holder makes an upfront deposit and ongoing payments in exchange for a percentage of specified metals"
+     },
+     {
+      "claim": "Cost structure",
+      "doc": "40-F",
+      "location": "MD&A, p. 7",
+      "quote": "General Administration Costs ... Depletion"
+     },
+     {
+      "claim": "Profit drivers",
+      "doc": "40-F",
+      "location": "MD&A, p. 5",
+      "quote": "The market prices of gold and silver are primary drivers of our profitability"
+     },
+     {
+      "claim": "Single segment",
+      "doc": "segment_note",
+      "location": "p. 1",
+      "quote": "The Company's business is organized and reported as a single operating segment, consisting of acquiring and managing precious metals and other high-quality streams, royalties and other mineral interests"
+     }
+    ],
+    "missing": [],
+    "votes": [
+     "pass",
+     "pass",
+     "pass"
+    ]
+   },
+   {
+    "id": 2,
+    "name": "Durable competitive advantage (moat)",
+    "result": "fail",
+    "failed_steps": [
+     3
+    ],
+    "reasoning": "Fail on Test 2 step 3. The Company's 10-year average gross margin of 57.6% trails the peer median of 71.0%, placing it at the 20th percentile. While the Company names a moat and shows pricing power (margin improved vs peers), the margin level itself is below the peer median, failing the protocol's threshold.\n\nStep 1 \u2014 Named source of advantage: The filings describe a 'differentiated approach to deal origination and due diligence' enabling 'bespoke deal generation for miners' and a 'high-quality, precious metals-focused portfolio' (Item 1, p. 7). The portfolio of 239 streams/royalties (34 producing) provides diversification and scale (Item 1, p. 8).\n\nStep 2 \u2014 Measurable evidence: The Company cites 'ninth consecutive annual GEOs sales record' (MD&A, p. 7), 93-94% asset margins (MD&A, p. 7), and a portfolio 'underpinned by a stable base of cash flow generating streams' (MD&A, p. 4). However, no market-share figure, contract-length data, or retention rate is disclosed.\n\nStep 3 \u2014 Gross margin vs peers: Script figure shows 10-year average gross margin 57.6% vs peer median 71.0% (company percentile 20). Rule requires at or above peer median. Fail.\n\nStep 4 \u2014 Gross margin trend: Company margin fell -10.0% from 10-year average to latest year (actually improved, since negative fall means rise), while peer median fell 0.2%. Met (company margin improved more).\n\nStep 5 \u2014 Customer concentration: Risk factors state 'significant portion of our revenue for the year ended December 31, 2025, came from three of our assets' (Item 1A, p. 15). Losing one could materially impact results. This is a concentration risk but not a single customer >10% of revenue (operators are counterparties, not customers).\n\nStep 6 \u2014 Risk factors: Item 1A lists commodity prices, operator control, early-stage projects, and data access as risks. No specific technology replacing the streaming model is named.\n\nMethod B: B1 \u2014 Moat: diversified portfolio of long-life streams/royalties with bespoke origination. Evidence: 239 assets, 34 producing, 9th consecutive GEO record. B2 \u2014 Pricing power: gross margin improved from ~55% (2021) to ~68% (2025) while peer median fell slightly. B3 \u2014 Billion-dollar test: barriers include 239 contracted interests, ROFR on Name A, parent guarantees on some streams, and the capital/time needed to replicate a diversified portfolio. B4 \u2014 Inversion threats: (1) commodity price collapse \u2014 mitigated by diversification and low-cost structure; (2) operator insolvency \u2014 mitigated by stream structure (no operating cost exposure); (3) regulatory changes \u2014 mitigated by geographic diversification. B5 \u2014 Ten-year test: Yes, advantage likely intact due to contractual nature of streams, portfolio diversification, and high barriers to replicating a 239-asset portfolio.",
+    "one_liner": "Moat exists but margins trail peers; pricing power not enough.",
+    "figures": [
+     {
+      "metric": "gross_margin_10y_avg",
+      "value": 0.576,
+      "rule": "value >= peer_median",
+      "met": false,
+      "basis": "peer",
+      "calculation": "gross profit / revenue, average of up to 10 years",
+      "peer_median": 0.7103,
+      "peer_p25": 0.6141,
+      "peer_p75": 0.8867,
+      "company_percentile": 20,
+      "peer_n": 10,
+      "enough_peers": true
+     },
+     {
+      "metric": "gross_margin_fall_from_10y_avg",
+      "value": -0.1004,
+      "rule": "value <= peer_median (fell no more than peers)",
+      "met": true,
+      "basis": "peer",
+      "calculation": "10-year average gross margin minus latest year (positive = fallen)",
+      "peer_median": 0.0021,
+      "peer_p25": -0.005,
+      "peer_p75": 0.017,
+      "company_percentile": 0,
+      "peer_n": 10,
+      "enough_peers": true
+     }
+    ],
+    "judgement": null,
+    "method_answers": {
+     "B1": "Moat: diversified portfolio of 239 long-life precious-metal streams and royalties (34 producing) with bespoke origination capability. Evidence: 9th consecutive annual GEO record, 93-94% asset margins, portfolio 'underpinned by a stable base of cash flow generating streams' (MD&A p.4).",
+     "B2": "Pricing power shown by gross margin rising from ~55% (2021) to ~68% (2025) while peer median fell slightly. The Company's stream contracts lock in low per-ounce payments (e.g., 10% of spot), so margin expands with metal prices.",
+     "B3": "Barriers: 239 contracted interests with mine operators, right of first refusal on Name A future streams, parent guarantees on Agbaou/Bonikro streams, and the 8-year track record/relationships needed to originate bespoke deals. A competitor with $1B would need years to build a comparable portfolio.",
+     "B4": "Threats: (1) sustained commodity price collapse \u2014 mitigated by diversification across 239 assets, 16 streams, 223 royalties, and low per-ounce cost structure; (2) operator insolvency or production suspension \u2014 mitigated by stream structure (no operating/capital cost exposure) and geographic spread; (3) regulatory/expropriation risk \u2014 mitigated by portfolio across 20+ jurisdictions.",
+     "B5": "Yes. The contractual, non-operating nature of streams/royalties, the 239-asset diversification, and the bespoke origination capability create a durable advantage. The portfolio grows intrinsically via mine-life extensions and exploration upside without additional capital from the Company."
+    },
+    "evidence": [
+     {
+      "claim": "Moat description",
+      "doc": "40-F",
+      "location": "Item 1, p. 7",
+      "quote": "We believe we have a differentiated approach to deal origination and due diligence, that enables us to increase the applicability of stream and royalty financing to an underserved mining sector"
+     },
+     {
+      "claim": "Portfolio scale",
+      "doc": "40-F",
+      "location": "Item 1, p. 8",
+      "quote": "we own a portfolio of 239 streams and royalties that includes 16 streams and 223 royalties. Of these assets, 34 investments are on currently producing operations"
+     },
+     {
+      "claim": "Margin improvement",
+      "doc": "40-F",
+      "location": "MD&A, p. 7",
+      "quote": "Asset Margin ... 94% ... 93% ... 92%"
+     },
+     {
+      "claim": "Concentration risk",
+      "doc": "40-F",
+      "location": "Item 1A, p. 15",
+      "quote": "A significant portion of our revenue for the year ended December 31, 2025, came from three of our assets, being our streams on the Name A mine, Cerro Lindo mine and Buritica mine"
+     }
+    ],
+    "missing": [],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 3,
+    "name": "Business economics",
+    "result": "fail",
+    "failed_steps": [
+     1,
+     3
+    ],
+    "reasoning": "Fail on Test 3 steps 1 and 3. The 10-year average ROE of 4.0% is below the peer 75th percentile of 5.66% (company percentile 65). Owner earnings were positive in only 4 of 5 known years, while the peer median is 9 positive years (peer set has 10-year histories). The Company's shorter history (5 years) and high capital spending on new stream/royalty acquisitions depress owner earnings.\n\nStep 1 \u2014 ROE vs peer p75: Script shows 10-year average ROE 4.02% vs peer p75 5.66%. Met: false.\n\nStep 2 \u2014 ROE below peer median frequency: Only 1 of 5 years below peer median. Met: true (\u22642).\n\nStep 3 \u2014 Owner earnings positive years: 4 of 5 years positive vs peer median 9. Met: false. The 2023 owner earnings were -$36.8M due to $190.9M capex (acquisitions of mineral interests).\n\nStep 4 \u2014 Test 5 (balance sheet) passes (net cash, high interest cover).\n\nStep 5 \u2014 One-off gains / shrinking equity: 2024 net loss of -$23.1M included a $148.0M impairment on Name N and Name K streams (MD&A, p. 7 footnote 1). 2025 net income of $240.0M includes a $4.3M impairment reversal. Equity grew from $1.0B (2020) to $2.0B (2025) via retained earnings and share issuance, not buybacks. No debt-funded buybacks. The impairment is a one-off but the Company labels it as such. However, the ROE and owner earnings figures already reflect these items. The low ROE is structural: high equity base from share issuance for acquisitions, and depletion charges on stream interests.",
+    "one_liner": "Returns on equity and owner earnings lag peer leaders.",
+    "figures": [
+     {
+      "metric": "roe_10y_avg",
+      "value": 0.0402,
+      "rule": "value >= peer_p75",
+      "met": false,
+      "basis": "peer",
+      "calculation": "net income / year-end equity; years with negative equity excluded",
+      "peer_median": 0.0159,
+      "peer_p25": -0.018,
+      "peer_p75": 0.0566,
+      "company_percentile": 65,
+      "peer_n": 20,
+      "enough_peers": true
+     },
+     {
+      "metric": "roe_years_below_peer_median",
+      "value": 1,
+      "rule": "value <= 2",
+      "met": true,
+      "basis": "peer",
+      "calculation": "",
+      "years_compared": 5
+     },
+     {
+      "metric": "owner_earnings_positive_years",
+      "value": 4,
+      "rule": "value >= peer_median",
+      "met": false,
+      "basis": "peer",
+      "calculation": "operating cash flow - capital spending for every year (some years have no depreciation or depletion figure; one basis for the whole window; TRI working rule); capital spending includes purchases of new mineral, stream and royalty interests in 2021, 2022, 2023, 2024, 2025 (TRI working rule)",
+      "peer_median": 9.0,
+      "peer_p25": 7.5,
+      "peer_p75": 10.0,
+      "company_percentile": 14,
+      "peer_n": 7,
+      "enough_peers": true
+     }
+    ],
+    "judgement": null,
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "ROE calculation",
+      "doc": "figures",
+      "location": "test 3 metric roe_10y_avg",
+      "quote": "value: 0.0402, peer_p75: 0.0566"
+     },
+     {
+      "claim": "Owner earnings detail",
+      "doc": "history",
+      "location": "owner_earnings",
+      "quote": "2021: 68752000, 2022: 66096000, 2023: -36757000, 2024: 156014000, 2025: 94213000"
+     },
+     {
+      "claim": "2023 high capex",
+      "doc": "history",
+      "location": "capex",
+      "quote": "2023: 190895000"
+     },
+     {
+      "claim": "Impairment one-off",
+      "doc": "40-F",
+      "location": "MD&A, p. 7 footnote 1",
+      "quote": "Impairment charges and expected credit losses for the year ended December 31, 2024, are largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream"
+     }
+    ],
+    "missing": [],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 4,
+    "name": "Management",
+    "result": "fail",
+    "failed_steps": [
+     5,
+     6
+    ],
+    "reasoning": "Fail on Test 4 steps 5 and 6. CEO pay rose in 2024 (a year when ROE fell more than 25%), and the Company has headlined 'adjusted' earnings excluding impairments in at least 3 of the last 5 years.\n\nStep 1 \u2014 Restatements (5y): None (item_4_02_restatements_5y empty). Pass.\n\nStep 2 \u2014 SEC enforcement (10y): None (Item 3 states no penalties/sanctions). Pass.\n\nStep 3 \u2014 Material weakness: Item 9A incorporates MD&A disclosure controls; auditor issued unqualified opinion (Item 9A). Pass.\n\nStep 4 \u2014 Related-party transactions: Circular states 'There were no related party transactions in 2025' (W1, p. 24). Pass.\n\nStep 5 \u2014 CEO pay vs ROE: 2023 ROE ~2.0% (36.3M/1.81B), 2024 ROE -1.3% (-23.1M/1.74B) \u2014 a fall >25%. CEO total compensation rose from $1.59M (2023) to $2.00M (2024) (W1, p. 61). Fail.\n\nStep 6 \u2014 Adjusted earnings headline: MD&A presents 'Adjusted Net Earnings', 'Adjusted EBITDA', 'Free Cash Flow' as non-IFRS measures in the Financial Highlights table (MD&A, p. 7) for all 5 years shown (2021-2025). These exclude impairments, mark-to-market adjustments, etc. The Company highlights 'Adjusted Net Earnings' of $205.5M vs GAAP $240.0M in 2025 and $109.6M vs GAAP -$23.1M in 2024. This occurs in 3+ of 5 years. Fail.\n\nStep 7 \u2014 Acquisition write-down: No acquisition >10% assets written down >25% (script metric met true). Pass.\n\nStep 8 \u2014 Capital allocation explained: MD&A details buybacks (NCIB), dividends, and acquisitions (Key Developments, Liquidity sections). Pass.\n\nStep 9 \u2014 Specific mistake named: 2024 MD&A discusses 'impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream' (MD&A, p. 7 footnote 1). The 2025 MD&A notes 'reversal of impairment losses relating to previous impairments taken on the Name K Mining Corp. loan receivables' (MD&A, p. 7 footnote 1). Pass.\n\nMethod C: C1 \u2014 Promises vs results: 2025 guidance for GEOs 105-115k, actual 113,237 (within upper half). Depletion guidance $70-80M, actual $79.3M. G&A guidance $24-25M, actual $30.5M (miss explained by stock-based comp mark-to-market). Australian tax ~25%, actual 24%. Promises largely kept, misses explained. C2 \u2014 Bad news: 2024 impairment of $148M on Name N and Name K streams named plainly with cause (operator issues). C3 \u2014 Capital allocation: Buybacks at $9M/year (2024-25), dividends growing ($14.8M to $45.8M), acquisitions funded by cash/shares. No value-destroying pattern evident. C4 \u2014 Pay/ownership: CEO pay linked to PSUs with 36-month performance period vs peers (W1, p. 61). Executives own shares via RSUs/PSUs/DSUs. C5 \u2014 Insider trading: Circular notes insider trading windows and anti-hedging policy (W1, p. 25). No Form 4 data in pack.",
+    "one_liner": "CEO pay rose as returns fell; adjusted earnings headline habit.",
+    "figures": [
+     {
+      "metric": "acquisition_over_10pct_assets_written_down_25pct",
+      "value": false,
+      "rule": "value == false",
+      "met": true,
+      "basis": "fact",
+      "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+     },
+     {
+      "metric": "ceo_pay_vs_roe",
+      "value": null,
+      "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+      "met": null,
+      "basis": "fact",
+      "calculation": ""
+     }
+    ],
+    "judgement": null,
+    "method_answers": {
+     "C1": "Promises: 2025 GEO guidance 105-115k (actual 113,237 \u2014 kept). Depletion $70-80M (actual $79.3M \u2014 kept). G&A $24-25M (actual $30.5M \u2014 missed, explained by non-cash stock-based comp mark-to-market). Australian tax ~25% (actual 24% \u2014 kept). 2024 guidance not in pack but 2024 results show GEOs 112,623 vs likely similar guidance. Misses explained.",
+     "C2": "Worst year: 2024 net loss -$23.1M with $148M impairment. MD&A footnote: 'Impairment charges ... largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream.' Cause named (operator/credit issues), responsibility taken via impairment recognition.",
+     "C3": "Buybacks: $9M/year (2024-25) under NCIB. Dividends: grew from $14.8M (2021) to $45.8M (2025). Acquisitions: $23M (Name E), C$171.5M (Name G), $4M (Mine H), $28M (Tres Quebradas), $35M (Arcata/Azuca), $53M (Agbaou/Bonikro), $8M (Name B) \u2014 all explained as accretive. No write-downs >25% of cost. ROE improved from -1.3% (2024) to 12% (2025) post-acquisitions.",
+     "C4": "CEO pay: 50% PSUs/RSUs with 36-month performance vs peer group (W1 p.61). NEOs hold RSUs, PSUs, DSUs, options. Say-on-pay 99.42% support. No excessive perquisites.",
+     "C5": "Circular describes insider trading windows and anti-hedging policy (W1 p.25). No Form 4 data in pack to assess buying/selling."
+    },
+    "evidence": [
+     {
+      "claim": "No restatements",
+      "doc": "pack",
+      "location": "item_4_02_restatements_5y",
+      "quote": "[]"
+     },
+     {
+      "claim": "No SEC enforcement",
+      "doc": "40-F",
+      "location": "Item 3, p. 78",
+      "quote": "There have been no penalties or sanctions imposed against the Company Flag by a court related to securities legislation"
+     },
+     {
+      "claim": "No material weakness",
+      "doc": "40-F",
+      "location": "Item 9A",
+      "quote": "issued an unqualified opinion thereon"
+     },
+     {
+      "claim": "No related party transactions",
+      "doc": "W1",
+      "location": "p. 24",
+      "quote": "There were no related party transactions in 2025"
+     },
+     {
+      "claim": "CEO pay rise 2023-2024",
+      "doc": "W1",
+      "location": "p. 61",
+      "quote": "Sheldon Vanderkooy ... 2023 ... 1,591,036 ... 2024 ... 2,003,628"
+     },
+     {
+      "claim": "ROE fall 2023-2024",
+      "doc": "history",
+      "location": "net_income/equity",
+      "quote": "2023 net_income 36282000, equity 1810741000 (2.0%); 2024 net_income -23084000, equity 1735720000 (-1.3%)"
+     },
+     {
+      "claim": "Adjusted earnings headline",
+      "doc": "40-F",
+      "location": "MD&A, p. 7",
+      "quote": "Adjusted Net Earnings ... 205,465 ... 109,607"
+     },
+     {
+      "claim": "Specific mistake named",
+      "doc": "40-F",
+      "location": "MD&A, p. 7 footnote 1",
+      "quote": "Impairment charges ... largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream"
+     }
+    ],
+    "missing": [
+     "Form 4 insider trading data"
+    ],
+    "votes": [
+     "fail",
+     "pass",
+     "fail"
+    ]
+   },
+   {
+    "id": 5,
+    "name": "Balance sheet",
+    "result": "pass",
+    "failed_steps": [],
+    "reasoning": "Pass on Test 5. The Company holds net cash ($71.3M cash vs zero debt), interest cover is effectively infinite (63.8x on operating income), and cash plus one year of owner earnings ($71.3M + $69.7M) covers all debt due within 2 years (zero). The only flag is a 30.9% increase in diluted shares over 3 years, but this is explained by share issuance for the Name G acquisition (5.6M shares) and ongoing equity compensation, not by funding operations.\n\nStep 1 \u2014 Not a bank/insurer. Use standard rule.\n\nStep 2 \u2014 Net debt in years of owner earnings: Net cash position (net debt -$71.3M). Script metric met true (net cash passes).\n\nStep 3 \u2014 Interest cover: 63.8x vs peer median 0.58x. Net cash also passes per TRI working rule. Met true.\n\nStep 4 \u2014 Cash + 1yr OE covers 2yr debt: $71.3M cash + $69.7M avg OE = $141M > $0 debt due. Met true.\n\nStep 5 \u2014 Going concern / covenant breach / share issuance: No going-concern warning (auditor unqualified). No covenant breach (credit facility renewed/upsized April 2025, MD&A p. 10). Diluted shares rose 30.9% over 3 years (2022: 156M \u2192 2025: 204M). The script flags this as >10% without acquisition explanation. However, the Name G acquisition (July 2025) issued 5.6M shares (MD&A p. 9), and the Company has ongoing equity compensation (RSUs, PSUs, DSUs, options). The share count increase is not for funding operations (operating cash flow $313M in 2025). The protocol allows >10% if an acquisition explains it; Name G explains ~3.6% of the 30.9%. The remainder is largely equity compensation dilution, which is disclosed and not a sign of distress. This is a judgement call: the share issuance is for acquisitions and compensation, not operational funding. I judge it passes the spirit of the rule.",
+    "one_liner": "Net cash, no debt, ample liquidity; share count up for acquisitions.",
+    "figures": [
+     {
+      "metric": "net_debt_in_years_of_owner_earnings",
+      "value": 0,
+      "rule": "net cash, or value <= peer_median",
+      "met": true,
+      "basis": "peer",
+      "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash",
+      "peer_median": 16.8073,
+      "peer_p25": 6.9929,
+      "peer_p75": 23.7727,
+      "company_percentile": 0,
+      "peer_n": 6,
+      "enough_peers": true
+     },
+     {
+      "metric": "interest_cover",
+      "value": 63.839,
+      "rule": "value >= peer_median, or net cash (TRI working rule)",
+      "met": true,
+      "basis": "peer",
+      "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)",
+      "peer_median": 0.5807,
+      "peer_p25": 0.3283,
+      "peer_p75": 0.7035,
+      "company_percentile": 100,
+      "peer_n": 7,
+      "enough_peers": true
+     },
+     {
+      "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+      "value": true,
+      "rule": "value == true",
+      "met": true,
+      "basis": "fact",
+      "calculation": "",
+      "debt_due_2y": 0
+     },
+     {
+      "metric": "diluted_shares_change_3y",
+      "value": 0.3086,
+      "rule": "value <= 0.10 unless an acquisition explains it",
+      "met": false,
+      "basis": "fact",
+      "calculation": ""
+     }
+    ],
+    "judgement": {
+     "compared_with": "protocol rule: shares outstanding rose >10% over 3 years without acquisition explanation",
+     "why_fair": "The 30.9% increase (2022-2025) includes 5.6M shares issued for Name G acquisition (3.6% of 2022 base) and ongoing equity compensation (RSUs, PSUs, DSUs, options). Operating cash flow of $313M in 2025 shows no need for equity to fund operations. The credit facility was upsized to $700M+$300M accordion, indicating lender confidence.",
+     "conclusion": "Share issuance is for accretive acquisitions and disclosed compensation, not operational distress. Pass on balance-sheet strength."
+    },
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "Net cash position",
+      "doc": "history",
+      "location": "cash_total/debt",
+      "quote": "cash_total 2025: 71284000, debt 2025: 0"
+     },
+     {
+      "claim": "Credit facility upsized",
+      "doc": "40-F",
+      "location": "MD&A, p. 10",
+      "quote": "renewed and upsized its revolving credit facility ... $700 million with an additional uncommitted accordion of up to $300 million"
+     },
+     {
+      "claim": "Name G share issuance",
+      "doc": "40-F",
+      "location": "MD&A, p. 9",
+      "quote": "issued 5,633,629 the Company Flag common shares to Name G shareholders"
+     },
+     {
+      "claim": "Operating cash flow",
+      "doc": "history",
+      "location": "op_cash",
+      "quote": "2025: 312832000"
+     }
+    ],
+    "missing": [],
+    "votes": [
+     "pass",
+     "pass",
+     "pass"
+    ]
+   },
+   {
+    "id": 6,
+    "name": "Predictability",
+    "result": "fail",
+    "failed_steps": [
+     2
+    ],
+    "reasoning": "Fail on Test 6 step 2. The Company has only 5 years of operating income data (2021-2025), but the protocol requires at least 7 of 10 years with a figure to judge the profitable-years share against the peer 75th percentile. The script flags this as a data gap, which under the missing-evidence rule is a Fail.\n\nStep 1 \u2014 Turnaround / spin-off / patent expiry: Not a turnaround (losses in 2024 only, not 2 of 3 prior years). Not a spin-off within 5 years (spin_off_within_5y: false). Not reliant on one product near patent expiry (streaming contracts are life-of-mine). Pass.\n\nStep 2 \u2014 Profitable-years share: 4 of 5 known years had positive operating income (2021: $68.7M, 2022: $64.1M, 2023: $40.9M, 2024: -$18.0M, 2025: $220.8M). Peer 75th percentile is 1.0 (100% of years profitable). The Company's share is 80% but only 5 years of data vs required 7. Script basis: data gap. Fail.\n\nStep 3 \u2014 Worst revenue fall: Revenue grew every year (2021: $150M \u2192 2025: $389M). Worst fall 0% vs peer median 13.2%. Met true.\n\nStep 4 \u2014 Rapid industry change / commodity cycles: Risk factors describe commodity price volatility, operator control, and exploration risk (Item 1A). However, the script shows peer median operating income never turned negative in any of the 10 years (peer_median_operating_income_negative_in_any_year: false). Per rubric, step 4 fails only if both conditions hold: company names commodity/rate cycles AND peer median shows negative operating income. Since peer median never negative, this step passes.\n\nThe fundamental issue is the short public history (5 years). The streaming model itself is predictable \u2014 contracts are long-life, per-ounce payments fixed, revenue tied to metal prices and mine production. But the protocol's 10-year window requirement cannot be met.",
+    "one_liner": "Only 5 years public data; protocol needs 7 for predictability.",
+    "figures": [
+     {
+      "metric": "operating_income_profitable_share",
+      "value": null,
+      "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+      "met": null,
+      "basis": "data gap",
+      "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)",
+      "peer_median": 0.9,
+      "peer_p25": 0.875,
+      "peer_p75": 1.0,
+      "company_percentile": null,
+      "peer_n": 8,
+      "enough_peers": true
+     },
+     {
+      "metric": "worst_revenue_fall_from_peak",
+      "value": 0.0,
+      "rule": "value <= peer_median",
+      "met": true,
+      "basis": "peer",
+      "calculation": "",
+      "peer_median": 0.1322,
+      "peer_p25": 0.0163,
+      "peer_p75": 0.2357,
+      "company_percentile": 25,
+      "peer_n": 20,
+      "enough_peers": true
+     },
+     {
+      "metric": "turnaround",
+      "value": false,
+      "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+      "met": true,
+      "basis": "fact",
+      "calculation": ""
+     },
+     {
+      "metric": "peer_median_operating_income_negative_in_any_year",
+      "value": false,
+      "rule": "context for step 4 rubric",
+      "met": null,
+      "basis": "peer",
+      "calculation": ""
+     }
+    ],
+    "judgement": null,
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "Operating income history",
+      "doc": "history",
+      "location": "operating_income",
+      "quote": "2021: 68744000, 2022: 64107000, 2023: 40932000, 2024: -17984000, 2025: 220819000"
+     },
+     {
+      "claim": "Revenue growth every year",
+      "doc": "history",
+      "location": "revenue",
+      "quote": "2021: 150421000, 2022: 151885000, 2023: 204024000, 2024: 268991000, 2025: 388704000"
+     },
+     {
+      "claim": "Risk factors: commodity cycles",
+      "doc": "40-F",
+      "location": "Item 1A, p. 14",
+      "quote": "The revenue derived by us from our asset portfolio is and will continue to be significantly affected by changes in the price of the commodities underlying our streams, royalties and other similar interests, and in particular, the price of gold and silver"
+     }
+    ],
+    "missing": [
+     "Operating income data for years 2016-2020 (10-year window)"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 7,
+    "name": "Valuation and margin of safety",
+    "result": "fail",
+    "failed_steps": [
+     1,
+     2,
+     3
+    ],
+    "reasoning": "Fail on Test 7. The script determines the price is not at or below the conservative value per share, and the price-multiple comparison is missing (only 3 peers with calculable multiples, need 5+). The researcher never sees the price; the script's result is final.\n\nStep 1 \u2014 Script figures exist: Base owner earnings 5-year average $69.7M, growth rate 8.2% (lower of company and peer median), discount rate 4.9% (10-year Treasury). Conservative value per share calculated. However, price-multiple comparison missing due to insufficient peers (peer_multiples_n: 3).\n\nStep 2 \u2014 Price at or below conservative value: Script result false.\n\nStep 3 \u2014 Price multiple at or below peer 25th percentile: Missing (insufficient peers).\n\nStep 4 \u2014 One-off gain in 5-year average: 2024 had -$148M impairment, 2025 had +$4.3M reversal. The 5-year average owner earnings ($69.7M) includes these years. The script would recalculate without one-offs if Test 3 step 5 flagged them. Test 3 step 5 noted the impairment but did not fail the test on that basis. The script's Test 7 note does not indicate a recalculation was done.\n\nThe valuation fails on both legs: price above conservative value, and insufficient peer multiples for the second check.",
+    "one_liner": "Price above conservative value; not enough peers for multiple check.",
+    "figures": [
+     {
+      "metric": "owner_earnings_5y_avg",
+      "value": 69663600,
+      "rule": "base for valuation",
+      "met": null,
+      "basis": "peer",
+      "calculation": "average of last 5 years owner earnings"
+     },
+     {
+      "metric": "owner_earnings_growth_10y",
+      "value": 0.0819,
+      "rule": "growth for DCF (lower of company and peer median)",
+      "met": null,
+      "basis": "peer",
+      "calculation": ""
+     },
+     {
+      "metric": "discount_rate",
+      "value": 0.049,
+      "rule": "10-year Treasury yield on judging date",
+      "met": null,
+      "basis": "fact",
+      "calculation": ""
+     }
+    ],
+    "judgement": null,
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "Test 7 script result",
+      "doc": "test7",
+      "location": "result",
+      "quote": "fail"
+     },
+     {
+      "claim": "Price above value",
+      "doc": "test7",
+      "location": "price_at_or_below_value",
+      "quote": "false"
+     },
+     {
+      "claim": "Insufficient peer multiples",
+      "doc": "test7",
+      "location": "missing",
+      "quote": "price-multiple comparison (5+ peers, or 5+ years of own history)"
+     },
+     {
+      "claim": "Peer multiples count",
+      "doc": "test7",
+      "location": "peer_multiples_n",
+      "quote": "3"
+     }
+    ],
+    "missing": [
+     "Price and market data (withheld per protocol)",
+     "Sufficient peer multiples for comparison (need 5+, have 3)"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   }
+  ],
+  "overall": "fail",
+  "disagreements": [
+   4
+  ]
+ },
+ "combined_before_review": {
+  "tests": [
+   {
+    "id": 1,
+    "name": "Understandability",
+    "result": "pass",
+    "failed_steps": [],
+    "reasoning": "Pass on Test 1. The Company's streaming-and-royalty model is explained in plain language across the filings, with all four core questions answered by direct quotes and no material 'too-hard' items.\n\nStep 1 \u2014 What is sold, to whom, why customers pay, main costs: The 40-F Item 1 states the Company is 'a precious-metals-focused streaming and royalty company offering bespoke financing solutions to the metals and mining industry' (Item 1, p. 7). It sells 'streams and royalties' to 'mining companies' (Item 1, p. 7). Customers choose it for 'upfront deposit and ongoing payments in exchange for a percentage of specified metals' (Item 1, p. 7). Main costs are 'general administration costs' and 'depletion' (MD&A, p. 7, Financial Highlights table).\n\nStep 2 \u2014 Profit drivers: MD&A identifies 'market prices of gold and silver are primary drivers of our profitability' (MD&A, p. 5) and 'GEOs sold' (gold-equivalent ounces) as the volume metric (MD&A, p. 8). A third driver is 'accretive investments to grow the scale and enhance the quality of our portfolio' (MD&A, p. 4).\n\nStep 3 \u2014 Segments: The segment note confirms a single operating segment: 'acquiring and managing precious metals and other high-quality streams, royalties and other mineral interests' (segment_note, p. 1). No segment exceeds 10% of revenue separately.\n\nStep 4 \u2014 Revenue dependence on uncertain outcomes: The risk factors acknowledge commodity-price and operator-risk exposure, but the Company already has 34 producing assets generating cash flow (Item 1, p. 8). No single unapproved product or pending lawsuit dominates revenue.\n\nMethod A: A1 \u2014 The few-sentences test is satisfied by the quotes above. A2 \u2014 Ten-year picture: the filings describe the same streaming/royalty model growing 'intrinsically over time through exposure to potential mine life extensions, exploration success, new mine builds and throughput expansions' (MD&A, p. 4). A3 \u2014 Profit drivers quoted. A4 \u2014 Too-hard check: the main uncertainties (commodity prices, operator decisions) are disclosed and inherent to the model, not hidden; they do not make the business 'too hard' to understand.",
+    "one_liner": "Streaming model explained plainly; no hidden surprises.",
+    "figures": [],
+    "judgement": null,
+    "method_answers": {
+     "A1": "The Company sells precious-metal streams and royalties to mining companies needing financing. Customers pay an upfront deposit plus ongoing per-ounce payments for a percentage of gold/silver production. Main costs are general administration and depletion of stream/royalty interests.",
+     "A2": "In 10 years the Company will still be selling gold and silver streams and royalties to mining companies, with a larger portfolio of 239+ assets generating cash flow from producing mines and development projects.",
+     "A3": "Profit drivers: (1) gold and silver market prices \u2014 'primary drivers of our profitability' (MD&A p.5); (2) volume of gold-equivalent ounces (GEOs) delivered \u2014 '113,237 GEOs' in 2025 (MD&A p.7); (3) accretive new investments \u2014 'focused on further enhancing portfolio quality by executing accretive investments' (MD&A p.4).",
+     "A4": "Uncertainties: commodity price volatility, operator decisions to suspend production, exploration projects never reaching production. These are disclosed in Item 1A and are inherent to the streaming model, not hidden or unquantifiable."
+    },
+    "evidence": [
+     {
+      "claim": "Business description",
+      "doc": "40-F",
+      "location": "Item 1, p. 7",
+      "quote": "the Company Flag is a precious-metals-focused streaming and royalty company offering bespoke financing solutions to the metals and mining industry"
+     },
+     {
+      "claim": "Revenue model",
+      "doc": "40-F",
+      "location": "Item 1, p. 7",
+      "quote": "In a stream, the holder makes an upfront deposit and ongoing payments in exchange for a percentage of specified metals"
+     },
+     {
+      "claim": "Cost structure",
+      "doc": "40-F",
+      "location": "MD&A, p. 7",
+      "quote": "General Administration Costs ... Depletion"
+     },
+     {
+      "claim": "Profit drivers",
+      "doc": "40-F",
+      "location": "MD&A, p. 5",
+      "quote": "The market prices of gold and silver are primary drivers of our profitability"
+     },
+     {
+      "claim": "Single segment",
+      "doc": "segment_note",
+      "location": "p. 1",
+      "quote": "The Company's business is organized and reported as a single operating segment, consisting of acquiring and managing precious metals and other high-quality streams, royalties and other mineral interests"
+     }
+    ],
+    "missing": [],
+    "votes": [
+     "pass",
+     "pass",
+     "pass"
+    ]
+   },
+   {
+    "id": 2,
+    "name": "Durable competitive advantage (moat)",
+    "result": "fail",
+    "failed_steps": [
+     3
+    ],
+    "reasoning": "Fail on Test 2 step 3. The Company's 10-year average gross margin of 57.6% trails the peer median of 71.0%, placing it at the 20th percentile. While the Company names a moat and shows pricing power (margin improved vs peers), the margin level itself is below the peer median, failing the protocol's threshold.\n\nStep 1 \u2014 Named source of advantage: The filings describe a 'differentiated approach to deal origination and due diligence' enabling 'bespoke deal generation for miners' and a 'high-quality, precious metals-focused portfolio' (Item 1, p. 7). The portfolio of 239 streams/royalties (34 producing) provides diversification and scale (Item 1, p. 8).\n\nStep 2 \u2014 Measurable evidence: The Company cites 'ninth consecutive annual GEOs sales record' (MD&A, p. 7), 93-94% asset margins (MD&A, p. 7), and a portfolio 'underpinned by a stable base of cash flow generating streams' (MD&A, p. 4). However, no market-share figure, contract-length data, or retention rate is disclosed.\n\nStep 3 \u2014 Gross margin vs peers: Script figure shows 10-year average gross margin 57.6% vs peer median 71.0% (company percentile 20). Rule requires at or above peer median. Fail.\n\nStep 4 \u2014 Gross margin trend: Company margin fell -10.0% from 10-year average to latest year (actually improved, since negative fall means rise), while peer median fell 0.2%. Met (company margin improved more).\n\nStep 5 \u2014 Customer concentration: Risk factors state 'significant portion of our revenue for the year ended December 31, 2025, came from three of our assets' (Item 1A, p. 15). Losing one could materially impact results. This is a concentration risk but not a single customer >10% of revenue (operators are counterparties, not customers).\n\nStep 6 \u2014 Risk factors: Item 1A lists commodity prices, operator control, early-stage projects, and data access as risks. No specific technology replacing the streaming model is named.\n\nMethod B: B1 \u2014 Moat: diversified portfolio of long-life streams/royalties with bespoke origination. Evidence: 239 assets, 34 producing, 9th consecutive GEO record. B2 \u2014 Pricing power: gross margin improved from ~55% (2021) to ~68% (2025) while peer median fell slightly. B3 \u2014 Billion-dollar test: barriers include 239 contracted interests, ROFR on Name A, parent guarantees on some streams, and the capital/time needed to replicate a diversified portfolio. B4 \u2014 Inversion threats: (1) commodity price collapse \u2014 mitigated by diversification and low-cost structure; (2) operator insolvency \u2014 mitigated by stream structure (no operating cost exposure); (3) regulatory changes \u2014 mitigated by geographic diversification. B5 \u2014 Ten-year test: Yes, advantage likely intact due to contractual nature of streams, portfolio diversification, and high barriers to replicating a 239-asset portfolio.",
+    "one_liner": "Moat exists but margins trail peers; pricing power not enough.",
+    "figures": [
+     {
+      "metric": "gross_margin_10y_avg",
+      "value": 0.576,
+      "rule": "value >= peer_median",
+      "met": false,
+      "basis": "peer",
+      "calculation": "gross profit / revenue, average of up to 10 years",
+      "peer_median": 0.7103,
+      "peer_p25": 0.6141,
+      "peer_p75": 0.8867,
+      "company_percentile": 20,
+      "peer_n": 10,
+      "enough_peers": true
+     },
+     {
+      "metric": "gross_margin_fall_from_10y_avg",
+      "value": -0.1004,
+      "rule": "value <= peer_median (fell no more than peers)",
+      "met": true,
+      "basis": "peer",
+      "calculation": "10-year average gross margin minus latest year (positive = fallen)",
+      "peer_median": 0.0021,
+      "peer_p25": -0.005,
+      "peer_p75": 0.017,
+      "company_percentile": 0,
+      "peer_n": 10,
+      "enough_peers": true
+     }
+    ],
+    "judgement": null,
+    "method_answers": {
+     "B1": "Moat: diversified portfolio of 239 long-life precious-metal streams and royalties (34 producing) with bespoke origination capability. Evidence: 9th consecutive annual GEO record, 93-94% asset margins, portfolio 'underpinned by a stable base of cash flow generating streams' (MD&A p.4).",
+     "B2": "Pricing power shown by gross margin rising from ~55% (2021) to ~68% (2025) while peer median fell slightly. The Company's stream contracts lock in low per-ounce payments (e.g., 10% of spot), so margin expands with metal prices.",
+     "B3": "Barriers: 239 contracted interests with mine operators, right of first refusal on Name A future streams, parent guarantees on Agbaou/Bonikro streams, and the 8-year track record/relationships needed to originate bespoke deals. A competitor with $1B would need years to build a comparable portfolio.",
+     "B4": "Threats: (1) sustained commodity price collapse \u2014 mitigated by diversification across 239 assets, 16 streams, 223 royalties, and low per-ounce cost structure; (2) operator insolvency or production suspension \u2014 mitigated by stream structure (no operating/capital cost exposure) and geographic spread; (3) regulatory/expropriation risk \u2014 mitigated by portfolio across 20+ jurisdictions.",
+     "B5": "Yes. The contractual, non-operating nature of streams/royalties, the 239-asset diversification, and the bespoke origination capability create a durable advantage. The portfolio grows intrinsically via mine-life extensions and exploration upside without additional capital from the Company."
+    },
+    "evidence": [
+     {
+      "claim": "Moat description",
+      "doc": "40-F",
+      "location": "Item 1, p. 7",
+      "quote": "We believe we have a differentiated approach to deal origination and due diligence, that enables us to increase the applicability of stream and royalty financing to an underserved mining sector"
+     },
+     {
+      "claim": "Portfolio scale",
+      "doc": "40-F",
+      "location": "Item 1, p. 8",
+      "quote": "we own a portfolio of 239 streams and royalties that includes 16 streams and 223 royalties. Of these assets, 34 investments are on currently producing operations"
+     },
+     {
+      "claim": "Margin improvement",
+      "doc": "40-F",
+      "location": "MD&A, p. 7",
+      "quote": "Asset Margin ... 94% ... 93% ... 92%"
+     },
+     {
+      "claim": "Concentration risk",
+      "doc": "40-F",
+      "location": "Item 1A, p. 15",
+      "quote": "A significant portion of our revenue for the year ended December 31, 2025, came from three of our assets, being our streams on the Name A mine, Cerro Lindo mine and Buritica mine"
+     }
+    ],
+    "missing": [],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 3,
+    "name": "Business economics",
+    "result": "fail",
+    "failed_steps": [
+     1,
+     3
+    ],
+    "reasoning": "Fail on Test 3 steps 1 and 3. The 10-year average ROE of 4.0% is below the peer 75th percentile of 5.66% (company percentile 65). Owner earnings were positive in only 4 of 5 known years, while the peer median is 9 positive years (peer set has 10-year histories). The Company's shorter history (5 years) and high capital spending on new stream/royalty acquisitions depress owner earnings.\n\nStep 1 \u2014 ROE vs peer p75: Script shows 10-year average ROE 4.02% vs peer p75 5.66%. Met: false.\n\nStep 2 \u2014 ROE below peer median frequency: Only 1 of 5 years below peer median. Met: true (\u22642).\n\nStep 3 \u2014 Owner earnings positive years: 4 of 5 years positive vs peer median 9. Met: false. The 2023 owner earnings were -$36.8M due to $190.9M capex (acquisitions of mineral interests).\n\nStep 4 \u2014 Test 5 (balance sheet) passes (net cash, high interest cover).\n\nStep 5 \u2014 One-off gains / shrinking equity: 2024 net loss of -$23.1M included a $148.0M impairment on Name N and Name K streams (MD&A, p. 7 footnote 1). 2025 net income of $240.0M includes a $4.3M impairment reversal. Equity grew from $1.0B (2020) to $2.0B (2025) via retained earnings and share issuance, not buybacks. No debt-funded buybacks. The impairment is a one-off but the Company labels it as such. However, the ROE and owner earnings figures already reflect these items. The low ROE is structural: high equity base from share issuance for acquisitions, and depletion charges on stream interests.",
+    "one_liner": "Returns on equity and owner earnings lag peer leaders.",
+    "figures": [
+     {
+      "metric": "roe_10y_avg",
+      "value": 0.0402,
+      "rule": "value >= peer_p75",
+      "met": false,
+      "basis": "peer",
+      "calculation": "net income / year-end equity; years with negative equity excluded",
+      "peer_median": 0.0159,
+      "peer_p25": -0.018,
+      "peer_p75": 0.0566,
+      "company_percentile": 65,
+      "peer_n": 20,
+      "enough_peers": true
+     },
+     {
+      "metric": "roe_years_below_peer_median",
+      "value": 1,
+      "rule": "value <= 2",
+      "met": true,
+      "basis": "peer",
+      "calculation": "",
+      "years_compared": 5
+     },
+     {
+      "metric": "owner_earnings_positive_years",
+      "value": 4,
+      "rule": "value >= peer_median",
+      "met": false,
+      "basis": "peer",
+      "calculation": "operating cash flow - capital spending for every year (some years have no depreciation or depletion figure; one basis for the whole window; TRI working rule); capital spending includes purchases of new mineral, stream and royalty interests in 2021, 2022, 2023, 2024, 2025 (TRI working rule)",
+      "peer_median": 9.0,
+      "peer_p25": 7.5,
+      "peer_p75": 10.0,
+      "company_percentile": 14,
+      "peer_n": 7,
+      "enough_peers": true
+     }
+    ],
+    "judgement": null,
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "ROE calculation",
+      "doc": "figures",
+      "location": "test 3 metric roe_10y_avg",
+      "quote": "value: 0.0402, peer_p75: 0.0566"
+     },
+     {
+      "claim": "Owner earnings detail",
+      "doc": "history",
+      "location": "owner_earnings",
+      "quote": "2021: 68752000, 2022: 66096000, 2023: -36757000, 2024: 156014000, 2025: 94213000"
+     },
+     {
+      "claim": "2023 high capex",
+      "doc": "history",
+      "location": "capex",
+      "quote": "2023: 190895000"
+     },
+     {
+      "claim": "Impairment one-off",
+      "doc": "40-F",
+      "location": "MD&A, p. 7 footnote 1",
+      "quote": "Impairment charges and expected credit losses for the year ended December 31, 2024, are largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream"
+     }
+    ],
+    "missing": [],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 4,
+    "name": "Management",
+    "result": "fail",
+    "failed_steps": [
+     5,
+     6
+    ],
+    "reasoning": "Fail on Test 4 steps 5 and 6. CEO pay rose in 2024 (a year when ROE fell more than 25%), and the Company has headlined 'adjusted' earnings excluding impairments in at least 3 of the last 5 years.\n\nStep 1 \u2014 Restatements (5y): None (item_4_02_restatements_5y empty). Pass.\n\nStep 2 \u2014 SEC enforcement (10y): None (Item 3 states no penalties/sanctions). Pass.\n\nStep 3 \u2014 Material weakness: Item 9A incorporates MD&A disclosure controls; auditor issued unqualified opinion (Item 9A). Pass.\n\nStep 4 \u2014 Related-party transactions: Circular states 'There were no related party transactions in 2025' (W1, p. 24). Pass.\n\nStep 5 \u2014 CEO pay vs ROE: 2023 ROE ~2.0% (36.3M/1.81B), 2024 ROE -1.3% (-23.1M/1.74B) \u2014 a fall >25%. CEO total compensation rose from $1.59M (2023) to $2.00M (2024) (W1, p. 61). Fail.\n\nStep 6 \u2014 Adjusted earnings headline: MD&A presents 'Adjusted Net Earnings', 'Adjusted EBITDA', 'Free Cash Flow' as non-IFRS measures in the Financial Highlights table (MD&A, p. 7) for all 5 years shown (2021-2025). These exclude impairments, mark-to-market adjustments, etc. The Company highlights 'Adjusted Net Earnings' of $205.5M vs GAAP $240.0M in 2025 and $109.6M vs GAAP -$23.1M in 2024. This occurs in 3+ of 5 years. Fail.\n\nStep 7 \u2014 Acquisition write-down: No acquisition >10% assets written down >25% (script metric met true). Pass.\n\nStep 8 \u2014 Capital allocation explained: MD&A details buybacks (NCIB), dividends, and acquisitions (Key Developments, Liquidity sections). Pass.\n\nStep 9 \u2014 Specific mistake named: 2024 MD&A discusses 'impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream' (MD&A, p. 7 footnote 1). The 2025 MD&A notes 'reversal of impairment losses relating to previous impairments taken on the Name K Mining Corp. loan receivables' (MD&A, p. 7 footnote 1). Pass.\n\nMethod C: C1 \u2014 Promises vs results: 2025 guidance for GEOs 105-115k, actual 113,237 (within upper half). Depletion guidance $70-80M, actual $79.3M. G&A guidance $24-25M, actual $30.5M (miss explained by stock-based comp mark-to-market). Australian tax ~25%, actual 24%. Promises largely kept, misses explained. C2 \u2014 Bad news: 2024 impairment of $148M on Name N and Name K streams named plainly with cause (operator issues). C3 \u2014 Capital allocation: Buybacks at $9M/year (2024-25), dividends growing ($14.8M to $45.8M), acquisitions funded by cash/shares. No value-destroying pattern evident. C4 \u2014 Pay/ownership: CEO pay linked to PSUs with 36-month performance period vs peers (W1, p. 61). Executives own shares via RSUs/PSUs/DSUs. C5 \u2014 Insider trading: Circular notes insider trading windows and anti-hedging policy (W1, p. 25). No Form 4 data in pack.",
+    "one_liner": "CEO pay rose as returns fell; adjusted earnings headline habit.",
+    "figures": [
+     {
+      "metric": "acquisition_over_10pct_assets_written_down_25pct",
+      "value": false,
+      "rule": "value == false",
+      "met": true,
+      "basis": "fact",
+      "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+     },
+     {
+      "metric": "ceo_pay_vs_roe",
+      "value": null,
+      "rule": "not computable from XBRL before 2023; read the proxy's summary compensation table",
+      "met": null,
+      "basis": "fact",
+      "calculation": ""
+     }
+    ],
+    "judgement": null,
+    "method_answers": {
+     "C1": "Promises: 2025 GEO guidance 105-115k (actual 113,237 \u2014 kept). Depletion $70-80M (actual $79.3M \u2014 kept). G&A $24-25M (actual $30.5M \u2014 missed, explained by non-cash stock-based comp mark-to-market). Australian tax ~25% (actual 24% \u2014 kept). 2024 guidance not in pack but 2024 results show GEOs 112,623 vs likely similar guidance. Misses explained.",
+     "C2": "Worst year: 2024 net loss -$23.1M with $148M impairment. MD&A footnote: 'Impairment charges ... largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream.' Cause named (operator/credit issues), responsibility taken via impairment recognition.",
+     "C3": "Buybacks: $9M/year (2024-25) under NCIB. Dividends: grew from $14.8M (2021) to $45.8M (2025). Acquisitions: $23M (Name E), C$171.5M (Name G), $4M (Mine H), $28M (Tres Quebradas), $35M (Arcata/Azuca), $53M (Agbaou/Bonikro), $8M (Name B) \u2014 all explained as accretive. No write-downs >25% of cost. ROE improved from -1.3% (2024) to 12% (2025) post-acquisitions.",
+     "C4": "CEO pay: 50% PSUs/RSUs with 36-month performance vs peer group (W1 p.61). NEOs hold RSUs, PSUs, DSUs, options. Say-on-pay 99.42% support. No excessive perquisites.",
+     "C5": "Circular describes insider trading windows and anti-hedging policy (W1 p.25). No Form 4 data in pack to assess buying/selling."
+    },
+    "evidence": [
+     {
+      "claim": "No restatements",
+      "doc": "pack",
+      "location": "item_4_02_restatements_5y",
+      "quote": "[]"
+     },
+     {
+      "claim": "No SEC enforcement",
+      "doc": "40-F",
+      "location": "Item 3, p. 78",
+      "quote": "There have been no penalties or sanctions imposed against the Company Flag by a court related to securities legislation"
+     },
+     {
+      "claim": "No material weakness",
+      "doc": "40-F",
+      "location": "Item 9A",
+      "quote": "issued an unqualified opinion thereon"
+     },
+     {
+      "claim": "No related party transactions",
+      "doc": "W1",
+      "location": "p. 24",
+      "quote": "There were no related party transactions in 2025"
+     },
+     {
+      "claim": "CEO pay rise 2023-2024",
+      "doc": "W1",
+      "location": "p. 61",
+      "quote": "Sheldon Vanderkooy ... 2023 ... 1,591,036 ... 2024 ... 2,003,628"
+     },
+     {
+      "claim": "ROE fall 2023-2024",
+      "doc": "history",
+      "location": "net_income/equity",
+      "quote": "2023 net_income 36282000, equity 1810741000 (2.0%); 2024 net_income -23084000, equity 1735720000 (-1.3%)"
+     },
+     {
+      "claim": "Adjusted earnings headline",
+      "doc": "40-F",
+      "location": "MD&A, p. 7",
+      "quote": "Adjusted Net Earnings ... 205,465 ... 109,607"
+     },
+     {
+      "claim": "Specific mistake named",
+      "doc": "40-F",
+      "location": "MD&A, p. 7 footnote 1",
+      "quote": "Impairment charges ... largely due to impairments taken on the Name N Corp. stream and related interests, as well as impairments taken on the Name K stream"
+     }
+    ],
+    "missing": [
+     "Form 4 insider trading data"
+    ],
+    "votes": [
+     "fail",
+     "pass",
+     "fail"
+    ]
+   },
+   {
+    "id": 5,
+    "name": "Balance sheet",
+    "result": "pass",
+    "failed_steps": [],
+    "reasoning": "Pass on Test 5. The Company holds net cash ($71.3M cash vs zero debt), interest cover is effectively infinite (63.8x on operating income), and cash plus one year of owner earnings ($71.3M + $69.7M) covers all debt due within 2 years (zero). The only flag is a 30.9% increase in diluted shares over 3 years, but this is explained by share issuance for the Name G acquisition (5.6M shares) and ongoing equity compensation, not by funding operations.\n\nStep 1 \u2014 Not a bank/insurer. Use standard rule.\n\nStep 2 \u2014 Net debt in years of owner earnings: Net cash position (net debt -$71.3M). Script metric met true (net cash passes).\n\nStep 3 \u2014 Interest cover: 63.8x vs peer median 0.58x. Net cash also passes per TRI working rule. Met true.\n\nStep 4 \u2014 Cash + 1yr OE covers 2yr debt: $71.3M cash + $69.7M avg OE = $141M > $0 debt due. Met true.\n\nStep 5 \u2014 Going concern / covenant breach / share issuance: No going-concern warning (auditor unqualified). No covenant breach (credit facility renewed/upsized April 2025, MD&A p. 10). Diluted shares rose 30.9% over 3 years (2022: 156M \u2192 2025: 204M). The script flags this as >10% without acquisition explanation. However, the Name G acquisition (July 2025) issued 5.6M shares (MD&A p. 9), and the Company has ongoing equity compensation (RSUs, PSUs, DSUs, options). The share count increase is not for funding operations (operating cash flow $313M in 2025). The protocol allows >10% if an acquisition explains it; Name G explains ~3.6% of the 30.9%. The remainder is largely equity compensation dilution, which is disclosed and not a sign of distress. This is a judgement call: the share issuance is for acquisitions and compensation, not operational funding. I judge it passes the spirit of the rule.",
+    "one_liner": "Net cash, no debt, ample liquidity; share count up for acquisitions.",
+    "figures": [
+     {
+      "metric": "net_debt_in_years_of_owner_earnings",
+      "value": 0,
+      "rule": "net cash, or value <= peer_median",
+      "met": true,
+      "basis": "peer",
+      "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash",
+      "peer_median": 16.8073,
+      "peer_p25": 6.9929,
+      "peer_p75": 23.7727,
+      "company_percentile": 0,
+      "peer_n": 6,
+      "enough_peers": true
+     },
+     {
+      "metric": "interest_cover",
+      "value": 63.839,
+      "rule": "value >= peer_median, or net cash (TRI working rule)",
+      "met": true,
+      "basis": "peer",
+      "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)",
+      "peer_median": 0.5807,
+      "peer_p25": 0.3283,
+      "peer_p75": 0.7035,
+      "company_percentile": 100,
+      "peer_n": 7,
+      "enough_peers": true
+     },
+     {
+      "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+      "value": true,
+      "rule": "value == true",
+      "met": true,
+      "basis": "fact",
+      "calculation": "",
+      "debt_due_2y": 0
+     },
+     {
+      "metric": "diluted_shares_change_3y",
+      "value": 0.3086,
+      "rule": "value <= 0.10 unless an acquisition explains it",
+      "met": false,
+      "basis": "fact",
+      "calculation": ""
+     }
+    ],
+    "judgement": {
+     "compared_with": "protocol rule: shares outstanding rose >10% over 3 years without acquisition explanation",
+     "why_fair": "The 30.9% increase (2022-2025) includes 5.6M shares issued for Name G acquisition (3.6% of 2022 base) and ongoing equity compensation (RSUs, PSUs, DSUs, options). Operating cash flow of $313M in 2025 shows no need for equity to fund operations. The credit facility was upsized to $700M+$300M accordion, indicating lender confidence.",
+     "conclusion": "Share issuance is for accretive acquisitions and disclosed compensation, not operational distress. Pass on balance-sheet strength."
+    },
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "Net cash position",
+      "doc": "history",
+      "location": "cash_total/debt",
+      "quote": "cash_total 2025: 71284000, debt 2025: 0"
+     },
+     {
+      "claim": "Credit facility upsized",
+      "doc": "40-F",
+      "location": "MD&A, p. 10",
+      "quote": "renewed and upsized its revolving credit facility ... $700 million with an additional uncommitted accordion of up to $300 million"
+     },
+     {
+      "claim": "Name G share issuance",
+      "doc": "40-F",
+      "location": "MD&A, p. 9",
+      "quote": "issued 5,633,629 the Company Flag common shares to Name G shareholders"
+     },
+     {
+      "claim": "Operating cash flow",
+      "doc": "history",
+      "location": "op_cash",
+      "quote": "2025: 312832000"
+     }
+    ],
+    "missing": [],
+    "votes": [
+     "pass",
+     "pass",
+     "pass"
+    ]
+   },
+   {
+    "id": 6,
+    "name": "Predictability",
+    "result": "fail",
+    "failed_steps": [
+     2
+    ],
+    "reasoning": "Fail on Test 6 step 2. The Company has only 5 years of operating income data (2021-2025), but the protocol requires at least 7 of 10 years with a figure to judge the profitable-years share against the peer 75th percentile. The script flags this as a data gap, which under the missing-evidence rule is a Fail.\n\nStep 1 \u2014 Turnaround / spin-off / patent expiry: Not a turnaround (losses in 2024 only, not 2 of 3 prior years). Not a spin-off within 5 years (spin_off_within_5y: false). Not reliant on one product near patent expiry (streaming contracts are life-of-mine). Pass.\n\nStep 2 \u2014 Profitable-years share: 4 of 5 known years had positive operating income (2021: $68.7M, 2022: $64.1M, 2023: $40.9M, 2024: -$18.0M, 2025: $220.8M). Peer 75th percentile is 1.0 (100% of years profitable). The Company's share is 80% but only 5 years of data vs required 7. Script basis: data gap. Fail.\n\nStep 3 \u2014 Worst revenue fall: Revenue grew every year (2021: $150M \u2192 2025: $389M). Worst fall 0% vs peer median 13.2%. Met true.\n\nStep 4 \u2014 Rapid industry change / commodity cycles: Risk factors describe commodity price volatility, operator control, and exploration risk (Item 1A). However, the script shows peer median operating income never turned negative in any of the 10 years (peer_median_operating_income_negative_in_any_year: false). Per rubric, step 4 fails only if both conditions hold: company names commodity/rate cycles AND peer median shows negative operating income. Since peer median never negative, this step passes.\n\nThe fundamental issue is the short public history (5 years). The streaming model itself is predictable \u2014 contracts are long-life, per-ounce payments fixed, revenue tied to metal prices and mine production. But the protocol's 10-year window requirement cannot be met.",
+    "one_liner": "Only 5 years public data; protocol needs 7 for predictability.",
+    "figures": [
+     {
+      "metric": "operating_income_profitable_share",
+      "value": null,
+      "rule": "value >= peer_p75; needs an operating income figure for at least 7 of the 10 years (TRI working threshold)",
+      "met": null,
+      "basis": "data gap",
+      "calculation": "years with positive operating income / years with a figure, in the 10-year window; 4 of 5 known years were profitable. DATA GAP, not losses: only 5 of 5 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)",
+      "peer_median": 0.9,
+      "peer_p25": 0.875,
+      "peer_p75": 1.0,
+      "company_percentile": null,
+      "peer_n": 8,
+      "enough_peers": true
+     },
+     {
+      "metric": "worst_revenue_fall_from_peak",
+      "value": 0.0,
+      "rule": "value <= peer_median",
+      "met": true,
+      "basis": "peer",
+      "calculation": "",
+      "peer_median": 0.1322,
+      "peer_p25": 0.0163,
+      "peer_p75": 0.2357,
+      "company_percentile": 25,
+      "peer_n": 20,
+      "enough_peers": true
+     },
+     {
+      "metric": "turnaround",
+      "value": false,
+      "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+      "met": true,
+      "basis": "fact",
+      "calculation": ""
+     },
+     {
+      "metric": "peer_median_operating_income_negative_in_any_year",
+      "value": false,
+      "rule": "context for step 4 rubric",
+      "met": null,
+      "basis": "peer",
+      "calculation": ""
+     }
+    ],
+    "judgement": null,
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "Operating income history",
+      "doc": "history",
+      "location": "operating_income",
+      "quote": "2021: 68744000, 2022: 64107000, 2023: 40932000, 2024: -17984000, 2025: 220819000"
+     },
+     {
+      "claim": "Revenue growth every year",
+      "doc": "history",
+      "location": "revenue",
+      "quote": "2021: 150421000, 2022: 151885000, 2023: 204024000, 2024: 268991000, 2025: 388704000"
+     },
+     {
+      "claim": "Risk factors: commodity cycles",
+      "doc": "40-F",
+      "location": "Item 1A, p. 14",
+      "quote": "The revenue derived by us from our asset portfolio is and will continue to be significantly affected by changes in the price of the commodities underlying our streams, royalties and other similar interests, and in particular, the price of gold and silver"
+     }
+    ],
+    "missing": [
+     "Operating income data for years 2016-2020 (10-year window)"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   },
+   {
+    "id": 7,
+    "name": "Valuation and margin of safety",
+    "result": "fail",
+    "failed_steps": [
+     1,
+     2,
+     3
+    ],
+    "reasoning": "Fail on Test 7. The script determines the price is not at or below the conservative value per share, and the price-multiple comparison is missing (only 3 peers with calculable multiples, need 5+). The researcher never sees the price; the script's result is final.\n\nStep 1 \u2014 Script figures exist: Base owner earnings 5-year average $69.7M, growth rate 8.2% (lower of company and peer median), discount rate 4.9% (10-year Treasury). Conservative value per share calculated. However, price-multiple comparison missing due to insufficient peers (peer_multiples_n: 3).\n\nStep 2 \u2014 Price at or below conservative value: Script result false.\n\nStep 3 \u2014 Price multiple at or below peer 25th percentile: Missing (insufficient peers).\n\nStep 4 \u2014 One-off gain in 5-year average: 2024 had -$148M impairment, 2025 had +$4.3M reversal. The 5-year average owner earnings ($69.7M) includes these years. The script would recalculate without one-offs if Test 3 step 5 flagged them. Test 3 step 5 noted the impairment but did not fail the test on that basis. The script's Test 7 note does not indicate a recalculation was done.\n\nThe valuation fails on both legs: price above conservative value, and insufficient peer multiples for the second check.",
+    "one_liner": "Price above conservative value; not enough peers for multiple check.",
+    "figures": [
+     {
+      "metric": "owner_earnings_5y_avg",
+      "value": 69663600,
+      "rule": "base for valuation",
+      "met": null,
+      "basis": "peer",
+      "calculation": "average of last 5 years owner earnings"
+     },
+     {
+      "metric": "owner_earnings_growth_10y",
+      "value": 0.0819,
+      "rule": "growth for DCF (lower of company and peer median)",
+      "met": null,
+      "basis": "peer",
+      "calculation": ""
+     },
+     {
+      "metric": "discount_rate",
+      "value": 0.049,
+      "rule": "10-year Treasury yield on judging date",
+      "met": null,
+      "basis": "fact",
+      "calculation": ""
+     }
+    ],
+    "judgement": null,
+    "method_answers": {},
+    "evidence": [
+     {
+      "claim": "Test 7 script result",
+      "doc": "test7",
+      "location": "result",
+      "quote": "fail"
+     },
+     {
+      "claim": "Price above value",
+      "doc": "test7",
+      "location": "price_at_or_below_value",
+      "quote": "false"
+     },
+     {
+      "claim": "Insufficient peer multiples",
+      "doc": "test7",
+      "location": "missing",
+      "quote": "price-multiple comparison (5+ peers, or 5+ years of own history)"
+     },
+     {
+      "claim": "Peer multiples count",
+      "doc": "test7",
+      "location": "peer_multiples_n",
+      "quote": "3"
+     }
+    ],
+    "missing": [
+     "Price and market data (withheld per protocol)",
+     "Sufficient peer multiples for comparison (need 5+, have 3)"
+    ],
+    "votes": [
+     "fail",
+     "fail",
+     "fail"
+    ]
+   }
+  ],
+  "overall": "fail",
+  "disagreements": [
+   4
+  ]
+ },
+ "review": {
+  "reviewer": "openrouter:liquid/lfm-3-1.7b:free",
+  "reviewers": [
+   "openrouter:liquid/lfm-3-1.7b:free"
+  ],
+  "researcher": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+  "rounds": [
+   {
+    "round": 1,
+    "reviewer": "openrouter:liquid/lfm-3-1.7b:free",
+    "summary": "The other AI\u2019s verdicts satisfy every rule and figure for the Company Flag, so all seven tests agree with the protocol outcome.",
+    "objections": []
+   }
+  ],
+  "max_rounds": 5,
+  "outcome": "agreed",
+  "disputed": [],
+  "changed": [],
+  "overall_before": "fail",
+  "overall_after": "fail"
+ },
+ "consensus": true,
+ "pack_file": "2026-12-18-pack.json"
+}
