@@ -343,12 +343,49 @@ def wc_entry(evs, dcs, row, source="Tiingo", new=()):
                            f"(value per share {t7['conservative_value_per_share']}, multiple {t7['price_multiple']} vs {t7['peer_multiple_p25']}).", test7=t7)
 
 
+def waiting_reviews(evs):
+    """Warren–Charlie reviews saved from the desk (decided_at, no price) that still wait for the first close after them:
+    a sale, or a hold with a top-up allowed (topup_max above 0). Answered by an entry carrying the review's seq."""
+    answered = {e.get("review_seq") for e in evs if e.get("review_seq") is not None}
+    wc = held(evs, "wc")
+    return [e for e in evs if e["type"] == "review" and e.get("decided_at") and e.get("price") is None and e["seq"] not in answered
+            and e["id"] in wc and (e["result"] == "exit" or (e.get("topup_max") or 0) > 0)]
+
+
+def review_fill(evs, rv, row, source="Tiingo", new=()):
+    """What a desk review does at the first close after it was saved: the sale; or the top-up if Test 7, re-run at that
+    close on the newest stored figures (splits since included), still passes; or a note saying why there is none."""
+    import evidence
+    cid, d7, close = rv["id"], row["date"][:10], row["close"]
+    tag = dict(review_seq=rv["seq"], source=f"{source} close, the first close after the review")
+    if rv["result"] == "exit":
+        return dict(type="exit", date=d7, portfolio="wc", id=cid, rule=rv["rule"], price=close, **tag)
+    note = dict(type="note", date=d7, id=cid, topic="test7_recheck", review_seq=rv["seq"])
+    av = [e for e in evs if e["type"] == "ai_verdict" and e["id"] == cid and e["date"] <= rv["date"] and (e.get("test7") or {}).get("conservative_value_per_share")]
+    if not av:
+        return dict(note, text="No top-up after the review: there are no stored Test 7 figures to re-run at the first close after it.")
+    stored = av[-1]["test7"]
+    since = stored.get("as_of") or av[-1]["date"]
+    split, seen = 1.0, set()
+    for e in list(evs) + list(new):
+        x = ledger.ex_date(e, "split") if e.get("id") == cid else None
+        if x and since < x <= d7 and (x, e.get("ratio")) not in seen:
+            seen.add((x, e.get("ratio")))
+            split *= e.get("ratio") or 1.0
+    t7 = evidence.retest7(stored, close, split)
+    if t7["result"] == "pass":
+        return dict(type="buy", date=d7, portfolio="wc", id=cid, price=close, kind="topup", topup_max=rv["topup_max"], test7="pass",
+                    margin_of_safety=t7["margin_of_safety"], **tag)
+    return dict(note, text=f"No top-up after the review: at the close of {close} the price test no longer passes "
+                           f"(value per share {t7['conservative_value_per_share']}, multiple {t7['price_multiple']} vs {t7['peer_multiple_p25']}).", test7=t7)
+
+
 def follows_on(last, day, sessions):
     """True if a row for `day` leaves no trading day missing after the last stored close (sessions: SPY's days)."""
     return day == last or (last in sessions and day in sessions and sessions.index(day) == sessions.index(last) + 1)
 
 
-def read_company(evs, cid, start0, draws, passes, rows=None, source="Tiingo"):
+def read_company(evs, cid, start0, draws, passes, rows=None, source="Tiingo", reviews=None):
     """Store one company's new closes and return the entries they call for (dividends, splits, buys).
     rows: its new daily rows if they were fetched already; otherwise they are read here, with the LOOKBACK days before.
     source: where the rows came from, as it is written on the entries."""
@@ -378,6 +415,10 @@ def read_company(evs, cid, start0, draws, passes, rows=None, source="Tiingo"):
         row = first_close(buy_session(e) if e.get("decided_at") else e["date"]) if e["id"] == cid else None
         if row:
             new.append(wc_entry(evs, e, row, source, new))
+    for e in (waiting_reviews(evs) if reviews is None else reviews):
+        row = first_close(buy_session(e)) if e["id"] == cid else None
+        if row:
+            new.append(review_fill(evs, e, row, source, new))
     return new
 
 

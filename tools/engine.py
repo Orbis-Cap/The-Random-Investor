@@ -58,6 +58,12 @@ def late_dividend(ev):
     return ev["type"] == "correction" and ev.get("adds") == "dividend"
 
 
+def pending_review(ev):
+    """A Warren–Charlie review saved from the desk (it carries decided_at and no price): what it decides happens at the
+    first close after it, through an entry of its own. Older reviews carry their price, or sell at their own day's close."""
+    return ev.get("type") == "review" and bool(ev.get("decided_at")) and ev.get("price") is None
+
+
 def late_split(ev):
     """True for a correction entry that adds a split the record missed on its ex-date."""
     return ev["type"] == "correction" and ev.get("adds") == "split"
@@ -331,6 +337,7 @@ def run(events, data, params, as_of):
         if d in ex_dates:
             entitled[d] = {k: {cid: (pos, pos["shares"]) for cid, pos in p.pos.items()} for k, p in pf.items()}
         # events are processed in log order; buys carry their recorded close
+        topups = []
         for ev in todays:
             t, now = ev["type"], ev
             cid = ev.get("id")
@@ -370,6 +377,9 @@ def run(events, data, params, as_of):
                         p.cash += fresh
                         bench_buy(p, d, fresh)
                     p.buy(d, cid, ev["price"], stake, meta, kind, deposit=False)
+                elif kind == "topup" and ev.get("review_seq") is not None:
+                    topups.append(ev)   # after the day's sales, whose cash can pay for it
+                    continue
                 else:
                     p.buy(d, cid, ev["price"], params["stake"], meta, kind, deposit=False)
                 paid = "" if not new_money or fresh >= params["stake"] - 0.005 else (
@@ -486,11 +496,30 @@ def run(events, data, params, as_of):
         for ev in revs:
             cid, now = ev["id"], ev
             reviews.setdefault(cid, []).append(ev)
+            if pending_review(ev):
+                # saved from the desk: sold, or topped up, at the first close after it was saved, by the entry the price
+                # job writes then (an exit, or a buy with review_seq), never at a close already known when it was saved
+                if cid in p.pos:
+                    hist(cid, d, f"{REVIEW_WORDS.get(ev['kind'], 'Review')}: " + (
+                        "to be sold from the Warren–Charlie Portfolio at the first close after this review, because "
+                        f"{RULE_WORDS.get(ev['rule'], ev['rule'])}" if ev["result"] == "exit" else
+                        "kept" + (f"; up to {usd(ev['topup_max'])} more is bought at the first close after it if the price "
+                                  "test still passes then" if (ev.get("topup_max") or 0) > 0 else "")))
+                continue
             if ev["result"] == "exit" and cid in p.pos:
                 price = sale_price(ev, p, d)
                 p.sell(d, cid, price, ev["rule"], companies.get(cid, {}))
                 hist(cid, d, f"{REVIEW_WORDS.get(ev['kind'], 'Review')}: sold from the Warren–Charlie Portfolio at {usd(price)} a share, because {RULE_WORDS.get(ev['rule'], ev['rule'])}")
-        for ev in sorted([e for e in revs if e["result"] == "hold"], key=lambda e: -float(e.get("margin_of_safety") or 0)):
+        for ev in sorted(topups, key=lambda e: -float(e.get("margin_of_safety") or 0)):   # largest margin of safety first
+            cid, now = ev["id"], ev
+            if cid in p.pos and p.cash > 1:
+                amt = min(p.cash, ev["topup_max"])
+                p.buy(d, cid, ev["price"], amt, companies.get(cid, {}), "topup", deposit=False)
+                hist(cid, d, f"Top-up after the review: {usd(amt)} more bought from Cash at {usd(ev['price'])} a share, the first close "
+                             "after the review, with the price test run again at that price")
+            elif cid in p.pos:
+                hist(cid, d, "Top-up after the review: none, as there was no Cash")
+        for ev in sorted([e for e in revs if e["result"] == "hold" and not pending_review(e)], key=lambda e: -float(e.get("margin_of_safety") or 0)):
             cid, now = ev["id"], ev
             if cid in p.pos and ev.get("test7") == "pass" and p.cash > 1:
                 price = ev.get("price") or prices(cid, d)

@@ -1451,9 +1451,9 @@ def cmd_go_live(args):
 
 
 def stamp_decision(ev, not_before=None):
-    """P5: a decision's time is never earlier than when it reached the repo, so a backdated
-    browser clock can't pick a close that was already known."""
-    if ev.get("type") != "owner_decision":
+    """P5: a decision's time (an owner decision, or a review saved from the desk) is never earlier than when it reached
+    the repo, so a backdated browser clock can't pick a close that was already known."""
+    if ev.get("type") not in ("owner_decision", "review") or (ev["type"] == "review" and not ev.get("decided_at")):
         return ev
     now = dt.datetime.now(dt.timezone.utc)
     floor = not_before or now

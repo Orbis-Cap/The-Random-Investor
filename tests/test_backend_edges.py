@@ -477,3 +477,42 @@ def test_the_watchdog_sees_a_live_site_left_behind(tmp_path, monkeypatch):
     assert watchdog.live_site_behind(now, lambda u: {"meta": {"head": "old", "built": "2027-01-03T22:00Z", "events": 9}}) is False
     assert opened and opened[0].startswith("The live site is behind the record")
     assert watchdog.live_site_behind(dt.datetime(2027, 1, 4, 23, 0, tzinfo=dt.timezone.utc), lambda u: 1 / 0) is None   # still deploying
+
+
+# ---------------------------------------------------------------- a review saved from the desk acts at the next close
+def test_a_desk_review_sells_and_tops_up_only_at_the_first_close_after_it(repo, monkeypatch):
+    stored = dict(conservative_value_per_share=50.0, base_owner_earnings=500.0, diluted_shares=100.0, peer_multiple_p25=20.0, as_of="2026-03-04")
+    start(repo, DRAW, BUY, {**VERDICT, "date": "2026-03-04", "result": "pass", "tests": P7, "test7": stored},
+          {**DECIDE, "date": "2026-03-05", "decision": "pass", "tests": {k: "pass" for k in T7}},
+          dict(type="buy", date="2026-03-06", portfolio="wc", id="A", price=10.0, kind="entry"),
+          dict(type="dividend", date="2026-03-10", id="A", amount=5.0))    # $500 of Cash for the top-up
+    # saved on a Friday evening: the Friday close is already known, so neither the sale nor the top-up may use it
+    keep = dict(type="review", date="2026-03-13", portfolio="wc", id="A", kind="quarterly", result="hold", note="fine",
+                decided_at="2026-03-13T23:10:00Z", topup_max=300.0)
+    start(repo, keep)
+    rv = [e for e in log(repo) if e["type"] == "review"][-1]
+    assert prices.waiting_reviews(log(repo)) == [rv] and common.buy_session(rv) == "2026-03-16"
+    buy = prices.review_fill(log(repo), rv, dict(date="2026-03-16", close=12.0))
+    assert buy["type"] == "buy" and buy["kind"] == "topup" and buy["price"] == 12.0 and buy["review_seq"] == rv["seq"]
+    late_fail = prices.review_fill(log(repo), rv, dict(date="2026-03-16", close=80.0))
+    assert late_fail["type"] == "note" and "no longer passes" in late_fail["text"]
+    start(repo, buy)
+    assert prices.waiting_reviews(log(repo)) == []
+    sell = dict(type="review", date="2026-03-20", portfolio="wc", id="A", kind="event", result="exit", rule="X2", note="moat gone",
+                decided_at="2026-03-20T22:00:00Z")
+    start(repo, sell)
+    assert "A" in common.held(log(repo), "wc")                       # still held until the next close
+    rv2 = [e for e in log(repo) if e["type"] == "review"][-1]
+    ex = prices.review_fill(log(repo), rv2, dict(date="2026-03-23", close=8.15))
+    assert ex == dict(type="exit", date="2026-03-23", portfolio="wc", id="A", rule="X2", price=8.15, review_seq=rv2["seq"],
+                      source="Tiingo close, the first close after the review")
+    data = dict(prices={"A": S(("2026-03-02", 10.0), ("2026-03-13", 13.07), ("2026-03-16", 12.0), ("2026-03-20", 13.07), ("2026-03-23", 8.15))},
+                SPY=S(("2026-03-02", 100.0)), RSP=S(("2026-03-02", 100.0)), TBILL=S(("2026-03-02", 0.0)))
+    before = engine.run(ledger.effective(log(repo)), data, PARAMS, "2026-03-22")["portfolios"]["wc"]
+    assert [p["id"] for p in before["positions"] if p.get("exit") is None or not p["exit"]] == ["A"]
+    start(repo, ex)
+    assert "A" not in common.held(log(repo), "wc") and prices.waiting_reviews(log(repo)) == []
+    wc = engine.run(ledger.effective(log(repo)), data, PARAMS, "2026-03-24")["portfolios"]["wc"]
+    p = wc["positions"][0]
+    assert p["exit"]["price"] == 8.15 and p["exit"]["date"] == "2026-03-23" and abs(p["invested"] - 1300.0) < 0.01   # $300 at $12
+    assert abs(p["shares"] - (100 + 300 / 12)) < 1e-6
