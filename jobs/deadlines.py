@@ -54,20 +54,25 @@ def redraw_reviews(evs, on):
 
 
 def dividend_cuts(evs, on, factor=0.75):
-    """Warren-Charlie holdings whose newest dividend is under 75% of the median of the four before it: [{id, date,
-    amount, before}]. A cut is material news for a review (R2); a special dividend in the four before can set this off
-    too, so the reminder asks the owner to check. Missed or stopped dividends are not detected here."""
+    """Warren-Charlie holdings whose newest dividend is under 75% of the one paid at the same time a year earlier (the
+    ex-date nearest a year back, within 45 days): [{id, date, amount, before}]. Comparing the same season means a
+    company that pays unevenly (a large final and a small interim, or a variable payout) never has its small payment
+    taken for a cut. A special dividend a year ago can still set this off, so the reminder asks the owner to check."""
     out, wc = [], held(evs, "wc")
     for cid in sorted(wc):
         divs = sorted((ledger.ex_date(e, "dividend"), e["amount"]) for e in evs if e.get("id") == cid and ledger.ex_date(e, "dividend")
                       and isinstance(e.get("amount"), (int, float)) and ledger.ex_date(e, "dividend") <= on)
-        if len(divs) < 3:
+        if len(divs) < 2:
             continue
-        before = sorted(a for _, a in divs[-5:-1])
-        mid = (before[len(before) // 2] + before[(len(before) - 1) // 2]) / 2
         d, amt = divs[-1]
-        if mid > 0 and amt < factor * mid:
-            out.append(dict(id=cid, date=d, amount=amt, before=round(mid, 6)))
+        back = dt.date.fromisoformat(d) - dt.timedelta(days=365)
+        near = [(abs((dt.date.fromisoformat(x) - back).days), a) for x, a in divs[:-1]]
+        near = [n for n in near if n[0] <= 45]
+        if not near:
+            continue          # nothing paid at that time last year: no like-for-like payment to compare with
+        before = min(near)[1]
+        if before > 0 and amt < factor * before:
+            out.append(dict(id=cid, date=d, amount=amt, before=round(before, 6)))
     return out
 
 
@@ -99,7 +104,7 @@ def reminders(on, params):
                     f"{m['closes']}. Run the research job for {m['id']} (kind: review), then record the review on the owner desk."))
     for c in dividend_cuts(evs, on):
         t = company(evs, c["id"]).get("ticker", c["id"])
-        why = f"Dividend of ${c['amount']:g} a share (ex-date {c['date']}), against ${c['before']:g} before"
+        why = f"Dividend of ${c['amount']:g} a share (ex-date {c['date']}), against ${c['before']:g} at the same time last year"
         review_due("event", c["id"], c["date"], why)
         out.append((f"divcut|{c['id']}|{c['date']}", f"Event review due: {t} cut its dividend ({c['date']})",
                     f"{why}. A dividend cut is material news (rule R2): look at why, then record a review on the owner desk. "

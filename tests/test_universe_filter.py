@@ -23,6 +23,12 @@ OUT = {
     "RAC.U": "Rithm Acquisition Corp. Units (each consists of one Class A Ordinary Share and one-third of one redeemable Warrant)",
     "EVAC.U": "EQV Ventures Acquisition Corp. II Units, each unit consists of one Class A ordinary share and one-third of one redeemable warrant",
     "ABCR": "ABC Acquisition Corp - Rights",
+    "TVC": "Tennessee Valley Authority Common Stock",                    # a federal corporation's power bonds
+    "TVE": "Tennessee Valley Authority",
+    "ABCW": "ABC Acquisition Corp - Warrants to purchase Common Stock",
+    "ABCU": "ABC Acquisition Corp - Units, each consisting of one share of Common Stock and one Right",
+    "SNDK": "Sandisk Corporation - Common Stock When-Issued",
+    "CHSCN": "CHS Inc - Preferred Class B Series 2 Reset Rate",
     "GJT": "Synthetic Fixed-Income Securities, Inc. Floating Rate Structured Repackaged Asset-Backed Trust Securities Certificates, Series 2006-3",
 }
 IN = {
@@ -63,6 +69,13 @@ IN = {
     "UPS": "United Parcel Service, Inc. Common Stock",
     "U": "Unity Software Inc. Common Stock",
     "RMV": "Rightmove Holdings Inc. - Common Stock",
+    "PFBC": "Preferred Bank - Common Stock",                               # a word in the company's own name never decides it
+    "UNT": "Unit Corporation Common Stock",
+    "JPC": "Nuveen Preferred & Income Opportunities Fund",
+    "PTA": "Cohen & Steers Tax-Advantaged Preferred Securities and Income Fund Common Shares of Beneficial Interest",
+    "VBF": "Invesco Bond Fund Common Stock",
+    "ITUB": "Itau Unibanco Banco Holding SA American Depositary Shares (Each repstg 500 Preferred shares)",
+    "SUNC": "SunocoCorp LLC Common Units, representing limited liability company interests",
 }
 
 

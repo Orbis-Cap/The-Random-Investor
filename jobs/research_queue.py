@@ -142,7 +142,7 @@ def main():
         except Exception:
             req = {}
         cid = req.get("id")
-        if isinstance(cid, str) and re.fullmatch(r"CIK\d{10}", cid) and req.get("own") in ("entry", "review"):
+        if isinstance(cid, str) and re.fullmatch(r"CIK\d{10}(-[A-Z.]{1,8})?", cid) and req.get("own") in ("entry", "review"):
             uploads.append((f, cid, req["own"]))
             continue
         if isinstance(cid, str) and cid.startswith("CIK") and cid not in asked:

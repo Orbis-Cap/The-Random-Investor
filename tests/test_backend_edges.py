@@ -447,12 +447,20 @@ def test_filings_put_reviews_on_the_desk_list(repo, monkeypatch):
 
 def test_a_dividend_cut_asks_for_a_review(repo, monkeypatch):
     held_by_wc(repo)
-    for d, a in (("2026-03-10", 0.5), ("2026-06-10", 0.5), ("2026-09-10", 0.52)):
-        start(repo, dict(type="dividend", date=d, id="A", amount=a))
-    assert deadlines.dividend_cuts(log(repo), "2026-12-22") == []
-    start(repo, dict(type="dividend", date="2026-12-10", id="A", amount=0.2))
-    cut = deadlines.dividend_cuts(log(repo), "2026-12-22")
-    assert [(c["id"], c["date"], c["amount"]) for c in cut] == [("A", "2026-12-10", 0.2)]
+    evs = log(repo) + [dict(type="dividend", date=d, id="A", amount=0.5) for d in
+                       ("2026-03-10", "2026-06-10", "2026-09-10", "2026-12-10", "2027-03-10", "2027-06-10", "2027-09-10", "2027-12-10")]
+    assert deadlines.dividend_cuts(evs, "2028-03-22") == []
+    evs.append(dict(type="dividend", date="2028-03-10", id="A", amount=0.1))
+    cut = deadlines.dividend_cuts(evs, "2028-03-22")
+    assert [(c["id"], c["date"], c["amount"], c["before"]) for c in cut] == [("A", "2028-03-10", 0.1, 0.5)]
+
+
+def test_an_uneven_payer_is_not_taken_for_a_cut(repo, monkeypatch):
+    held_by_wc(repo)
+    evs = log(repo)
+    for y in (2026, 2027, 2028):     # a large final dividend and a small interim one, every year
+        evs += [dict(type="dividend", date=f"{y}-04-10", id="A", amount=0.9), dict(type="dividend", date=f"{y}-10-10", id="A", amount=0.1)]
+    assert deadlines.dividend_cuts(evs, "2028-12-22") == []
 
 
 def test_the_watchdog_sees_a_live_site_left_behind(tmp_path, monkeypatch):
