@@ -162,6 +162,9 @@ function lines(t) { return _lines(t); }
 const _lines = t => t.split("\n").filter(Boolean).map(l => { try { return unseal(JSON.parse(l)); } catch { return null; } }).filter(Boolean);
 const publicView = c => ({ id: c.id, name: c.name, body: c.body, at: c.at, ...(c.parent ? { parent: c.parent } : {}) });
 
+// A reply is only shown under its comment: one that arrived just as its comment was removed stays off the page.
+export const together = rows => { const ids = new Set(rows.map(c => c.id)); return rows.filter(c => !c.parent || ids.has(c.parent)); };
+
 // comments/counts.json: {thread: approved comments, replies included}. Built from the thread files the first time.
 export async function bumpCount(thread, by = 1) {
   await ensureBranch();
@@ -184,7 +187,7 @@ async function rebuildCounts() {
   const out = {};
   if (!r.ok) return out;
   for (const f of (await r.json()).filter(f => f.type === "file" && f.name.endsWith(".jsonl")))
-    out[f.name.slice(0, -6)] = lines((await getFile(f.path)).text).length;
+    out[f.name.slice(0, -6)] = together(lines((await getFile(f.path)).text)).length;
   return out;
 }
 async function readCounts() {
@@ -415,7 +418,7 @@ export default async function handler(req, res) {
     res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30");
     try {
       const [cs, vf] = await cached("t|" + thread, () => Promise.all([getFile(`comments/${thread}.jsonl`), readVotes()]));
-      return res.status(200).json({ comments: lines(cs.text).map(publicView), votes: tally(vf.all.t[thread] || {}) });
+      return res.status(200).json({ comments: together(lines(cs.text)).map(publicView), votes: tally(vf.all.t[thread] || {}) });
     } catch { return res.status(200).json({ comments: [], note: "storage unavailable" }); }
   }
   if (req.method !== "POST") return res.status(405).json({ error: "GET or POST" });

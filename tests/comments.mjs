@@ -8,7 +8,7 @@ process.env.ADMIN_PATH = "a-long-secret-desk-path-0123";
 
 delete process.env.GEMINI_API_KEY; delete process.env.OPENROUTER_API_KEY;
 const files = new Map();   // path -> {text, sha}
-let n = 0, puts = [], failNext = 0;
+let n = 0, puts = [], failNext = 0, failOn = "";
 globalThis.fetch = async (url, opt = {}) => {
   const u = new URL(url), m = u.pathname.match(/\/contents\/(.+)$/), method = opt.method || "GET";
   const res = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
@@ -24,6 +24,7 @@ globalThis.fetch = async (url, opt = {}) => {
   }
   if (method === "PUT") {
     puts.push(p);
+    if (p === failOn) return res(500, {});
     if (failNext) { failNext--; return res(403, { message: "secondary rate limit" }); }
     const b = JSON.parse(opt.body), f = files.get(p);
     if (f && b.sha !== f.sha) return res(409, {});
@@ -235,6 +236,29 @@ console.log("comments: all checks passed");
   assert.equal(JSON.parse(files.get("comments/counts.json").text).general, n0 - 1);
   assert.deepEqual(await reported(), []); assert.deepEqual(reports().t, {});
   assert.equal((await act("bbb222ccc", "remove")).out.result, "already handled");
+  // Removing a comment takes its replies with it, and their reports; nothing is left standing alone
+  {
+    const row = (id, parent) => ({ id, thread: "general", ...(parent ? { parent } : {}), name: "N " + id, body: "Words about " + id, at: "2026-12-13T10:00:00Z", iph: "z" });
+    const was = files.get("comments/general.jsonl").text;
+    files.set("comments/general.jsonl", { text: was + [row("ppp111"), row("rrr111", "ppp111"), row("rrr222", "ppp111")].map(x => JSON.stringify(x) + "\n").join(""), sha: "sp" });
+    files.set("comments/counts.json", { text: JSON.stringify({ general: 10 }), sha: "cc" });
+    q = await post({ body: "A late reply to that comment.", spent: 20000, parent: "ppp111" }, "31.0.0.1");
+    const late = last().id;
+    await rep("ppp111", "31.0.0.2"); await rep("rrr111", "31.0.0.2");
+    assert.equal((await reported()).find(c => c.id === "ppp111").replies, 2);
+    assert.ok(!(await desk("GET", "held")).out.comments.find(c => c.id === late).gone);
+    assert.equal((await act("ppp111", "remove")).out.result, "removed");
+    assert.equal(files.get("comments/general.jsonl").text, was);
+    assert.equal(JSON.parse(files.get("comments/counts.json").text).general, 7);
+    assert.deepEqual(await reported(), []); assert.deepEqual(reports().t, {});
+    // A held reply to it can only be rejected now, and one that slipped in at the same moment isn't shown
+    assert.equal((await desk("GET", "held")).out.comments.find(c => c.id === late).gone, true);
+    let a = await act(late, "approve"); assert.equal(a.code, 502); assert.match(a.out.error, /only be rejected/);
+    assert.equal((await act(late, "reject")).out.result, "rejected");
+    files.set("comments/general.jsonl", { text: was + JSON.stringify(row("rrr333", "ppp111")) + "\n", sha: "sq" }); mod._clearMemo();
+    assert.ok(!(await call("GET", { query: { thread: "general" } })).out.comments.some(c => c.id === "rrr333"));
+    files.set("comments/general.jsonl", { text: was, sha: "sr" }); mod._clearMemo();
+  }
   // Limits: a day's reports per address and in all, and GitHub asking for a rest
   files.set("comments/general.jsonl", { text: files.get("comments/general.jsonl").text + JSON.stringify({ ...rowB, id: "ccc333ddd" }) + "\n", sha: "sc" });
   const lim = { ...mod.REPORT_LIMITS };
@@ -248,8 +272,13 @@ console.log("comments: all checks passed");
   const good = files.get("comments/reports.json"); files.set("comments/reports.json", { text: "{oops", sha: "bad" });
   assert.equal((await desk("GET", "held")).code, 502); files.set("comments/reports.json", good);
   // Held comments still work as before
-  const h0 = heldRows()[0].id;
-  assert.equal((await act(h0, "approve")).out.result, "approved");
+  const h0 = heldRows()[0].id, times = () => files.get("comments/general.jsonl").text.split(h0).length - 1, n1 = JSON.parse(files.get("comments/counts.json").text).general;
+  // The comment is posted, then clearing it from the desk fails: a second Approve finishes the job and posts nothing twice
+  failOn = "comments/held/general.jsonl";
+  assert.equal((await act(h0, "approve")).code, 502); assert.equal(times(), 1); assert.ok(heldRows().some(c => c.id === h0));
+  failOn = "";
+  assert.equal((await act(h0, "approve")).out.result, "approved"); assert.equal(times(), 1); assert.ok(!heldRows().some(c => c.id === h0));
+  assert.equal(JSON.parse(files.get("comments/counts.json").text).general, n1 + 1);
   assert.ok(files.get("comments/general.jsonl").text.includes(h0));
   await rep(h0, "30.0.0.5"); assert.equal((await reported())[0].reported.read, true);
   console.log("comments: nothing is dropped, and reports work");
