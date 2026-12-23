@@ -16,7 +16,7 @@ or ratio; the ledger refuses one that lacks them.
 data/edgar-seen.json remembers, per company, the newest filing date looked at and the filings of the 30 days before
 it. Older filings were all handled, so they aren't listed: a big bank files thousands a year, and keeping every one
 had grown the file to 10 MB, saved again every night."""
-import datetime as dt, json, os, urllib.parse
+import datetime as dt, html, json, os, re, urllib.parse
 from common import ROOT, get, happened, held, company, issue_once, load_json, review_due, save_text
 
 MATERIAL = {"1.01": "material agreement", "1.03": "bankruptcy", "2.01": "acquisition or disposal", "2.06": "impairment",
@@ -33,13 +33,50 @@ def check(form, items):
     """(review kind or None, corporate signal or None) for one filing."""
     its = [i.strip() for i in str(items).split(",") if i.strip()]
     hits = [f"{i} {MATERIAL[i]}" for i in its if i in MATERIAL]
-    review = "annual" if form in ANNUAL_FORMS else "event" if form == "8-K" and hits else "quarterly" if form in ("10-Q", "6-K") else None
+    review = "annual" if form in ANNUAL_FORMS else "event" if form == "8-K" and hits else "quarterly" if form in ("10-Q", "6-K", "6-K/A") else None
     corp = None
     if form in CORP_FORMS:
         corp = f"Form {form}"
     elif form == "8-K" and CORP_ITEMS & set(its):
         corp = "8-K items " + ", ".join(f"{i} {MATERIAL[i]}" for i in its if i in CORP_ITEMS)
     return review, corp, hits
+
+
+# A company from abroad files everything else on Form 6-K, most of it routine (share buyback notices, meeting dates,
+# press releases). Its wording decides what it is: results are read like a 10-Q (R3), news of the kind an 8-K item
+# would carry is an event (R2), and a takeover, delisting or insolvency is also a corporate event check.
+SIXK_RESULTS = re.compile(r"\b((first|second|third|fourth|1st|2nd|3rd|4th)\s+(fiscal\s+)?(quarter|half)|\bq[1-4]|\bh[12]|half[- ]year(ly)?|interim|quarterly|semi[- ]annual)"
+                          r"\b.{0,60}\b(financial\s+)?(results|report|statements|earnings)\b|\bunaudited\s+(condensed\s+)?(consolidated\s+)?(interim\s+)?financial\s+statements"
+                          r"|\b(three|six|nine|twelve)[- ]months?\s+ended\b|\bearnings\s+release\b|\bfinancial\s+results\b", re.I | re.S)
+SIXK_NEWS = {"restatement": r"\brestat(e|ed|ement)\b.{0,60}\b(financial|accounts|results)", "going-concern doubt": r"\bgoing\s+concern\b",
+             "bankruptcy or insolvency": r"\b(bankruptcy|insolvency|receivership|chapter\s+11|judicial\s+recovery|administrators?\s+appointed)\b",
+             "delisting": r"\bdelist(ing|ed)?\b", "takeover or merger": r"\b(merger\s+agreement|tender\s+offer|scheme\s+of\s+arrangement|takeover\s+(offer|bid)|"
+             r"definitive\s+agreement\s+to\s+(acquire|be\s+acquired|merge)|change\s+(in|of)\s+control)\b",
+             "CEO/CFO change": r"\b(resign\w*|appoint\w*|step(s|ping)?\s+down)\b.{0,80}\b(chief\s+executive|chief\s+financial|ceo|cfo)\b",
+             "impairment": r"\bimpairment\s+(charge|loss)", "material agreement": r"\bmaterial\s+(definitive\s+)?agreement\b"}
+SIXK_CORP = {"bankruptcy or insolvency", "delisting", "takeover or merger"}
+
+
+def sixk(text):
+    """(review kind or None, news found) for a 6-K's text: 'quarterly' for results, 'event' for 8-K-like news."""
+    head = re.sub(r"\s+", " ", text[:60000])
+    news = [k for k, rx in SIXK_NEWS.items() if re.search(rx, head, re.I)]
+    if news:
+        return "event", news
+    return ("quarterly" if SIXK_RESULTS.search(head) else None), []
+
+
+def sixk_text(c, acc, doc, fetch=None):
+    """The 6-K's main document as plain text ('' if it can't be read: then it is treated as results, to be safe)."""
+    if not doc:
+        return ""
+    try:
+        raw = (fetch or get)(f"https://www.sec.gov/Archives/edgar/data/{int(c['cik'])}/{acc.replace('-', '')}/{doc}", raw=True)
+        raw = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)
+    except Exception as ex:
+        print(f"6-K {acc} not readable ({ex}); treated as results to read")
+        return ""
+    return html.unescape(re.sub(r"<[^>]+>", " ", raw))
 
 
 def days_before(date, n):
@@ -84,9 +121,18 @@ def going_concern(cik, acc, date, fetch=None):
 
 def report(c, cid, filing, wc, rnd, fetch=None):
     """Open the issues one filing calls for. False if one of them couldn't be opened."""
-    form, acc, date, items = filing
+    form, acc, date, items = filing[:4]
     url = f"https://www.sec.gov/Archives/edgar/data/{int(c['cik'])}/{acc.replace('-', '')}/"
     review, corp, hits = check(form, items)
+    if form in ("6-K", "6-K/A"):
+        text = sixk_text(c, acc, filing[4] if len(filing) > 4 else "", fetch)
+        review, news = sixk(text) if text else ("quarterly", [])
+        if not review:
+            return True    # routine: a notice, a meeting date, a buyback report
+        if review == "event":
+            hits = news
+            if SIXK_CORP & set(news):
+                corp = "6-K reporting " + ", ".join(n for n in news if n in SIXK_CORP)
     ok = True
     warn = ""
     if cid in wc and review in ("annual", "quarterly") and going_concern(c["cik"], acc, date, fetch):
@@ -96,8 +142,8 @@ def report(c, cid, filing, wc, rnd, fetch=None):
         ok &= issue_once(f"Annual review due: {c['ticker']} ({date})", f"New {form} filed {date}: {url}\nRun the research job (rule R1), then record the review.{warn}")
         review_due("annual", cid, date, f"New {form}" + (" with a possible going-concern warning" if warn else ""), url)
     elif cid in wc and review == "event":
-        ok &= issue_once(f"Event review due: {c['ticker']} ({date})", f"8-K filed {date} with items: {', '.join(hits)}\n{url}\nRule R2.")
-        review_due("event", cid, date, "8-K: " + ", ".join(hits), url)
+        ok &= issue_once(f"Event review due: {c['ticker']} ({date})", f"{form} filed {date} with: {', '.join(hits)}\n{url}\nRule R2.")
+        review_due("event", cid, date, f"{form}: " + ", ".join(hits), url)
     elif cid in wc and review == "quarterly" and warn:
         ok &= issue_once(f"Event review due: {c['ticker']} ({date})", f"{form} filed {date}: {url}{warn}\nRule R2.")
         review_due("event", cid, date, f"{form} with a possible going-concern warning", url)
@@ -128,7 +174,8 @@ def main():
             r = get(f"https://data.sec.gov/submissions/CIK{int(c['cik']):010d}.json")["filings"]["recent"]
         except (OSError, ValueError, KeyError) as ex:
             print(f"{c.get('ticker')}: EDGAR not reachable ({ex}); tried again on the next run"); continue
-        filings = list(zip(r["form"], r["accessionNumber"], r["filingDate"], r.get("items", [""] * len(r["form"]))))
+        filings = list(zip(r["form"], r["accessionNumber"], r["filingDate"], r.get("items", [""] * len(r["form"])),
+                           r.get("primaryDocument", [""] * len(r["form"]))))
         first = min(e["date"] for e in evs if e.get("id") == cid or e.get("new_id") == cid)
         missed = {f[1] for f in unseen(filings, seen.get(cid, {}), first) if not report(c, cid, f, wc, rnd)}
         seen[cid] = remember(filings, first, missed)
