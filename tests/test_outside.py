@@ -303,3 +303,18 @@ def test_writeups_only_missing_headings_and_never_a_finished_one(monkeypatch, tm
     st = json.loads(box.f[("main", f"pending-runs/{CID}-writeups-status.json")])
     assert st["last_upload"]["accepted"] == ["Warren Bot's write-up, Durable advantage"] and not [p for p in st["pending"] if p["label"].startswith("Warren")]
     assert not [k for k in box.f if k[0] == "comments"] and not os.listdir(tmp_path / "requests" / "plain")
+    # the fact check gave up on a finished heading: it is held back from the page, so the desk offers it, with what was wrong
+    sid = "buffett.understand.short"
+    text = {x["id"]: x["text"] for x in plain.statements(path)}[sid]
+    json.dump(dict(checked_by="x", tries=plain.CHECK_TRIES, statements_sha=plain._sha([x["text"] for x in plain.statements(path)]),
+                   flagged={sid: dict(why="It opened in 2020.", sha=plain._sha(text))}), open(plain.check_file(path), "w"))
+    plain._DEAD.clear(); monkeypatch.setattr(sys, "argv", argv); plain.main()
+    st = json.loads(box.f[("main", f"pending-runs/{CID}-writeups-status.json")])
+    assert "Warren Bot's write-up, Understandability" in [p["label"] for p in st["pending"]]
+    assert "It opened in 2020." in box.f[("main", f"pending-runs/{CID}-writeups-file.txt")]
+    box.f[("comments", f"desk/uploads/{CID}-writeups-2.json")] = json.dumps(dict(ai="Claude Opus 5", at="2026-12-23T00:00:00Z", texts=[answer(st["file"]["code"], dict(warren=dict(tests=dict(understand=SHORT, moat=done), long=dict(understand=LONG))))]))
+    plain._DEAD.clear(); plain.main()
+    got = json.load(open(plain.bot_file(path, "buffett")))
+    assert got["tests"]["understand"] == SHORT and got["tests"]["moat"] == SHORT and got["needs_check"]
+    st = json.loads(box.f[("main", f"pending-runs/{CID}-writeups-status.json")])
+    assert plain.check_state(path) == "unchecked" and any(p["label"] == "The fact check" and not p["yours"] for p in st["pending"])   # not shown before a check

@@ -3,7 +3,7 @@
  "bot": "Review Bot",
  "role": "review",
  "model": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-19T15:29Z",
+ "written": "2026-12-22T23:43Z",
  "note": "Plain-words retelling of Review Bot's own working (house style). The calls are the research file's.",
  "tests": {
   "understand": "Pass. The company runs the .com and .net registries with a clear, single-segment model. Revenue comes from registrars who pay in advance. No hidden segments or unresolved arbitrations affect the picture.",
@@ -12,61 +12,61 @@
  "long": {
   "understand": [
    {
-    "point": "**Business model**",
+    "point": "Business model",
     "detail": "The company operates the .com and .net domain registries, selling registrations through registrars who pay upfront."
    },
    {
-    "point": "**Revenue drivers**",
+    "point": "Revenue drivers",
     "detail": "New registrations of 41.7 million, a 75.4% renewal rate, and contractual price increases drive profit."
    },
    {
-    "point": "**Cost structure**",
+    "point": "Cost structure",
     "detail": "Main costs are staff, data centers, equipment, and fees paid to the .com registry operator."
    },
    {
-    "point": "**Single segment**",
+    "point": "Single segment",
     "detail": "Only one reportable segment exists, matching the registry business described in the filings."
    },
    {
-    "point": "**No hidden revenue risk**",
+    "point": "No hidden revenue risk",
     "detail": "The .web arbitration involves a domain not yet delegated, so it does not affect current revenue."
    },
    {
-    "point": "**Future uncertainties**",
+    "point": "Future uncertainties",
     "detail": "Post-2030 renewal terms, cyber threats, and alternative online identities are noted but do not decide half of revenue or end the business."
    },
    {
-    "point": "**Industry context**",
+    "point": "Industry context",
     "detail": "The company fits the registry lens within the software and network sector, with revenue model and geographic split disclosed."
    }
   ],
   "moat": [
    {
-    "point": "**Exclusive license**",
+    "point": "Exclusive license",
     "detail": "The company holds the sole right to operate the .com and .net registries under contracts running to November 2030 and June 2029."
    },
    {
-    "point": "**Renewal strength**",
+    "point": "Renewal strength",
     "detail": "The renewal rate rose to 75.4% from 72.2% a year earlier, showing customers stay."
    },
    {
-    "point": "**Pricing power**",
+    "point": "Pricing power",
     "detail": "Prices for .com rose from $9.59 to $10.26 and for .net from $9.92 to $10.91 while the domain base kept growing."
    },
    {
-    "point": "**Prepaid revenue**",
+    "point": "Prepaid revenue",
     "detail": "Ten years of customer prepayments provide measurable evidence of recurring demand."
    },
    {
-    "point": "**Margin leadership**",
-    "detail": "Gross margin of 85.54% far exceeds the peer median of 71.28%, and the margin improved more than peers' did."
+    "point": "Margin leadership",
+    "detail": "Gross margin of 85.5% far exceeds the peer median of 71.3%, and the margin improved more than peers' did."
    },
    {
-    "point": "**Customer concentration**",
+    "point": "Customer concentration",
     "detail": "The largest registrar accounts for 31% of revenue, below most of profit, with the company's own mitigant noted."
    },
    {
-    "point": "**No disruption visible**",
+    "point": "No disruption visible",
     "detail": "The risk factors cite cyber and routing issues, not a technology that replaces the registry model."
    }
   ]

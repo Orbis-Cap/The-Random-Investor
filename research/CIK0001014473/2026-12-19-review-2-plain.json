@@ -1,13 +1,13 @@
 {
  "source": "research/CIK0001014473/2026-12-19-review-2.json",
  "model": "gemini:gemini-4-helium",
- "written": "2026-12-19T14:33Z",
+ "written": "2026-12-22T23:29Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
   "understand": "Pass. VeriSign runs the official address book for .com and .net web names and collects annual fees in advance. Direct operating costs take just 11.8% of its $1,656.6 million in sales, across 173.5 million names. It is as plain to grasp as a highway toll booth.",
-  "moat": "Pass. VeriSign holds the exclusive license to run the .com and .net directories, leaving competitors on the outside looking in. Over the past decade it kept 85.54% of sales after direct delivery costs, well ahead of the typical peer at 71.28%. That looks less like a crowded shop and more like the only bridge across a wide river.",
-  "economics": "Pass. VeriSign earns rich profits while using almost no money of its own, because customers pay ahead of time. It averaged a 38.73% return on total assets, meaning profit earned on everything it owns, with positive owner cash every year. Like a corner shop paid in advance, it keeps negligible stock and barely buys a broom for upkeep.",
-  "management": "Fail. A rule against heavy insider selling during buybacks was triggered, because 4.863% of shares were sold while VeriSign bought stock back. Yet that headline figure is disputed because a large outside shareholder, not a company officer, made almost all those sales. Until that classification is cleared, even tidy housekeeping gets stuck outside the gate.",
+  "moat": "Pass. VeriSign holds the exclusive license to run the .com and .net directories, leaving competitors on the outside looking in. Over the past decade it kept 85.5% of sales after direct delivery costs, well ahead of the typical peer at 71.3%. That looks less like a crowded shop and more like the only bridge across a wide river.",
+  "economics": "Pass. VeriSign earns rich profits while using almost no money of its own, because customers pay ahead of time. It averaged a 38.7% return on total assets, meaning profit earned on everything it owns, with positive owner cash every year. Like a corner shop paid in advance, it keeps negligible stock and barely buys a broom for upkeep.",
+  "management": "Fail. A rule against heavy insider selling during buybacks was triggered, because 4.9% of shares were sold while VeriSign bought stock back. Yet that headline figure is disputed because a large outside shareholder, not a company officer, made almost all those sales. Until that classification is cleared, even tidy housekeeping gets stuck outside the gate.",
   "predict": "Fail. VeriSign's core .net and .com contracts expire in 2029 and 2030, yet the filings on hand omit any stated right to renew them. That is unfortunate because its decade-long profit record climbed every single year without a single dip. A Swiss watch still needs a written guarantee that the lease continues.",
   "balance": "Pass. VeriSign carries manageable debt compared with steady cash flows, easily covering interest bills and upcoming maturities. Its $580.5 million cash pile alone exceeds the $550.0 million of notes due in 2027, before counting annual profits. A household with that much dry firewood scarcely worries about a rough winter."
  },
@@ -46,7 +46,7 @@
    },
    {
     "point": "Margins kept widening",
-    "detail": "Ten-year operating profit averaged 64.87% of sales, and profits after direct delivery costs rose 2.61 percentage points above their decade norm."
+    "detail": "Ten-year operating profit averaged 64.9% of sales, and profits after direct delivery costs rose 2.61 percentage points above their decade norm."
    },
    {
     "point": "Built-in scale",
@@ -76,7 +76,7 @@
    },
    {
     "point": "Share grants stay modest",
-    "detail": "Stock pay took just 7.72% of five-year owner earnings, versus 57.98% at typical peers who hand out shares like confetti."
+    "detail": "Stock pay took just 7.7% of five-year owner earnings, versus 58.0% at typical peers who hand out shares like confetti."
    },
    {
     "point": "Paid by the crowd",
@@ -116,7 +116,7 @@
    },
    {
     "point": "Steady maturing growth",
-    "detail": "Sales grew 4.22% yearly and operating profits rose 47.1% between the opening and latest three-year periods, reflecting a mature franchise."
+    "detail": "Sales grew 4.2% yearly and operating profits rose 47.1% between the opening and latest three-year periods, reflecting a mature franchise."
    },
    {
     "point": "Steady, unexciting risks",
@@ -130,7 +130,7 @@
   "balance": [
    {
     "point": "Strong cushion for interest",
-    "detail": "Operating income pays annual interest 14.5584 times over, well ahead of the 2.9666 peer median, leaving breathing room if profits stumble."
+    "detail": "Operating income pays annual interest 14.6 times over, well ahead of the 3.0 peer median, leaving breathing room if profits stumble."
    },
    {
     "point": "Built for hard times",
@@ -138,11 +138,11 @@
    },
    {
     "point": "Modest net debt load",
-    "detail": "Net debt of $1,207.7 million equals just 1.5414 years of average owner earnings, comfortably below any three-year danger line."
+    "detail": "Net debt of $1,207.7 million equals just 1.5 years of average owner earnings, comfortably below any three-year danger line."
    },
    {
     "point": "Shrinking share count helps",
-    "detail": "Diluted shares fell 13.15% over three years, dropping from 108.0 million to 93.8 million without straining the balance sheet."
+    "detail": "Diluted shares fell 13.2% over three years, dropping from 108.0 million to 93.8 million without straining the balance sheet."
    },
    {
     "point": "Stretched out debt schedule",
@@ -152,7 +152,7 @@
  },
  "gaps": {
   "predict": [
-   "Truncated 10-K Item 1 text detailing renewal rights for the .com Registry Agreement, the .com Cooperative Agreement with Name M, and the .net Registry Agreement.",
+   "Truncated 10-K Item 1 text detailing renewal rights for the .com Registry Agreement, the .com Cooperative Agreement with DOC, and the .net Registry Agreement.",
    "Truncated portion of 10-K Item 1A Risk Factors beyond character 16,000 of 60,707."
   ]
  },

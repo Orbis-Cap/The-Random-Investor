@@ -54,20 +54,21 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 .kpis{display:flex;flex-wrap:wrap;gap:8px 22px;margin:6px 0 10px;font-size:15px;color:#3f4843}.kpis b{color:#0f4a40;font-size:18px}
 .entries{list-style:none;padding:0;margin:12px 0 0}
 .entry{border:1px solid #e7dfcd;border-radius:12px;background:#fff;margin:8px 0;overflow:hidden}
-.entry>summary{list-style:none;display:grid;grid-template-columns:64px 104px 1fr;gap:10px;align-items:baseline;padding:10px 14px;cursor:pointer;font-weight:400;color:#1d2b28}
+.entry>summary{list-style:none;display:grid;grid-template-columns:64px 104px minmax(0,1fr);gap:10px;align-items:baseline;padding:10px 14px;cursor:pointer;font-weight:400;color:#1d2b28}
 .entry>summary::-webkit-details-marker{display:none}
 .entry>summary:hover{background:#faf6ee}
-.seq{font:700 13px ui-monospace,Menlo,Consolas,monospace;color:#8a7650}.when{color:#5d655f;font-size:14px}
-.what b{color:#0f4a40}.what .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a7650;margin-right:8px}
+.seq{font:700 13px ui-monospace,Menlo,Consolas,monospace;color:#6d5a33}.when{color:#5d655f;font-size:14px}
+.what{overflow-wrap:anywhere}.what b{color:#0f4a40}.what .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6d5a33;margin-right:8px}
 .entry[open]>summary{border-bottom:1px solid #eee5d3;background:#faf6ee}
 .fields{padding:10px 14px 14px}
 .fields table td:first-child{width:30%;color:#5d655f;font-weight:700;vertical-align:top;word-break:normal}
+.fields dl.sub{margin:0}.fields dl.sub>div{padding:3px 0;border-bottom:1px solid #f3eddf}.fields dl.sub>div:last-child{border:0}.fields dt{display:inline;color:#5d655f}.fields dt::after{content:": "}.fields dd{display:inline;margin:0;overflow-wrap:anywhere}.fields dd>dl.sub,.fields dd>ol{margin:2px 0 2px 14px}
 .fields pre{background:#f4efe4;color:#1d2b28;white-space:pre-wrap;word-break:break-all;margin:0;font-size:13px;padding:8px}
 .fields .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:14px}
-.more{margin-top:12px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:#0f4a40;border:1px solid #0f4a40}
+.more{margin-top:12px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}@media (max-width:760px){.lnk{padding:7px 0}summary{min-height:34px;align-content:center}}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:#0f4a40;border:1px solid #0f4a40}
 .files td{font-size:14px}
 .empty{color:#5d655f;padding:14px 4px}
-@media (max-width:560px){.entry>summary{grid-template-columns:44px 1fr;}.entry>summary .when{grid-column:2}.entry>summary .what{grid-column:1/-1}.fields table td:first-child{width:38%}}
+@media (max-width:560px){.entry>summary{grid-template-columns:44px minmax(0,1fr);}.entry>summary .when{grid-column:2}.entry>summary .what{grid-column:1/-1}.fields table td:first-child{width:38%}}
 </style></head><body><div class="art" aria-hidden="true"></div><header class="top">
   <a class="brand" href="./"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>The Random Investor</a>
   <a class="back" href="./" id="back">← <span class="long">Back to the experiment</span><span class="short">Back</span></a>
@@ -115,11 +116,12 @@ section{background:rgba(250,246,238,.94)!important;backdrop-filter:blur(14px);-w
 <script src="data/verify.js" onerror="window.TRI_VERIFY=null"></script>
 <script src="data/downloads.js" onerror="window.TRI_DOWNLOADS=null"></script>
 <script src="js/downloads.js"></script>
+<script src="js/entry.js"></script>
 <script>
 (() => {   // the newest Bitcoin stamp, in one line; every stamp with its proof is on the verify page
   const pr = ((window.TRI_VERIFY || {}).proofs || []).slice().reverse(), c = pr.find(p => p.bitcoin), n = document.getElementById("stampnote");
   if (!pr.length || !n) return;
-  const d = t => new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
+  const d = t => new Date(t).toLocaleDateString("en-US", {day: "numeric", month: "short", year: "numeric"});
   n.innerHTML = (c ? `Everything up to entry ${c.seq} is stamped into Bitcoin` + (c.block_time ? ` as of ${d(c.block_time)}` : "") + ", so it can't be backdated or quietly rewritten."
                    : `The newest entries are waiting for their Bitcoin stamp, which takes a few hours.`)
     + ` <a href="verify.html">How anyone can check it</a>.`;
@@ -133,14 +135,23 @@ const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw
   ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review",
   random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split",
   ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made",
-  letter: "Letter", seal: "Year sealed", config_change: "Settings change"};
+  letter: "Letter", seal: "Year sealed", config_change: "Costs and rules"};
 const PF = {random: "Random Portfolio", wc: "Warren–Charlie Portfolio"};
-const day = d => d ? new Date(d + (d.length === 10 ? "T12:00:00Z" : "")).toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"}) : "";
-const num = n => Number(n || 0).toLocaleString();
+const day = d => d ? TRI_ENTRY.day(d) : "";
+const num = n => Number(n || 0).toLocaleString("en-US");
 const tick = id => (IX.companies[id] || {}).ticker || id;
-const usd = x => "$" + Number(x).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const usd = x => "$" + Number(x).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const splitWords = r => { r = Number(r); const n = 1 / r, w = x => String(+x.toFixed(3)); return !(r > 0) ? "stock split" : r >= 1 ? `${w(r)}-for-1 split` : Math.abs(n - Math.round(n)) < 0.01 * n ? `1-for-${Math.round(n)} reverse split` : `${w(r)}-for-1 split`; };   // 0.04 -> "1-for-25 reverse split"
 const WHY = {X1: "the original reasoning was wrong", X2: "the moat or the business economics wore away", X3: "management could no longer be trusted", X4: "the balance sheet put survival in doubt", RW1: "the yearly random draw said Sell", RW2: "the company was bought out for cash", RW3: "it merged into another company", RW4: "it was delisted or went bankrupt"};   // as RULE_WORDS in tools/ledger.py
+// The same words as the company page: agreeing, the same verdict with some tests changed, or overriding the AI
+const agreeWords = e => { if (e.accepts_ai) return ", agreeing with the AI";
+  const v = ALL.filter(x => x.type === "ai_verdict" && x.id === e.id && x.seq < e.seq).pop();
+  return !v ? "" : v.result !== e.decision ? ", overriding the AI" : ", the same verdict as the AI but a different call on at least one test"; };
+// Settings entries: the one that starts the permanent record gets its own title; a rules version says which one
+const START = e => e.type === "config_change" && /^The permanent record starts/.test(e.note || "");
+const kindOf = e => START(e) ? "The record starts" : e.type === "config_change" && e.protocol ? "Research rules" : KIND[e.type] || e.type;
+const cfgSays = e => START(e) ? "The permanent record starts here, with the costs and rules it is kept by."
+  : e.protocol ? `Research rules version ${esc(e.protocol)} are used from here on` : "Costs and rules the record is kept by, from this date";
 function says(e) {   // one plain line per entry
   const t = e.id ? `<b>${esc(e.ticker || tick(e.id))}</b>` : "", r = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
   switch (e.type) {
@@ -150,8 +161,8 @@ function says(e) {   // one plain line per entry
     case "draw": return `${t}, ${esc(e.name)}${e.redraw ? " (drawn before)" : ""}`;
     case "buy": return `${t} for the ${PF[e.portfolio] || esc(e.portfolio)} at ${usd(e.price)}`;
     case "ai_verdict": return `${t}: ${r(e.result)}${e.rerun_reason ? " (a re-run)" : ""}`;
-    case "ai_no_consensus": return `${t}: the two AIs disagreed on ${esc((e.disputed || []).join(", "))}`;
-    case "owner_decision": return `${t}: ${r(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`;
+    case "ai_no_consensus": return `${t}: the two AIs disagreed on ${esc((e.disputed || []).map(TRI_ENTRY.label).join(", "))}`;
+    case "owner_decision": return `${t}: ${r(e.decision)}${agreeWords(e)}`;
     case "review": return `${t}: ${e.result === "exit" ? `sold, because ${esc(WHY[e.rule] || e.rule)}` : "hold"} (${esc(e.kind)} review)`;
     case "random_review": return `${t}: ${r(e.result)}, by a random draw`;
     case "exit": return `${t} sold from the ${PF[e.portfolio] || esc(e.portfolio)}, because ${esc(WHY[e.rule] || e.rule)}`;
@@ -159,7 +170,8 @@ function says(e) {   // one plain line per entry
     case "split": return `${t}: ${esc(splitWords(e.ratio))}`;
     case "ticker_change": return `${t} now trades as ${esc(e.ticker)}`;
     case "corporate": return `${t}: ${esc(String(e.action).replace(/_/g, " "))}`;
-    case "correction": return e.adds === "dividend" ? `${t}: late dividend of ${usd(e.amount)} a share added, ex-dividend date ${esc(e.ex_date)}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(e.ex_date)}` : `Corrects entry ${esc(e.target_seq)}: ${esc(e.reason)}`;
+    case "correction": return e.adds === "dividend" ? `${t}: late dividend of ${usd(e.amount)} a share added, ex-dividend date ${esc(day(e.ex_date))}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(day(e.ex_date))}` : `Corrects entry ${esc(e.target_seq)}: ${esc(TRI_ENTRY.dates(e.reason))}`;
+    case "config_change": return cfgSays(e);
     case "archive": return `${esc(e.file)}`;
     case "seal": return `${esc(e.year)} closed for good`;
     case "letter": return `The ${esc(e.year)} letter`;
@@ -168,10 +180,6 @@ function says(e) {   // one plain line per entry
     default: return "";
   }
 }
-const label = k => ({seq: "Entry number", v: "Format version", prev: "Previous entry's fingerprint", hash: "This entry's fingerprint", id: "Company id (SEC CIK)",
-  file_sha256: "File's fingerprint", requested_at: "Asked for at", round: "drand round", accepts_ai: "Agrees with the AI", ai: "AI",
-  file: "File", tests: "Tests", rerun_reason: "Why it was run again", universe_seq: "Stock list (entry number)", request_seq: "Request (entry number)"})[k] || (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, " ");
-const val = v => v && typeof v === "object" ? `<pre>${esc(JSON.stringify(v, null, 2))}</pre>` : esc(typeof v === "boolean" ? (v ? "yes" : "no") : v);
 let ALL = [], shown = 100, loaded = new Set();
 function loadFile(name) {
   return new Promise(res => {
@@ -190,8 +198,8 @@ function render() {
     (!q || (JSON.stringify(e) + " " + (KIND[e.type] || "") + " " + (e.id ? tick(e.id) + " " + ((IX.companies[e.id] || {}).name || "") : "")).toLowerCase().includes(q)));
   if ($("#ord").value === "new") rows = rows.slice().reverse();
   $("#count").textContent = rows.length === ALL.length ? (rows.length === 1 ? "Showing the one entry." : `Showing all ${num(rows.length)} entries.`) : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
-  $("#list").innerHTML = rows.slice(0, shown).map(e => `<li><details class="entry" id="e${e.seq}"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(day(e.date))}</span><span class="what"><span class="tag">${esc(KIND[e.type] || e.type)}</span>${says(e)}</span></summary>
-    <div class="fields"><table>${(() => { const META = ["seq", "v", "prev", "hash"]; return ["date", ...Object.keys(e).filter(k => !["type", "date", ...META].includes(k)).sort(), ...META].filter(k => k in e); })().map(k => `<tr><td>${esc(label(k))}</td><td>${val(e[k])}</td></tr>`).join("")}</table>
+  $("#list").innerHTML = rows.slice(0, shown).map(e => `<li><details class="entry" id="e${e.seq}"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(day(e.date))}</span><span class="what"><span class="tag">${esc(kindOf(e))}</span>${says(e)}</span></summary>
+    <div class="fields"><table>${TRI_ENTRY.rows(e)}</table>
     <div class="acts">${e.id ? `<a href="./#co/${encodeURIComponent(e.id)}">Open ${esc(tick(e.id))}'s page</a>` : ""}<a href="#e${e.seq}">Link to this entry</a><a href="#" data-raw="${e.seq}">Show the line exactly as stored</a></div></div></details></li>`).join("")
     || `<li class="empty">Nothing matches. Try fewer words.</li>`;
   $("#more").hidden = rows.length <= shown;

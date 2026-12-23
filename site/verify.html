@@ -172,12 +172,12 @@ details.fold{border-top:1px solid #e6dccb;margin:0}details.fold>summary{cursor:p
 <script src="js/downloads.js"></script>
 <script>
 const V = window.TRI_VERIFY || {archives: [], proofs: []}, $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const pr = (V.proofs || []).slice().reverse(), day = t => new Date(t).toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"});
+const pr = (V.proofs || []).slice().reverse(), day = t => new Date(t).toLocaleDateString("en-US", {day: "numeric", month: "short", year: "numeric"});
 const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought",
   ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review",
   random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split",
   ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made",
-  letter: "Letter", seal: "Year sealed", config_change: "Settings change"};   // same words as the record page
+  letter: "Letter", seal: "Year sealed", config_change: "Costs and rules"};   // same words as the record page
 const num = n => Number(n).toLocaleString(), what = p => [p.entry_type ? KIND[p.entry_type] || String(p.entry_type).replace(/_/g, " ") : "", p.ticker || ""].filter(Boolean).join(", ");
 const blockLinks = p => `block <a href="https://mempool.space/block/${esc(p.block_hash || p.block)}" rel="noopener">${num(p.block)}</a>${p.block_time ? `, mined ${esc(day(p.block_time))}` : ""} <span class="note">(also on <a href="https://blockstream.info/${p.block_hash ? "block/" + esc(p.block_hash) : "block-height/" + esc(p.block)}" rel="noopener">blockstream.info</a>)</span>`;
 const stampCard = p => `<li class="${p.bitcoin ? "" : "wait"}"><b>The record up to entry ${esc(p.seq)}</b>${what(p) || p.entry_date ? `<span class="note"> · ${esc(what(p))}${p.entry_date ? `${what(p) ? ", " : ""}dated ${esc(day(p.entry_date))}` : ""}</span>` : ""}

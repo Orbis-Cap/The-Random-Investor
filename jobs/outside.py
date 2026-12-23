@@ -591,17 +591,18 @@ def _writeups_left(path):
     tests, _ = plain.load(path)
     d = read(re.sub(r"\.json$", "-plain.json", path))
     stock = set(d.get("tags_fallback") or [])
-    gone = [t["key"] for t in tests if not (t["key"] in (d.get("tests") or {}) and t["key"] in (d.get("long") or {}) and t["key"] in (d.get("tags") or {})) or t["key"] in stock]
+    held = plain.stuck(path)   # headings the fact check still holds back when its tries are used up
+    gone = [t["key"] for t in tests if not (t["key"] in (d.get("tests") or {}) and t["key"] in (d.get("long") or {}) and t["key"] in (d.get("tags") or {})) or t["key"] in stock or ("plain", t["key"]) in held]
     have = [t["key"] for t in tests if t["key"] not in gone]
     if tests:
-        (have if d.get("summary") else gone).append("summary")
+        (have if d.get("summary") and ("plain", "summary") not in held else gone).append("summary")
     (left if gone else done).append(("short", gone or have, d.get("model", "")))
     if gone and have:
         done.append(("short", have, d.get("model", "")))
     for who in plain.bots_needed(path):
         d = read(plain.bot_file(path, who))
         keys = [t["key"] for t in plain.bot_tests(path, who)]
-        gone = [k for k in keys if k not in (d.get("tests") or {}) or k not in (d.get("long") or {})]
+        gone = [k for k in keys if k not in (d.get("tests") or {}) or k not in (d.get("long") or {}) or (who, k) in held]
         if gone:
             left.append((who, gone, ""))
         if len(gone) < len(keys):
@@ -628,7 +629,7 @@ def writeup_label(part):
 
 def writeup_parts(path, name, left):
     import plain
-    out, name = [], name or "the company"
+    out, name, held = [], name or "the company", plain.stuck(path)
     for part, keys, _ in left:
         if part == "short":
             tests, summaries = plain.load(path)
@@ -641,6 +642,9 @@ def writeup_parts(path, name, left):
             ask = plain.fmt_prompt(name, [next(x for x in plain.raw_texts(path) if x["key"] == k) for k in keys])
         else:
             ask = plain.bot_prompt(name, part, [t for t in plain.bot_tests(path, part) if t["key"] in keys])
+        wrong = [w for (who, k), ws in held.items() if who == ("plain" if part == "short" else part) and k in keys for w in ws]
+        if wrong:
+            ask += "\n\nAn earlier version said these things, which the figures or the filings show are wrong (what was said -> why). Don't repeat them:\n- " + "\n- ".join(wrong)
         out.append(dict(id=PART.get(part, part), key=keys, label=f"{writeup_label(part)}, {_headings(part, keys)}", ask=ask))
     return out
 
@@ -707,7 +711,8 @@ def writeup_status(cid, paths, name, upload=None):
     def age(p):   # "…-review-2.json" was written after "…-review.json", though it sorts before it
         m = re.match(r"(\d{4}-\d\d-\d\d)-([a-z]+)(?:-(\d+))?\.json$", os.path.basename(p))
         return (m.group(1), int(m.group(3) or 1)) if m else ("", 0)
-    path = next((p for p in sorted(paths, key=age, reverse=True) if _writeups_left(p)[1]), None)
+    waits = lambda p: plain.check_state(p) == "unchecked"   # written, but no AI has fact-checked it yet: the page holds it back
+    path = next((p for p in sorted(paths, key=age, reverse=True) if _writeups_left(p)[1] or waits(p)), None)
     if not path:
         for what in ("-file.txt", "-status.json"):
             STORE.drop(_path(cid, "writeups", what), KEPT[0], f"Write-ups complete: {cid}")
@@ -717,11 +722,12 @@ def writeup_status(cid, paths, name, upload=None):
         rel = os.path.relpath(path, ROOT)
         parts = writeup_parts(path, name, left)
         st = dict(state_id=sha([cid, rel]), kind="writeups", files={}, prompt_edits={})
-        file = write_file(cid, st, parts, "", "outside_writeup")
+        file = write_file(cid, st, parts, "", "outside_writeup") if parts else None
+        check = [dict(label="The fact check", yours=False, why="a free AI reads every statement against the figures before the page shows it")] if waits(path) else []
         old = json.loads(STORE.read(_path(cid, "writeups", "-status.json"), KEPT[0]) or "{}")
-        files = {**(old.get("files") or {}), file["code"]: dict(file=rel, parts=st["files"][file["code"]])}
+        files = {**(old.get("files") or {}), **({file["code"]: dict(file=rel, parts=st["files"][file["code"]])} if file else {})}
         save_status(cid, "writeups", [dict(label=f"{writeup_label(p)}, {_headings(p, k)}", by=[nice(m.strip()) for m in by.split(",") if m.strip()]) for p, k, by in done],
-                    [dict(label=f"{writeup_label(p)}, {_headings(p, k)}", yours=True) for p, k, _ in left], file, "", (), last, files=files)
+                    [dict(label=f"{writeup_label(p)}, {_headings(p, k)}", yours=True) for p, k, _ in left] + check, file, "", (), last, files=files)
     if upload:
         settle(upload["paths"])
 

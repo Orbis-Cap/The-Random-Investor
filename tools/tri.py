@@ -125,11 +125,11 @@ def to_site(res, evs, sample, as_of, head, data):
         s = data["prices"].get(cid)
         pts = {str(d): v for d, v in zip(s.d, s.v)} if s else {}
         base = ai_basis(evs, cid, dec) if dec else ver               # the verdict the decision answered
-        ai_t = {k: base["tests"][k]["result"] for k in TEST_KEYS if base and k in base["tests"]}
+        ai_t = ai_results(base)
         own_t = (dec.get("tests") or {}) if dec else {}
         # The owner's decision is final: each test shows the owner's call where one was recorded, else the AI's.
         one = card_lines(base) if base else {}
-        crit = {k: [own_t.get(k, ai_t.get(k)), one.get(k, "")] for k in TEST_KEYS if (base and k in base["tests"]) or k in own_t}
+        crit = {k: [own_t.get(k, ai_t.get(k)), one.get(k, "")] for k in TEST_KEYS if k in ai_t or k in own_t}
         # the latest Warren–Charlie sale (a company sold, drawn again and bought again can have more than one)
         wc_exit = next((p["exit"] for p in reversed(res["portfolios"]["wc"]["positions"]) if p["id"] == cid and p["exit"]), None)
         revs = [dict(date=r["date"], type=("Annual review (10-K)" if r["kind"] == "annual" else "Event review (8-K)" if r["kind"] == "event" else r["kind"].capitalize() + " review"),
@@ -140,13 +140,13 @@ def to_site(res, evs, sample, as_of, head, data):
         held_r = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["random"]["positions"])
         held_w = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["wc"]["positions"])
         in_w = any(x["id"] == cid for x in res["portfolios"]["wc"]["positions"])
-        picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), old_tickers=old_t, held=dict(random=held_r, wc=held_w), in_wc=in_w, name=display_name(c.get("name")), security=c.get("name"), sector=c.get("sector"), exchange=display_exchange(c.get("exchange")),
+        picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), old_tickers=old_t, held=dict(random=held_r, wc=held_w), in_wc=in_w, name=display_name(c.get("name")), security=c.get("name"), sector=c.get("sector"), exchange=display_exchange(c.get("exchange"), c.get("home_exchange")),
                           cik=c.get("cik"), market_cap=c.get("market_cap"), seed=e.get("seed"), timing=e.get("timing"),
-                          entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="sample price" if sample else "the first close after the draw"),
+                          entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="sample price" if sample else price_source(evs, cid, rnd)),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=base.get("model"), protocol=base.get("protocol"), result=base.get("result"), date=base["date"],
                                   calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
-                                  rerun_reason=base.get("rerun_reason"), review=base.get("review"), own_ai=base.get("own_ai"),
+                                  rerun_reason=plain_reason(base.get("rerun_reason")), review=base.get("review"), own_ai=base.get("own_ai"),
                                   revised={k: v["revised_from"] for k, v in base["tests"].items() if isinstance(v, dict) and v.get("revised_from")},
                                   replaced=replaced_verdicts(evs, cid, base),
                                   research=research_detail(cid, base, display_name(c.get("name")))) if base else None,
@@ -155,7 +155,7 @@ def to_site(res, evs, sample, as_of, head, data):
                           agreement=agreement(base, dec),
                           ai_review=latest_review(evs, cid, display_name(c.get("name"))),
                           stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []), own_ai=s.get("own_ai"),
-                                           rerun_reason=s.get("rerun_reason"), set_aside=s.get("supersedes"),
+                                           rerun_reason=plain_reason(s.get("rerun_reason")), set_aside=s.get("supersedes"),
                                            research=research_detail(cid, s, display_name(c.get("name")))) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
                           randomReviews=res["random_reviews"].get(cid, []), dividends=res["dividends"].get(cid, []),
@@ -220,8 +220,53 @@ def latest_review(evs, cid, name=None):
     if not v:
         return None
     return dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), calibrated=v.get("calibrated"),
-                tests={k: (v.get("tests") or {})[k]["result"] for k in TEST_KEYS if isinstance((v.get("tests") or {}).get(k), dict)},
-                review=v.get("review"), own_ai=v.get("own_ai"), research=research_detail(cid, v, name))
+                tests=ai_results(v), review=v.get("review"), own_ai=v.get("own_ai"), research=research_detail(cid, v, name))
+
+
+def summary_by_rule(tests, overall, t7=None):
+    """The overall summary when the write-up's own one is missing: the verdict and each deciding heading's checked plain
+    line (the tests that failed, or all of them for a Pass). Made only from text that already passed the write-up checks,
+    and the script's own price test."""
+    if overall not in ("pass", "fail"):
+        return ""
+    names = dict(zip(TEST_KEYS, ["Understandable business", "Lasting advantage", "Good economics", "Honest and able management",
+                                 "Sound balance sheet", "Predictable future", "Sensible price"]))
+    res = {k: t.get("result") for k, t in tests.items()}
+    t7 = t7 or {}
+    if TEST_KEYS[6] not in res and t7.get("result") in ("pass", "fail"):
+        res[TEST_KEYS[6]] = t7["result"]
+    keys = [k for k in TEST_KEYS if k in res and (overall == "pass" or res[k] == "fail")]
+    if not keys:
+        return ""
+
+    def line(k):
+        if k not in tests and k == TEST_KEYS[6]:
+            if t7.get("price") and t7.get("conservative_value_per_share"):
+                return (f"{names[k]}: the share price, ${t7['price']:,.2f}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
+                        f"a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
+            return ""
+        sents = [x for x in re.split(r"(?<=[.?!])\s+", (tests[k].get("plain") or "").strip()) if x]
+        if sents and re.match(r"^\W*(pass|fail)\W*$", sents[0], re.I):
+            sents = sents[1:]
+        return f"{names[k]}: {sents[0]}" if sents else ""
+    points = [x for x in (line(k) for k in keys) if x]
+    low = [names[k].lower() for k in keys]
+    listing = low[0] if len(low) == 1 else ", ".join(low[:-1]) + " and " + low[-1]
+    head = (f"Fail, because it did not meet {'one' if len(keys) == 1 else len(keys)} of the seven tests: {listing}." if overall == "fail"
+            else "Pass: it met all seven tests.")
+    return dict(headline=head, points=points[:4], closer="")
+
+
+def ai_results(v):
+    """Each test's recorded result. Test 7 (the price) is the script's: a review records it under test7, not tests,
+    and the page showed "Not run" for a recorded Fail."""
+    if not v:
+        return {}
+    out = {k: (v.get("tests") or {})[k]["result"] for k in TEST_KEYS if isinstance((v.get("tests") or {}).get(k), dict)}
+    t7 = (v.get("test7") or {}).get("result")
+    if TEST_KEYS[6] not in out and t7 in ("pass", "fail"):
+        out[TEST_KEYS[6]] = t7
+    return out
 
 
 def current_ai(evs, cid, upto=None):
@@ -341,7 +386,9 @@ def research_detail(cid, ver, name=None):
     # Only the AI format pass's checked text is shown. A raw working is never shown as written or tidied by rule (that left
     # method codes, field names and half-sentences on the page); until its format block is written the page says it is on its way.
     fmt = lambda txt: _store.get(_pl.fmt_key(txt))
-    where = lambda w: re.sub(r"\bItem (\d+[A-Ca-c]?)\b", lambda m: _pl.ITEM_NAMES.get(m.group(1).lower(), "Item " + m.group(1)), str(w))
+    def where(w):   # "Item 1 (Business)" -> "Business" (the name once, never "Business (Business)")
+        w = re.sub(r"\bItem (\d+[A-Ca-c]?)\b", lambda m: _pl.ITEM_NAMES.get(m.group(1).lower(), "Item " + m.group(1)), str(w))
+        return re.sub(r"^(.+?) \((.+?)\)$", lambda m: m.group(1) if m.group(1).lower() == m.group(2).lower() or m.group(2).lower() in m.group(1).lower() else m.group(0), w.strip())
     for t in tests.values():
         t["missing"] = [g for g in (_pl.lay_words(m) for m in t.get("missing") or []) if not RAW_WORDS.search(g)]
         for holder in [t] + t.get("bots", []) + ([t["review_bot"]] if t.get("review_bot") else []):
@@ -375,13 +422,76 @@ def research_detail(cid, ver, name=None):
                 e["answers"] = [a for a in e.get("answers") or [] if a.get("reply_f")]
                 if len(e["questions_f"]) < len(qs) or not e["answers"] and qs:
                     e["pending"] = True
+    # Nothing that contradicts the figures, the company's own account or another bot reaches the page (plain.fact_check)
+    summary_held = hold_back(tests, os.path.join(ROOT, f))
     # The researcher worked blind; a reader sees the real names, and no markdown
     readable = for_readers(dict(summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
-                                plain_summary=plain.get("summary", ""), review=r.get("review")), f, r, pack, name)
+                                plain_summary=(not summary_held and plain.get("summary")) or summary_by_rule(tests, ver.get("result") or comb.get("overall"), ver.get("test7") or pack.get("test7")), review=r.get("review")), f, r, pack, name)
+    readable = _pl.reader_tidy_all(readable)   # figures rounded the way people say them, terms of art in plain words
     name = out_name
     RESEARCH_OUT[name] = dict(id=cid, date=ver["date"], file=f, models=[m for m in models if m], calibrated=ver.get("calibrated"),
                               plain_model=plain.get("model", ""), **readable)
     return name
+
+
+# Why a verdict was run again, as the record has it, in words a visitor follows: the site's own tools are never named.
+REASON_WORDS = [(r"\bthe 40-F reader and the company-website reader existed\b", "the site could read this company's Canadian annual report and its website"),
+                (r"\bthe ([\w-]+) reader existed\b", "the site could read that kind of filing"),
+                (r"\b(?:a |the )?(?:40-F|20-F|10-K|company-website|website|filing|annual-report) reader\b", "a way to read that kind of filing"),
+                (r"\bannual-report text\b", "annual report to read"), (r"\bno annual report text\b", "no annual report to read"),
+                (r"\b(?:evidence )?pack\b", "the figures"), (r"\bscripts?\b", "the calculations"), (r"\bprotocol\b", "rules"),
+                (r"\bOwner chose\b", "The owner chose")]
+
+
+def plain_reason(t):
+    if not t:
+        return t
+    t = str(t)
+    for p, w in REASON_WORDS:
+        t = re.sub(p, w, t)
+    return t
+
+
+def hold_back(tests, path):
+    """Leave out every statement the last fact check flagged (if its text is unchanged) and every one a rule proves wrong now
+    (plain.claim_problems), and mark where something was left out. Returns True when the overall summary was flagged."""
+    sys.path.insert(0, os.path.join(ROOT, "jobs"))
+    import plain as _pl
+    try:
+        st = {x["id"]: x["text"] for x in _pl.statements(path)}
+    except (OSError, ValueError):
+        return False
+    facts = _pl.facts_for(path)
+    if _pl.check_state(path) == "unchecked":   # not fact-checked yet: none of it is shown until it is
+        for t in tests.values():
+            for holder in [t] + t.get("bots", []) + ([t["review_bot"]] if t.get("review_bot") else []):
+                if holder.get("plain") or holder.get("long") or holder.get("working_f"):
+                    for x in ("plain", "long", "working_f", "long_pending", "one_liner"):
+                        holder.pop(x, None)
+                    holder["held"] = "unchecked"
+        return True
+    out = {k for k, v in _pl.held_back(path).items() if k in st and v.get("sha") == _pl._sha(st[k])}
+    out |= {k for k, t in st.items() if _pl.claim_problems(t, facts)}
+    summary = False
+    for sid in sorted(out, key=lambda x: -int(x.rsplit(".", 1)[1]) if ".long." in x else 0):
+        bits = sid.split(".")
+        who, k = bits[0], bits[1]
+        if k == "summary":
+            summary = True; continue
+        t = tests.get(k)
+        if not t:
+            continue
+        holder = t if who == "plain" else t.get("review_bot") if who == "review" else next((b for b in t.get("bots", []) if b.get("role") == who), None)
+        if not holder:
+            continue
+        if bits[2] == "short":
+            holder.pop("plain", None); holder.pop("one_liner", None)   # the research one-liner often says the same thing
+        else:
+            i = int(bits[3])
+            if 0 <= i < len(holder.get("long") or []):
+                holder["long"] = holder["long"][:i] + holder["long"][i + 1:]
+        holder["held"] = True
+    return summary
 
 
 RAW_WORDS = re.compile(r"\b[a-z]+_[a-z0-9_]+\b|CIK\d{10}|\.json\b|\.js\b")   # data names and file names: never for readers
@@ -449,7 +559,7 @@ def review_exchange(rv, tid):
 
 
 NUMBER_NAMES = {
-    "gross_margin_10y_avg": "Gross margin, 10-year average", "gross_margin_fall_from_10y_avg": "Gross margin, latest year against its average",
+    "gross_margin_10y_avg": "Gross margin, 10-year average", "gross_margin_fall_from_10y_avg": "Gross margin, latest year against its 10-year average",
     "roe_10y_avg": "Return on equity, 10-year average", "roe_years_below_peer_median": "Years below competitors' median return",
     "owner_earnings_positive_share": "Share of years with positive owner earnings", "net_debt_in_years_of_owner_earnings": "Net debt, in years of owner earnings",
     "interest_cover": "Interest cover (operating profit / interest)", "cash_plus_1y_owner_earnings_covers_debt_due_2y": "Cash plus a year's owner earnings repays debt due in 2 years",
@@ -465,7 +575,7 @@ NUMBER_NAMES = {
     "operating_margin_10y_avg": "Operating margin, 10-year average", "operating_income_trend": "Operating profit, latest 3 years against first 3",
     "revenue_growth_10y": "Sales growth a year", "peer_median_operating_income_negative_in_any_year": "Competitors' median ever made a loss",
     "roic_years_at_or_above_peer_median": "Years return on capital beat competitors' median",
-    "operating_margin_fall_from_10y_avg": "Operating margin, latest year against its average",
+    "operating_margin_fall_from_10y_avg": "Operating margin, latest year against its 10-year average",
 }
 PCT_WORDS = ("margin", "roe", "rote", "roic", "roa", "share", "trend", "growth", "fall", "conversion", "change", "return")
 
@@ -484,7 +594,7 @@ def _plain_metric(m):
 
 def _fmt(metric, v):
     if v is None:
-        return "not available"
+        return "can't be worked out"
     if isinstance(v, bool):
         return "yes" if v else "no"
     if isinstance(v, (int, float)):
@@ -498,17 +608,91 @@ def _fmt(metric, v):
     return str(v)[:200]
 
 
+# Measures where a lower figure is the better one: the competitors' best quarter is then their lowest (p25), not p75
+LOWER_BETTER = {"gross_margin_fall_from_10y_avg", "operating_margin_fall_from_10y_avg", "net_debt_in_years_of_owner_earnings",
+                "worst_revenue_fall_from_peak", "years_below_peer_median", "roe_years_below_peer_median", "diluted_shares_change_3y",
+                "stock_pay_share_of_owner_earnings_5y", "payouts_share_funded_by_debt", "losses_in_latest_5_years"}
+# Stored as a fall (average minus latest), shown as the change a reader expects: a margin that rose shows a plus
+AS_CHANGE = {"gross_margin_fall_from_10y_avg", "operating_margin_fall_from_10y_avg"}
+
+
+def _points(v):
+    return f"{-v * 100:+.1f} points".replace("-", "−")
+
+
+_CMP = {"<=": "at most", ">=": "at least", "<": "under", ">": "over", "==": "is"}
+_PEER = {"peer_p75": "the competitors' top quarter", "peer_median": "the competitors' median", "peer_p25": "the competitors' bottom quarter"}
+
+
+RULE_SAID = {   # rules whose stored wording names internal steps or file formats
+    "bad_result_years": "If there was a bad year, management must name the cause of the worst one",
+    "ceo_pay_vs_roe": "Read from the pay table in the yearly proxy statement (the filings' figures start in 2023)",
+    "insider_selling_while_company_buys_back": "No heavy selling: officers and directors together selling over 1% of the shares on the "
+                                               "open market in 24 months while the company buys back stock",
+    "survives_severe_recession": "Yes if net debt is at most 3 years of owner earnings, interest is covered 3 times with operating "
+                                 "income halved, and cash plus 2 years of reduced owner earnings repays all debt due within 2 years",
+}
+
+
+def rule_words(metric, rule):
+    """The pass mark of one measure in plain words, so a Fail always shows the limit it missed:
+    'value <= 0.10 unless an acquisition explains it' -> 'At most 10.0%, unless an acquisition explains it'."""
+    r = str(rule or "").strip()
+    base = metric.split(" (")[0]
+    if not r:
+        return None
+    if r.lower().startswith("not meaningful"):
+        return "Not used for this company: " + r.split(":", 1)[-1].strip().split(";")[0].strip()
+    if r.lower().startswith("context"):
+        rest = re.sub(r"^context( only| for [^:;]*)?[:;]?\s*", "", r, flags=re.I)
+        return "Background, not a pass mark" + (": " + rest if rest else "")
+    if base in AS_CHANGE:
+        return "A fall no bigger than the competitors' median fall"
+    if base in RULE_SAID:
+        return RULE_SAID[base]
+    r = re.sub(r"^step \d+:\s*", "", r, flags=re.I)
+
+    def cmp(m):
+        op, x = m.group(1), m.group(2)
+        if x in _PEER:
+            return f"{_CMP[op]} {_PEER[x]}"
+        if x in ("true", "false"):
+            return "yes" if x == "true" else "no"
+        if x == "[]":
+            return "none"
+        return f"{_CMP[op]} {_fmt(metric, float(x) if '.' in x else int(x))}"
+    r = re.sub(r"\bvalue\s*(<=|>=|==|<|>)\s*(peer_p75|peer_median|peer_p25|true|false|\[\]|-?\d+(?:\.\d+)?)", cmp, r)
+    r = re.sub(r"\bbelow (peer_p75|peer_median|peer_p25)", lambda m: "below " + _PEER[m.group(1)], r)
+    r = r.replace(" AND ", " and ").replace("survives_severe_recession == true", "it survives a severe recession")
+    r = re.sub(r"\s*\((owner's rule|TRI working rule|TRI working threshold|step 1 passes on [^)]*)\)", "", r)
+    return r[:1].upper() + r[1:]
+
+
 def numbers_table(pack, n):
-    """The script's figure rows for one test in plain words: the company's value, the competitors' median and top quarter,
-    and whether the rule is met. Rows that are context only are shown as context."""
+    """The script's figure rows for one test in plain words: the company's value, the competitors' median and best quarter
+    (the top quarter where higher is better, the bottom one where lower is better), and whether the rule is met. Rows that
+    are context only are shown as context."""
     out = []
-    for r in pack.get("figures") or []:
+    figs = pack.get("figures") or []
+    # "10-year" names the longest window; a company with fewer years of figures is averaged over the years it has
+    hist = (pack.get("history") or {}).get("revenue") or {}
+    yrs = min(10, int(pack.get("years_of_history") or len(hist) or 0))
+    # Older packs counted years with no return on invested capital as years compared; with none to compare there is no count
+    no_roic = any(str(r.get("metric", "")).startswith("roic_10y_median") and r.get("value") is None for r in figs)
+    for r in figs:
         if r.get("test") != n:
             continue
         m = str(r.get("metric", ""))
-        out.append(dict(name=_plain_metric(m), value=_fmt(m, r.get("value")),
-                        peer_median=_fmt(m, r["peer_median"]) if r.get("peer_median") is not None else None,
-                        peer_top=_fmt(m, r["peer_p75"]) if r.get("peer_p75") is not None else None,
+        base = m.split(" (")[0]
+        if base == "roic_years_at_or_above_peer_median" and no_roic:
+            r = dict(r, value=None)
+        f = (lambda v: _points(v)) if base in AS_CHANGE else (lambda v: _fmt(m, v))
+        lower = base in LOWER_BETTER or re.match(r"(net cash, or )?value <=", str(r.get("rule") or ""))
+        best = r.get("peer_p25") if lower else r.get("peer_p75")
+        out.append(dict(name=_plain_metric(m).replace("10-year", f"{yrs}-year") if 0 < yrs < 10 else _plain_metric(m), value=f(r["value"]) if r.get("value") is not None and base in AS_CHANGE else _fmt(m, r.get("value")),
+                        peer_median=f(r["peer_median"]) if r.get("peer_median") is not None else None,
+                        peer_top=f(best) if best is not None else None,
+                        rule=rule_words(m, r.get("rule")),
                         peers=r.get("peer_n"), met=r.get("met"), context="context" in str(r.get("rule", "")).lower() and r.get("met") is None))
     return out
 
@@ -630,7 +814,10 @@ def comment_files():
             out = []
             for t, n in sorted(rd("?counts=1").get("counts", {}).items()):
                 if n:
-                    cs = rd("?thread=" + urllib.parse.quote(t)).get("comments", [])
+                    got = rd("?thread=" + urllib.parse.quote(t))
+                    if got.get("note"):   # the storage couldn't be read: an empty list here isn't "no comments"
+                        raise OSError(got["note"])
+                    cs = got.get("comments", [])
                     out.append((t, "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cs)))
             return out
         except Exception as e:
@@ -678,16 +865,37 @@ def display_name(n):
     return out or n
 
 
-def display_exchange(x):
-    """Finnhub's 'NASDAQ NMS - GLOBAL MARKET' -> 'Nasdaq Global Market'."""
-    if not x:
+def price_source(evs, cid, rnd):
+    """Who supplied the entry price, from the buy entry itself ('Tiingo close, the first close after the draw' -> 'Tiingo');
+    the page shows the close's date beside it."""
+    buy = next((x for x in evs if x["type"] == "buy" and x.get("id") == cid and x.get("portfolio") == "random"
+                and (not rnd or x["date"] == rnd["date"])), None)
+    who = re.split(r"\s+close\b", str((buy or {}).get("source") or ""), maxsplit=1)[0].strip()
+    return who or "not recorded"
+
+
+US_EXCHANGES = (("GLOBAL SELECT", "Nasdaq Global Select Market"), ("GLOBAL MARKET", "Nasdaq Global Market"), ("CAPITAL MARKET", "Nasdaq Capital Market"),
+                ("NYSE AMERICAN", "NYSE American"), ("NYSE MKT", "NYSE American"), ("NYSE ARCA", "NYSE Arca"), ("NASDAQ", "Nasdaq"),
+                ("NEW YORK STOCK EXCHANGE", "NYSE"), ("NYSE", "NYSE"), ("CBOE", "Cboe BZX"), ("BATS", "Cboe BZX"), ("IEX", "IEX"),
+                ("TXSE", "Texas Stock Exchange"), ("TEXAS STOCK EXCHANGE", "Texas Stock Exchange"))
+
+
+def us_exchange_name(x):
+    """One name for each U.S. exchange, whichever source spelled it ('NASDAQ NMS - GLOBAL MARKET', 'Nasdaq', 'TXSE'); None if x is not a U.S. one."""
+    u = (x or "").upper()
+    return next((name for key, name in US_EXCHANGES if key in u), None)
+
+
+def display_exchange(x, home=None):
+    """The U.S. exchange in one clean spelling. Every drawn stock is U.S.-listed, so a record that holds only a home
+    exchange abroad (Toronto, say) says that it is U.S.-listed and names the home exchange as such."""
+    if not x and not home:
         return x
-    m = re.search(r"(GLOBAL SELECT|GLOBAL|CAPITAL) MARKET", x, re.I)
-    if "NASDAQ" in x.upper():
-        return "Nasdaq " + (m.group(0).title() if m else "").strip() if m else "Nasdaq"
-    if "NEW YORK STOCK EXCHANGE" in x.upper() or x.upper().startswith("NYSE"):
-        return "NYSE American" if "AMERICAN" in x.upper() or "MKT" in x.upper() else "NYSE Arca" if "ARCA" in x.upper() else "NYSE"
-    return x.title() if x.isupper() else x
+    us = us_exchange_name(x)
+    if us:
+        return us
+    abroad = home or x
+    return "U.S.-listed · home exchange " + (abroad.title() if abroad.isupper() else abroad)
 
 
 DRAND_GENESIS, DRAND_PERIOD = 1692803367, 3   # drand quicknet: round r is published at genesis + (r - 1) * period
@@ -852,7 +1060,7 @@ def replaced_verdicts(evs, cid, base):
     drawn = max((e["seq"] for e in evs if e["type"] == "draw" and e["id"] == cid and e["seq"] < base.get("seq", -1)), default=-1)
     vs = sorted((v for v in evs if v["type"] == "ai_verdict" and v["id"] == cid and v.get("kind", "entry") == "entry"
                  and drawn < v["seq"] <= base.get("seq", -1)), key=lambda v: v["seq"])
-    return [dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), why=vs[i + 1].get("rerun_reason"))
+    return [dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), why=plain_reason(vs[i + 1].get("rerun_reason")))
             for i, v in enumerate(vs[:-1])]
 
 
@@ -864,13 +1072,31 @@ def card_lines(ver):
     pf = os.path.join(ROOT, re.sub(r"\.json$", "-plain.json", ver.get("file") or "")) if ver.get("file") else ""
     tests = (json.load(open(pf, encoding="utf-8")).get("tests") or {}) if pf and os.path.exists(pf) else {}
     out = {}
+    held = {}
+    if pf and os.path.exists(pf):   # a line the fact check flagged, or a rule proves wrong, is not shown here either
+        src = os.path.join(ROOT, ver["file"])
+        try:
+            now = {x["id"]: x["text"] for x in _plain.statements(src)}
+            held = {k for k, v in _plain.held_back(src).items() if k in now and v.get("sha") == _plain._sha(now[k])}
+            if _plain.check_state(src) == "unchecked":
+                held |= {f"plain.{k}.short" for k in TEST_KEYS} | {"unchecked"}
+        except (OSError, ValueError):
+            now = {}
+        facts = _plain.facts_for(src)
     for k, t in (ver.get("tests") or {}).items():
-        sents = re.split(r"(?<=[.?!])\s+", (tests.get(k) or "").strip())
+        txt = "" if f"plain.{k}.short" in held else (tests.get(k) or "")
+        sents = re.split(r"(?<=[.?!])\s+", txt.strip())
         line = next((x for x in sents[1:] if x), "") if sents and re.match(r"^\W*(pass|fail)\b", sents[0], re.I) else (sents[0] if sents else "")
-        if not line:
+        if pf and os.path.exists(pf) and _plain.claim_problems(line, facts):
+            line = ""
+        if not line and "unchecked" not in held and f"plain.{k}.short" not in held:
             raw = t.get("one_liner", "")
-            line = "" if any(re.search(p, raw, re.I) for p in _plain.JARGON + _plain.INTERNALS) else raw
-        out[k] = line
+            line = "" if any(re.search(p, raw, re.I) for p in _plain.JARGON + _plain.INTERNALS) or (pf and os.path.exists(pf) and _plain.claim_problems(raw, facts)) else raw
+        out[k] = _plain.reader_tidy(line)
+    t7 = ver.get("test7") or {}
+    if TEST_KEYS[6] not in out and t7.get("result") in ("pass", "fail") and t7.get("price") and t7.get("conservative_value_per_share"):
+        out[TEST_KEYS[6]] = (f"The share price, ${t7['price']:,.2f}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
+                             f"a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
     return out
 
 

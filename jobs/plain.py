@@ -177,6 +177,7 @@ def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers
         if m:
             errs.append(f"jargon: {m.group(0)}")
     errs += label_problems(t)
+    errs += claim_problems(t)
     new = sorted(n for n in numbers(t) - allowed(working) if n not in {"1", "2", "3", "10", "20", "50", "100"})
     if new:
         errs.append(f"numbers not in the full working: {new}")
@@ -232,7 +233,7 @@ def long_problems(items, working, lo=3, hi=5, dmax=30):
         m = re.search(VERDICT_WORD, unquoted, re.I)
         if m:
             errs.append(f"long {i}: restates the verdict ({m.group(0)})")
-        errs += [f"long {i}: {e}" for e in label_problems(both)]
+        errs += [f"long {i}: {e}" for e in label_problems(both) + claim_problems(unquoted)]
         key = re.sub(r"\W+", " ", pt.lower()).strip()
         if key in seen_pts:
             errs.append(f"long {i}: same point twice")
@@ -352,7 +353,8 @@ def write(path, name=None, keep=True):
         print(f"{path}: no tests; skipped"); return False
     maps = readers_map(path, name)
     name = name or "the company"
-    prompt = prompt_for(name, tests, summaries)
+    _FACTS_NOW.clear(); _FACTS_NOW.update(facts_for(path))
+    prompt = prompt_for(name, tests, summaries) + feedback_text("plain")
     for t in tests:                       # checks run on the readable working: real names, as the saved words have them
         t["reasoning"] = for_readers(t["reasoning"], maps)
     summaries = [for_readers(x, maps) for x in summaries]
@@ -460,7 +462,7 @@ def write(path, name=None, keep=True):
         print(f"  sources: {e}"); best["sources"] = {}
     out_path = re.sub(r"\.json$", "-plain.json", path)
     json.dump(dict(source=os.path.relpath(path, ROOT), model=used, written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
-                   note="Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.", **best, **_edits()),
+                   note="Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.", needs_check=True, **best, **_edits()),
               open(out_path, "w"), indent=1, ensure_ascii=False)
     print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} of {len(tests)} tests)")
     return True
@@ -842,6 +844,7 @@ def write_bots(path, name=None, keep=True):
     maps = readers_map(path, name)
     chain = models.choose()["chain"]
     rounds = int(os.environ.get("TRI_BOT_ROUNDS", "3"))
+    _FACTS_NOW.clear(); _FACTS_NOW.update(facts_for(path))
     for who in need:
         tests = bot_tests(path, who)
         if not tests:
@@ -870,6 +873,8 @@ def write_bots(path, name=None, keep=True):
                 print(f"  {BOT_NAMES[who]} all headings {spec}: {e}", flush=True); continue
             for t in tests:
                 k = t["key"]
+                if (who, k) in _FEEDBACK:        # a heading the fact check sent back is written on its own, told what was wrong
+                    continue
                 if k not in best["tests"]:
                     txt = str(_part(out, "tests", k, len(tests)) or "").strip()
                     e = problems(txt, t["result"], t["reasoning"], max_words=90, sentences=(2, 5), max_numbers=4)
@@ -899,7 +904,7 @@ def write_bots(path, name=None, keep=True):
             k = t["key"]
             if k in best["tests"] and k in best["long"]:
                 continue
-            prompt = bot_prompt(name or "the company", who, [t])
+            prompt = bot_prompt(name or "the company", who, [t]) + feedback_text(who, k)
             have = lambda: k in best["tests"] and k in best["long"]
             for rnd in range(rounds):
                 for spec in chain:
@@ -959,7 +964,7 @@ def write_bots(path, name=None, keep=True):
             print(f"  {BOT_NAMES[who]} sources: {e}"); best["sources"] = {}
         json.dump(dict(source=os.path.relpath(path, ROOT), bot=BOT_NAMES[who], role=who, model=", ".join(sorted(used_by)),
                        written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
-                       note=f"Plain-words retelling of {BOT_NAMES[who]}'s own working (house style). The calls are the research file's.", **best, **_edits()),
+                       note=f"Plain-words retelling of {BOT_NAMES[who]}'s own working (house style). The calls are the research file's.", needs_check=True, **best, **_edits()),
                   open(out_path, "w"), indent=1, ensure_ascii=False)
         print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} short, {len(best['long'])} long of {len(tests)})", flush=True)
 
@@ -1047,6 +1052,401 @@ def lay_words(text):
     t = re.sub(r"\bthe Pass\b", "the pass", t)
     t = re.sub(r"\bthe Fail\b", "the fail", t)
     return t
+
+
+# Plain words for the few terms of art a write-up may still carry: said in full, the way a reader would say it.
+PLAIN_TERMS = [(r"\ban (?=ROE|ROIC|ROA|RSU|MD&A|EBITDA|EPS)", "a "),
+               (r"\bMD&A\b", "management's discussion in the annual report"), (r"\bROE\b", "return on equity"),
+               (r"\bROTE\b", "return on tangible equity"), (r"\bROIC\b", "return on invested capital"), (r"\bROA\b", "return on assets"),
+               (r"\bRSUs\b", "share awards"), (r"\bRSU\b", "share award"), (r"\bPSUs\b", "performance share awards"),
+               (r"\bEBITDA\b", "profit before interest, tax and write-offs"), (r"\bEPS\b", "earnings per share"), (r"\bFCF\b", "free cash flow"),
+               (r"\bSG&A\b", "overhead costs"), (r"\bCAGR\b", "yearly growth rate"), (r"\bTLDs?\b", "web address endings"),
+               (r"\bCIK\b", "SEC company number"), (r"\bGIPS\b", "the investment-industry reporting standard"),
+               (r"\bdrand\b", "the public random-number service"), (r"\bRW[1-4]\b", "the rule"), (r"\bbps\b", "hundredths of a percentage point"),
+               (r"\bYoY\b", "from a year earlier"), (r"\bQoQ\b", "from the quarter before"), (r"\bD&A\b", "depreciation"),
+               (r"\bcapex\b", "capital spending"), (r"\bcomps\b", "comparable companies")]
+
+
+def _money(x, unit="$"):
+    for v, w in ((1e12, "trillion"), (1e9, "billion"), (1e6, "million")):
+        if abs(x) >= v:
+            r = f"{x / v:.1f}".rstrip("0").rstrip(".")
+            return f"{unit}{r} {w}"
+    return f"{unit}{x:,.0f}"
+
+
+def reader_tidy(text):
+    """A write-up's figures the way people say them, and its terms of art in plain words, done by rule just before the page
+    shows it (and checked for at write time, see figure_problems): $2,107,200,000 -> $2.1 billion; 4,300,000 shares -> 4.3 million
+    shares; 85.54% -> 85.5%; 0.049 of diluted shares -> 4.9% of diluted shares; down -13.2% -> down 13.2%; MD&A -> management's
+    discussion in the annual report. Never a new figure: only the same one, rounded."""
+    t = str(text or "")
+    if not t or re.match(r"https?://", t):
+        return t
+    t = re.sub(r"\$\s?(\d{1,3}(?:,\d{3}){2,})(?:\.\d+)?(?:\s+(?:dollars|USD))?(?![\d,]*\s*(?:million|billion|trillion))",
+               lambda m: _money(float(m.group(1).replace(",", ""))), t)
+    t = re.sub(r"(?<![\d.$,])(\d{1,3}(?:,\d{3}){2,})(?![\d,]*\s*(?:million|billion|trillion))(?!,\d)",
+               lambda m: _money(float(m.group(1).replace(",", "")), unit=""), t)
+    t = re.sub(r"(?<![\d.])0\.(\d{2,4}) of (?=(?:the |its |all )?(?:diluted |outstanding |total )?(?:shares|stock|sales|revenue|assets|profit|earnings))",
+               lambda m: f"{float('0.' + m.group(1)) * 100:.1f}".rstrip("0").rstrip(".") + "% of ", t)
+    t = re.sub(r"(?<![\d.])(\d+\.\d{2,})(?=\s?%)", lambda m: f"{float(m.group(1)):.1f}", t)
+    t = re.sub(r"\b(down|fell|falls|fall|fallen|dropped|drops|declined|declines|decreased|lower|shrank|slipped)( by)? [\u2212\u2013-]\s?(?=\$?\d)", r"\1\2 ", t)
+    t = re.sub(r"\b(up|rose|rises|grew|grows|increased|higher|gained)( by)? \+\s?(?=\$?\d)", r"\1\2 ", t)
+    for pat, w in PLAIN_TERMS:
+        t = re.sub(pat, w, t)
+    return t
+
+
+READER_SKIP = {"quote", "url", "href", "doc", "file", "id", "date", "model", "by", "label", "location", "pack_file", "at", "key"}
+
+
+def reader_tidy_all(o, key=None):
+    """reader_tidy on every visitor-facing string of a write-up (quotes from the filings, links and ids stay word for word)."""
+    if isinstance(o, str):
+        return o if key in READER_SKIP else reader_tidy(o)
+    if isinstance(o, dict):
+        return {k: reader_tidy_all(v, k) for k, v in o.items()}
+    if isinstance(o, list):
+        return [reader_tidy_all(v, key) for v in o]
+    return o
+
+
+def figure_problems(text):
+    """At write time: the figure styles reader_tidy would have to fix, so a model is asked to write them the plain way itself."""
+    t, errs = str(text or ""), []
+    m = re.search(r"\$?\d{1,3}(?:,\d{3}){2,}", t)
+    if m:
+        errs.append(f"figure written out in full: {m.group(0)} (round it, e.g. $2.1 billion, 4.3 million shares)")
+    m = re.search(r"\d+\.\d{2,}\s?%", t)
+    if m:
+        errs.append(f"percentage with two decimals: {m.group(0)} (one decimal at most)")
+    m = re.search(r"(?<![\d.])0\.\d{2,4} of ", t)
+    if m:
+        errs.append(f"a share written as a decimal: {m.group(0).strip()} (write it as a percentage)")
+    m = re.search(r"\b(down|fell|dropped|declined|lower)( by)? [\u2212\u2013-]\d", t, re.I)
+    if m:
+        errs.append(f"a fall with a minus sign: {m.group(0)} (the word already says it fell)")
+    for pat, w in PLAIN_TERMS[1:]:
+        m = re.search(pat, t)
+        if m:
+            errs.append(f"jargon: {m.group(0)} (say '{w}')"); break
+    return errs
+
+
+# ---- The fact check: no statement that contradicts the figures, the company's own account of itself or another bot is
+# published. Two layers: claim_problems() catches the kinds a rule can settle (a count of years the figures don't have,
+# "infinite" cover the figures give a number for) at write time, so the model rewrites them at once; fact_check() then
+# asks one AI to read every statement of all four bots and the overall write-up together against the figures and the
+# business description, and each heading it flags is written again with the reason. Whatever is still flagged after
+# that is held back by the page (tools/tri.py), never shown. ----------------------------------------------------------
+NUM_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+             "twelve": 12, "fifteen": 15, "twenty": 20}
+_N = r"(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)"
+_FACTS_NOW = {}
+
+
+def _n(w):
+    w = w.lower()
+    return int(w) if w.isdigit() else NUM_WORDS[w]
+
+
+def facts_for(path):
+    """What the figures settle, for the checks: years of figures (all, and sales), interest cover, the business description."""
+    try:
+        r = json.load(open(path))
+        pack = json.load(open(os.path.join(os.path.dirname(path), r.get("pack_file") or "")))
+    except (OSError, ValueError, TypeError):
+        return {}
+    h = pack.get("history") or {}
+    yrs = lambda k: sorted((h.get(k) or {}).keys())
+    longest = max(("revenue", "net_income", "operating_income", "op_cash", "assets"), key=lambda k: len(yrs(k)))
+    span = len(yrs(longest))
+    m = pack.get("metrics") or {}
+    ic = m.get("interest_cover")
+    secs = ((pack.get("documents") or {}).get("annual_report") or {}).get("sections") or {}
+    desc = str(secs.get("item_1") or next((v for v in secs.values() if v), "") or "")
+    return dict(span=span, sales_years=len(yrs("revenue")), first=(yrs(longest) or [None])[0], last=(yrs(longest) or [None])[-1],
+                interest_cover=ic if isinstance(ic, (int, float)) else None, history=h, metrics=m, description=desc,
+                name=(pack.get("company") or {}).get("name"))
+
+
+def claim_problems(text, facts=None):
+    """Statements a rule can prove wrong against the figures. [] when there is nothing to check against."""
+    f = _FACTS_NOW if facts is None else facts
+    t = str(text or "")
+    if not f or not t:
+        return []
+    errs, span = [], f.get("span") or 0
+    future = r"(next|coming|following|another|over the next|in|within|for the next|ahead)\s+$"
+    if span:
+        for m in re.finditer(rf"\b{_N}[- ]year (average|median|mean|record|track record|history|trend|span|run|stretch|window|growth rate)\b"
+                             rf"|\b(?:last|past|previous|prior|latest) {_N} (?:fiscal |financial |full )?years\b"
+                             rf"|\b{_N} (?:straight |consecutive |full |reported )?years (?:of|with) (?:losses|loss|profits?|history|data|figures|"
+                             rf"results|records|filings|sales|revenue|growth|operating (?:losses|profits?))\b"
+                             rf"|\bevery year for (?:the )?(?:past |last )?{_N} years\b|\bdecade of (?:losses|profits?|results|history|figures|data)\b",
+                             t, re.I):
+            if re.search(future, t[:m.start()], re.I):
+                continue
+            w = next((g for g in m.groups() if g and g.lower() in NUM_WORDS or (g or "").isdigit()), None)
+            n = 10 if w is None else _n(w)
+            if n > span:
+                errs.append(f"says '{m.group(0)}' but the company's figures cover only {span} year{'s' if span != 1 else ''}"
+                            f"{' (' + str(f['first']) + ' to ' + str(f['last']) + ')' if f.get('first') else ''}")
+        for m in re.finditer(rf"\b(?:under|less than|fewer than|only|just|barely) {_N} years? of (?:history|data|figures|results|records|filings|track record)\b", t, re.I):
+            n = _n(m.group(1))
+            if span >= n:
+                errs.append(f"says '{m.group(0)}' but the company's figures cover {span} years ({f.get('first')} to {f.get('last')})"
+                            + (f", with sales figures in {f.get('sales_years')} of them" if f.get("sales_years", span) < span else ""))
+    if f.get("interest_cover") is not None and re.search(r"(?<!not )\b(?:infinite|unlimited|endless)\b[^.;]{0,40}\b(?:interest|cover)|\b(?:interest|cover)[^.;]{0,40}(?<!not )\b(?:infinite|unlimited|endless)\b"
+                                                       r"|\bno interest (?:cost|expense|bill|payments?)\b|\bpays no interest\b|\bzero interest\b", t, re.I):
+        errs.append(f"calls interest cover infinite or says there is no interest cost, but the figures give interest cover of "
+                    f"{f['interest_cover']:.1f} times")
+    return errs
+
+
+def facts_text(f):
+    """The figures sheet the fact checker reads: each yearly figure, each worked-out measure, and the business description."""
+    if not f:
+        return "(no figures)"
+    lines = [f"Years of figures: {f['span']} ({f.get('first')} to {f.get('last')}); years with sales figures: {f['sales_years']}."]
+    for k, v in (f.get("history") or {}).items():
+        if v:
+            lines.append(f"{FIGURE_NAMES.get(k, k.replace('_', ' '))} by year: " + ", ".join(f"{y}: {_money(x, '') if isinstance(x, (int, float)) and abs(x) >= 1e6 else x}"
+                                                                                       for y, x in sorted(v.items())))
+    for k, v in (f.get("metrics") or {}).items():
+        if v is None or isinstance(v, (dict, list)):
+            continue
+        lines.append(f"{k.replace('_', ' ')}: {round(v, 4) if isinstance(v, float) else v}")
+    lines.append("Business description (the company's own words, the start of its annual report):\n" + re.sub(r"\s+", " ", f.get("description") or "(none)")[:6000])
+    return "\n".join(lines)
+
+
+CHECK_WHO = ("buffett", "munger", "mechanical", "review")
+
+
+def statements(path):
+    """Every statement a visitor would read, with an id: <who>.<heading>.short / .long.<n>, plain.summary.<n>."""
+    out = []
+    files = [("plain", re.sub(r"\.json$", "-plain.json", path))] + [(w, bot_file(path, w)) for w in CHECK_WHO]
+    r = json.load(open(path))
+    calls = {w: {} for w in CHECK_WHO}
+    for run in r.get("runs") or []:
+        if run.get("role") in calls:
+            for t in run.get("tests") or []:
+                if str(t.get("id", "")).isdigit() and 1 <= int(t["id"]) <= 7:
+                    calls[run["role"]][TESTS[int(t["id"]) - 1]] = t.get("result")
+    comb = {TESTS[int(t["id"]) - 1]: t.get("result") for t in (r.get("combined") or {}).get("tests", []) if str(t.get("id", "")).isdigit()}
+    calls["plain"] = calls["review"] = comb
+    for who, fp in files:
+        try:
+            d = json.load(open(fp, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for k in TESTS:
+            call = (calls.get(who) or {}).get(k)
+            if (d.get("tests") or {}).get(k):
+                out.append(dict(id=f"{who}.{k}.short", who=who, key=k, text=reader_tidy(d["tests"][k]), call=call))
+            for i, x in enumerate((d.get("long") or {}).get(k) or []):
+                if isinstance(x, dict):
+                    out.append(dict(id=f"{who}.{k}.long.{i}", who=who, key=k, text=reader_tidy(f"{x.get('point', '')}: {x.get('detail', '')}"), call=None))
+        sm = d.get("summary") or {}
+        for i, x in enumerate([sm.get("headline")] + list(sm.get("points") or []) + [sm.get("closer")]):
+            if x:
+                out.append(dict(id=f"{who}.summary.{i}", who=who, key="summary", text=reader_tidy(x), call=None))
+    return out
+
+
+def check_file(path):
+    return re.sub(r"\.json$", "-plain-check.json", path)
+
+
+def _sha(t):
+    import hashlib
+    return hashlib.sha256(str(t).encode("utf-8")).hexdigest()[:16]
+
+
+def fact_check(path, name=None):
+    """One AI reads every statement against the figures, the business description and the other statements (prompt
+    fact_check); claim_problems() adds what a rule proves. Saved to <file>-plain-check.json: {flagged: {id: {why, sha}}}.
+    Returns {(who, heading): [why, ...]} for the headings to write again."""
+    import models, prompts
+    f = facts_for(path)
+    st = statements(path)
+    if not st:
+        return {}
+    flagged = {}
+    for s in st:
+        e = claim_problems(s["text"], f)
+        if e:
+            flagged[s["id"]] = dict(why="; ".join(e), kind="figures", by="rule")
+    lines = "\n".join(f"[{s['id']}] ({BOT_NAMES.get(s['who'], 'Overall write-up')}, {s['key']}"
+                      + (f", call {str(s['call']).upper()}" if s.get("call") else "") + f") {s['text']}" for s in st)
+    prompt = prompts.render("fact_check", COMPANY=name or f.get("name") or "the company", FACTS=facts_text(f), STATEMENTS=lines)
+    ids = {s["id"] for s in st}
+    by = None
+    for spec in models.choose()["chain"]:
+        if _out_of_time():
+            break
+        prov, model = spec.split(":", 1)
+        try:
+            time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
+            out = _ask(prov, model, prompt)
+        except Exception as e:
+            print(f"  fact check {spec}: {e}", flush=True); continue
+        probs = out.get("problems")
+        if not isinstance(probs, list):
+            print(f"  fact check {spec}: no problems list in the answer", flush=True); continue
+        for x in probs:
+            if isinstance(x, dict) and x.get("id") in ids and str(x.get("why", "")).strip():
+                flagged.setdefault(x["id"], dict(why=str(x["why"]).strip()[:600], kind=str(x.get("kind", ""))[:20], by=spec))
+        by = spec
+        break
+    text_of = {s["id"]: s["text"] for s in st}
+    for k, v in flagged.items():
+        v["sha"] = _sha(text_of[k])
+    json.dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), checked_by=by,
+                   statements=len(st), note="Fact check of every published statement. Flagged statements are written again; any still "
+                   "flagged is held back from the page.", flagged=flagged, **_edits()), open(check_file(path), "w"), indent=1, ensure_ascii=False)
+    print(f"fact check: {len(st)} statements, {len(flagged)} flagged" + ("" if by else " (no AI answered; rule checks only)"), flush=True)
+    for k, v in flagged.items():
+        print(f"    {k}: {v['why'][:300]}", flush=True)
+    redo = {}
+    for k, v in flagged.items():
+        who, key = k.split(".")[:2]
+        redo.setdefault((who, key), []).append(f"{text_of[k][:200]} -> {v['why']}")
+    return redo
+
+
+_FEEDBACK = {}
+
+
+def feedback_text(who, key=None):
+    """What the fact check found wrong in an earlier version, added to the request that writes it again."""
+    items = [(k, w) for (o, k), ws in _FEEDBACK.items() if o == who and (key is None or k == key) for w in ws]
+    if not items:
+        return ""
+    return ("\n\nAn earlier version of this write-up said things the figures or the company's own filings show are wrong. "
+            "Write it again without these errors (each line: what was said -> why it is wrong):\n" + "\n".join(f"[{k}] {w}" for k, w in items))
+
+
+def check_needed(path):
+    """The statements changed since the last fact check, or it still flags some and has tries left."""
+    try:
+        st = statements(path)
+    except (OSError, ValueError):
+        return False
+    if not st:
+        return False
+    try:
+        d = json.load(open(check_file(path), encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    return (not d.get("checked_by") or d.get("statements_sha") != _sha([s["text"] for s in st])
+            or bool(d.get("flagged")) and int(d.get("tries", 0)) < CHECK_TRIES)
+
+
+def check_state(path):
+    """'ok': the write-ups passed (or went through) the AI fact check as they stand. 'unchecked': written by this code but not
+    yet checked by an AI (no model answered, or the text changed since): the page waits and shows none of it, and the next
+    write-up run checks it again. 'legacy': written before the fact check existed; only the rule checks apply."""
+    files = [re.sub(r"\.json$", "-plain.json", path)] + [bot_file(path, w) for w in CHECK_WHO]
+    marked = False
+    for fp in files:
+        try:
+            marked = marked or bool(json.load(open(fp, encoding="utf-8")).get("needs_check"))
+        except (OSError, ValueError):
+            pass
+    if not marked:
+        return "legacy"
+    try:
+        d = json.load(open(check_file(path), encoding="utf-8"))
+        st = statements(path)
+    except (OSError, ValueError):
+        return "unchecked"
+    return "ok" if d.get("checked_by") and d.get("statements_sha") == _sha([x["text"] for x in st]) else "unchecked"
+
+
+CHECK_TRIES = 3   # fact checks that may send a heading back, over all runs; after that a flagged statement stays held back
+
+
+def check_and_rewrite(path, name=None):
+    """Fact check; each flagged heading is written again with the reason, then checked again, up to TRI_CHECK_ROUNDS times."""
+    if not check_needed(path):
+        return
+    try:
+        tries = int(json.load(open(check_file(path), encoding="utf-8")).get("tries", 0))
+    except (OSError, ValueError):
+        tries = 0
+    rounds = int(os.environ.get("TRI_CHECK_ROUNDS", "2"))
+    for rnd in range(rounds + 1):
+        redo = fact_check(path, name)
+        answered = bool(json.load(open(check_file(path), encoding="utf-8")).get("checked_by"))
+        if not answered:   # no AI could check it: nothing is published from it and the next run tries again (no try used)
+            _mark_check(path, tries)
+            print("  fact check: no AI answered; the write-ups wait for the next run and are not shown until checked", flush=True)
+            break
+        tries += 1
+        _mark_check(path, tries)
+        if not redo or rnd == rounds or tries > CHECK_TRIES or _out_of_time():
+            break
+        _FEEDBACK.clear(); _FEEDBACK.update(redo)
+        drop_flagged(path, redo)
+        write(path, name, keep=True)
+        write_bots(path, name, keep=True)
+        format_pass(path, name, keep=True)
+    _FEEDBACK.clear()
+
+
+def _mark_check(path, tries):
+    fp = check_file(path)
+    try:
+        d = json.load(open(fp, encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    d["tries"] = tries
+    d["statements_sha"] = _sha([s["text"] for s in statements(path)])
+    json.dump(d, open(fp, "w"), indent=1, ensure_ascii=False)
+
+
+def drop_flagged(path, redo):
+    """Take each flagged heading out of its file, so the next write fills it in again (with feedback_text)."""
+    for (who, key), _ in redo.items():
+        fp = re.sub(r"\.json$", "-plain.json", path) if who == "plain" else bot_file(path, who)
+        try:
+            d = json.load(open(fp, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if key == "summary":
+            d["summary"] = {}
+        else:
+            for part in ("tests", "long"):
+                (d.get(part) or {}).pop(key, None)
+        json.dump(d, open(fp, "w"), indent=1, ensure_ascii=False)
+
+
+def held_back(path):
+    """{statement id} the last fact check flagged, still with the same text: the page leaves these out."""
+    try:
+        d = json.load(open(check_file(path), encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return d.get("flagged") or {}
+
+
+def stuck(path):
+    """{(who, heading): [why, ...]} still held back after the last try the fact check allows: no free AI is asked for them
+    again, so the desk offers them to an AI the owner uses (jobs/outside.py)."""
+    try:
+        d = json.load(open(check_file(path), encoding="utf-8"))
+        st = {x["id"]: x["text"] for x in statements(path)}
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    if int(d.get("tries", 0)) >= CHECK_TRIES:
+        for sid, v in (d.get("flagged") or {}).items():
+            if sid in st and v.get("sha") == _sha(st[sid]):
+                out.setdefault(tuple(sid.split(".")[:2]), []).append(f"{st[sid][:200]} -> {v.get('why', '')}")
+    return out
 
 
 def _lay_points(parts):
@@ -1249,7 +1649,7 @@ def missing(redo=False):
     for f in sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-*.json"))):
         if re.search(r"-(pack|pack-blinded|plain|plain-[\w-]+)\.json$", f):
             continue
-        if redo or incomplete(f) or bots_incomplete(f) or format_incomplete(f):   # a partial file (a busy day for the models) is filled in, never left half done
+        if redo or incomplete(f) or bots_incomplete(f) or format_incomplete(f) or check_needed(f) or stuck(f):   # a partial file (a busy day for the models) is filled in, never left half done
             out.append(f)
     return out
 
@@ -1276,6 +1676,10 @@ def _take_uploads(paths):
             print(f"  {cid}: uploaded write-ups couldn't be read ({type(e).__name__})", flush=True); continue
         if got:
             _OWN.update(got["parts"]); out[cid] = got
+            for (src, part), up in got["parts"].items():   # a heading the fact check holds back makes way for its new version
+                r = up["reply"]
+                new = {k for box in ("tests", "long") if isinstance(r.get(box), dict) for k in r[box]} | ({"summary"} if r.get("summary") else set())
+                drop_flagged(src, {k: w for k, w in stuck(src).items() if k[0] == ("plain" if part == "short" else part) and k[1] in new})
     return out
 
 
@@ -1319,9 +1723,11 @@ def main():
                 d = json.load(open(out)); d["sources"] = sources(p)
                 json.dump(d, open(out, "w"), indent=1, ensure_ascii=False); print("sources refreshed:", os.path.relpath(out, ROOT))
             continue
-        write(p, a.name or company_name(p), keep=not a.redo)
-        write_bots(p, a.name or company_name(p), keep=not a.redo)
-        format_pass(p, a.name or company_name(p), keep=not a.redo)   # last: it formats whatever is still raw after the write-ups
+        nm = a.name or company_name(p)
+        write(p, nm, keep=not a.redo)
+        write_bots(p, nm, keep=not a.redo)
+        format_pass(p, nm, keep=not a.redo)   # it formats whatever is still raw after the write-ups
+        check_and_rewrite(p, nm)              # last: nothing that contradicts the figures or another bot is published
     if a.missing and not a.sources_only:
         _hand_over(paths, uploads)
 

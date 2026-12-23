@@ -2,8 +2,8 @@
  "source": "research/CIK0001014473/2026-12-19-review-2.json",
  "bot": "Warren Bot",
  "role": "buffett",
- "model": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:recursive/flint-v1.1:free",
- "written": "2026-12-19T15:08Z",
+ "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:recursive/flint-v1.1:free",
+ "written": "2026-12-22T23:39Z",
  "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
  "tests": {
   "understand": "Pass. The business runs the official address book for .com and .net domains, collecting annual fees up front. A private owner needs no PhD to see how cash arrives.",
@@ -16,132 +16,306 @@
  "long": {
   "understand": [
    {
-    "point": "**Business kind and lens**",
+    "point": "Business kind and lens",
     "detail": "The company runs the official address book for .com, .net, and .name domain names and provides critical internet infrastructure and registry services under the services and computer programming industry lens."
    },
    {
-    "point": "**What is sold**",
+    "point": "What is sold",
     "detail": "It operates the authoritative directory for all .com, .net, and .name domain names plus .cc, .edu back-end systems and Root Zone Maintainer services."
    },
    {
-    "point": "**Customers and pay**",
+    "point": "Customers and pay",
     "detail": "Registrars are direct customers while individuals and organizations contract with registrars or resellers to register names and pay for secure online identity services."
    },
    {
-    "point": "**Main costs**",
+    "point": "Main costs",
     "detail": "Cost of revenues is mainly salaries and benefits, depreciation, operational delivery costs, support, facilities, and telecom, with additional stock-based compensation, equipment and software, registry fee expenses, and other segment costs."
    },
    {
-    "point": "**Profit drivers**",
+    "point": "Profit drivers",
     "detail": "New domain name registrations, renewal rate for existing registrations, and permitted price increases are the three main drivers of revenue."
    },
    {
-    "point": "**Revenue model and segment**",
+    "point": "Revenue model and segment",
     "detail": "One reportable segment, meaning the whole company as one reporting unit, contains all operations, and recurring advance fees for one- to ten-year registrations are recorded as deferred revenue, meaning customers pay before service is delivered."
    },
    {
-    "point": "**Geographic split**",
-    "detail": "Revenue is split by registrar billing address with U.S., Name J, Name H, and Other at 66.0%, 16.9%, 11.1%, and 6.0% of total."
+    "point": "Geographic split",
+    "detail": "Revenue is split by registrar billing address with U.S., EMEA, APAC, and Other at 66.0%, 16.9%, 11.1%, and 6.0% of total."
    },
    {
-    "point": "**Existing registrations and arbitration**",
+    "point": "Existing registrations and arbitration",
     "detail": "Revenue comes from existing .com and .net registrations under agreements and the pending .web auction arbitration involves a prospective domain not yet delegated."
    },
    {
-    "point": "**Long-term uncertainties**",
+    "point": "Long-term uncertainties",
     "detail": "Future agreement renewals, cyber threats, competitive alternatives, and .web arbitration are uncertain but none is shown to decide more than half of current revenue or end the business."
    },
    {
-    "point": "**No comparison rows**",
+    "point": "No comparison rows",
     "detail": "This business has no numeric comparison rows in the provided figures so no peer comparison is available for the understand check."
    }
   ],
   "economics": [
    {
-    "point": "**Owner earnings definition**",
+    "point": "Owner earnings definition",
     "detail": "Owner earnings are net income plus non-cash depreciation and amortization minus capital spending needed to run the business and total capex is used because maintenance capex is not broken out."
    },
    {
-    "point": "**Return on assets**",
-    "detail": "The 10-year average return on assets was 38.73% versus a peer median of -0.86% and this was at the 100th percentile with no year below the peer median."
+    "point": "Return on assets",
+    "detail": "The 10-year average return on assets was 38.7% versus a peer median of -0.9% and this was at the 100th percentile with no year below the peer median."
    },
    {
-    "point": "**Other return measures**",
+    "point": "Other return measures",
     "detail": "Return on equity and return on invested capital are not meaningful because book equity was negative in 10 of 10 years and debt plus equity minus cash was negative while operating income was positive."
    },
    {
-    "point": "**Positive owner earnings**",
+    "point": "Positive owner earnings",
     "detail": "Owner earnings were positive in 10 of 10 years rising from $457.6 million in 2017 to $834.1 million in 2025 and capital spending was tiny at $22.8 million in 2025."
    },
    {
-    "point": "**Losses and cash conversion**",
-    "detail": "There were no losses in the latest five years and owner earnings divided by net income over the latest five years was 1.0077 with every profit dollar becoming cash."
+    "point": "Losses and cash conversion",
+    "detail": "There were no losses in the latest five years and owner earnings divided by net income over the latest five years was 1.0 with every profit dollar becoming cash."
    },
    {
-    "point": "**Debt-funded payouts**",
+    "point": "Debt-funded payouts",
     "detail": "Payouts were not funded by debt because payouts of $4,994.5 million were less than owner earnings of $3,917.5 million over five years and debt actually fell by $1.883 million."
    },
    {
-    "point": "**One-off gains**",
+    "point": "One-off gains",
     "detail": "The tax benefits in 2020 and 2021 were under 10% of each year's net income and did not carry the 10-year average while pretax income rose steadily."
    },
    {
-    "point": "**Stock-based pay**",
-    "detail": "Stock pay was only 7.72% of owner earnings over five years and was the lowest among peers versus a median of 57.98%."
+    "point": "Stock-based pay",
+    "detail": "Stock pay was only 7.7% of owner earnings over five years and was the lowest among peers versus a median of 58.0%."
    },
    {
-    "point": "**Consistency with peers**",
-    "detail": "No year in the 10 years was below the peer median for return on assets and the positive owner earnings share was 100% versus a peer median of 28.57%."
+    "point": "Consistency with peers",
+    "detail": "No year in the 10 years was below the peer median for return on assets and the positive owner earnings share was 100% versus a peer median of 28.6%."
    },
    {
-    "point": "**Cash flow**",
+    "point": "Cash flow",
     "detail": "Operating cash flow was even higher in 2025 at $1,091.1 million thanks to advance billings and the cash conversion showed every profit dollar became cash."
    }
   ],
   "predict": [
    {
-    "point": "**Contract expiry**",
+    "point": "Contract expiry",
     "detail": "The core .com and .net registry contracts expire within five years of December 19, 2026 and no right of renewal is stated in the provided filings."
    },
    {
-    "point": "**Revenue dependence**",
+    "point": "Revenue dependence",
     "detail": "More than half of revenue rests on contracts, licences, or concessions ending within five years without a stated right of renewal."
    },
    {
-    "point": "**Contract dates**",
+    "point": "Contract dates",
     "detail": "The .com Registry Agreement runs through November 30, 2030 and the .net Registry Agreement runs through June 30, 2029."
    },
    {
-    "point": "**Missing renewal wording**",
+    "point": "Missing renewal wording",
     "detail": "The text describing the .com Registry Agreement cuts off at the current term and the .net Registry Agreement has no stated legal right to renew."
    },
    {
-    "point": "**Profitable years**",
+    "point": "Profitable years",
     "detail": "The company had 10 of 10 years profitable and operating income grew every year from $686.6 million in 2016 to $1,121.0 million in 2025."
    },
    {
-    "point": "**Revenue trend**",
+    "point": "Revenue trend",
     "detail": "Revenue never fell in 10 years and climbed from $1,142.2 million to $1,656.6 million while the worst revenue fall from peak was 0.0%."
    },
    {
-    "point": "**Industry change**",
+    "point": "Industry change",
     "detail": "The provided risk text focuses on cybersecurity, DDoS, BGP/RPKI routing, and data-center outages rather than commodity prices, interest rates, or a technology shift disrupting core demand."
    },
    {
-    "point": "**Earning power**",
-    "detail": "The latest three years' average operating income was 47.1% higher than the first three years' average and revenue growth over 10 years was 4.22% per year."
+    "point": "Earning power",
+    "detail": "The latest three years' average operating income was 47.1% higher than the first three years' average and revenue growth over 10 years was 4.2% per year."
    },
    {
-    "point": "**Peer comparison**",
-    "detail": "The profitable share was 1.0 versus a peer median of 58.34% and the worst revenue fall from peak was 0.0% versus a peer median of 0.0%."
+    "point": "Peer comparison",
+    "detail": "The profitable share was 1.0 versus a peer median of 58.3% and the worst revenue fall from peak was 0.0% versus a peer median of 0.0%."
    },
    {
-    "point": "**Missing evidence**",
-    "detail": "The provided evidence is truncated for renewal rights in the .com Registry Agreement, the .com Cooperative Agreement with Name M, and the .net Registry Agreement."
+    "point": "Missing evidence",
+    "detail": "The provided evidence is truncated for renewal rights in the .com Registry Agreement, the .com Cooperative Agreement with DOC, and the .net Registry Agreement."
    },
    {
-    "point": "**Other triggers**",
+    "point": "Other triggers",
     "detail": "The company is not a turnaround within five years, not a spin-off within five years, and not dependent on a patent expiring within five years."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Exclusive contracts and root servers",
+    "detail": "VeriSign holds sole registry rights for .com through November 30, 2030 and .net through June 30, 2029, running two of 13 global root servers that process hundreds of billions of daily lookups."
+   },
+   {
+    "point": "Rising fees with growing volume",
+    "detail": "The company lifted the .com wholesale fee from $9.59 to $10.26 on September 1, 2024 and .net from $9.92 to $10.91 on February 1, 2024, while total domains grew 2.6% to 173.5 million."
+   },
+   {
+    "point": "Sticky customer renewal rates",
+    "detail": "Renewal rates reached 75.4% in the third quarter of 2025, climbing from 72.2% in the same quarter of 2024 as businesses kept their web addresses even after wholesale price increases."
+   },
+   {
+    "point": "Customers fund the business upfront",
+    "detail": "Customer prepayments, cash collected before service is delivered, stayed so large that debt plus equity minus cash remained negative in all 10 years while operating profit stayed positive every year."
+   },
+   {
+    "point": "Unmeasurable capital returns fallback",
+    "detail": "Return on invested capital, profit on money tied up in operations, was undefined across all 10 years due to negative invested capital, so return on assets replaced it, averaging 38.7% at the 100th percentile."
+   },
+   {
+    "point": "Niche dominance versus broad peers",
+    "detail": "Among 46 public filers in a broad computer programming group, VeriSign held a 4.1% share in 2025, fifth overall and up from 3.9% five years earlier, though that figure omits private and foreign rivals."
+   },
+   {
+    "point": "Larger programming group rivals",
+    "detail": "In that broad group, VeriSign trailed Cognizant Technology Solutions at 52.4%, EPAM Systems at 13.6%, Amdocs at 11.3%, and Zscaler at 6.6%, while topping Aspen Technology at 2.8%, yet remains sole operator within .com and .net."
+   },
+   {
+    "point": "Exceptional gross margin advantage",
+    "detail": "Gross margin, sales left after direct costs, averaged 85.5% over 10 years, ranking at the 89th percentile of 19 peers versus a 71.3% median, 49.5% bottom quarter, and 77.2% top quarter."
+   },
+   {
+    "point": "Towering operating margin context",
+    "detail": "Operating margin, profit after overhead before interest and taxes, averaged 64.9% over 10 years, the 100th percentile of 20 peers against a median loss of 0.2%, bottom-quarter loss of 27.1%, and 7.4% top quarter."
+   },
+   {
+    "point": "Margins climbed after price hikes",
+    "detail": "Gross margin rose 2.6 percentage points above its 10-year average, 37th percentile for decline among 19 peers, beating the 1.8 point median gain and 0.7 point top-quarter drop while bottom-quarter peers gained 3.4 points."
+   },
+   {
+    "point": "Top registrar concentration risk",
+    "detail": "The largest customer, a registrar, brought about 31% of revenue in 2025, down slightly from 32% in 2024 and 2023, though management notes losing it would not materially hurt because users can transfer domains elsewhere."
+   },
+   {
+    "point": "Suppliers and fee cap limits",
+    "detail": "Hardware, software, and data-center vendors supply VeriSign, none disclosed over 10% of costs, fixed fees go to ICANN, the naming body, and caps allow 7% hikes in four of six .com years and 10% yearly for .net."
+   },
+   {
+    "point": "Competition and technical risk list",
+    "detail": "The annual report flags rival registries, social media, shopping platforms, alternative namespaces, artificial intelligence, cyberattacks, routing flaws, and Virginia and Delaware data centers, yet none is shown replacing .com or .net as domains grew 2.6%."
+   },
+   {
+    "point": "A tollbooth paid in advance",
+    "detail": "Few corner shops get to raise prices, keep about 86 cents on the sales dollar before overhead, and collect next year's toll before opening the gate each morning."
+   }
+  ],
+  "management": [
+   {
+    "point": "Disputed insider selling flag",
+    "detail": "A disputed flag counts 4,561,154 shares sold, or 4.9% of diluted shares (total shares if awards convert), against 92 shares bought while VeriSign spent $2,107.2 million repurchasing stock over two years."
+   },
+   {
+    "point": "Why the count is disputed",
+    "detail": "Insider trading reports dispute that count because untitled holder Berkshire Hathaway sold 4,300,000 shares, leaving 8,989,880 shares or a 9.9% greater-than-5% outside stake rather than an officer sale, yet review rules leave the disputed flag standing."
+   },
+   {
+    "point": "Chief executive and counsel sales",
+    "detail": "Titled insiders sold far less: chief executive D James Bidzos sold 230,700 shares (319 under a preset plan) and general counsel Thomas C Indelicarto sold 17,497 (42 under a preset plan), neither exceeding half his stake."
+   },
+   {
+    "point": "Smaller officer and director sales",
+    "detail": "The remaining titled insiders made smaller sales: technology chief Danny R McPherson sold 10,756 shares, finance chief John Calys sold 1,501 shares, and director Timothy Tomlinson sold 700 shares, none selling over half his holding."
+   },
+   {
+    "point": "Disciplined share repurchase record",
+    "detail": "Management's discussion explains its $1.50 billion buyback authorization clearly, retiring 3.4 million shares in 2025 at $252.42 on average for $858.6 million, after buying 6.6 million shares in 2024 at $183.84 for $1.21 billion."
+   },
+   {
+    "point": "New dividend and modest hike",
+    "detail": "VeriSign started paying a dividend in April 2025, distributing $215.2 million that year, and raised the payout 5.2% on February 3, 2026 to $0.81 per share, keeping payouts free of debt funding."
+   },
+   {
+    "point": "No restatements or adjusted profit",
+    "detail": "VeriSign recorded no accounting restatements in the past 5 or 10 years and avoided reporting adjusted profit excluding recurring costs in any of the last 5 years."
+   },
+   {
+    "point": "Effective internal financial controls",
+    "detail": "The internal controls section reports no material weaknesses, concluding that VeriSign maintains effective oversight over its financial reporting under recognized internal-control standards."
+   },
+   {
+    "point": "No enforcement actions disclosed",
+    "detail": "Regulatory enforcement litigation releases were not collected for this review, though the legal proceedings section discloses only the .web auction arbitration and routine claims, with no enforcement action listed."
+   },
+   {
+    "point": "Clean related-party record",
+    "detail": "The proxy statement notes no reportable related-party deals above $120,000 since January 1, 2025, while a $30,000 chief executive antitrust fee in 2023 and $100,000 former finance chief consulting in 2025 sit well below 1% of revenue."
+   },
+   {
+    "point": "Chief executive pay trends",
+    "detail": "Total chief executive pay rose from $10,118,565 in 2021 to $15,536,674 in 2025, while pay actually received went from $13,339,664 to $6,638,117 in 2022 and $24,214,787 in 2025 as asset returns improved rather than fell 25%."
+   },
+   {
+    "point": "Zero acquisitions or write-downs",
+    "detail": "VeriSign made no material acquisitions in over 10 years, avoiding any deal above 10% of assets written down by 25% and recording no goodwill (extra deal price above tangible assets) write-downs in 5 years."
+   },
+   {
+    "point": "Plain talk on small setbacks",
+    "detail": "No bad-result years required explanation, yet management's discussion candidly notes the slight 2024 domain-base dip from 172.7 million to 169.0 million and the legal proceedings section plainly details the paused .web delegation."
+   },
+   {
+    "point": "Outside neighbor trading the shares",
+    "detail": "Judging these managers by a headline sale count is like scolding a careful shopkeeper because a large neighbor sold shares across the street while the shop kept retiring its own till."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Standard balance-sheet rules apply",
+    "detail": "VeriSign is neither a bank nor an insurer, so its debt is judged against steady cash flow rather than deposits or insurance claims."
+   },
+   {
+    "point": "Net debt against owner earnings",
+    "detail": "Net debt of $1,207.7 million, meaning $1,788.2 million in total debt minus $580.5 million in cash and short-term Treasury securities, equals 1.5 years of five-year average owner earnings of $783.5 million, the cash owners could take out yearly."
+   },
+   {
+    "point": "Heavier debt than typical peers",
+    "detail": "At 1.5 years of owner earnings, net debt sits at the 73rd percentile, above both the peer median and lower-quarter mark of 0.0 years and the upper-quarter mark of 1.2 years across 15 peers, without holding net cash."
+   },
+   {
+    "point": "Built to survive a deep slump",
+    "detail": "If five-year average owner earnings were cut in half to $391.75 million, worse than the lowest year in a decade of $457.6 million in 2017, net debt would still sit safely below the 3-year ceiling."
+   },
+   {
+    "point": "Interest cover under halved profit",
+    "detail": "Even with operating profit cut in half, VeriSign would cover annual interest 7.28 times over, comfortably above the 3 times safety floor, while stressed cash flow still covers two years of maturing debt."
+   },
+   {
+    "point": "Strong normal interest coverage",
+    "detail": "Interest cover, showing how many times annual operating profit pays the interest bill, reaches 14.6 times on $1,121.0 million of profit and $77.0 million of interest, placing VeriSign at the 79th percentile among 14 peers."
+   },
+   {
+    "point": "Wide lead over peer coverage",
+    "detail": "That 14.6 times interest cover far outstrips the peer median of 3.0 times, the lower-quarter mark of 0.83 times, and the top-quarter level of 7.9 times, giving owners strong protection against borrowing costs."
+   },
+   {
+    "point": "Staggered fixed-rate bond schedule",
+    "detail": "Fixed-rate bonds without collateral include $550.0 million at 4.8% due 2027, $750.0 million at 2.7% due 2031, and $500.0 million due June 2032, issued March 2025 to repay 2025 notes, plus an undrawn $200.0 million credit line maturing 2028."
+   },
+   {
+    "point": "Cash covers upcoming 2027 bond",
+    "detail": "Although the year-end view lists 0 due in two years, the $550.0 million 2027 bond falls within two years of December 19, 2026, and $580.5 million in cash covers it before $834.1 million of 2025 owner earnings."
+   },
+   {
+    "point": "Shrinking share count rewards owners",
+    "detail": "Instead of diluting owners, VeriSign reduced diluted shares, which include potential stock awards, by 13.2% over three years from 108.0 million in 2022 to 93.8 million in 2025, staying well inside the 10% dilution cap."
+   },
+   {
+    "point": "Clean record with lenders",
+    "detail": "The annual report carries no going-concern warning questioning survival and no broken loan rule or lender waiver, leaving creditors with no reason to knock on the door."
+   },
+   {
+    "point": "No pension deficit disclosed",
+    "detail": "Employee retirement benefits cover only a defined-contribution savings plan, with a $6.4 million discretionary company match in 2025, leaving no traditional defined-benefit pension shortfall on the books."
+   },
+   {
+    "point": "Missing purchase and fee commitments",
+    "detail": "Management's discussion points to a separate financial-statement footnote for purchase obligations and registry fee commitments, and those off-balance-sheet figures were not present in the reviewed filings."
+   },
+   {
+    "point": "Cash jar beats begging bankers",
+    "detail": "A corner toll keeper whose cash jar already covers the next bond due, while fixed rates stretch out to 2032 and the share count keeps shrinking, rarely has to borrow an umbrella when it rains."
    }
   ]
  },

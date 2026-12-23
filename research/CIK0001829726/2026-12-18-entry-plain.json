@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001829726/2026-12-18-entry.json",
  "model": "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:nvidia/nemotron-3.5-super-vl:free",
- "written": "2026-12-19T02:30Z",
+ "written": "2026-12-22T23:44Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "tests": {
   "understand": "Pass. The streaming-and-royalty model is explained in plain language with all key questions answered. No hidden complexities make it too hard to grasp. Like a toll bridge where the traffic is gold.",
@@ -9,7 +9,7 @@
   "management": "Fail. CEO pay rose to $2.0 million in 2024 while return on equity dropped more than 25%. The company has headlined adjusted earnings excluding impairments in at least three of five years. A manager who takes a raise when the store loses money.",
   "predict": "Fail. Only five years of operating income exist, but the test requires at least seven of ten. The profitable-years share is 80% versus a peer top quartile of 100%. A young toll bridge with too short a traffic record.",
   "valuation": "Fail. The share price sits above the conservative value per share calculated from a 5-year average owner earnings of $69.7 million. The price-multiple check cannot run because only three peers have enough data. Buying a toll bridge at a premium with no comparable sales.",
-  "economics": "Fail. The ten-year average return on equity of 4.0% falls below the peer seventy-fifth percentile of 5.66%. Owner earnings were positive in only four of five known years. High equity from share issuance and depletion charges weigh on returns.",
+  "economics": "Fail. The ten-year average return on equity of 4.0% falls below the peer seventy-fifth percentile of 5.7%. Owner earnings were positive in only four of five known years. High equity from share issuance and depletion charges weigh on returns.",
   "balance": "Pass. The company holds net cash of $71.3 million with zero debt and infinite interest cover. Cash plus one year of owner earnings covers all obligations many times over. Share count rose thirty percent in three years, mostly for acquisitions and compensation, not distress."
  },
  "tags": {
@@ -109,23 +109,23 @@
   ],
   "predict": [
    {
-    "point": "**Data gap**",
+    "point": "Data gap",
     "detail": "Five years of public operating income falls short of the seven-year minimum needed for the predictability test."
    },
    {
-    "point": "**Profitable but brief**",
+    "point": "Profitable but brief",
     "detail": "Four of five years showed positive operating income, an 80% rate, but peers show 100% over ten years."
    },
    {
-    "point": "**Revenue never fell**",
+    "point": "Revenue never fell",
     "detail": "Revenue grew every year from $150 million to $389 million, showing no downside volatility yet."
    },
    {
-    "point": "**Model is steady**",
+    "point": "Model is steady",
     "detail": "Long-life contracts with fixed per-ounce payments make the underlying business predictable by nature."
    },
    {
-    "point": "**Marathon mile**",
+    "point": "Marathon mile",
     "detail": "A five-year track record proves the car starts, not that it finishes the race."
    }
   ],
@@ -150,7 +150,7 @@
   "economics": [
    {
     "point": "Return on owners' money",
-    "detail": "The profit earned on each dollar of owners' money averaged 4.0%, below the peer mark of 5.66%."
+    "detail": "The profit earned on each dollar of owners' money averaged 4.0%, below the peer mark of 5.7%."
    },
    {
     "point": "Cash left for owners",

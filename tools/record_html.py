@@ -4,7 +4,9 @@ no other files. Built with the site (site/data/ledger/tri-record.html) and kept 
 
 The entries are embedded as the exact stored lines, so the file's check is the same check as on the
 record itself; the build confirms the embedded lines match the ledger before writing the file."""
-import html, re, json
+import html, os, re, json
+
+ENTRY_JS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site", "js", "entry.js")   # the plain names of every field, shared with ledger.html
 
 SHA_JS = r"""
 function sha256(str) {
@@ -35,7 +37,7 @@ PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Random Investor: the complete record, __AS_OF__</title>
 <style>
-:root{--sea:#0f4a40;--ink:#1d2b28;--ink2:#3f4843;--muted:#5d655f;--line:#e7dfcd;--paper:#faf6ee;--gold:#8a7650}
+:root{--sea:#0f4a40;--ink:#1d2b28;--ink2:#3f4843;--muted:#5d655f;--line:#e7dfcd;--paper:#faf6ee;--gold:#6d5a33}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
 main{max-width:980px;margin:0 auto;padding:28px 18px 60px}h1,h2{font-family:Georgia,"Times New Roman",serif;line-height:1.2}h1{font-size:34px;margin:.2em 0 .3em}h2{font-size:22px;margin:0 0 8px}
 section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:16px 0}
@@ -50,7 +52,7 @@ details.e[open]>summary{background:var(--paper);border-bottom:1px solid var(--li
 .seq{font:700 13px ui-monospace,Menlo,monospace;color:var(--gold)}.when{color:var(--muted);font-size:14px}.tag{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin-right:8px}
 table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #f0eadc;vertical-align:top;font-size:14px;word-break:break-word}td:first-child{width:30%;color:var(--muted);font-weight:700}
 pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;border-radius:6px;font-size:13px;margin:0}
-.fields{padding:8px 13px 12px}.more{margin-top:10px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:var(--sea);border:1px solid var(--sea)}
+.fields{padding:8px 13px 12px}.fields dl.sub{margin:0}.fields dl.sub>div{padding:3px 0;border-bottom:1px solid #f3eddf}.fields dl.sub>div:last-child{border:0}.fields dt{display:inline;color:var(--muted)}.fields dt::after{content:": "}.fields dd{display:inline;margin:0;overflow-wrap:anywhere}.fields dd>dl.sub,.fields dd>ol{margin:2px 0 2px 14px}.rawl{margin-top:10px;font-size:14px}.rawl summary{cursor:pointer;color:var(--sea)}.more{margin-top:10px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}@media (max-width:760px){.lnk{padding:7px 0}summary{min-height:34px;align-content:center}}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:var(--sea);border:1px solid var(--sea)}
 .kpis{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px}.kpis b{color:var(--sea);font-size:18px}
 @media (max-width:560px){details.e>summary{grid-template-columns:44px 1fr}details.e>summary .what{grid-column:1/-1}h1{font-size:28px}}
 __FMT_CSS__</style></head><body><main>
@@ -77,35 +79,43 @@ __TEST__<section>
 <script type="application/json" id="meta">__META__</script>
 <script>
 __SHA__
+__ENTRY__
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LINES = JSON.parse($("#rows").textContent), META = JSON.parse($("#meta").textContent), ALL = LINES.map(l => JSON.parse(l));
-const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought", ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review", random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split", ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made", letter: "Letter", seal: "Year sealed", config_change: "Settings change"};
-const CO = META.companies || {}, tick = id => (CO[id] || {}).ticker || id, num = n => Number(n || 0).toLocaleString();
+const KIND = {universe: "Stock list fixed", draw_request: "Draw asked for", draw_void: "Draw cancelled", draw: "Company drawn", buy: "Bought", ai_verdict: "AI verdict", ai_no_consensus: "AIs couldn't agree", owner_decision: "My decision", review: "Warren–Charlie review", random_review: "Random yearly review", exit: "Sold", corporate: "Company event", dividend: "Dividend", split: "Stock split", ticker_change: "Ticker change", note: "Note", post_mortem: "Lesson learned", correction: "Correction", archive: "Monthly copy made", letter: "Letter", seal: "Year sealed", config_change: "Costs and rules"};
+const CO = META.companies || {}, tick = id => (CO[id] || {}).ticker || id, num = n => Number(n || 0).toLocaleString("en-US"), day = TRI_ENTRY.day;
 const r1 = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
 const splitWords = r => { r = Number(r); const n = 1 / r, w = x => String(+x.toFixed(3)); return !(r > 0) ? "stock split" : r >= 1 ? `${w(r)}-for-1 split` : Math.abs(n - Math.round(n)) < 0.01 * n ? `1-for-${Math.round(n)} reverse split` : `${w(r)}-for-1 split`; };   // 0.04 -> "1-for-25 reverse split"
 const WHY = {X1: "the original reasoning was wrong", X2: "the moat or the business economics wore away", X3: "management could no longer be trusted", X4: "the balance sheet put survival in doubt", RW1: "the yearly random draw said Sell", RW2: "the company was bought out for cash", RW3: "it merged into another company", RW4: "it was delisted or went bankrupt"};   // as RULE_WORDS in tools/ledger.py
+// The same words as the company page: agreeing, the same verdict with some tests changed, or overriding the AI
+const agreeWords = e => { if (e.accepts_ai) return ", agreeing with the AI";
+  const v = ALL.filter(x => x.type === "ai_verdict" && x.id === e.id && x.seq < e.seq).pop();
+  return !v ? "" : v.result !== e.decision ? ", overriding the AI" : ", the same verdict as the AI but a different call on at least one test"; };
+// Settings entries: the one that starts the permanent record gets its own title; a rules version says which one
+const START = e => e.type === "config_change" && /^The permanent record starts/.test(e.note || "");
+const kindOf = e => START(e) ? "The record starts" : e.type === "config_change" && e.protocol ? "Research rules" : KIND[e.type] || e.type;
+const cfgSays = e => START(e) ? "The permanent record starts here, with the costs and rules it is kept by."
+  : e.protocol ? `Research rules version ${esc(e.protocol)} are used from here on` : "Costs and rules the record is kept by, from this date";
 function says(e) {
   const t = e.id ? `<b>${esc(e.ticker || tick(e.id))}</b>` : "";
   return ({universe: () => `${num(e.count)} U.S.-listed stocks`, draw_request: () => `Random number to come from drand round ${esc(e.round)}`, draw_void: () => `Cancelled: ${esc(e.reason)}`,
     draw: () => `${t}, ${esc(e.name)}`, buy: () => `${t} at $${esc(e.price)}`, ai_verdict: () => `${t}: ${r1(e.result)}`, ai_no_consensus: () => `${t}: the two AIs disagreed`,
-    owner_decision: () => `${t}: ${r1(e.decision)}${e.accepts_ai ? ", agreeing with the AI" : ""}`, exit: () => `${t} sold, because ${esc(WHY[e.rule] || e.rule)}`, review: () => `${t}: ${e.result === "exit" ? `sold, because ${esc(WHY[e.rule] || e.rule)}` : "hold"}`,
-    random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, split: () => `${t}: ${esc(splitWords(e.ratio))}`, seal: () => `${esc(e.year)} closed for good`, archive: () => esc(e.file),
-    correction: () => e.adds === "dividend" ? `${t}: late dividend of $${esc(e.amount)} a share added, ex-dividend date ${esc(e.ex_date)}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(e.ex_date)}` : `Corrects entry ${esc(e.target_seq)}: ${esc(e.reason)}`, note: () => esc(e.text), post_mortem: () => `${t}: ${esc(e.lesson)}`, letter: () => `The ${esc(e.year)} letter`}[e.type] || (() => t))();
+    owner_decision: () => `${t}: ${r1(e.decision)}${agreeWords(e)}`, exit: () => `${t} sold, because ${esc(WHY[e.rule] || e.rule)}`, review: () => `${t}: ${e.result === "exit" ? `sold, because ${esc(WHY[e.rule] || e.rule)}` : "hold"}`,
+    random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, split: () => `${t}: ${esc(splitWords(e.ratio))}`, seal: () => `${esc(e.year)} closed for good`, config_change: () => cfgSays(e), archive: () => esc(e.file),
+    correction: () => e.adds === "dividend" ? `${t}: late dividend of $${esc(e.amount)} a share added, ex-dividend date ${esc(day(e.ex_date))}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(day(e.ex_date))}` : `Corrects entry ${esc(e.target_seq)}: ${esc(TRI_ENTRY.dates(e.reason))}`, note: () => esc(e.text), post_mortem: () => `${t}: ${esc(e.lesson)}`, letter: () => `The ${esc(e.year)} letter`}[e.type] || (() => t))();
 }
 const types = {}; ALL.forEach(e => types[e.type] = (types[e.type] || 0) + 1);
 $("#type").innerHTML = `<option value="">Every kind</option>` + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<option value="${esc(k)}">${esc(KIND[k] || k)} (${num(n)})</option>`).join("");
 $("#yr").innerHTML = `<option value="">Every year</option>` + [...new Set(ALL.map(e => String(e.date).slice(0, 4)))].sort().reverse().map(y => `<option>${y}</option>`).join("");
 let shown = 100;
-const val = v => v && typeof v === "object" ? `<pre>${esc(JSON.stringify(v, null, 2))}</pre>` : esc(typeof v === "boolean" ? (v ? "yes" : "no") : v);
 function render() {
   const q = $("#q").value.trim().toLowerCase(), ty = $("#type").value, yr = $("#yr").value;
   let rows = ALL.map((e, i) => [e, i]).filter(([e, i]) => (!ty || e.type === ty) && (!yr || String(e.date).startsWith(yr)) && (!q || (LINES[i] + " " + (KIND[e.type] || "") + " " + (e.id ? tick(e.id) + " " + ((CO[e.id] || {}).name || "") : "")).toLowerCase().includes(q)));
   if ($("#ord").value === "new") rows.reverse();
   $("#count").textContent = rows.length === ALL.length ? (rows.length === 1 ? "Showing the one entry." : `Showing all ${num(rows.length)} entries.`) : `${num(rows.length)} of ${num(ALL.length)} entries match.`;
-  const META_K = ["seq", "v", "prev", "hash"];
-  $("#list").innerHTML = rows.slice(0, shown).map(([e, i]) => `<li><details class="e"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(e.date)}</span><span class="what"><span class="tag">${esc(KIND[e.type] || e.type)}</span>${says(e)}</span></summary>
-    <div class="fields"><table>${["date", ...Object.keys(e).filter(k => !["type", "date", ...META_K].includes(k)).sort(), ...META_K].filter(k => k in e).map(k => `<tr><td>${esc(r1(k).replace(/_/g, " "))}</td><td>${val(e[k])}</td></tr>`).join("")}</table>
-    <p class="note" style="margin:10px 0 4px">The line exactly as stored:</p><pre>${esc(LINES[i])}</pre></div></details></li>`).join("") || `<li class="note">Nothing matches.</li>`;
+  $("#list").innerHTML = rows.slice(0, shown).map(([e, i]) => `<li><details class="e"><summary><span class="seq">#${e.seq}</span><span class="when">${esc(day(e.date))}</span><span class="what"><span class="tag">${esc(kindOf(e))}</span>${says(e)}</span></summary>
+    <div class="fields"><table>${TRI_ENTRY.rows(e)}</table>
+    <details class="rawl"><summary>The line exactly as stored, for checking</summary><pre>${esc(LINES[i])}</pre></details></div></details></li>`).join("") || `<li class="note">Nothing matches.</li>`;
   $("#more").hidden = rows.length <= shown;
 }
 ["q", "type", "yr", "ord"].forEach(id => $("#" + id).addEventListener(id === "q" ? "input" : "change", () => { shown = 100; render(); }));
@@ -227,7 +237,7 @@ def make(lines, head, as_of, mode, companies, format_text="", stamp=None):
     if mode != "live":   # said only while it is true: a copy of the permanent record never mentions the test
         meta["unstamped"] = "The test record is not stamped into Bitcoin. Stamps start with the real record."
     test = '<p class="note">This copy is of the test record, which will be cleared before the experiment officially starts.</p>\n' if mode == "staging" else ""
-    fill = {"__TEST__": test, "__FMT_CSS__": FMT_CSS, "__FORMAT__": format_html(format_text)[1], "__SHA__": SHA_JS, "__ROWS__": j(lines), "__META__": j(meta), "__AS_OF__": html.escape(as_of), "__N__": f"{len(lines):,}",
+    fill = {"__TEST__": test, "__FMT_CSS__": FMT_CSS, "__FORMAT__": format_html(format_text)[1], "__SHA__": SHA_JS, "__ENTRY__": open(ENTRY_JS, encoding="utf-8").read(), "__ROWS__": j(lines), "__META__": j(meta), "__AS_OF__": html.escape(as_of), "__N__": f"{len(lines):,}",
             "__HEAD16__": head[:16] if head else "", "__HEAD__": head or ""}
     # One pass over the template only, so nothing inside an entry is ever touched by a later replacement.
     return re.sub("|".join(sorted(map(re.escape, fill), key=len, reverse=True)), lambda m: fill[m.group(0)], PAGE)
