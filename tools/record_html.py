@@ -50,8 +50,9 @@ details.e{border:1px solid var(--line);border-radius:11px;margin:7px 0;backgroun
 details.e>summary{list-style:none;display:grid;grid-template-columns:58px 108px 1fr;gap:10px;padding:9px 13px;cursor:pointer}details.e>summary::-webkit-details-marker{display:none}
 details.e[open]>summary{background:var(--paper);border-bottom:1px solid var(--line)}
 .seq{font:700 13px ui-monospace,Menlo,monospace;color:var(--gold)}.when{color:var(--muted);font-size:14px}.tag{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin-right:8px}
-table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #f0eadc;vertical-align:top;font-size:14px;word-break:break-word}td:first-child{width:30%;color:var(--muted);font-weight:700}
-pre{white-space:pre-wrap;word-break:break-all;background:#f4efe4;padding:8px;border-radius:6px;font-size:13px;margin:0}
+table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #f0eadc;vertical-align:top;font-size:14px;overflow-wrap:anywhere}td:first-child{width:30%;overflow-wrap:normal;color:var(--muted);font-weight:700}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4efe4;padding:8px;border-radius:6px;font-size:13px;margin:0}
+@media (max-width:360px){.fields td{display:block;width:auto!important}.fields td:first-child{border:0;padding-bottom:0}}
 .fields{padding:8px 13px 12px}.fields dl.sub{margin:0}.fields dl.sub>div{padding:3px 0;border-bottom:1px solid #f3eddf}.fields dl.sub>div:last-child{border:0}.fields dt{display:inline;color:var(--muted)}.fields dt::after{content:": "}.fields dd{display:inline;margin:0;overflow-wrap:anywhere}.fields dd>dl.sub,.fields dd>ol{margin:2px 0 2px 14px}.rawl{margin-top:10px;font-size:14px}.rawl summary{cursor:pointer;color:var(--sea)}.more{margin-top:10px}.lnk{all:unset;cursor:pointer;color:#0f4a40;text-decoration:underline;font-size:14px}@media (max-width:760px){.lnk{padding:7px 0}summary{min-height:34px;align-content:center}}.lnk:focus-visible{outline:2px solid currentColor}.btn2{background:#fff;color:var(--sea);border:1px solid var(--sea)}
 .kpis{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px}.kpis b{color:var(--sea);font-size:18px}
 @media (max-width:560px){details.e>summary{grid-template-columns:44px 1fr}details.e>summary .what{grid-column:1/-1}h1{font-size:28px}}
@@ -99,10 +100,10 @@ const cfgSays = e => START(e) ? "The permanent record starts here, with the cost
 function says(e) {
   const t = e.id ? `<b>${esc(e.ticker || tick(e.id))}</b>` : "";
   return ({universe: () => `${num(e.count)} U.S.-listed stocks`, draw_request: () => `Random number to come from drand round ${esc(e.round)}`, draw_void: () => `Cancelled: ${esc(e.reason)}`,
-    draw: () => `${t}, ${esc(e.name)}`, buy: () => `${t} at $${esc(e.price)}`, ai_verdict: () => `${t}: ${r1(e.result)}`, ai_no_consensus: () => `${t}: the two AIs disagreed`,
+    draw: () => `${t}, ${esc(e.name)}`, buy: () => `${t} at ${TRI_ENTRY.money(e.price)}`, ai_verdict: () => `${t}: ${r1(e.result)}`, ai_no_consensus: () => `${t}: the two AIs disagreed`,
     owner_decision: () => `${t}: ${r1(e.decision)}${agreeWords(e)}`, exit: () => `${t} sold, because ${esc(WHY[e.rule] || e.rule)}`, review: () => `${t}: ${e.result === "exit" ? `sold, because ${esc(WHY[e.rule] || e.rule)}` : "hold"}`,
-    random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: $${esc(e.amount)} a share`, split: () => `${t}: ${esc(splitWords(e.ratio))}`, seal: () => `${esc(e.year)} closed for good`, config_change: () => cfgSays(e), archive: () => esc(e.file),
-    correction: () => e.adds === "dividend" ? `${t}: late dividend of $${esc(e.amount)} a share added, ex-dividend date ${esc(day(e.ex_date))}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(day(e.ex_date))}` : `Corrects entry ${esc(e.target_seq)}: ${esc(TRI_ENTRY.dates(e.reason))}`, note: () => esc(e.text), post_mortem: () => `${t}: ${esc(e.lesson)}`, letter: () => `The ${esc(e.year)} letter`}[e.type] || (() => t))();
+    random_review: () => `${t}: ${r1(e.result)}`, dividend: () => `${t}: ${TRI_ENTRY.money(e.amount)} a share`, split: () => `${t}: ${esc(splitWords(e.ratio))}`, seal: () => `${esc(e.year)} closed for good`, config_change: () => cfgSays(e), archive: () => esc(e.file),
+    correction: () => e.adds === "dividend" ? `${t}: late dividend of ${TRI_ENTRY.money(e.amount)} a share added, ex-dividend date ${esc(day(e.ex_date))}` : e.adds === "split" ? `${t}: late ${esc(splitWords(e.ratio))} added, counted from ${esc(day(e.ex_date))}` : `Corrects entry ${esc(e.target_seq)}: ${esc(TRI_ENTRY.dates(e.reason))}`, note: () => esc(e.text), post_mortem: () => `${t}: ${esc(e.lesson)}`, letter: () => `The ${esc(e.year)} letter`}[e.type] || (() => t))();
 }
 const types = {}; ALL.forEach(e => types[e.type] = (types[e.type] || 0) + 1);
 $("#type").innerHTML = `<option value="">Every kind</option>` + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<option value="${esc(k)}">${esc(KIND[k] || k)} (${num(n)})</option>`).join("");
@@ -164,7 +165,7 @@ stampCheck();
 
 FMT_CSS = r""".fmt h3{font-family:Georgia,"Times New Roman",serif;font-size:19px;margin:26px 0 6px}.fmt ul,.fmt ol{padding-left:22px;margin:8px 0}.fmt li{margin:6px 0}
 .fmt>details{border:1px solid var(--line);border-radius:11px;margin:14px 0;overflow:hidden}.fmt>details>summary{padding:11px 14px;cursor:pointer;font-weight:700;color:var(--sea);background:var(--paper)}.fmt .body{padding:2px 16px 14px}
-.fmt .wide{overflow-x:auto}.fmt th{text-align:left;padding:6px 8px;border-bottom:2px solid var(--line);font-size:14px}.fmt td{word-break:normal;overflow-wrap:anywhere}.fmt td:first-child{width:auto;color:inherit;font-weight:400}.fmt code{word-break:normal;overflow-wrap:break-word}.fmt td:first-child code{white-space:nowrap}
+.fmt .wide{overflow-x:auto}.fmt th{text-align:left;padding:6px 8px;border-bottom:2px solid var(--line);font-size:14px}.fmt td{word-break:normal;overflow-wrap:break-word}.fmt td:first-child{width:auto;color:inherit;font-weight:400}.fmt code{word-break:normal;overflow-wrap:break-word}.fmt td:first-child code{white-space:nowrap}
 .fmt pre{word-break:normal;overflow-wrap:anywhere;padding:12px 14px;line-height:1.5}.fmt pre code{background:none;padding:0;word-break:normal}
 @media (max-width:560px){.fmt thead{display:none}.fmt tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.fmt td{display:block;border:0;padding:2px 0}.fmt td[data-h]:not(:first-child)::before{content:attr(data-h) ": ";color:var(--muted)}}
 """
