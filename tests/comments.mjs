@@ -166,7 +166,7 @@ console.log("comments: all checks passed");
 }
 
 // Nothing a person wrote is dropped behind a "Thanks": a quick send, a page left open for days, a wrong clock or a browser
-// that fills in every field all reach the owner's desk or the moderator. A request to remove a comment goes to the desk too.
+// that fills in every field all reach the owner's desk or the moderator.
 {
   const { default: admin } = await import("../api/admin.js");
   const heldRows = () => (files.get("comments/held/general.jsonl")?.text || "").trim().split("\n").filter(Boolean).map(l => mod.unseal(JSON.parse(l)));
@@ -191,30 +191,66 @@ console.log("comments: all checks passed");
   assert.equal(q.code, 429); assert.match(q.out.error, /^Not sent/); assert.equal(heldRows().length, before);
   q = await post({ body: "A person can still post today.", spent: 20000 }, "20.0.0.7");
   assert.equal(q.out.status, "held"); assert.equal(heldRows().length, before + 1);
-  // "please remove this comment": held for the owner, with whether the same connection wrote it, and never posted
-  q = await post({ body: "please remove this comment", spent: 9000, parent: "abc123def" }, author);
-  assert.match(q.out.message, /request/); assert.deepEqual(last().remove, { id: "abc123def", same: true });
-  const askSame = last().id;
-  q = await post({ body: "Please remove", spent: 9000, parent: "abc123def" }, "20.0.0.8");
-  assert.deepEqual(last().remove, { id: "abc123def", same: false });
-  const askOther = last().id;
-  // On the desk: the request names its comment, can't be posted, and "remove" takes that comment down; "reject" only clears the request
+  // Report: flags a published comment for the desk. It stays up, one report per address, and nothing private leaves the server
   process.env.ADMIN_PASSWORD = "a-long-test-password-123"; delete process.env.ADMIN_PASSWORD_HASH;
   const { token } = await import("../api/admin.js");
   const desk = async (method, action, body) => { let code = 0, out = null; const res = { status: c => { code = c; return res; }, json: o => { out = o; return res; }, setHeader: () => {} };
     await admin({ method, query: { action }, headers: { host: "h", origin: "https://h", cookie: "tri_admin=" + token(Date.now() + 60000) }, body }, res); return { code, out }; };
-  const listed = (await desk("GET", "held")).out.comments.find(c => c.id === askSame);
-  assert.deepEqual(listed.remove, { same: true, name: "A", body: "First comment here.", gone: false });
   const act = (comment, decision) => desk("POST", "moderate", { thread: "general", comment, decision });
-  assert.equal((await act(askSame, "approve")).code, 502);
-  assert.equal((await act(askOther, "reject")).out.result, "rejected");
-  assert.ok(files.get("comments/general.jsonl").text.includes("abc123def"), "clearing a request leaves the comment up");
+  const rep = (id, ip, thread = "general") => call("POST", { body: { action: "report", thread, id }, ip });
+  const reported = async () => (await desk("GET", "held")).out.comments.filter(c => c.reported);
+  const reports = () => JSON.parse(files.get("comments/reports.json").text);
+  const pub = files.get("comments/general.jsonl"), rowB = { id: "bbb222ccc", thread: "general", parent: "abc123def", name: "B", body: "Second one, a reply.", at: "2026-12-12T11:00:00Z", iph: hashOf("9.9.9.8") };
+  files.set("comments/general.jsonl", { text: pub.text + JSON.stringify(rowB) + "\n", sha: "sb" });
+  assert.deepEqual(await reported(), [], "no reports file yet");
+  assert.equal((await rep("nosuch999", "30.0.0.1")).code, 404);
+  assert.equal((await rep("abc123def", "30.0.0.1", "nosuch")).code, 400);
+  assert.equal((await rep("__proto__", "30.0.0.1")).code, 400);
+  assert.ok(!files.has("comments/reports.json"), "nothing is saved for a comment that isn't there");
+  q = await rep("abc123def", "30.0.0.1");
+  assert.equal(q.out.status, "reported"); assert.match(q.out.message, /stays up/);
+  puts = []; q = await rep("abc123def", "30.0.0.1");
+  assert.equal(q.out.status, "reported"); assert.deepEqual(puts, [], "the same address again saves nothing");
+  await rep("abc123def", author);
+  r = await call("GET", { query: { thread: "general" } });
+  assert.ok(r.out.comments.some(c => c.id === "abc123def"), "a reported comment stays up");
+  assert.ok(!/report|iph/.test(JSON.stringify(r.out)), "reports never leave the server");
+  let list = await reported();
+  assert.equal(list.length, 1); assert.equal(list[0].body, "First comment here.");
+  assert.equal(list[0].reported.times, 2); assert.equal(list[0].reported.own, true); assert.equal(list[0].reported.read, false);
+  assert.ok(!JSON.stringify(list).includes(hashOf("30.0.0.1")));
+  // Approve again: off the desk, still on the page, and later reports don't bring it back
+  assert.equal((await act("bbb222ccc", "remove")).out.result, "already handled", "a comment nobody reported can't be taken down");
+  assert.equal((await act("abc123def", "keep")).out.result, "kept");
+  assert.deepEqual(await reported(), []);
+  puts = []; q = await rep("abc123def", "30.0.0.2");
+  assert.equal(q.out.status, "reported"); assert.match(q.out.message, /already read/); assert.deepEqual(puts, []);
+  assert.deepEqual(await reported(), []);
+  // Remove: off the page and out of the count; the other comment stays
+  await rep("bbb222ccc", "30.0.0.3");
+  list = await reported(); assert.equal(list[0].reported.own, false); assert.equal(list[0].reply, true);
   const n0 = JSON.parse(files.get("comments/counts.json").text).general;
-  assert.equal((await act(askSame, "remove")).out.result, "removed");
-  assert.ok(!files.get("comments/general.jsonl").text.includes("abc123def"));
+  assert.equal((await act("bbb222ccc", "remove")).out.result, "removed");
+  assert.ok(!files.get("comments/general.jsonl").text.includes("bbb222ccc") && files.get("comments/general.jsonl").text.includes("abc123def"));
   assert.equal(JSON.parse(files.get("comments/counts.json").text).general, n0 - 1);
-  assert.ok(!heldRows().some(c => c.id === askSame || c.id === askOther));
-  const other = heldRows()[0].id;
-  assert.equal((await act(other, "remove")).code, 502, "an ordinary held comment can't take another one down");
-  console.log("comments: nothing is dropped, and removal requests work");
+  assert.deepEqual(await reported(), []); assert.deepEqual(reports().t, {});
+  assert.equal((await act("bbb222ccc", "remove")).out.result, "already handled");
+  // Limits: a day's reports per address and in all, and GitHub asking for a rest
+  files.set("comments/general.jsonl", { text: files.get("comments/general.jsonl").text + JSON.stringify({ ...rowB, id: "ccc333ddd" }) + "\n", sha: "sc" });
+  const lim = { ...mod.REPORT_LIMITS };
+  mod.REPORT_LIMITS.day = reports().m.nd; assert.equal((await rep("ccc333ddd", "30.0.0.4")).code, 429);
+  mod.REPORT_LIMITS.day = lim.day; mod.REPORT_LIMITS.perVoterDay = 1; assert.equal((await rep("ccc333ddd", "30.0.0.1")).code, 429);
+  mod.REPORT_LIMITS.perVoterDay = lim.perVoterDay; assert.deepEqual(await reported(), []);
+  failNext = 1; assert.equal((await rep("ccc333ddd", "30.0.0.4")).code, 503);
+  puts = []; assert.equal((await rep("ccc333ddd", "30.0.0.4")).code, 503); assert.deepEqual(puts, []);
+  mod._resetVotes();
+  // A damaged reports file is an error on the desk, never "nothing is waiting"
+  const good = files.get("comments/reports.json"); files.set("comments/reports.json", { text: "{oops", sha: "bad" });
+  assert.equal((await desk("GET", "held")).code, 502); files.set("comments/reports.json", good);
+  // Held comments still work as before
+  const h0 = heldRows()[0].id;
+  assert.equal((await act(h0, "approve")).out.result, "approved");
+  assert.ok(files.get("comments/general.jsonl").text.includes(h0));
+  await rep(h0, "30.0.0.5"); assert.equal((await reported())[0].reported.read, true);
+  console.log("comments: nothing is dropped, and reports work");
 }

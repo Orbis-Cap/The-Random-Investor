@@ -5,6 +5,11 @@
 //   GET  /api/comments?status=1               { enabled } so the page knows whether to open the form
 //   POST /api/comments  {thread, name, body, website, spent, parent?}   a comment, or a reply when parent is set
 //   POST /api/comments  {action: "vote", thread, id, v: 1 | -1 | 0}      thumbs up, thumbs down, or take it back
+//   POST /api/comments  {action: "report", thread, id}                   flags a comment for the owner to read again
+//
+// Reports: one per comment per address, kept in comments/reports.json with the hashed address. A reported comment stays
+// up until the owner presses Approve again or Remove on the desk, so nobody can hide a comment by reporting it. Its text
+// can't change, so once approved again, later reports of it are not listed any more. 20 a day per address, 100 in all.
 //
 // Votes: one per comment per address (hashed with a server-only salt, never stored plain;
 // IPv6 counts by its /64, which is what one home or phone gets); voting again changes or withdraws it.
@@ -284,7 +289,7 @@ export function check(b, known) {
   if (!/\p{L}{2,}/u.test(name)) return { err: "A name needs a few letters." };
   // A few real words at least: a lone word or noise never reaches the moderator
   const words = (body.match(/\p{L}{2,}/gu) || []).length;
-  if (words < 3 && !(b.parent && ASKS_REMOVAL.test(body))) return { err: "Say a little more: a few words at least." };
+  if (words < 3) return { err: "Say a little more: a few words at least." };
   const links = (body.match(LINK_G) || []).length;
   // Signs of a bot, which a person can also show (a quick paste, a browser that fills in every field), so these are kept
   // for the owner and never dropped. The page sends how long its form was open (spent): a visitor's clock can be wrong.
@@ -292,8 +297,6 @@ export function check(b, known) {
   const odd = b.website ? "A field that is hidden from people was filled in, so it may be a bot." : !(took >= 4000) ? "It was sent within four seconds of the page opening, so it may be a bot." : "";
   return { name, body, thread, links, odd };
 }
-// A reply that asks for the comment above it to be taken down goes to the owner's desk, not onto the page
-export const ASKS_REMOVAL = /\b(please (remove|delete)|(remove|delete) (this|my|the) (comment|reply|post))\b/i;
 const ODD_PER_DAY = 60;   // held without the AI's reading, on a tally of their own, so a bot can't fill the day's 300 for people
 
 const voted = new Map();   // per warm instance: voter -> last vote time
@@ -342,6 +345,61 @@ async function vote(req, res, b, voter) {
   } catch { return res.status(503).json({ error: "The vote didn't go through. It usually clears in a minute." }); }
 }
 
+export const REPORT_LIMITS = { perVoterDay: 20, day: 100 };
+// comments/reports.json: {t: {thread: {id: {at, by: [hashed address]}}}, kept: {thread: {id: when approved again}}, m: {day, nd, per}}
+export async function readReports() {
+  const f = await getFile("comments/reports.json");
+  const all = f.text ? JSON.parse(f.text) : {};       // a damaged file is an error, never "nothing was reported"
+  all.t = all.t || {}; all.kept = all.kept || {}; all.m = all.m || {};
+  return { all, sha: f.sha };
+}
+// Changes the reports file, reading it again if something else was saved meanwhile. change(all) returns false for "nothing to save".
+export async function editReports(change, message) {
+  await ensureBranch();
+  for (let i = 0; i < 4; i++) {
+    const { all, sha } = await readReports();
+    if (change(all) === false) return;
+    const body = { message: message + " [skip ci]", content: Buffer.from(JSON.stringify(all)).toString("base64"), branch: BRANCH, author: AUTHOR, committer: AUTHOR };
+    if (sha) body.sha = sha;
+    const r = await gh(`/repos/${DATA_REPO}/contents/comments/reports.json`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+    if (r.ok) return;
+    if (r.status === 403 || r.status === 429) restUntil = Date.now() + VOTE_LIMITS.restMs;
+    if (r.status !== 409 && r.status !== 422) throw new Error("GitHub said " + r.status);
+    await new Promise(s => setTimeout(s, 300 * (i + 1)));
+  }
+  throw new Error("storage busy");
+}
+async function report(req, res, b, voter) {
+  const thread = String(b.thread || ""), id = String(b.id || "");
+  if (!/^[a-z0-9]{6,30}$/.test(id) || !(await threads()).has(thread)) return res.status(400).json({ error: "That report didn't make sense." });
+  if (Date.now() < restUntil) return res.status(503).json({ error: "Reports are resting for a few minutes." });
+  try {
+    if (!lines((await getFile(`comments/${thread}.jsonl`)).text).some(x => x.id === id)) return res.status(404).json({ error: "That comment isn't there." });
+    let full = "", first = false, kept = false;
+    await editReports(all => {
+      full = ""; first = false; kept = Boolean(all.kept[thread]?.[id]);
+      const e = all.t[thread]?.[id];
+      if (kept || e?.by.includes(voter)) return false;
+      const day = new Date().toISOString().slice(0, 10), m = all.m = all.m.day === day ? all.m : { day, nd: 0, per: {} };
+      if ((m.per[voter] || 0) >= REPORT_LIMITS.perVoterDay) full = "That's 20 reports today, which is the limit. It reopens tomorrow.";
+      else if (m.nd >= REPORT_LIMITS.day) full = "Reports are full for today. They reopen tomorrow.";
+      if (full) return false;
+      m.per[voter] = (m.per[voter] || 0) + 1; m.nd++;
+      first = !e;
+      if (e) e.by.push(voter); else (all.t[thread] ||= {})[id] = { at: new Date().toISOString(), by: [voter] };
+    }, `Comment reported on ${thread}`);
+    if (full) return res.status(429).json({ error: full });
+    if (first) await tellOwner();
+    return res.status(200).json({ status: "reported", id, message: kept ? "I have already read this one again and kept it." : "Thanks. It stays up until I have read it." });
+  } catch { return res.status(503).json({ error: "The report didn't go through. It usually clears in a minute." }); }
+}
+// One open "comments are waiting" issue at a time: the owner gets one email, not one per comment.
+async function tellOwner() {
+  const open = await gh(`/repos/${REPO}/issues?state=open&labels=comment-held&per_page=1`).then(r => r.ok ? r.json() : []).catch(() => []);
+  if (!open.length) await gh(`/repos/${REPO}/issues`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Comments are waiting for the owner", labels: ["comment-held"],
+      body: "The AI moderator held at least one comment, or a visitor reported one. They are listed on the owner desk, under Comments. Close this issue once the desk is clear; the next one opens a new issue." }) }).catch(() => {});
+}
 
 export default async function handler(req, res) {
   const on = Boolean(process.env.GITHUB_TOKEN);
@@ -371,6 +429,7 @@ export default async function handler(req, res) {
   catch { return res.status(503).json({ error: "The comment box couldn't reach its storage. It usually clears in a minute." }); }
   if (!b || typeof b !== "object") return res.status(400).json({ error: "That didn't arrive as a comment." });
   if (b.action === "vote") return vote(req, res, b, voter);
+  if (b.action === "report") return report(req, res, b, voter);
   const c = check(b, await threads());
   if (c.err) return res.status(400).json({ error: c.err });
 
@@ -394,21 +453,19 @@ export default async function handler(req, res) {
   await count().catch(() => {});                      // the tally is a limit, not the comment: storage trouble shows below
 
   // A reply answers an approved comment in the same thread, one level deep (a reply to a reply joins its comment)
-  let parent = null, remove = null;
+  let parent = null;
   if (b.parent) {
     const shown = lines((await getFile(`comments/${c.thread}.jsonl`).catch(() => ({ text: "" }))).text);
     const p = shown.find(x => x.id === String(b.parent));
     if (!p) return res.status(400).json({ error: "That comment has gone, so the reply has nowhere to sit." });
     parent = p.parent || p.id;
-    if (ASKS_REMOVAL.test(c.body)) remove = { id: p.id, same: p.iph === iph };
   }
   // Every comment is read by the AI moderator. One with a link is never posted straight away: if the
   // moderator lets it through, it still waits for the owner, so no unsafe link reaches the page unseen.
-  let mod = remove ? { decision: "hold", why: "It asks for a comment to be removed.", model: null }
-    : c.odd ? { decision: "hold", why: c.odd, model: null } : await moderate(c);
+  let mod = c.odd ? { decision: "hold", why: c.odd, model: null } : await moderate(c);
   if (c.links && mod.decision === "approve") mod = { ...mod, decision: "hold", why: "It has a link, so the owner reads it first." };
   if (mod.decision === "reject") return res.status(422).json({ status: "rejected", error: "Not posted: the moderator read it as breaking the house rules. " + mod.why });
-  const entry = { id: now.toString(36) + randomBytes(3).toString("hex"), thread: c.thread, ...(parent ? { parent } : {}), ...(remove ? { remove } : {}), name: c.name, body: c.body, at: new Date(now).toISOString(), iph,
+  const entry = { id: now.toString(36) + randomBytes(3).toString("hex"), thread: c.thread, ...(parent ? { parent } : {}), name: c.name, body: c.body, at: new Date(now).toISOString(), iph,
                   mod: { decision: mod.decision, why: mod.why, model: mod.model } };
   try {
     if (mod.decision === "approve") {
@@ -417,12 +474,8 @@ export default async function handler(req, res) {
       return res.status(200).json({ status: "posted", comment: publicView(entry) });
     }
     await appendLine(`comments/held/${c.thread}.jsonl`, entry, `Comment held for the owner (${c.thread}) [skip ci]`);
-    // One open "comments held" issue at a time: the owner gets one email, not one per comment.
-    const open = await gh(`/repos/${REPO}/issues?state=open&labels=comment-held&per_page=1`).then(r => r.ok ? r.json() : []).catch(() => []);
-    if (!open.length) await gh(`/repos/${REPO}/issues`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Comments are waiting for the owner", labels: ["comment-held"],
-        body: "The AI moderator held at least one comment. They are listed on the owner desk, with Approve and Reject. Close this issue once the desk is clear; the next held comment opens a new one." }) }).catch(() => {});
-    return res.status(200).json({ status: "held", message: remove ? "Thanks. The request is waiting for me to read." : "Thanks. It's waiting for me to read, and appears here if I approve it." });
+    await tellOwner();
+    return res.status(200).json({ status: "held", message: "Thanks. It's waiting for me to read, and appears here if I approve it." });
   } catch (e) {
     recent.delete(iph);   // nothing was kept, so the next try needn't wait a minute
     return res.status(503).json({ error: "Not sent: the comment box jammed. It usually clears in a minute." });
