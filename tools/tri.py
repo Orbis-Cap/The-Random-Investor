@@ -146,7 +146,7 @@ def to_site(res, evs, sample, as_of, head, data):
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=base.get("model"), protocol=base.get("protocol"), result=base.get("result"), date=base["date"],
                                   calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
-                                  rerun_reason=plain_reason(base.get("rerun_reason")), review=base.get("review"),
+                                  rerun_reason=plain_reason(base.get("rerun_reason")), review=base.get("review"), done_by=base.get("done_by"),
                                   revised={k: v["revised_from"] for k, v in base["tests"].items() if isinstance(v, dict) and v.get("revised_from")},
                                   replaced=replaced_verdicts(evs, cid, base),
                                   research=research_detail(cid, base, display_name(c.get("name")))) if base else None,
@@ -154,7 +154,7 @@ def to_site(res, evs, sample, as_of, head, data):
                                      commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
                           agreement=agreement(base, dec),
                           ai_review=latest_review(evs, cid, display_name(c.get("name"))),
-                          stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []),
+                          stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []), done_by=s.get("done_by"),
                                            rerun_reason=plain_reason(s.get("rerun_reason")), set_aside=s.get("supersedes"),
                                            research=research_detail(cid, s, display_name(c.get("name")))) for s in evs if s["type"] == "ai_no_consensus" and s["id"] == cid],
                           criteria=crit, prices=pts, reviews=revs, corporate=corp, exit=wc_exit,
@@ -220,7 +220,7 @@ def latest_review(evs, cid, name=None):
     if not v:
         return None
     return dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), calibrated=v.get("calibrated"),
-                tests=ai_results(v), review=v.get("review"), research=research_detail(cid, v, name))
+                tests=ai_results(v), review=v.get("review"), done_by=v.get("done_by"), research=research_detail(cid, v, name))
 
 
 def summary_by_rule(tests, overall, t7=None):
@@ -493,6 +493,7 @@ def hold_back(tests, path):
                     holder["held"] = "unchecked"
         return True
     out = {k for k, v in _pl.held_back(path).items() if k in st and v.get("sha") == _pl._sha(st[k])}
+    ai = set(out)
     out |= {k for k, t in st.items() if _pl.claim_problems(t, facts)}
     summary = False
     for sid in sorted(out, key=lambda x: -int(x.rsplit(".", 1)[1]) if ".long." in x else 0):
@@ -507,7 +508,17 @@ def hold_back(tests, path):
         if not holder:
             continue
         if bits[2] == "short":
-            holder.pop("plain", None); holder.pop("one_liner", None)   # the research one-liner often says the same thing
+            # A heading never loses its only explanation: first the same text with just the wrong sentences out (a rule
+            # names them), else another bot's checked short text that made the same call, else nothing.
+            keep = "" if sid in ai else _pl.without_wrong_sentences(holder.get("plain"), facts)
+            if not keep and who == "plain":
+                keep = next((b["plain"] for b in t.get("bots", []) if b.get("plain") and b.get("result") == t.get("result")
+                             and f"{b.get('role')}.{k}.short" not in out), "")
+            holder.pop("one_liner", None)   # the research one-liner often says the same thing
+            if keep and len(re.split(r"(?<=[.?!])\s+", keep)) > 1:
+                holder["plain"] = keep
+            else:
+                holder.pop("plain", None)
         else:
             i = int(bits[3])
             if 0 <= i < len(holder.get("long") or []):
@@ -884,6 +895,10 @@ def display_name(n):
     out = re.sub(r"\s+-\s+(Class\s+\w+\s+)?(Common|Ordinary|Subordinate|American Depositary|Voting|Capital)\b.*$", "", n, flags=re.I).strip()
     # NYSE lists the share type without a dash: 'Hubbell Inc Common Stock', 'Bio-Rad Laboratories, Inc. Class B  Common Stock'
     out = re.sub(r"(?<=[\w.)])\s*(Class\s+[A-Z]\s+)?\b(Common|Ordinary)\s+(Stock|Shares?)(\s+New|\s*\([^)]*\)|,.*)?$", "", out, flags=re.I).strip()
+    # foreign companies' receipts and partnerships' units: 'Vodafone Group Plc - American Depositary Shares each representing
+    # ten Ordinary Shares', 'Energy Transfer LP Common Units', 'VOC Energy Trust Units of Beneficial Interest'
+    out = re.sub(r"(\s+-)?(\s+(Un)?spon\w*)?\s+((American|Global)\s+Deposit[ao]ry\s+(Shares?|Receipts?)|ADSs?\b|ADRs?\b|Sponsored\s+ADR|"
+                 r"(Common|Depositary|Limited\s+Partnership|Class\s+[A-Z])\s+Units?\b|(Series\s+\w+\s+)?Operating\s+Partnership\s+Units|Class\s+[A-Z]\s+Depositary\s+Receipts|\(each\s+representing|Units\s+of\s+Beneficial|Beneficial\s+Unit).*$", "", out, flags=re.I).strip()
     return out or n
 
 
@@ -1110,8 +1125,10 @@ def card_lines(ver):
         txt = "" if f"plain.{k}.short" in held else (tests.get(k) or "")
         sents = re.split(r"(?<=[.?!])\s+", txt.strip())
         line = next((x for x in sents[1:] if x), "") if sents and re.match(r"^\W*(pass|fail)\b", sents[0], re.I) else (sents[0] if sents else "")
-        if pf and os.path.exists(pf) and _plain.claim_problems(txt, facts):   # proven wrong: no line, not even the one-liner
-            held.add(f"plain.{k}.short"); line = ""
+        if pf and os.path.exists(pf) and _plain.claim_problems(txt, facts):   # proven wrong: only its true sentences, never the one-liner
+            held.add(f"plain.{k}.short")
+            sents = re.split(r"(?<=[.?!])\s+", _plain.without_wrong_sentences(txt, facts))
+            line = next((x for x in sents[1:] if x), "") if sents and re.match(r"^\W*(pass|fail)\b", sents[0], re.I) else ""
         if not line and "unchecked" not in held and f"plain.{k}.short" not in held:
             raw = t.get("one_liner", "")
             line = "" if any(re.search(p, raw, re.I) for p in _plain.JARGON + _plain.INTERNALS) or (pf and os.path.exists(pf) and _plain.claim_problems(raw, facts)) else raw
@@ -1357,7 +1374,7 @@ def cmd_go_live(args):
         except FileNotFoundError:
             pass
     # why test-run research stopped, and retry presses not yet used: a company drawn again after Go live starts clean
-    for d in (os.path.join(ROOT, "data", "research-stops"), os.path.join(ROOT, "requests", "research")):
+    for d in (os.path.join(ROOT, "data", "research-stops"), os.path.join(ROOT, "requests", "research"), os.path.join(ROOT, "requests", "plain")):
         shutil.rmtree(d, ignore_errors=True)
     tidy_test_run()
     json.dump({"mode": "live", "since": dt.date.today().isoformat(), "note": "Live. events/YYYY.jsonl is permanent and append-only."},

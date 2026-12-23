@@ -133,6 +133,186 @@ for _k, _names in IFRS_MORE.items():
     C[_k] = (_kind, _specs + [("ifrs-full", n, _unit) for n in _names if ("ifrs-full", n, _unit) not in _specs])
 
 
+# ------------------------------------------------------------------ reporting currency
+# A foreign company reports in its own currency (Toyota in yen, Alibaba in yuan) and often repeats a few lines in U.S.
+# dollars at one year-end rate (a "convenience translation"). Mixing those dollar lines with the rest would give wrong
+# figures, so every figure is read in the currency of the company's latest annual report and turned into dollars here:
+# amounts over a year at that year's average daily rate, amounts on a date at that date's rate (the usual translation
+# rule, IAS 21 and ASC 830). A year whose rate can't be fetched is left out, so it counts as missing, never as a guess.
+MONEY = re.compile(r"[A-Z]{3}")
+_CUR, _FX = {}, {}
+
+
+def reporting_currency(facts, asof):
+    """The money unit used by most figures in the latest annual report filed on or before asof (USD if none)."""
+    key = (id(facts), asof)
+    if key in _CUR:
+        return _CUR[key][1]
+    per = {}
+    for tax in ("us-gaap", "ifrs-full"):
+        for v in facts.get(tax, {}).values():
+            for u, rows in v.get("units", {}).items():
+                if not MONEY.fullmatch(u):
+                    continue
+                for r in rows:
+                    if r.get("form") in ANNUAL and r.get("filed", "9999") <= asof and r.get("accn"):
+                        a = per.setdefault(r["accn"], [r["filed"], {}])
+                        a[1][u] = a[1].get(u, 0) + 1
+    cur = "USD"
+    if per:
+        filed, units = max(per.values(), key=lambda a: (a[0], sum(a[1].values())))
+        cur = max(units, key=units.get)
+    _CUR[key] = (facts, cur)   # the facts are kept with the answer, so the key can't be reused by another company
+    return cur
+
+
+def fx_series(cur):
+    """[(date, U.S. dollars per one unit of cur)] of daily closes since 2005, from Yahoo Finance ("JPYUSD=X")."""
+    if cur in _FX:
+        return _FX[cur]
+    path = os.path.join(TCACHE, f"fx-{cur}.json")
+    today = dt.date.today().isoformat()
+    if os.path.exists(path):
+        d = json.load(open(path))
+        if d.get("fetched", "") >= (dt.date.today() - dt.timedelta(days=3)).isoformat():
+            _FX[cur] = d["rows"]; return d["rows"]
+    rows = []
+    try:
+        j = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{cur}USD=X?period1=1104537600&period2={int(time.time())}&interval=1d",
+                headers={"User-Agent": "Mozilla/5.0"})
+        res = j["chart"]["result"][0]
+        rows = [[dt.datetime.fromtimestamp(t, dt.timezone.utc).date().isoformat(), c]
+                for t, c in zip(res["timestamp"], res["indicators"]["quote"][0]["close"]) if c]
+    except Exception as e:
+        print(f"  exchange rate {cur}->USD unavailable: {str(e)[:120]}", file=sys.stderr)
+    if rows:
+        os.makedirs(TCACHE, exist_ok=True)
+        json.dump(dict(fetched=today, rows=rows), open(path, "w"))
+    _FX[cur] = rows
+    return rows
+
+
+def fx_rate(cur, start, end):
+    """Dollars per unit of cur: the average daily close from start to end, or the close on end (the last within a week)."""
+    if cur == "USD":
+        return 1.0
+    rows = fx_series(cur)
+    if start:
+        v = [c for d, c in rows if start <= d <= end]
+        return sum(v) / len(v) if len(v) >= 100 else None
+    lo = (dt.date.fromisoformat(end) - dt.timedelta(days=7)).isoformat()
+    v = [c for d, c in rows if lo <= d <= end]
+    return v[-1] if v else None
+
+
+# ------------------------------------------------------------------ share receipts (ADRs)
+# A foreign company listed through American depositary shares trades as receipts that each stand for a fixed number of
+# its shares (one Vodafone receipt is ten shares, one Evotec receipt half a share). Its report counts shares, the price
+# is per receipt, so the share count is turned into receipts before price and value per share are compared. The ratio
+# is the one the company files (dei EntityListingDepositoryReceiptRatio), else the one in the exchange's listing name.
+# A receipt whose ratio can't be found leaves the share count unknown, so Test 7 counts it as missing evidence.
+NUM_WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+                                         "fifteen sixteen seventeen eighteen nineteen twenty".split())}
+NUM_WORDS.update({"thirty": 30, "forty": 40, "fifty": 50, "hundred": 100, "one hundred": 100, "a": 1, "an": 1, "one-half": .5,
+                  "one half": .5, "half": .5, "one-third": 1 / 3, "one-fourth": .25, "one-quarter": .25, "one-fifth": .2, "one-tenth": .1})
+RECEIPT = re.compile(r"\b(american|global)\s+deposit[ao]ry|\badss?\b|\badrs?\b|\bsponsored\b", re.I)
+
+
+TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+RATIO_AT = re.compile(r"\brepresent\w*(?:\s+by)?\s+(?:an?\s+)?((?:\d+(?:\.\d+)?\s*/\s*\d+)|\d+(?:\.\d+)?|[a-z]+(?:[- ][a-z]+)?)"
+                      r"(?:\s*\((\d+(?:\.\d+)?)\))?\s+(?:of\s+(?:an?|one)\s+)?(?:underlying\s+)?(?:(?:fully\s+paid\s+)?(?:class|series)\s+\w+\s+)?"
+                      r"(?:of\s+the\s+\w+(?:'s|’s)?\s+)?(ordinary|common|equity|shares?|units?|participation|registered)", re.I)
+
+
+def words_number(w):
+    w = w.lower().strip()
+    if w in NUM_WORDS:
+        return NUM_WORDS[w]
+    parts = re.split(r"[- ]", w)
+    if len(parts) == 2 and parts[0] in TENS and parts[1] in NUM_WORDS and NUM_WORDS[parts[1]] < 10:
+        return TENS[parts[0]] + NUM_WORDS[parts[1]]
+    return TENS.get(w)
+
+
+def parse_ratio(text):
+    """Shares per receipt from the first wording that states it: 'each representing ten Ordinary Shares', 'represents
+    two ordinary shares', 'represented by one Equity Share', '1/2 of one ordinary share', 'thirty-five (35) Class A'."""
+    for m in RATIO_AT.finditer(text or ""):
+        w, digits = m.group(1), m.group(2)
+        if digits:
+            v = float(digits)
+        elif "/" in w:
+            x, y = (float(t) for t in w.replace(" ", "").split("/"))
+            v = x / y if y else None
+        elif re.fullmatch(r"\d+(\.\d+)?", w):
+            v = float(w)
+        else:
+            v = words_number(w) or words_number(w.split("-")[0].split()[0])
+        if v and 0 < v <= 10000:
+            return float(v)
+    return None
+
+
+_RECEIPT_TEXT = {}
+
+
+def receipt_text(cik, filed):
+    """The receipt wording of the latest 20-F filed on or before `filed`: its cover page names each listed security."""
+    key = (cik, filed)
+    if key not in _RECEIPT_TEXT:
+        _RECEIPT_TEXT[key] = _receipt_text(cik, filed)
+    return _RECEIPT_TEXT[key]
+
+
+def _receipt_text(cik, filed):
+    try:
+        f = next(f for f in all_filings(cik) if f["form"] == "20-F" and f["filingDate"] <= (filed or "9999") and f.get("primaryDocument"))
+        raw = sec(f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{f['accessionNumber'].replace('-', '')}/{f['primaryDocument']}", raw=True)
+    except Exception:
+        return ""
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", raw.decode("utf-8", "replace"))))
+    hits = [text[m.start():m.start() + 260] for m in re.finditer(r"American\s+Deposit[ao]ry\s+(?:Shares?|Receipts?)|\bADSs?\b|\bADRs?\b", text)]
+    return " | ".join(hits[:40])
+
+
+def listed_name(ticker):
+    """The ticker's name in the newest saved draw list (data/universe), or None."""
+    if not ticker:
+        return None
+    folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "universe")
+    try:
+        files = sorted((f for f in os.listdir(folder) if f.endswith(".txt")), reverse=True)
+    except OSError:
+        return None
+    for f in files:
+        for line in open(os.path.join(folder, f), encoding="utf-8", errors="replace"):
+            sym, _, name = line.rstrip("\n").partition("|")
+            if sym == ticker:
+                return name
+    return None
+
+
+def receipt_ratio(h, ticker, filed, cik=None):
+    """(shares per listed share, where it comes from) as known when `filed`; ratio None if a receipt's ratio is unknown."""
+    rows = h.get("receipt_ratio_filed") or []
+    if rows:
+        before = [v for f, v in rows if f <= (filed or "9999")]
+        return (before[-1] if before else rows[0][1]), "the ratio the company files in its reports"
+    if cik and h.get("foreign_filer"):
+        # a foreign filer's 20-F cover names its receipts even when the exchange's list calls them common stock (Toyota)
+        r = parse_ratio(receipt_text(cik, filed))
+        if r:
+            return r, "the ratio on the cover of the company's annual report (20-F)"
+    name = listed_name(ticker)
+    receipt = bool(name and RECEIPT.search(name))
+    if receipt:
+        r = parse_ratio(name)
+        return (r, "the ratio in the exchange's listing name") if r else (None, "a share receipt whose ratio is not stated")
+    if name is None and h.get("foreign_filer"):
+        return None, "a foreign filer whose listing could not be found"
+    return 1.0, "shares listed directly"
+
+
 def fiscal_label(end):
     """Fiscal year label from the period end (a year ending Jan 2016 is fiscal 2015)."""
     return (dt.date.fromisoformat(end) - dt.timedelta(days=92)).year
@@ -143,13 +323,16 @@ FILED = {}   # (id(facts), name) -> {year: filed date} for share counts
 
 def yearly(facts, name, asof):
     """{fiscal_year: value} for up to 10 years, each value as LAST reported (restated) in an annual
-    report filed on or before `asof`. Concepts are merged in priority order per year."""
+    report filed on or before `asof`. Concepts are merged in priority order per year. Amounts are in U.S.
+    dollars: read in the reporting currency and translated (reporting_currency, fx_rate)."""
     kind, specs = C[name]
+    cur = reporting_currency(facts, asof)
     latest = True   # restated values, as known on the judging date
     out = {}
     if latest:
         FILED[(id(facts), name)] = {}
     for tax, concept, unit in specs:
+        unit = unit.replace("USD", cur)
         rows = facts.get(tax, {}).get(concept, {}).get("units", {}).get(unit, [])
         best = {}
         for r in rows:
@@ -167,8 +350,13 @@ def yearly(facts, name, asof):
                     continue
             y = fiscal_label(end)
             if y not in best or (r["filed"] > best[y][0] if latest else r["filed"] < best[y][0]):
-                best[y] = (r["filed"], r["val"])
-        for y, (f, v) in best.items():
+                best[y] = (r["filed"], r["val"], r.get("start"), end)
+        for y, (f, v, start, end) in best.items():
+            if unit != "shares" and cur != "USD":
+                rate = fx_rate(cur, start if kind == D else None, end)
+                if rate is None:
+                    continue
+                v = v * rate
             if y not in out:
                 out[y] = v
                 if latest:
@@ -280,6 +468,13 @@ def eps_agree(docs, asof):
 
 def history(facts, asof, cik=None):
     h = {k: yearly(facts, k, asof) for k in C}
+    h["currency"] = reporting_currency(facts, asof)
+    dei = facts.get("dei", {})
+    h["receipt_ratio_filed"] = sorted((r["filed"], float(r["val"])) for r in dei.get("EntityListingDepositoryReceiptRatio", {}).get("units", {}).get("pure", [])
+                                      if r.get("filed", "9999") <= asof and r.get("val"))
+    forms = [(r.get("filed", ""), r.get("form")) for r in dei.get("EntityCommonStockSharesOutstanding", {}).get("units", {}).get("shares", [])
+             if r.get("form") in ANNUAL and r.get("filed", "9999") <= asof]
+    h["foreign_filer"] = bool(forms) and max(forms)[1] in ("20-F", "40-F")
     h["backfill_notes"] = backfill(cik, h, asof, max_docs=6 if cik and cik == MAIN[0] else 3) if cik else []
     years = sorted(set(h["revenue"]) | set(h["net_income"]))[-10:]
     # Derived series -------------------------------------------------------
@@ -939,7 +1134,7 @@ def split_multiplier(ticker, after, upto):
     return f
 
 
-def own_history_multiples(ticker, h, m, date):
+def own_history_multiples(ticker, h, m, date, cik=None):
     """Section 1c fallback for Test 7 step 3 when fewer than 5 peers have prices: the company's
     own price multiple at each past fiscal year end (price on the as-of share basis, using Tiingo's
     split factors, divided by that year's owner earnings per share)."""
@@ -962,7 +1157,10 @@ def own_history_multiples(ticker, h, m, date):
         r = ends[0] if ends[0]["date"][:4] == str(y + 1) else ends[-1]
         px = r["close"] / factor[r["date"][:10]] if factor.get(r["date"][:10]) else None
         sh_asof = h["diluted_shares"][y] * split_multiplier(ticker, h["diluted_shares_filed"].get(y), date)
-        oeps = h["owner_earnings"][y] / sh_asof
+        ratio = receipt_ratio(h, ticker, h["diluted_shares_filed"].get(y), cik)[0]
+        if not ratio:
+            continue
+        oeps = h["owner_earnings"][y] / (sh_asof / ratio)
         if px and oeps > 0:
             out.append(px / oeps)
     return out
@@ -979,12 +1177,17 @@ def value_per_share(base_oe, growth, rate, shares):
     return total / shares
 
 
-def test7(m, h, price, date, peer_mets, peer_members, ticker=None):
+def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None):
     """Section 2, Test 7, exactly as written. The price never reaches the model."""
     out = dict(_ticker=ticker, rule="Pass if price <= conservative value per share AND price multiple <= peer 25th percentile")
     shares = h["diluted_shares"].get(m["years"][-1]) if m["years"] else None
+    filed = h["diluted_shares_filed"].get(m["years"][-1]) if m["years"] else None
     if shares and ticker:   # a split after the last annual report would otherwise mismatch the price
-        shares *= split_multiplier(ticker, h["diluted_shares_filed"].get(m["years"][-1]), date)
+        shares *= split_multiplier(ticker, filed, date)
+    ratio, ratio_basis = receipt_ratio(h, ticker, filed, cik)
+    if shares:   # the price is per listed share: a receipt standing for several shares is counted as one
+        shares = shares / ratio if ratio else None
+    out.update(currency=h.get("currency", "USD"), shares_per_listed_share=ratio, shares_per_listed_share_basis=ratio_basis)
     base = m["owner_earnings_5y_avg"]
     own_g = m["owner_earnings_growth_10y"]
     peer_g = [pm["owner_earnings_growth_10y"] for _, pm in peer_mets.values() if pm["owner_earnings_growth_10y"] is not None]
@@ -1010,19 +1213,22 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None):
         ptk = (p.get("tickers") or [None])[0]
         pp = close_price(ptk, date)
         if psh and pp:
-            psh *= split_multiplier(ptk, ph["diluted_shares_filed"].get(pm["years"][-1]), date)
+            pfiled = ph["diluted_shares_filed"].get(pm["years"][-1])
+            psh *= split_multiplier(ptk, pfiled, date)
+            pr = receipt_ratio(ph, ptk, pfiled, p["cik"])[0]
+            psh = psh / pr if pr else None
         if pp and psh and pb and pb > 0:
             peer_mult.append(pp / (pb / psh))
     p25, p25_basis = (pct(peer_mult, .25), "peer") if len(peer_mult) >= 5 else (None, None)
     own = []
     if p25 is None:
-        own = own_history_multiples(out.get("_ticker"), h, m, date)
+        own = own_history_multiples(out.get("_ticker"), h, m, date, cik)
         if len(own) >= 5:
             p25, p25_basis = pct(own, .25), "judgement: the company's own price multiples at its past 5-10 fiscal year ends (section 1c), because fewer than 5 peers have price data"
     below_value = (price <= vps) if price and vps else None
     cheap_vs_peers = (multiple <= p25) if multiple and p25 else None
     missing = [k for k, v in (("price", price), ("5-year owner earnings", base), ("growth", g), ("10-year Treasury yield", rate),
-                              ("diluted shares", shares), ("price-multiple comparison (5+ peers, or 5+ years of own history)", p25)) if v is None]
+                              ("diluted shares" if ratio else f"diluted shares per listed share ({ratio_basis})", shares), ("price-multiple comparison (5+ peers, or 5+ years of own history)", p25)) if v is None]
     result = "pass" if below_value and cheap_vs_peers else "fail"
     out.update(base_owner_earnings=base, growth_company=own_g, growth_peer_median=peer_g_med, growth_used=g, growth_note=g_note,
                discount_rate=rate, diluted_shares=shares, conservative_value_per_share=round(vps, 2) if vps else None, price=price,
@@ -1357,7 +1563,14 @@ def clean(o):
 def build(cik, date, price=None, ticker=None):
     cik = str(cik).zfill(10)
     sub = submissions(cik)
-    facts = sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
+    try:
+        facts = sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
+    except Exception as e:
+        if "404" not in str(e):
+            raise
+        # no financial figures filed in a form the SEC reads (a new shell, a fund): the pack is built with none, so
+        # the tests that need figures fail for missing evidence and the research ends in a verdict, not a crash
+        facts = {}
     MAIN[0] = cik
     h = history(facts, date, cik=cik)
     m = metrics(h)
@@ -1396,7 +1609,7 @@ def build(cik, date, price=None, ticker=None):
     opinc_med_negative = any(
         pct([pm["operating_income_by_year"].get(y) for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None], .5) < 0
         for y in yrs if len([1 for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None]) >= 5)
-    t7 = test7(m, h, price, date, peer_mets, members, ticker)
+    t7 = test7(m, h, price, date, peer_mets, members, ticker, cik)
 
     def row(test, metric, value, rule, met, peer=None, basis="peer", calc=""):
         r = dict(test=test, metric=metric, value=(round(value, 4) if isinstance(value, float) and not math.isinf(value) else
@@ -1602,6 +1815,10 @@ def build(cik, date, price=None, ticker=None):
         company=dict(cik=cik, name=sub.get("name"), former_names=[x.get("name") for x in sub.get("formerNames", [])], ticker=ticker,
                      tickers=sub.get("tickers"), sic=sic, sic_description=sub.get("sicDescription"), bank_or_insurer=bank),
         price=price, years_of_history=m["years_of_history"],
+        reporting_currency=h["currency"],
+        **({"currency_note": f"The company reports in {h['currency']}. Every amount here is in U.S. dollars: amounts over a year at that "
+                             "year's average daily exchange rate, amounts on a date at that date's rate (Yahoo Finance daily rates). "
+                             "Share counts are the company's own shares; Test 7 turns them into listed shares."} if h["currency"] != "USD" else {}),
         history={k: h[k] for k in ("revenue", "gross_profit_calc", "operating_income", "net_income", "da", "capex", "owner_earnings", "op_cash",
                                    "equity", "assets", "cash_total", "debt", "interest", "income_tax", "pretax", "sbc", "diluted_shares", "buybacks", "dividends", "acquisitions",
                                    "goodwill_impairment", "goodwill", "intangibles")},
