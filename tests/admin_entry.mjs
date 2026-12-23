@@ -9,6 +9,8 @@ assert.match(entryProblem({ ...ok, date: "2026-12-23" }, now), /future/);
 for (const date of ["2026-02-30", "yesterday", ""]) assert.match(entryProblem({ ...ok, date }, now), /real day/);
 assert.match(entryProblem({ ...ok, type: "seal" }, now), /type/); assert.match(entryProblem(null, now), /type/);
 assert.match(entryProblem({ ...ok, id: "../x" }, now), /company/);
+for (const id of ["CIK0001067983-BRK.B", "CIK0001726173-BH.A", "TICKER-BF.B", "CIK0001652044-GOOG"]) assert.equal(entryProblem({ ...ok, id }, now), null, id);   // one kind of share out of several
+for (const id of ["..", "...", "a..b", ".CIK1", "CIK1.", "CIK1/x", "CIK1.%2e", "C".repeat(41)]) assert.match(entryProblem({ ...ok, id }, now), /company/, id);
 assert.deepEqual(callable(["gemini:a", "mistral:b", "openrouter:c"]), ["gemini:a", "openrouter:c"]);
 assert.deepEqual(callable(undefined), []);
 assert.equal(modelList(callable(["mistral:b"])).length, 1);
