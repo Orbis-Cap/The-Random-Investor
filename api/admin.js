@@ -232,6 +232,13 @@ export function entryProblem(e, now = new Date()) {
     const why = words("lesson", 10, 300, "The lesson") || words("text", 40, 20000, "The post-mortem"); if (why) return why;
   }
   if (e.type === "note") { const why = words("text", 10, 5000, "The note"); if (why) return why; }
+  if (e.type === "review") {   // the price and the price test are the nightly job's to work out, at the first close after this is saved
+    if (!["hold", "exit"].includes(e.result)) return "Choose Keep or Sell.";
+    if (["price", "test7", "margin_of_safety"].some(k => e[k] !== undefined)) return "The desk has changed since this page was opened: the price test is worked out for me now. Reload the page.";
+    if (e.result === "exit" && !/^X[1-4]$/.test(String(e.rule || ""))) return "A sale needs one of the four reasons.";
+    if (e.result === "exit" ? e.topup_max !== undefined : !(typeof e.topup_max === "number" && isFinite(e.topup_max) && e.topup_max >= 0)) return "Choose how much Cash may be added.";
+    const why = words("note", 10, 20000, "The note"); if (why) return why;
+  }
   if (e.type === "correction" && e.adds) {
     const f = { dividend: "amount", split: "ratio" }[e.adds];
     if (!f) return "A correction can add a dividend or a split, nothing else.";
@@ -282,6 +289,39 @@ async function modelChain() {
   return ["openrouter:openrouter/free"];
 }
 const isLive = async () => JSON.parse(await readMain("config/mode.json") || "{}").mode === "live";   // or still the test record
+// ---------------------------------------------------------------- the price test on a review (Test 7), at today's price
+/** The same sums as retest7 in jobs/evidence.py, which decides at the close: the stored value per share, owner earnings,
+ *  shares and comparison multiple at a new price, with any split since (new shares per old share) applied. */
+export function retest7(t7, price, split = 1) {
+  const cents = n => Math.round(n * 100) / 100, value = cents(t7.conservative_value_per_share / split), shares = (t7.diluted_shares || 0) * split, p25 = t7.peer_multiple_p25 || null;
+  const each = t7.base_owner_earnings && shares ? t7.base_owner_earnings / shares : 0, multiple = each > 0 ? price / each : null;
+  return { result: price <= value && multiple && p25 && multiple <= p25 ? "pass" : "fail", price, conservative_value_per_share: value,
+    price_multiple: multiple && cents(multiple), peer_multiple_p25: p25, margin_of_safety: Math.round((1 - price / value) * 1000) / 1000 };
+}
+/** What the record holds for a company's price test: its newest verdict's figures, and the splits since. */
+export function storedTest7(events, id) {
+  const fixes = events.filter(e => e.type === "correction" && Number.isInteger(e.target_seq)), gone = new Set(fixes.filter(e => e.cancels).map(e => e.target_seq));
+  const v = events.filter(e => e.type === "ai_verdict" && e.id === id).at(-1), t7 = v && v.test7;
+  if (!(t7 && t7.conservative_value_per_share)) return null;
+  const since = t7.as_of || v.date, seen = new Set(); let split = 1;
+  for (const e of events) {
+    const kind = e.type === "split" || (e.type === "correction" && e.adds === "split"); if (!kind || e.id !== id || gone.has(e.seq)) continue;
+    const r = { ...e, ...Object.assign({}, ...fixes.filter(f => f.target_seq === e.seq && f.replaces).map(f => f.replaces)) }, day = e.type === "split" ? r.date : r.ex_date;
+    if (day > since && !seen.has(day + "|" + r.ratio)) { seen.add(day + "|" + r.ratio); split *= r.ratio || 1; }
+  }
+  return { t7, split, researched: v.date };
+}
+async function priceTest(id) {
+  const [site, record] = await Promise.all([readMain("site/data/site.json"), readMain("site/data/ledger.jsonl")]);
+  if (!site || !record) throw new Error("the record couldn't be read");
+  const wc = JSON.parse(site).portfolios.wc, h = wc.positions.find(p => p.id === id && !p.exit), cash = wc.cash || 0;
+  if (!h) return { cash, test7: null, why: "The Warren–Charlie Portfolio doesn't hold this company." };
+  const s = storedTest7(record.split("\n").filter(Boolean).map(l => JSON.parse(l)), id);
+  if (!s) return { cash, test7: null, why: "It can't be worked out: the record holds no value per share from the research. Have the AIs read its newest filings first." };
+  let price = h.last, live = false;
+  try { price = (await lookup(h.ticker)).price; live = true; } catch { /* the last close on the record will do for a preview */ }
+  return { cash, test7: retest7(s.t7, price, s.split), researched: s.researched, live, priced: h.priced };
+}
 // A dot only between letters: a second kind of share has its ticker in its id (CIK0001067983-BRK.B); ".." stays out of paths
 const validId = id => /^(?=.{3,40}$)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*$/.test(id);
 // ---------------------------------------------------------------- the AI for a retry (research.yml research_model / review_model)
@@ -502,6 +542,11 @@ export default async function handler(req, res) {
   if (req.method === "GET" && action === "price") {   // the price look-up: any U.S. ticker, now or on a past date
     try { return res.status(200).json(await lookup(q.ticker, String(q.date || ""))); }
     catch (e) { return res.status(e.code || 502).json({ error: e.message }); }
+  }
+  if (req.method === "GET" && action === "price-test") {   // for a review: Test 7 at today's price, and the Cash it could use
+    if (!validId(String(q.id || ""))) return res.status(400).json({ error: "bad company" });
+    try { return res.status(200).json(await priceTest(String(q.id))); }
+    catch (e) { return res.status(502).json({ error: "The record couldn't be read (" + e.message + ")." }); }
   }
   // The automatic jobs (how they did, when they run next, a button for each) and the reminders they open (see _jobs.js)
   if (req.method === "GET" && action === "jobs") {
@@ -725,6 +770,7 @@ export default async function handler(req, res) {
     const b = await body(req), items = Array.isArray(b.entry) ? b.entry : [b.entry];
     if (!items.length) return res.status(400).json({ error: "There is nothing to save." });
     for (const e of items) { const why = entryProblem(e); if (why) return res.status(400).json({ error: why }); }
+    for (const e of items.filter(e => e.type === "review")) e.decided_at = new Date().toISOString();   // the server's clock: a sale or top-up uses the first close after it
     for (const e of items.filter(e => e.type === "chatbot_verdict")) {
       // P8: the first AI verdict stands; a hand-asked one can't replace it
       try {

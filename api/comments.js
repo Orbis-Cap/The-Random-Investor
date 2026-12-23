@@ -83,13 +83,31 @@ export function netKey(ip) {
   return full.slice(0, 4).map(x => (parseInt(x || "0", 16) || 0).toString(16)).join(":") + "::/64";
 }
 
-// Salt for the hashed addresses: worked out from the server's GitHub token, so it never sits in git or the
-// mirrors next to the hashes, and needs no setting of its own.
+// Salt for the hashed addresses. It must never change, or everyone could vote and report again. It is worked out once from
+// the server's GitHub token and then kept in the private repository, never readable there: locked twice, with a key from the
+// GitHub token and with the desk's key (or address). Either one opens it, so replacing one of them changes nothing, and the
+// lock that no longer fits is made again. Storage that can't be read is an error, never a reason for a new salt.
+const SALT_FILE = "comments/voter-salt.json";
+const tokenKey = () => createHash("sha256").update("TRI|salt-lock|" + process.env.GITHUB_TOKEN).digest();
 let salt = null;
 async function voterSalt() {
   if (salt) return salt;
   if (!process.env.GITHUB_TOKEN) throw new Error("no salt");
-  return (salt = createHmac("sha256", process.env.GITHUB_TOKEN).update("TRI|voter-salt").digest("hex"));
+  const first = createHmac("sha256", process.env.GITHUB_TOKEN).update("TRI|voter-salt").digest("hex");
+  for (let i = 0; i < 3; i++) {
+    const { text, sha } = await getFile(SALT_FILE);
+    let kept = {}; try { kept = JSON.parse(text || "{}"); } catch { /* unreadable: left as it is */ }
+    const byToken = openWith(tokenKey(), kept.token), desk = readKeys(), byDesk = desk.map(k => openWith(k, kept.desk)).find(Boolean), v = byToken || byDesk;
+    if (text && !v) { console.error("the voter salt can't be opened: both its keys have changed"); return (salt = first); }
+    if (v && byToken && (!desk.length || openWith(desk[0], kept.desk))) return (salt = v);
+    const now = v || first, body = { message: "Voter salt, locked [skip ci]", branch: BRANCH, author: AUTHOR, committer: AUTHOR, ...(sha ? { sha } : {}),
+      content: Buffer.from(JSON.stringify({ token: lockWith(tokenKey(), now), ...(desk.length ? { desk: lockWith(desk[0], now) } : {}) }) + "\n").toString("base64") };
+    await ensureBranch();
+    const r = await gh(`/repos/${DATA_REPO}/contents/${SALT_FILE}`, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+    if (r.ok) return (salt = now);
+    if (r.status !== 409 && r.status !== 422) return now;   // right for this visitor; saved on a later try
+  }
+  throw new Error("storage busy");
 }
 export const _setSalt = v => { salt = v; };   // tests
 
@@ -116,21 +134,21 @@ const deskKey = () => {
   return keyOf(k);
 };
 const readKeys = () => [process.env.DESK_KEY, process.env.ADMIN_PATH, ...String(process.env.DESK_KEY_OLD || "").split(",")].map(x => (x || "").trim()).filter(Boolean).map(keyOf);
-export function seal(obj) {
-  const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", deskKey(), iv);
-  const ct = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]);
-  return { sealed: "v1." + Buffer.concat([iv, c.getAuthTag(), ct]).toString("base64") };
+function lockWith(key, text) {
+  const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", key, iv), ct = Buffer.concat([c.update(text, "utf8"), c.final()]);
+  return "v1." + Buffer.concat([iv, c.getAuthTag(), ct]).toString("base64");
 }
+function openWith(key, sealed) {   // null if this key doesn't fit
+  try {
+    const b = Buffer.from(sealed.slice(3), "base64"), d = createDecipheriv("aes-256-gcm", key, b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
+  } catch { return null; }
+}
+export const seal = obj => ({ sealed: lockWith(deskKey(), JSON.stringify(obj)) });
 export function unseal(row) {
   if (!row || typeof row.sealed !== "string") return row;
-  const b = Buffer.from(row.sealed.slice(3), "base64");
-  for (const k of readKeys()) {
-    try {
-      const d = createDecipheriv("aes-256-gcm", k, b.subarray(0, 12));
-      d.setAuthTag(b.subarray(12, 28));
-      return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8"));
-    } catch { /* try the next key */ }
-  }
+  for (const k of readKeys()) { const t = openWith(k, row.sealed); if (t !== null) return JSON.parse(t); }
   return { _locked: true, sealed: row.sealed };
 }
 export const locked = rows => rows.filter(x => x && x._locked).length;
@@ -458,7 +476,9 @@ export default async function handler(req, res) {
   // A reply answers an approved comment in the same thread, one level deep (a reply to a reply joins its comment)
   let parent = null;
   if (b.parent) {
-    const shown = lines((await getFile(`comments/${c.thread}.jsonl`).catch(() => ({ text: "" }))).text);
+    let shown;
+    try { shown = lines((await getFile(`comments/${c.thread}.jsonl`)).text); }
+    catch { recent.delete(iph); return res.status(503).json({ error: "Not sent: the comment box couldn't reach its storage. It usually clears in a minute." }); }
     const p = shown.find(x => x.id === String(b.parent));
     if (!p) return res.status(400).json({ error: "That comment has gone, so the reply has nowhere to sit." });
     parent = p.parent || p.id;

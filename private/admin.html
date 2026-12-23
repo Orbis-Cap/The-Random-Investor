@@ -323,11 +323,10 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
     <label class="field"><span>Company</span><select id="rId"></select><small id="rAbout"></small></label>
     <div class="field"><span>Before I decide</span><button class="btn small ghost" id="rRead" type="button" style="justify-self:start">Have the AIs read its newest filings</button><small>Tests 1 to 6 again. Their view appears on the company's page when they are done, which can take a few hours.</small></div>
     <label class="field"><span>What prompted the review</span><select id="rKind"><option value="annual">A new annual report</option><option value="event">Big news</option><option value="quarterly">A quarterly check</option><option value="redraw">Chance drew it again</option></select></label>
-    <div class="field"><span>Decision</span><div class="seg" role="radiogroup" aria-label="Decision"><input type="radio" name="rRes" id="rKeep" value="keep" checked><label for="rKeep">Keep</label><input type="radio" name="rRes" id="rSell" value="sell"><label for="rSell">Sell</label></div></div>
+    <div class="field"><span>Decision</span><div class="seg" role="radiogroup" aria-label="Decision"><input type="radio" name="rRes" id="rKeep" value="keep"><label for="rKeep">Keep</label><input type="radio" name="rRes" id="rSell" value="sell"><label for="rSell">Sell</label></div></div>
     <label class="field hide" id="rRuleBox"><span>Reason to sell</span><select id="rRule"><option value="">Choose one…</option><option value="X1">The original reasoning was wrong</option><option value="X2">The moat or the business economics have worn away</option><option value="X3">Management can no longer be trusted</option><option value="X4">The balance sheet puts survival in doubt</option></select></label>
-    <div class="field" id="rT7Box"><span>Price test at today's price</span><div class="seg" role="radiogroup" aria-label="Price test"><input type="radio" name="rT7" id="rT7p" value="pass" checked><label for="rT7p">Passes</label><input type="radio" name="rT7" id="rT7f" value="fail"><label for="rT7f">Fails</label></div><small>If it passes and the business still passes, spare cash tops the holding up.</small></div>
-    <label class="field" id="rMosBox"><span>Margin of safety (%)</span><input id="rMos" type="number" step="0.1" placeholder="30" inputmode="decimal"><small>How far the price sits below my conservative value.</small></label>
-    <label class="field"><span>Today's close ($, optional)</span><input id="rPx" type="number" step="0.01" inputmode="decimal"></label>
+    <div class="field wide hide" id="rT7Box"><span>Price test, worked out now</span><small id="rT7" role="status"></small><button class="btn small ghost hide" id="rAgain" type="button" style="justify-self:start">Try again</button></div>
+    <div class="field wide hide" id="rTopBox"><span>Spare Cash</span><div class="seg" role="radiogroup" aria-label="Spare Cash"><input type="radio" name="rTop" id="rTopNo" value="no"><label for="rTopNo">Leave it as Cash</label><input type="radio" name="rTop" id="rTopYes" value="yes"><label for="rTopYes" id="rTopAmt">Add it</label></div><small>Only if the business still passes all six of the other tests. The price test is worked out again at the first close after I save, and nothing is bought if it fails there.</small></div>
     <label class="field wide"><span>Note for the company's page</span><small>Verdict first, plain words.</small><textarea id="rNote"></textarea></label>
     <div class="actions field wide"><button class="btn" id="rMake" type="button">Save review</button></div>
     <div class="status field wide" id="rStatus" role="status"></div>
@@ -942,31 +941,59 @@ function rFacts() {
   $("#rAbout").textContent = h ? `Held since ${fmt(h.opened || h.date)}, average cost ${usd(h.avg_cost ?? h.entry)}. Last close on the record: ${usd(h.last)}${h.priced ? " on " + fmt(h.priced) : ""}. ${last ? `Last review: ${fmt(last.date)}, ${last.result === "exit" ? "sold" : "kept"}.` : "Not reviewed yet."}` : "";
 }
 $("#rId").innerHTML = [...wcHeld].sort(byName).map(p => `<option value="${esc(p.id)}">${label(p)}</option>`).join("");
-const rSync = () => { const sell = radio("rRes") === "sell"; $("#rRuleBox").classList.toggle("hide", !sell); $("#rT7Box").classList.toggle("hide", sell); $("#rMosBox").classList.toggle("hide", sell); };
-$$('input[name="rRes"]').forEach(x => x.addEventListener("change", rSync)); rSync();
+// The price test at today's price and the Cash on hand come from the server; nothing here is typed or chosen for me.
+// What gets bought is settled by the nightly job at the first close after I save, never by this preview.
+let rTest = {id: "", state: ""}, rAsk = 0;   // state: loading, done or failed
+const usd2 = n => "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const rCan = () => rTest.state === "done" && rTest.test7 && rTest.cash >= 1;
+function rShow() {
+  const res = radio("rRes"), t = rTest.test7, el = $("#rT7");
+  $("#rRuleBox").classList.toggle("hide", res !== "sell"); $("#rT7Box").classList.toggle("hide", res !== "keep");
+  $("#rTopBox").classList.toggle("hide", !(res === "keep" && rCan())); $("#rAgain").classList.toggle("hide", rTest.state !== "failed");
+  if (rTest.state === "loading") el.textContent = "Working it out…";
+  else if (rTest.state === "failed") el.textContent = `It couldn't be worked out just now: ${rTest.why} Saved like this, no Cash is added.`;
+  else if (rTest.state === "done") {
+    const cash = rTest.cash >= 1 ? "" : " There is no Cash to add.";
+    el.textContent = !t ? `${rTest.why} No Cash is added.` : `${t.result === "pass" ? "Passes" : "Fails"} at ${usd2(t.price)} (${rTest.live ? "the price now" : "the close on " + fmt(rTest.priced)}). My conservative value is ${usd2(t.conservative_value_per_share)} a share, from the research of ${fmt(rTest.researched)}, so the price is ${Math.abs(t.margin_of_safety * 100).toFixed(1)}% ${t.margin_of_safety >= 0 ? "below" : "above"} it. ${t.price_multiple ? `The price is ${t.price_multiple.toFixed(1)} times owner earnings` : "Owner earnings give no multiple"}${t.peer_multiple_p25 ? `; it may be at most ${t.peer_multiple_p25.toFixed(1)}.` : ", and there is none to compare with."}${cash}`;
+    $("#rTopAmt").textContent = `Add up to ${usd2(rTest.cash)}`;
+  }
+}
+async function rCheck() {
+  const id = $("#rId").value, n = ++rAsk; if (radio("rRes") !== "keep") { rShow(); return; }
+  $$('input[name="rTop"]').forEach(x => x.checked = false); rTest = {id, state: "loading"}; rShow();
+  let got; try { got = {...await deskApi("price-test&id=" + encodeURIComponent(id)), id, state: "done"}; } catch (e) { got = {id, state: "failed", why: String(e.message).replace(/\.?$/, ".")}; }
+  if (n !== rAsk) return;   // I have moved on to another company or decision
+  rTest = got; rShow();
+}
+$$('input[name="rRes"]').forEach(x => x.addEventListener("change", rCheck)); $("#rAgain").onclick = rCheck;
 $("#rMake").onclick = () => {
-  const st = $("#rStatus"), sell = radio("rRes") === "sell", rule = $("#rRule").value, note = $("#rNote").value.trim();
+  const st = $("#rStatus"), res = radio("rRes"), sell = res === "sell", rule = $("#rRule").value, note = $("#rNote").value.trim(), id = $("#rId").value, h = wcHeld.find(p => p.id === id);
+  if (!res) { status(st, "err", "Choose Keep or Sell first."); return; }
   if (sell && !rule) { status(st, "err", "A sale needs one of the four reasons. A falling price alone is never one."); return; }
+  if (!sell && (rTest.id !== id || rTest.state === "loading")) { status(st, "err", "Wait for the price test to be worked out."); return; }
+  if (!sell && rCan() && !radio("rTop")) { status(st, "err", "Choose what happens to the spare Cash first."); return; }
   if (note.length < 10) { status(st, "err", "Add a short note for the company's page."); return; }
-  const ev = {type: "review", date: today, portfolio: "wc", id: $("#rId").value, kind: $("#rKind").value, result: sell ? "exit" : "hold", note};
-  if (sell) ev.rule = rule; else { ev.test7 = radio("rT7"); ev.margin_of_safety = Math.round((+$("#rMos").value || 0) * 10) / 1000; }
-  if (+$("#rPx").value) ev.price = +$("#rPx").value;
-  save(ev, st, `review-${ev.id}-${today}.json`, () => { reviewed.add(ev.id); badge("holdings", rDue.filter(r => !reviewed.has(r.id)).length); nShow(); }, false, "review");
+  const ev = {type: "review", date: today, portfolio: "wc", id, kind: $("#rKind").value, result: sell ? "exit" : "hold", note}, most = !sell && rCan() && radio("rTop") === "yes" ? Math.floor(rTest.cash * 100) / 100 : 0;
+  if (sell) ev.rule = rule; else ev.topup_max = most;
+  const what = sell ? `Sell every share of ${h.name}? Reason: ${$("#rRule").selectedOptions[0].textContent}.` : most ? `Keep ${h.name} and add up to ${usd2(most)} from Cash? It is bought only if the price test passes at the first close after I save.` : `Keep ${h.name} and leave the Cash as it is?`;
+  if (!confirm(what + "\n\nThis goes on the record. It can't be edited or deleted afterwards, only put right by a new entry.")) { clear(st); return; }
+  save(ev, st, `review-${ev.id}-${today}.json`, () => { reviewed.add(ev.id); badge("holdings", rDue.filter(r => !reviewed.has(r.id)).length); nShow(); KEEP.review.clear(); }, true, "review");
 };
-KEEP.review = {
+KEEP.review = {   // the Cash choice isn't kept: the amount may have changed since, so I choose it again
   ready: false,
-  read: () => KEEP.review.ready ? [["review", {id: $("#rId").value, kind: $("#rKind").value, res: radio("rRes"), rule: $("#rRule").value, t7: radio("rT7"), mos: $("#rMos").value, px: $("#rPx").value, note: $("#rNote").value}, Boolean($("#rNote").value.trim() || $("#rMos").value || $("#rPx").value)]] : [],
+  read: () => KEEP.review.ready ? [["review", {id: $("#rId").value, kind: $("#rKind").value, decision: radio("rRes") || "", rule: $("#rRule").value, note: $("#rNote").value}, Boolean($("#rNote").value.trim())]] : [],
   title: (key, v) => { const p = pickById(v.id); return "My review" + (p ? " of " + label(p) : ""); }, open: () => go("review"),
-  clear: () => { $("#rNote").value = $("#rMos").value = $("#rPx").value = ""; }
+  clear: () => { $("#rNote").value = $("#rRule").value = ""; $$('input[name="rRes"], input[name="rTop"]').forEach(x => x.checked = false); rCheck(); }
 };
 {
   const d = getDraft("review"), v = d && d.v;
   if (v && !picksOption("#rId", v.id)) strayDraft("review", d);
   else if (v) {
-    takeDraft("review"); $("#rId").value = v.id; $("#rKind").value = v.kind; $(v.res === "sell" ? "#rSell" : "#rKeep").checked = true; $("#rRule").value = v.rule; $(v.t7 === "fail" ? "#rT7f" : "#rT7p").checked = true;
-    $("#rMos").value = v.mos; $("#rPx").value = v.px; $("#rNote").value = v.note; rSync(); putBack($("#rStatus"), d);
+    takeDraft("review"); $("#rId").value = v.id; $("#rKind").value = v.kind; $("#rRule").value = v.rule || ""; $("#rNote").value = v.note;
+    if (v.decision === "sell" || v.decision === "keep") $(v.decision === "sell" ? "#rSell" : "#rKeep").checked = true;
+    putBack($("#rStatus"), d);
   }
-  KEEP.review.ready = true;
+  KEEP.review.ready = true; rCheck();
 }
 
 $("#rRead").onclick = async () => {
@@ -974,7 +1001,7 @@ $("#rRead").onclick = async () => {
   try { await deskApi("review-research", {id: $("#rId").value}); status(st, "ok", "<b>Started.</b> The AIs' view appears on the company's page when they are done. If the free AIs are out for today, start it again tomorrow."); }
   catch (e) { status(st, "err", "<b>Didn't start.</b> " + esc(e.message)); b.disabled = false; }
 };
-$("#rId").addEventListener("change", () => { $("#rRead").disabled = false; rFacts(); }); rFacts();
+$("#rId").addEventListener("change", () => { $("#rRead").disabled = false; rFacts(); rCheck(); }); rFacts();
 
 // ---------- Post-mortems: one per sale. The list comes from the site's Mistakes page data
 const PM_KEY = "tri-desk-sent-lessons";

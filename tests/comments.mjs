@@ -63,11 +63,13 @@ const call = async (method, { query = {}, body = null, ip = "1.2.3.4" } = {}) =>
 
 // An approved comment by someone else, in the general thread
 const author = "9.9.9.9";
-// The salt never goes into git: an HMAC of the server's GitHub token
+// The salt goes into git only locked, and survives a change of the GitHub token or of the desk's address
 let r = await call("POST", { body: { action: "vote", thread: "general", id: "nosuch000", v: 1 }, ip: "3.3.3.3" });
 assert.equal(r.code, 404);
-assert.ok(![...files.keys()].some(k => /salt/.test(k)), "no salt file on the branch");
-const SALT = crypto.createHmac("sha256", process.env.GITHUB_TOKEN).update("TRI|voter-salt").digest("hex");
+const SALT = crypto.createHmac("sha256", process.env.GITHUB_TOKEN).update("TRI|voter-salt").digest("hex"), SALT_FILE = "comments/voter-salt.json";
+assert.deepEqual([...files.keys()].filter(k => /salt/.test(k)), [SALT_FILE]);
+assert.deepEqual(Object.keys(JSON.parse(files.get(SALT_FILE).text)), ["token", "desk"]);
+assert.ok(!files.get(SALT_FILE).text.includes(SALT), "the salt is never readable on the branch");
 const hashOf = ip => crypto.createHash("sha256").update(mod.netKey(ip) + "|" + SALT).digest("hex").slice(0, 16);
 files.set("comments/general.jsonl", { text: JSON.stringify({ id: "abc123def", thread: "general", name: "A", body: "First comment here.", at: "2026-12-12T10:00:00Z", iph: hashOf(author) }) + "\n", sha: "s0" });
 
@@ -89,6 +91,31 @@ assert.equal(r.code, 404);
 mod._setSalt(null); mod._resetVotes();
 r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 } });
 assert.equal(r.out.u, 2, "same voter after a cold start");
+// A new GitHub token, then a new desk address, then both at once with the old address kept in DESK_KEY_OLD: still the same voter
+{
+  const was = { ...process.env }, again = async why => {
+    mod._setSalt(null); mod._resetVotes(); await new Promise(s => setTimeout(s, 750));
+    const x = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 } }); assert.equal(x.out.u, 2, why);
+  };
+  process.env.GITHUB_TOKEN = "a-new-token-654321"; await again("same voter after a new GitHub token");
+  process.env.ADMIN_PATH = "another-long-secret-desk-path-9"; await again("same voter after a new desk address");
+  process.env.GITHUB_TOKEN = "a-third-token-111"; process.env.DESK_KEY_OLD = process.env.ADMIN_PATH; process.env.ADMIN_PATH = "a-third-long-secret-desk-path-7"; await again("same voter after both");
+  // Both changed with nothing kept: the stored salt is left as it is, for when the old key is put back
+  const file = files.get(SALT_FILE); delete process.env.DESK_KEY_OLD; process.env.GITHUB_TOKEN = "lost"; process.env.ADMIN_PATH = "lost-long-secret-desk-path-00000";
+  const err = console.error; console.error = () => {}; mod._setSalt(null); await call("POST", { body: { action: "vote", thread: "general", id: "nosuch000", v: 1 } }); console.error = err;
+  assert.equal(files.get(SALT_FILE), file);
+  // Storage that can't be read is an error, not a new salt
+  const real = globalThis.fetch; globalThis.fetch = async (u, o) => String(u).includes("voter-salt") ? { ok: false, status: 502, json: async () => ({}) } : real(u, o);
+  mod._setSalt(null); assert.equal((await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 } })).code, 503); globalThis.fetch = real;
+  process.env.GITHUB_TOKEN = was.GITHUB_TOKEN; process.env.ADMIN_PATH = was.ADMIN_PATH; mod._setSalt(SALT); mod._resetVotes();
+}
+// A reply while storage can't be read: told so, not that the comment has gone, and the next try needn't wait
+{
+  const real = globalThis.fetch, reply = () => call("POST", { body: { thread: "general", name: "Ravi", body: "A reply that waits for storage.", parent: "abc123def", spent: 20000 }, ip: "44.0.0.1" });
+  globalThis.fetch = async (u, o = {}) => /contents\/comments\/general\.jsonl/.test(String(u)) && (o.method || "GET") === "GET" ? { ok: false, status: 502, json: async () => ({}) } : real(u, o);
+  for (let i = 0; i < 2; i++) { const x = await reply(); assert.equal(x.code, 503); assert.match(x.out.error, /couldn't reach its storage/); }
+  globalThis.fetch = real;
+}
 // Two addresses in the same IPv6 /64 are one voter
 r = await call("POST", { body: { action: "vote", thread: "general", id: "abc123def", v: 1 }, ip: "2001:db8:aa:bb::1" });
 assert.equal(r.out.u, 3);
