@@ -17,6 +17,10 @@ UNFINISHED = {"BUILDING", "INITIALIZING", "QUEUED"}
 PAUSE, WAITS = 60, 12   # Vercel allows 200 deletions in ten minutes: when it says no, wait up to 12 minutes in all
 
 
+def host():
+    return urllib.parse.urlparse(os.environ.get("SITE_URL") or "https://the-random-investor.vercel.app").netloc
+
+
 def ask(path, method="GET", sleep=time.sleep):
     for n in range(WAITS + 1):
         req = urllib.request.Request(API + path, method=method, headers={"Authorization": "Bearer " + os.environ["VERCEL_TOKEN"]})
@@ -55,8 +59,7 @@ def line(d):
 
 
 def main(ask=ask, only_list=False):
-    host = urllib.parse.urlparse(os.environ.get("SITE_URL") or "https://the-random-investor.vercel.app").netloc
-    live = ask(f"/v13/deployments/{host}")
+    live = ask(f"/v13/deployments/{host()}")
     found = versions(live["projectId"], ask)
     gone = to_delete(found, live["id"])
     print(f"{len(found)} versions, {len(gone)} to delete, {len(found) - len(gone)} stay")

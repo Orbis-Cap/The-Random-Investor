@@ -86,7 +86,7 @@ def live_site_behind(now=None, fetch=None):
     issue_once(f"The live site is behind the record ({live.get('built', '?')[:10]})", label="watchdog",
                body=f"The live site was built {live.get('built')} from record entry {live.get('events')}; main was built {ours['built']} from "
                     f"entry {ours.get('events')}. Most likely Vercel refused or failed the deploy (the free plan allows 100 deploys a day; "
-                    "every push to a branch counts). See the Vercel dashboard's Deployments; a Redeploy of the newest main commit puts it right.")
+                    "every push to main counts). The Upload retry job sends the newest version again every five minutes; if it failed too, its log says why.")
     return False
 
 

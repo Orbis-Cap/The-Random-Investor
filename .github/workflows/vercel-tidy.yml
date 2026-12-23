@@ -7,11 +7,11 @@ on:
     inputs:
       list_only: { description: "true = only list what would be deleted", required: false, default: "false" }
 permissions: { contents: read }
-concurrency: { group: vercel-tidy, cancel-in-progress: false }
 jobs:
   tidy:
     if: github.event_name != 'status' || (github.event.context == 'Vercel' && github.event.state == 'success')
     runs-on: ubuntu-latest
+    concurrency: { group: vercel-tidy, cancel-in-progress: false }   # on the job, so a status about anything else never pushes a waiting run out
     timeout-minutes: 60
     env: { VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}", SITE_URL: "${{ vars.SITE_URL }}" }
     steps:
