@@ -366,12 +366,22 @@ const soldWhy = rule => RULE_NAMES[rule] ? `<p class="note">Why: ${esc(RULE_NAME
 const PF = LEDGER.portfolios;
 let LIVE = null, liveFails = 0, asked = false; // /api/live, asked every 5 minutes when served over http(s)
 const FRESH = 20 * 60e3;   // "live" is a trade of the last 20 minutes: the free whole-market feed runs 15 minutes late, plus our own 5
-/* The newest trade of a holding, if it is newer than the close on the record. Outside the main session a few shares can
-   change hands at a freak price, so one far from the close is left out until the main session confirms it. */
+/* The newest trade of a holding, if it is newer than the close on the record. A price more than 40% from that close, or
+   within 2% of a usual split ratio from it (2-for-1, 3-for-2, 5-for-4, 1-for-10...), is left out: on the morning of a
+   share split the new price meets the old share count until the nightly update records the split, so a 2-for-1 split
+   would show as a halving; and outside the main session a few shares can change hands at a freak price. The holding
+   stays at its close, with a note, until the record catches up. */
+const SPLITS = [2, 3, 4, 5, 10, 1.5, 1.25, 4 / 3].map(Math.log);
+const jumped = x => {
+  const q = !x.exit && LIVE?.quotes?.[x.ticker];
+  if (!(q?.t && q.p > 0 && x.priced && x.last > 0 && TRI_HOURS.afterClose(q.t * 1000, x.priced))) return false;
+  const m = Math.abs(Math.log(q.p / x.last));
+  return m > Math.log(1.4) || SPLITS.some(r => Math.abs(m - r) < 0.02);
+};
 function newTrade(x) {
   const q = !x.exit && LIVE?.quotes?.[x.ticker];
   if (!q || !q.t || !x.priced || !TRI_HOURS.afterClose(q.t * 1000, x.priced)) return null;
-  if (!TRI_HOURS.session(q.t * 1000).main && x.last > 0 && Math.abs(q.p / x.last - 1) > 0.4) return null;
+  if (jumped(x)) return null;
   const now = TRI_HOURS.session().open && Date.now() - q.t * 1000 <= FRESH;
   // The exchanges repeat the official close in the evening, stamped 7 or 8 PM: the same price is still the closing price
   return now || TRI_HOURS.openedSince(x.priced, q.t * 1000) || Math.abs(q.p - x.last) >= 0.00005 ? {p: q.p, t: q.t * 1000, now} : null;
@@ -623,7 +633,7 @@ function renderPortfolios() {
     const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(upFirst(RULE_NAMES[rule]))}</div>` : `<span class="chip pass">Held</span>${added ? `<div class="note">${added} top-up${added > 1 ? "s" : ""}</div>` : ""}`;
     const more = posMore(x), open = firstPos; firstPos = false;
     return `<tr class="pos-row" data-open="${esc(x.p.id)}" tabindex="0"><td><button type="button" class="pos-tg" aria-expanded="${open}" aria-label="Show or hide ${esc(x.ticker)}'s purchases"></button><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}${adj}</td><td>${esc(shortDate(x.date))}</td>
-      <td class="num">${px(x.entry)}</td><td class="num"><span class="px-now">${px(x.last)}${x.traded && P.atClose ? `<div class="note">closing price</div><div class="note">${x.live ? `${px(x.newest)} ${liveDot(x)}` : `last live price ${px(x.newest)}, ${esc(tradeTime(x.traded))}`}</div>` : x.live ? " " + liveDot(x) : x.traded ? `<div class="note">last live price, ${esc(tradeTime(x.traded))}</div>` : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : !x.exit && P.traded ? '<div class="note">closing price</div>' : ""}</span></td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
+      <td class="num">${px(x.entry)}</td><td class="num"><span class="px-now">${px(x.last)}${x.traded && P.atClose ? `<div class="note">closing price</div><div class="note">${x.live ? `${px(x.newest)} ${liveDot(x)}` : `last live price ${px(x.newest)}, ${esc(tradeTime(x.traded))}`}</div>` : x.live ? " " + liveDot(x) : x.traded ? `<div class="note">last live price, ${esc(tradeTime(x.traded))}</div>` : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : jumped(x) ? '<div class="note">closing price: the newest price is far from it, which can mean a share split, so tonight&#39;s update checks it first</div>' : !x.exit && P.traded ? '<div class="note">closing price</div>' : ""}</span></td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
       <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>${more}`;
   };
   const groups = byYear(P.pos.slice().reverse(), x => x.date), tbl = $("#posTbl");

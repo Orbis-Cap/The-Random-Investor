@@ -48,28 +48,43 @@ def check(form, items):
 SIXK_RESULTS = re.compile(r"\b((first|second|third|fourth|1st|2nd|3rd|4th)\s+(fiscal\s+)?(quarter|half)|\bq[1-4]|\bh[12]|half[- ]year(ly)?|interim|quarterly|semi[- ]annual)"
                           r"\b.{0,60}\b(financial\s+)?(results|report|statements|earnings)\b|\bunaudited\s+(condensed\s+)?(consolidated\s+)?(interim\s+)?financial\s+statements"
                           r"|\b(three|six|nine|twelve)[- ]months?\s+ended\b|\bearnings\s+release\b|\bfinancial\s+results\b", re.I | re.S)
-SIXK_NEWS = {"restatement": r"\brestat(e|ed|ement)\b.{0,60}\b(financial|accounts|results)", "going-concern doubt": r"\bgoing\s+concern\b",
-             "bankruptcy or insolvency": r"\b(filed|files|filing|commenced|initiated|entered|enters|placed|declared|approved|granted|"
-             r"appointed)\b.{0,80}\b(bankruptcy|insolvency|receivership|chapter\s+11|judicial\s+recovery|reorgani[sz]ation\s+proceedings|"
-             r"administration|liquidation|administrators?)\b|\b(voluntary\s+petition|declared\s+bankrupt)\b",
-             "delisting": r"\bdelist(ing|ed)?\b", "takeover or merger": r"\b(merger\s+agreement|tender\s+offer|scheme\s+of\s+arrangement|takeover\s+(offer|bid)|"
-             r"definitive\s+agreement\s+to\s+(acquire|be\s+acquired|merge)|change\s+(in|of)\s+control)\b",
-             "CEO/CFO change": r"\b(resign\w*|appoint\w*|step(s|ping)?\s+down)\b.{0,80}\b(chief\s+executive|chief\s+financial|ceo|cfo)\b",
-             "impairment": r"\bimpairment\s+(charge|loss)", "material agreement": r"\bmaterial\s+(definitive\s+)?agreement\b"}
+# Each kind of news is matched only as something that happened: a filing made, an agreement signed, a charge recorded.
+SIXK_NEWS = {"restatement": r"\b(restated|will\s+restate|to\s+restate|restatement\s+of)\b.{0,60}\b(financial|accounts|results|statements)|\bshould\s+no\s+longer\s+be\s+relied\b",
+             "going-concern doubt": r"\bsubstantial\s+doubt\b.{0,120}\bgoing\s+concern\b|\bmaterial\s+uncertainty\b.{0,120}\bgoing\s+concern\b",
+             "bankruptcy or insolvency": r"\b(filed|files|commenced|initiated|opened)\b.{0,60}\b(bankruptcy|insolvency|chapter\s+11|judicial\s+recovery|receivership|"
+             r"liquidation|reorgani[sz]ation\s+proceedings)\b|\b(entered|placed|went|been\s+put)\s+(in|into)\s+(administration|receivership|liquidation)\b|"
+             r"\b(administrators?|receivers?|liquidators?)\s+(was\s+|were\s+|have\s+been\s+|has\s+been\s+)?appointed\b|\bappointed\s+(an?\s+)?(joint\s+)?"
+             r"(administrators?|receivers?|liquidators?)\b|\bvoluntary\s+petition\b|\bdeclared\s+(bankrupt|insolvent)\b",
+             "delisting": r"\b(received|receipt\s+of)\b.{0,60}\b(delisting|notice\s+of\s+(non-?compliance|deficiency))\b|\b(will\s+be|to\s+be|has\s+been|was|been)\s+"
+             r"delisted\b|\b(decided|decision|intends|applied|application)\s+to\s+delist\b|\bdelisting\s+(notice|determination)\b",
+             "takeover or merger": r"\b(signed|entered\s+into|executed|reached|announced|agreed|launched|commenced|received|accepted|approved|completed)\b.{0,80}"
+             r"\b(merger\s+agreement|tender\s+offer|scheme\s+of\s+arrangement|takeover\s+(offer|bid)|definitive\s+agreement|business\s+combination|"
+             r"agreement\s+to\s+(acquire|be\s+acquired|merge))\b|\bchange\s+(in|of)\s+control\b.{0,40}\b(occurred|completed|took\s+effect)\b",
+             "CEO/CFO change": r"\b(resign\w*|appoint\w*|step(s|ped|ping)?\s+down|retire[sd]?|depart\w*|terminat\w*)\b.{0,80}\b(chief\s+executive|chief\s+financial|ceo|cfo)\b"
+             r"|\b(chief\s+executive|chief\s+financial|ceo|cfo)\b.{0,80}\b(resigned|has\s+resigned|stepped\s+down|retired|departed|was\s+terminated)\b",
+             "impairment": r"\b(recorded|recognized|recognised|booked|took|incurred|reported|announced)\b.{0,80}\b(impairments?|write-?downs?|write-?offs?)\b"
+             r"|\b(impairment|write-?down|write-?off)\s+(charge\s+|loss\s+)?of\s+(us)?[$€£¥]",
+             "material agreement": r"\b(entered\s+into|signed|executed)\b.{0,40}\bmaterial\s+(definitive\s+)?agreement\b"}
 SIXK_CORP = {"bankruptcy or insolvency", "delisting", "takeover or merger"}
 
-
-# A sentence about what could happen (risk factors, forward-looking statements) is not news that it did.
-HEDGE = re.compile(r"(?i:\b(risks?|could|might|would|possible|possibly|potential(ly)?|if|whether|uncertaint\w*|forward[- ]looking|"
-                   r"no\s+assurance|risk\s+factors?|cannot\s+(assure|guarantee)|including\s+but\s+not\s+limited|such\s+as)\b)|\bmay\b")   # "May" the month is no hedge
+# A sentence in a risk or forward-looking passage is about what could happen, and so is a match with a cautious word
+# just before it ("could file for bankruptcy"). A cautious word after it ("holders would receive") leaves it news.
+SIXK_SECTION = re.compile(r"\b(forward[- ]looking\s+statements?|risk\s+factors?|cautionary|safe\s+harbou?r)\b", re.I)
+HEDGE = re.compile(r"(?i:\b(could|might|would|should|if|whether|risks?|no\s+assurance|cannot\s+(assure|guarantee)|potential(ly)?|possible|possibly|"
+                   r"in\s+the\s+event|unless)\b)|\bmay\b")   # "May" the month is no hedge
 
 
 def sixk(text):
     """(review kind or None, news found) for a 6-K's text: 'quarterly' for results, 'event' for 8-K-like news. News
-    counts only in a sentence that says it happened, never in one about what could happen."""
+    counts only where the text says it happened, never where it is about what could happen."""
     head = re.sub(r"\s+", " ", text[:60000])
-    plain = [x for x in re.split(r"(?<=[.;!?])\s+(?=[A-Z0-9(\"'])", head) if not HEDGE.search(x)]
-    news = [k for k, rx in SIXK_NEWS.items() if any(re.search(rx, x, re.I) for x in plain)]
+    sentences = [x for x in re.split(r"(?<=[.;!?])\s+(?=[A-Z0-9(\"'])", head) if not SIXK_SECTION.search(x)]
+    news = []
+    for k, rx in SIXK_NEWS.items():
+        for x in sentences:
+            if any(not HEDGE.search(x[max(0, m.start() - 80):m.start()]) for m in re.finditer(rx, x, re.I)):
+                news.append(k)
+                break
     if news:
         return "event", news
     return ("quarterly" if SIXK_RESULTS.search(head) else None), []

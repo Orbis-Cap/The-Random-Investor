@@ -562,6 +562,21 @@ def class_shares(cik, ticker, kinds, asof):
     return None, f"the {sc['report']} does not say how earnings are shared between its kinds of share", None
 
 
+def kind_shares(cik, ticker, kinds, date, reported, ratio):
+    """(shares that a price of this ticker is compared with, basis or None). reported = the diluted count already
+    adjusted for splits and share receipts; it stands for a company with one kind of listed share, or kinds with equal
+    claims. None in place of the count when the filing doesn't settle how earnings are shared between the kinds."""
+    cs = class_shares(cik, ticker, kinds, date)
+    if not cs:
+        return reported, None
+    n, basis, cover = cs
+    if n is True:
+        return reported, basis
+    if n and ticker:
+        n *= split_multiplier(ticker, cover, date)
+    return (n / ratio if n and ratio else None), basis
+
+
 def fiscal_label(end):
     """Fiscal year label from the period end (a year ending Jan 2016 is fiscal 2015)."""
     return (dt.date.fromisoformat(end) - dt.timedelta(days=92)).year
@@ -1443,17 +1458,13 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None, kin
         shares = shares / ratio if ratio else None
     out.update(currency=h.get("currency", "USD"), shares_per_listed_share=ratio, shares_per_listed_share_basis=ratio_basis)
     cr, rep = 1.0, shares
-    cs = class_shares(cik, ticker, kinds, date) if shares else None
-    if cs:   # two or more kinds of listed share: the count in this kind's units, from the filing's own figures
-        n, basis, cover = cs
-        if n is True:          # equal claims: the reported count, already split- and receipt-adjusted, stands
-            shares = rep
-        else:
-            if n and ticker:
-                n *= split_multiplier(ticker, cover, date)
-            shares = n / ratio if n and ratio else None
-        out.update(kind_of_share_shares=round(shares) if shares else None, kind_of_share_basis=basis)
-        cr = rep / shares if shares else 1.0   # past years' counts are in the reported basis: the same step turns them
+    cs = None
+    if shares:
+        shares, basis = kind_shares(cik, ticker, kinds, date, shares, ratio)
+        if basis:   # two or more kinds of listed share: the count in this kind's units, from the filing's own figures
+            cs = (shares, basis)
+            out.update(kind_of_share_shares=round(shares) if shares else None, kind_of_share_basis=basis)
+            cr = rep / shares if shares else 1.0   # past years' counts are in the reported basis: the same step turns them
     base = m["owner_earnings_5y_avg"]
     own_g = m["owner_earnings_growth_10y"]
     peer_g = [pm["owner_earnings_growth_10y"] for _, pm in peer_mets.values() if pm["owner_earnings_growth_10y"] is not None]
@@ -1483,6 +1494,7 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None, kin
             psh *= split_multiplier(ptk, pfiled, date)
             pr = receipt_ratio(ph, ptk, pfiled, p["cik"])[0]
             psh = psh / pr if pr else None
+            psh = kind_shares(p["cik"], ptk, p.get("tickers"), date, psh, pr)[0] if psh else None   # a peer with kinds of share too
         if pp and psh and pb and pb > 0:
             peer_mult.append(pp / (pb / psh))
     p25, p25_basis = (pct(peer_mult, .25), "peer") if len(peer_mult) >= 5 else (None, None)
