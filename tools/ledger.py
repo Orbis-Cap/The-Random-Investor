@@ -294,14 +294,33 @@ def effective(events):
         events = [e for e in (fixed.get(e["seq"], e) for e in events) if e is not None]
     late = [e for e in events if e.get("counts_from")]
     if not late:
-        return events
+        return market_first(events)
     out = [e for e in events if not e.get("counts_from")]
     for e in late:
         # A day put right can be later than the day the entry was written: then it goes after everything up to that day
         wrote = e.get("recorded") or e["date"]
         i = max((n for n, x in enumerate(out) if x["date"] <= e["counts_from"] and (x["seq"] < e["seq"] or e["counts_from"] > wrote)), default=-1) + 1
         out.insert(i, {**e, "date": e["counts_from"], "recorded": wrote})
-    return out
+    return market_first(out)
+
+
+MARKET = ("split", "dividend", "corporate")
+
+
+def market_first(events):
+    """Within each day, splits, dividends and mergers or spin-offs come before everything else, in record order among
+    themselves. They take effect when the market opens, so that day's close (and any purchase at it) is already on the
+    new basis: a purchase written to the record first must not value the other holdings at a post-split price with the
+    pre-split share count, which would issue new money's units at a false low and spoil the return for good."""
+    out, i = [], 0
+    while i < len(events):
+        j = i
+        while j < len(events) and str(events[j].get("date"))[:10] == str(events[i].get("date"))[:10]:
+            j += 1
+        run = events[i:j]
+        out += [e for e in run if e.get("type") in MARKET] + [e for e in run if e.get("type") not in MARKET]
+        i = j
+    return events if all(a is b for a, b in zip(out, events)) else out
 
 
 def params_in_force(events, params):
