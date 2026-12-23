@@ -1,6 +1,6 @@
 # TRI Warren–Charlie Research Protocol
 
-Protocol version: 5.0 (draft, 23 December 2026; changes in section 5b). Output schema version: 1.4.
+Protocol version: 5.1 (in force from 23 December 2026; changes in section 5b). Output schema version: 1.4.
 
 This protocol is the single source of truth for how a company is judged for the Warren–Charlie Portfolio. Any researcher can run it: a human, or any AI model. The tests are Buffett and Munger's, taken from their letters and remarks. Wherever a number is needed and they never gave one, the company is compared with a **peer set** of similar companies (section 1b) instead of a fixed number. Where peer data is not enough, the researcher uses documented best judgement (section 1c).
 
@@ -11,14 +11,14 @@ Two outcomes only: **Pass** or **Fail**. A company passes overall only if all se
 These rules exist so that the verdict depends on the evidence, not on who or what runs the protocol.
 
 1. **Pre-registered.** This protocol, its rules and the peer-set rule are frozen before use. Each version is hashed and timestamped (OpenTimestamps) before it judges any company. A change applies only to draws made after the change is timestamped, never to past verdicts.
-2. **Point-in-time data.** Every input is fixed as of the draw date: only filings filed before the draw date, financial figures as last reported by then (restated where the company restated them; a restatement filed after the draw date is never used), and the closing price on the draw date. The snapshot is hashed and stored, so the run can be repeated exactly. Nothing that happened after the draw date may be used.
+2. **Point-in-time data.** Every input is fixed as of the **judging date**: the day the research runs. That is the draw day itself, or, when the first run stopped before a verdict, the day of the try that finished it; the verdict records its judging date. Only filings filed before the judging date, financial figures as last reported by then (restated where the company restated them; a restatement filed after it is never used), and the closing price on that date are used. The snapshot is hashed and stored, so the run can be repeated exactly. Nothing that happened after the judging date may be used.
 3. **Numbers by script, never by the researcher.** Every figure and every numeric rule is calculated and checked by the script (section 0b). The researcher cannot change a script result.
 4. **Objective facts first.** Where a question can be answered from a specific filing item (for example a restatement is an 8-K Item 4.02 filing), the script answers it and the researcher only checks it.
 5. **Rubrics for what must be read.** Every remaining reading question has a rubric with a fixed yes/no rule and anchored examples (section 2). The answer must quote the evidence that decides it.
 6. **Blinded where possible.** The research pack replaces the company's name, tickers and known brand names with "the Company" and removes the share price and any market data. The researcher never sees the price, the stock chart, news, or how the Random Portfolio or any past pick performed. Test 7 (price) is decided by the script alone.
 7. **Several independent runs.** Each company is researched in 3 independent runs. The runs take the best model that answers, in the same order, so they may share one model; a different model, from another provider when one answers, always reviews the result (section 4d), so at least 2 models judge every verdict. Each run reads through its own fixed lens: Buffett, Munger, or a purely mechanical judge (section 0e). Each test takes the majority result. Any disagreement between runs is shown on the record and flagged for the owner.
 8. **Missing evidence is a Fail.** Nothing is assumed. A step that cannot be answered from the inputs is a Fail, and what is missing is listed. Two limits (owner, 19 Dec 2026): an input the script does not collect for any company (listed in the pack under `documents.not_collected`) is never missing evidence, and a document the company was not required to publish (shareholder letters, website material) is never missing evidence either. The step is then answered from what the required filings say.
-9. **Calibration before change.** A new model, provider or protocol version is used only after it passes the calibration set (section 4b).
+9. **Calibration before change.** A new model, provider or protocol version is checked on the calibration set (section 4b). Until it has passed, every verdict it makes is marked on the record and on the site as made by bots still being tested on past companies. Either way a verdict is advice; the owner decides.
 10. **Owner overrides are separate and counted.** The owner may override any test, with a written reason that cites evidence from the inputs. The AI result, the override and the reason are all kept, and the site publishes override statistics: how often, on which tests, in which direction (Fail to Pass or Pass to Fail), and how overridden companies performed afterwards. An override has no deadline: it carries the date it is made, and it never counts from an earlier day.
 11. **Full audit trail.** Every input file, script figure, run output, vote, override and version number is stored with the verdict and hash-chained in the ledger.
 
@@ -26,7 +26,7 @@ These rules exist so that the verdict depends on the evidence, not on who or wha
 
 1. Use only the research pack: the input documents in section 1 and the script's `figures` table. Do not use memory, news, analyst opinions, the share price or any guess about which company this is.
 2. Judge each test on its own, in order. Do not let one test's result influence another.
-3. For every test, write detailed reasoning of at least 150 words, answering each decision step in order.
+3. For every test, write detailed reasoning of at least 250 words, answering each decision step in order.
 4. Back every factual claim with a citation: the document, the section or page, and a short quote (under 40 words) or the script figure.
 5. **Missing or unclear evidence is a Fail.** Say exactly what is missing. Munger called this the "too hard" pile.
 6. Never invent or recalculate numbers. Use the script's figures. If one looks wrong, mark the test Fail with the reason "figure disputed".
@@ -133,12 +133,12 @@ Every run covers everything section 0a item 9 asks for: every step, method quest
 
 The second-AI reviewer (section 4d) reads all three runs, not just the combined verdict. Where the lenses agree, that agreement is shown on the record. Where they split, the reviewer checks that the combined result follows from the decision steps and the evidence, whichever lens reached it. A run that let its lens add a rule or a threshold the protocol does not have is an invented rule, and the reviewer objects to it.
 
-## 1. Required inputs (as of the draw date)
+## 1. Required inputs (as of the judging date)
 
 | Input | Where | Used by |
 |---|---|---|
 | Latest annual report (10-K, or 20-F / 40-F for foreign filers) | SEC EDGAR | All tests |
-| The 9 annual reports before it, or the SEC XBRL financial data covering 10 years, as last reported (restated) by the draw date | SEC EDGAR / XBRL "company facts" | Tests 3, 5, 6, 7 |
+| The 9 annual reports before it, or the SEC XBRL financial data covering 10 years, as last reported (restated) by the judging date | SEC EDGAR / XBRL "company facts" | Tests 3, 5, 6, 7 |
 | Latest 10-Q filings since the last 10-K | SEC EDGAR | Tests 3, 5 |
 | 8-K filings from the last 10 years (item numbers) and the last 24 months (full text) | SEC EDGAR | Tests 4, 5 |
 | Latest proxy statement (DEF 14A) | SEC EDGAR; for a filer with none, the management information circular from the company's website (section 1e) | Test 4 |
@@ -146,7 +146,7 @@ The second-AI reviewer (section 4d) reads all three runs, not just the combined 
 | Any annual report text EDGAR lacks | Company website (section 1e) | All tests |
 | SEC litigation releases and administrative proceedings naming the company or its officers | SEC website | Test 4 |
 | Peer set figures (section 1b) | Script, from SEC XBRL | Tests 2, 3, 5, 6, 7 |
-| Closing price on the draw date and the 10-year Treasury yield on that date | Price source; U.S. Treasury | Test 7 (script only) |
+| Closing price on the judging date and the 10-year Treasury yield on that date | Price source; U.S. Treasury | Test 7 (script only) |
 
 **Foreign filers and depositary receipts (TRI working rules, protocol 5.0).** (a) Figures are read in the currency of the latest annual report and translated to U.S. dollars: amounts over a year (sales, profits, cash flows) at that fiscal year's average daily exchange rate, amounts at a date (debt, cash, equity) at that date's rate. A year with no rate is a missing year, never a guess. The pack names the reporting currency, and says how it was translated when that isn't the dollar. (b) For a company listed through depositary receipts (ADRs, ADSs), Test 7 counts listed receipts, not ordinary shares: the diluted share count is divided by the number of shares each receipt stands for, taken from the filing's tagged receipt ratio, else the annual report's cover page, else the listing's own name. If the ratio can't be found, the share count is missing, so Test 7 fails for missing evidence (section 0, item 6). Peers and the company's own past multiples are counted the same way. U.S. filers are unchanged. (c) Where the SEC's company-facts data misses figures a company did file, they are read from the annual report's own tagged data: capital spending filed under the company's own name for it, when the standard figure is missing for any of the latest 5 years; and any of the newest 2 annual reports the company-facts data holds almost nothing for (standard names only, no segment figures). Each such year is labelled in the pack with where it came from.
 
@@ -342,7 +342,7 @@ Answer in writing:
 
 ### Test 7: Valuation and margin of safety (decided by the script)
 
-**Question:** Is the price on the draw date well below a conservative estimate of the business's value?
+**Question:** Is the price on the judging date well below a conservative estimate of the business's value?
 
 **Source:** 1977 letter ("available at a very attractive price"); 1986 letter (owner earnings); 1992 letter (value is the discounted cash a business will produce); margin of safety (Graham, adopted by Buffett).
 
@@ -423,7 +423,7 @@ One JSON per run. The combined verdict adds a `votes` list (each run's result pe
       "name": "Business economics",
       "result": "pass",
       "failed_steps": [],
-      "reasoning": "Verdict sentence first, then at least 150 words…",
+      "reasoning": "Verdict sentence first, then at least 250 words…",
       "one_liner": "Under 20 words, House style, about the company in plain words (no protocol, step or method names).",
       "figures": [{
         "metric": "roe_10y_avg", "value": 0.22,
@@ -448,7 +448,7 @@ Rules: `kind` is `entry` or `review`. For a review, `overall.result` is `hold` o
 - **No model-specific features.** The protocol is plain text. The researcher needs no tools, browsing or plug-ins: every input is supplied as text, and every number comes from the script.
 - **Calibration set.** 12 past cases, fixed before launch and stored with their point-in-time inputs: at least 4 expected Pass, 6 expected Fail (at least one failing each of the seven tests) and 2 borderline cases. The expected results are agreed by the owner and stored, timestamped, before any model is tested on them.
 - **When it runs.** Every time the model, the provider or the protocol version changes, and once a year anyway. Results are published.
-- **Drift rule.** A new model or protocol version goes live only if it matches the expected overall verdict on all 12 cases and the expected result on at least 95% of individual tests. Any mismatch is listed with both reasonings; the owner either fixes the protocol wording (new version) or rejects the model.
+- **Drift rule.** A new model or protocol version counts as calibrated only if it matches the expected overall verdict on all 12 cases and the expected result on at least 95% of individual tests. Any mismatch is listed with both reasonings; the owner either fixes the protocol wording (new version) or rejects the model. Until then its verdicts carry the "still being tested" mark (section 0, item 9).
 - **Agreement statistics.** The site publishes how often the independent runs agreed, per test, so readers can see where the protocol is least objective.
 
 ## 4d. Second-AI review before a verdict is posted
@@ -517,5 +517,6 @@ The protocol and schema are never edited in place. A change creates a new versio
 | 4.0 | 22 Dec 2026 | Section 0 item 10: an owner override has no deadline. The text used to limit overrides to the 30 days after a draw; that limit was never enforced on the record. | Changed rule (owner's choice), so a new major version; no test, step or threshold changed | Owner, 22 Dec 2026, choosing not to enforce the limit and to reword the rule. |
 | 4.1 | 23 Dec 2026 | New section 4e: any named AI model may do the runs, the review or the answers, asked directly or handed in as a file, under the same evidence, rules and checks. Finished parts are kept and never replaced, and the record names the model behind each part. | Who may do the work; no test, step or threshold changed | Owner, 22 and 23 Dec 2026, so that a company's analysis is finished when a model runs out. |
 | 5.0 | 23 Dec 2026 | Section 1, foreign filers and depositary receipts: figures read in the reporting currency and translated to dollars (yearly amounts at the year's average rate, amounts at a date at that date's rate; a year with no rate is missing); Test 7 counts listed receipts by the shares each stands for, and an unknown ratio is a missing share count (a Fail under section 0, item 6), for the company, its peers and its own past multiples. U.S. filers unchanged. Figures the SEC's company-facts data misses (capital spending under a company's own name; a recent annual report it holds almost nothing for) are read from the report's own tagged data, labelled. | Changed rule (Test 7 input), so a new major version; TRI working rules | Owner, 23 Dec 2026: every listed share can be drawn, ADRs included, so their figures and prices must be compared like for like. Until now only dollar figures were read, so a foreign filer had only its convenience-translation lines. |
+| 5.1 | 23 Dec 2026 | Wording only, so the rules say what is done: version 5.0 is in force, not a draft; the judging date is the day the research runs (the draw day, or the day of the try that finished it), and the verdict records it; a model or version not yet through calibration is used, with its verdicts marked as still being tested; reasoning is at least 250 words a test (the check already asked for 250). | Wording (no test, step or threshold changed) | Critic's review of 23 Dec 2026 (fault 71), approved by the owner: the published rules must match what happens. |
 
 The output schema stayed at 1.3 for protocol 2.0 to 2.2 and is 1.4 from 2.3 (`failed_steps` added).

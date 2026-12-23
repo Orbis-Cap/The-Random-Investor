@@ -60,6 +60,12 @@
    "sha256": "94553580b721f83996e8b185ab44dcec3fd894b85b2ed958e7ccaae5170ecafa",
    "from": "2026-12-23",
    "note": "Foreign filers and depositary receipts: figures translated to dollars; Test 7 counts listed receipts; figures company-facts misses read from the report's own tagged data. Changed Test 7 input; U.S. filers unchanged."
+  },
+  {
+   "version": "5.1",
+   "sha256": "4e464489b5bc1bdb6737ec9139bc4b9ffaf29efe1a72578b28611a73f4a0b0c3",
+   "from": "2026-12-23",
+   "note": "Wording only: 5.0 in force, judging date = day the research runs, uncalibrated verdicts marked, 250-word reasoning. No test, step or threshold changed."
   }
  ]
 }
