@@ -165,3 +165,18 @@ def test_benchmark_late_dividend_lands_on_the_next_day_once():
     c = prices.bench_levels(b, [row("2027-03-05", 2.0), row("2027-03-08"), row("2027-03-09"), row("2027-03-10")])
     assert abs(c[4]["tr"] - 102.0) < 1e-9            # not added a second time
     assert prices.bench_levels(a, [row("2027-03-05", 2.0), row("2027-03-08")]) == a      # waits for a new day
+
+
+def test_a_split_written_after_a_same_day_purchase_still_counts_first():
+    """A split takes effect at the open: a purchase at that day's close, written to the record before the split, must
+    not value the split holding at its new price with its old share count (new money would buy units at a false low)."""
+    data = {**DATA, "prices": {"A": S(("2027-03-01", 10.0), ("2027-03-05", 5.0)), "B": S(("2027-03-01", 20.0))}}
+    draw_b = dict(type="draw", date="2027-03-04", id="B", ticker="BBB", name="B Co", seed="y")
+    buy_b = dict(type="buy", date="2027-03-05", portfolio="random", id="B", price=20.0)
+    split = dict(type="split", date="2027-03-05", id="A", ratio=2)
+    def pf(*evs):
+        evs = [dict(e, seq=i) for i, e in enumerate([DRAW, BUY, draw_b, *evs])]
+        return engine.run(ledger.effective(evs), data, PARAMS, "2027-03-12")["portfolios"]["random"]
+    right, written_late = pf(split, buy_b), pf(buy_b, split)
+    assert abs(right["ret"]) < 1e-9 and written_late["ret"] == right["ret"] and written_late["rows"] == right["rows"]
+    assert [p["shares"] for p in written_late["positions"]] == [200, 50]
