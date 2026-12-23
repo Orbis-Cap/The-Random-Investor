@@ -419,7 +419,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
 <div class="panel" id="panel-comments" role="tabpanel" aria-labelledby="tab-comments" hidden>
 <section class="card" id="comments">
   <header><h2>Comments waiting for me</h2>
-  <p class="lead">The automatic checker wasn't sure about these, so they wait for me. Approve puts a comment on the site; Reject deletes it for good. Requests to take a comment down are listed here too.</p></header>
+  <p class="lead">Comments the automatic checker wasn't sure about, and comments a visitor reported. A held one isn't on the site yet: Approve puts it there, Reject deletes it for good. A reported one stays on the site until I choose: Approve again keeps it, and later reports of it no longer show here; Remove takes it off the page.</p></header>
   <div class="queue" id="held"><p class="empty">Loading…</p></div>
 </section>
 </div>
@@ -843,10 +843,10 @@ async function loadHeld() {
     if (!r.ok) throw new Error(j.error || r.status);
     $("#tComments b").textContent = j.comments.length; $("#tComments").classList.toggle("alert", j.comments.length > 0); heldCount = j.comments.length + j.locked; badge("comments", heldCount); nShow(); remShow();
     box.innerHTML = j.comments.length ? j.comments.map(c => `<div class="citem"><div class="meta"><b>${esc(c.name)}</b>${c.reply ? " (a reply)" : ""} on ${threadName(c.thread)} · ${fmt(String(c.at).slice(0, 10))}</div>
-      <p class="body">${esc(c.body)}</p>${c.remove ? `<p class="why">${c.remove.gone ? "It asks for a comment to be removed, and that comment is already gone." : `It asks for this comment by <b>${esc(c.remove.name)}</b> to be removed: “${esc(c.remove.body)}”<br>${c.remove.same ? "The request came from the same internet connection as the comment, so it is probably the writer." : "The request came from a different internet connection than the comment, so it may not be the writer."}`}</p>` : c.why ? `<p class="why">Why it was held: ${esc(c.why)}</p>` : ""}
-      <div class="actions">${(c.remove ? [...(c.remove.gone ? [] : [["remove", "Remove that comment", " danger"]]), ["reject", c.remove.gone ? "Clear this request" : "Keep it, clear this request", ""]] : [["approve", "Approve", ""], ["reject", "Reject", " danger"]])
+      <p class="body">${esc(c.body)}</p>${c.reported ? `<p class="why">Reported by ${c.reported.times === 1 ? "one visitor" : c.reported.times + " visitors"}, first on ${fmt(String(c.reported.at).slice(0, 10))}. It is still on the page.${c.reported.own ? " One report came from the same internet connection as the comment, so the writer may want it gone." : ""}${c.reported.read ? " I approved this one myself before." : " The AI approved it."}</p>` : c.why ? `<p class="why">Why it was held: ${esc(c.why)}</p>` : ""}
+      <div class="actions">${(c.reported ? [["keep", "Approve again", ""], ["remove", "Remove", " danger"]] : [["approve", "Approve", ""], ["reject", "Reject", " danger"]])
         .map(([d, t, k]) => `<button class="btn small${k}" data-mod="${d}" data-t="${esc(c.thread)}" data-c="${esc(c.id)}">${t}</button>`).join("")}</div>
-      <div class="status" data-res="${esc(c.id)}"></div></div>`).join("") : '<p class="empty">Nothing is waiting. Every recent comment was clearly fine or clearly not.</p>';
+      <div class="status" data-res="${esc(c.id)}"></div></div>`).join("") : '<p class="empty">Nothing is waiting: no comment is held and none is reported.</p>';
     if (j.locked) box.insertAdjacentHTML("afterbegin", `<p class="empty">${j.locked} held comment${j.locked === 1 ? "" : "s"} couldn't be opened: they were locked with a different key. Put the old desk address (or old DESK_KEY) in the Vercel variable DESK_KEY_OLD and reload. They are kept safe meanwhile.</p>`);
   } catch (err) { $("#tComments b").textContent = "?"; box.innerHTML = `<p class="empty">Couldn't load them just now (${esc(err.message)}). Reload the page to try again.</p>`; }
 }
@@ -856,7 +856,7 @@ document.addEventListener("click", async ev => {
   try {
     const r = await fetch("/api/admin?action=moderate", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({thread: b.dataset.t, comment: b.dataset.c, decision: b.dataset.mod})});
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status);
-    status(out, "ok", j.result === "approved" ? "Approved. It's on the site now." : j.result === "removed" ? "Removed. It leaves the page within a minute or so. An older copy can stay in the site's file history on GitHub." : j.result === "rejected" ? "Deleted." : "This one was already dealt with.");
+    status(out, "ok", j.result === "approved" ? "Approved. It's on the site now." : j.result === "kept" ? "Approved again. It stays on the site." : j.result === "removed" ? "Removed. It leaves the page within a minute or so. An older copy can stay in the site's file history on GitHub." : j.result === "rejected" ? "Deleted." : "This one was already dealt with.");
     b.parentElement.querySelectorAll("button").forEach(x => x.disabled = true);
     if (heldCount) { heldCount--; $("#tComments b").textContent = heldCount; $("#tComments").classList.toggle("alert", heldCount > 0); badge("comments", heldCount); nShow(); remShow(); }
   } catch (e) { status(out, "err", "Not saved. " + esc(e.message)); }
@@ -1453,7 +1453,7 @@ function nShow() {
   const rows = [];
   for (const p of toDecide.filter(p => !sent[p.id])) rows.push(row(`Decide on ${label(p)}`, `Drawn ${fmt(p.date)}. ${p.ai ? `The AI says ${WORD[p.ai.result]}; its calls are filled in, and I can change each one.` : (p.stalemates || []).length ? "The two AIs couldn't agree, so it is my call alone." : "There is no AI verdict. I can wait for one or decide without it."}`, deed("Decide", decideOn(p))));
   for (const r of rq.filter(r => r.stopped && !sent[r.id])) rows.push(row(`Research on ${esc(r.ticker || r.id)} has stopped`, esc(r.why), deed("Open", () => go("decide"))));
-  if (heldCount) rows.push(row(some(heldCount, "comment") + " to check", "Held by the automatic checker until I approve or reject.", deed("Open", () => go("comments"))));
+  if (heldCount) rows.push(row(some(heldCount, "comment") + " to check", "Held by the automatic checker, or reported by a visitor.", deed("Open", () => go("comments"))));
   for (const r of rDue.filter(r => !reviewed.has(r.id))) rows.push(row(`Review ${label(wcHeld.find(p => p.id === r.id))}`, `${esc(DUE_KIND[r.kind] || "Due a review")}, ${fmt(r.date)}. ${esc(r.why)}`, deed("Review", () => openReview(r.id, r.kind))));
   if (pmDue) rows.push(row(some(pmDue, "post-mortem") + " to write", "Each sale the Warren–Charlie Portfolio chose to make gets one.", deed("Write", () => go("lessons"))));
   if (lettersDue.length) rows.push(row(lettersDue.length === 1 ? `Write the ${lettersDue[0]} letter` : `${lettersDue.length} annual letters to write (${lettersDue.at(-1)} to ${lettersDue[0]})`, "The numbers are filled in; the words are mine.", deed("Write", () => go("letter"))));

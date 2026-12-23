@@ -323,12 +323,6 @@ else {
           <label class="sr-only" for="cBody">Comment</label><textarea class="field" id="cBody" placeholder="A considered observation, with a source…" maxlength="2000" required></textarea>
           <div class="hp" aria-hidden="true"><label>Website <input id="cSite" tabindex="-1" autocomplete="off"></label></div>
           <div><button class="btn btn-primary btn-small" id="cPost">Post comment</button> <span class="note" id="cMsg" role="status"></span></div>
-          <p class="note">Most comments appear within a minute. One the AI isn’t sure about waits until I have read it, with no fixed time.</p>
-          <details class="c-info"><summary>What is kept, and how to have a comment removed</summary>
-            <p>I keep the name, the comment, the time and the AI’s reason. I also keep a scrambled code made from the internet address, never the address itself, to apply the limits and to count each thumb once. No email address or account is asked for. This browser remembers the name and the thumbs.</p>
-            <p>The AI moderator is a free service from Google or OpenRouter, and it is sent the name and the comment. Comments on the page also go into the site’s public files on GitHub.</p>
-            <p>To have a comment removed, reply to it with “please remove this comment”. That reply comes to me and isn’t shown. Once removed, a comment leaves the page, but an older copy can stay in the file history on GitHub.</p>
-          </details>
         </form>
         <div id="cList" class="c-list" aria-live="polite"></div>
         <div id="discOff">
@@ -343,7 +337,7 @@ else {
           <li><span>2</span>An AI moderator reads every comment first. Anything doubtful, and anything with a link, waits for me.</li>
           <li><span>3</span>Plain text only: no pictures, no HTML, nothing explicit, gory or hateful.</li>
           <li><span>4</span>Evidence beats adjectives: a filing, a number or a page.</li>
-          <li><span>5</span>Comments stay up, like the picks themselves, unless the writer asks me to remove one.</li>
+          <li><span>5</span>Comments stay up, like the picks themselves. Report sends one to me to read again, and I may remove it.</li>
           <li><span>6</span>One comment or reply a minute, ten a day, and one thumb per comment. Good thoughts keep.</li>
         </ul>
         <div class="threads" id="threads"></div>
