@@ -1,0 +1,19 @@
+name: Old site versions
+# Vercel keeps every version of the site it was ever sent. After each upload this keeps the newest six and deletes the rest.
+on:
+  status:   # Vercel reports each upload on its commit
+  workflow_dispatch:
+    inputs:
+      list_only: { description: "true = only list what would be deleted", required: false, default: "false" }
+permissions: { contents: read }
+concurrency: { group: vercel-tidy, cancel-in-progress: false }
+jobs:
+  tidy:
+    if: github.event_name != 'status' || (github.event.context == 'Vercel' && github.event.state == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}", SITE_URL: "${{ vars.SITE_URL }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: python3 jobs/vercel_tidy.py ${{ inputs.list_only == 'true' && '--list' || '' }}
