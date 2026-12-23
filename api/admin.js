@@ -159,7 +159,7 @@ async function heldComments() {
 // The owner's call. On a held comment: approve moves it to the thread, reject deletes it. On a reported one: keep approves it
 // again, so later reports of it are not listed, and remove takes it off the page with the replies under it.
 async function moderate(thread, id, decision) {
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(thread) || !["approve", "reject", "keep", "remove"].includes(decision)) throw new Error("bad request");
+  if (!validId(thread) || !["approve", "reject", "keep", "remove"].includes(decision)) throw new Error("bad request");
   const tp = `comments/${thread}.jsonl`;
   if (decision === "keep" || decision === "remove") {
     const { all } = await readReports();
@@ -282,7 +282,8 @@ async function modelChain() {
   return ["openrouter:openrouter/free"];
 }
 const isLive = async () => JSON.parse(await readMain("config/mode.json") || "{}").mode === "live";   // or still the test record
-const validId = id => /^[A-Za-z0-9-]{3,40}$/.test(id);
+// A dot only between letters: a second kind of share has its ticker in its id (CIK0001067983-BRK.B); ".." stays out of paths
+const validId = id => /^(?=.{3,40}$)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*$/.test(id);
 // ---------------------------------------------------------------- the AI for a retry (research.yml research_model / review_model)
 // The research job's own list of free models (research/models-in-use.json), not the "any free model" router. A chosen model is
 // used alone: if it is out of allowance the job stops and the desk says so; it never quietly uses another.
