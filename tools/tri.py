@@ -493,6 +493,7 @@ def hold_back(tests, path):
                     holder["held"] = "unchecked"
         return True
     out = {k for k, v in _pl.held_back(path).items() if k in st and v.get("sha") == _pl._sha(st[k])}
+    ai = set(out)
     out |= {k for k, t in st.items() if _pl.claim_problems(t, facts)}
     summary = False
     for sid in sorted(out, key=lambda x: -int(x.rsplit(".", 1)[1]) if ".long." in x else 0):
@@ -507,7 +508,17 @@ def hold_back(tests, path):
         if not holder:
             continue
         if bits[2] == "short":
-            holder.pop("plain", None); holder.pop("one_liner", None)   # the research one-liner often says the same thing
+            # A heading never loses its only explanation: first the same text with just the wrong sentences out (a rule
+            # names them), else another bot's checked short text that made the same call, else nothing.
+            keep = "" if sid in ai else _pl.without_wrong_sentences(holder.get("plain"), facts)
+            if not keep and who == "plain":
+                keep = next((b["plain"] for b in t.get("bots", []) if b.get("plain") and b.get("result") == t.get("result")
+                             and f"{b.get('role')}.{k}.short" not in out), "")
+            holder.pop("one_liner", None)   # the research one-liner often says the same thing
+            if keep and len(re.split(r"(?<=[.?!])\s+", keep)) > 1:
+                holder["plain"] = keep
+            else:
+                holder.pop("plain", None)
         else:
             i = int(bits[3])
             if 0 <= i < len(holder.get("long") or []):
@@ -1110,8 +1121,10 @@ def card_lines(ver):
         txt = "" if f"plain.{k}.short" in held else (tests.get(k) or "")
         sents = re.split(r"(?<=[.?!])\s+", txt.strip())
         line = next((x for x in sents[1:] if x), "") if sents and re.match(r"^\W*(pass|fail)\b", sents[0], re.I) else (sents[0] if sents else "")
-        if pf and os.path.exists(pf) and _plain.claim_problems(txt, facts):   # proven wrong: no line, not even the one-liner
-            held.add(f"plain.{k}.short"); line = ""
+        if pf and os.path.exists(pf) and _plain.claim_problems(txt, facts):   # proven wrong: only its true sentences, never the one-liner
+            held.add(f"plain.{k}.short")
+            sents = re.split(r"(?<=[.?!])\s+", _plain.without_wrong_sentences(txt, facts))
+            line = next((x for x in sents[1:] if x), "") if sents and re.match(r"^\W*(pass|fail)\b", sents[0], re.I) else ""
         if not line and "unchecked" not in held and f"plain.{k}.short" not in held:
             raw = t.get("one_liner", "")
             line = "" if any(re.search(p, raw, re.I) for p in _plain.JARGON + _plain.INTERNALS) or (pf and os.path.exists(pf) and _plain.claim_problems(raw, facts)) else raw

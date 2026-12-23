@@ -143,3 +143,10 @@ def test_unchecked_write_ups_wait_and_are_retried(tmp_path, monkeypatch):
     monkeypatch.setattr(plain, "_ask", lambda *a: {"problems": []})
     plain.check_and_rewrite(p, "VeriSign")
     assert plain.check_state(p) == "ok" and not plain.check_needed(p)
+
+
+def test_a_heading_keeps_its_true_sentences():
+    f = dict(span=10, first="2017", last="2026", sales_years=0)
+    t = "Fail. The company has under 5 years of usable history, and both years were losses. There is no steady earning power to price."
+    assert plain.without_wrong_sentences(t, f) == "Fail. There is no steady earning power to price."
+    assert plain.without_wrong_sentences("Fail. It has under 5 years of usable history.", f) == ""
