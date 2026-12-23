@@ -912,7 +912,7 @@ details.yr>summary{position:static}
 .portrait .panel{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 .portrait .panel .tab-inner{height:auto;min-height:100%;display:block;padding-bottom:84px}
 .portrait .panel .tab-inner>*+*{margin-top:12px}
-.portrait .panel .scroller:not(.table-wrap),.portrait .panel .glass,.portrait .panel .pf-panel,.portrait .panel .pane,
+.portrait .panel .scroller:not(.table-wrap,.sheet-body),.portrait .panel .glass,.portrait .panel .pf-panel,.portrait .panel .pane,
 .portrait .panel .disc,.portrait .panel .disc>.glass,.portrait .panel .arch,.portrait .panel .co-list,.portrait .panel .cal-layout,.portrait .panel .entry{
   overflow:visible;max-height:none;height:auto;min-height:0;flex:none}
 .portrait .panel .glass>.expand{display:none}
@@ -1022,3 +1022,22 @@ picture{display:contents}
 .portrait .scrub input{height:36px;margin:0}.portrait .dock .op input{height:32px}
 /* Print: the numbers table keeps inside its box */
 @media print{#coDialog .nums-t{table-layout:fixed;font-size:11px}#coDialog .nums-t th{letter-spacing:0;text-transform:none;white-space:normal;font-size:11px}#coDialog .nums-t td:first-child{min-width:0}#coDialog .nums-t th:first-child{width:30%}#coDialog .nums-t td,#coDialog .nums-t th{overflow-wrap:break-word}}
+/* Phones and tablets: the home page fits one screen, the picture giving way first. On a screen too low even for that, .hero scrolls.
+   The story sheet lies over it and keeps its own scroll, so .sheet-body must never grow to its content. */
+.portrait #experiment{overflow:hidden}
+.portrait .hero{height:100%;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.portrait .hero-img{flex:1 0 130px;min-height:130px}.portrait .hero-copy{flex:none;position:relative;margin-top:-1px;background:var(--sand)}
+/* The narrowest screens (folded phones, split windows) */
+.portrait .co{grid-template-columns:82px minmax(0,1fr)}
+@container (max-width:385px){.dock .op{display:none}.portrait .day .tks .tk.rev{font-size:9px;padding:0 1px}}
+.day .tk{text-overflow:ellipsis}.portrait .co .chip{white-space:normal}.portrait .co .chips{min-width:0}
+/* --bk (fitBar in app.js) shrinks the top bar just enough for its last button to stay on the screen, whatever the screen or the phone's text size */
+.topbar{zoom:var(--bk,1)}html:not(.portrait) .topbar{height:calc(var(--nav-h) / var(--bk,1))}
+/* A phone held sideways: the picture goes beside the text, so nothing is cut */
+@container (min-aspect-ratio:1/1){
+  .portrait .hero{display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);padding-bottom:0}
+  .portrait .hero-img{height:auto;min-height:0}.portrait .hero-img img{object-position:15% center}.portrait .hero-img::after{inset:0 -1px 0 auto;width:22%;height:auto;background:linear-gradient(90deg,transparent,var(--sand))}
+  .portrait .hero-copy{margin-top:var(--nav-h);padding:12px 20px 12px 10px;align-self:center}
+  .portrait .hero h1{font-size:28px}.portrait .hero-sub{font-size:16px;margin:4px 0 8px}.portrait .rule{margin-bottom:8px}.portrait .hero-kicker{margin-bottom:4px}
+  .portrait .hero-actions{display:flex;flex-wrap:wrap;margin-top:10px}.portrait .hero-actions .btn{width:auto;flex:1 1 auto;padding:9px 12px;font-size:14px}.portrait .hero-note{margin-top:8px}
+}

@@ -5,30 +5,41 @@ U.S. symbol list (an API already connected) stands in, and the request says so. 
 saved, hashed and put on the record BEFORE the random number exists, so it can't be chosen after.
 The original source files are kept too (in data/universe/sources/, served by the site, and a copy in release "draw-sources"), with their hashes in the record.
 Every listed share on NYSE, Nasdaq, NYSE American, NYSE Arca and Cboe, blank-check shells and closed-end funds
-included; no ETFs, ETNs, warrants, rights, units, preferreds, notes, bonds or test issues.
-ADRs are excluded unless TRI_INCLUDE_ADR=1. The rule is U.S.-LISTED, not U.S.-based: a foreign
-company whose ordinary shares trade directly on a U.S. exchange (Triple Flag, say) is in."""
+included; no ETFs, ETNs, warrants, rights, shells' units, preferreds, notes, bonds or test issues.
+The rule is U.S.-LISTED, not U.S.-based: a foreign company whose ordinary shares trade directly on a U.S.
+exchange (Triple Flag, say) is in, and so is one listed through American depositary shares (ADRs), the
+U.S.-dollar receipts that trade here; its home-market shares never are."""
 import datetime as dt, gzip, os, re, hashlib
 from common import ROOT, get, add, today
 
-# Only lines that are not a company's own shares are left out: ETFs, ETNs, warrants, rights, units, preferreds, notes and
-# bonds. Every listed share stays in, a blank-check shell or a closed-end fund included: what is listed can be drawn, and
-# one with too little to research ends in a Fail for missing evidence.
-EXCLUDE = re.compile(r"\b(warrants?|rights?|units?|preferred|pfd|prd|depositary\s+shares?\s+each|dep\s+shs|notes?\s+due|notes\b|debentures?"
-                     r"|(mortgage\s+)?bonds?\s+(due|series)|mortgage\s+bonds?|etns?\b|% |trust\s+preferred|etfs?\b|exchange[- ]traded"
-                     r"|when[- ]issued|subordinated|senior\s+notes|capital\s+securities|trust\s+securities|certificates?\b|strats|zones\b"
-                     r"|capital\s+trust\b|series\s+\d{4}-"
-                     r"|due\s+(january|february|march|april|may|june|july|august|september|october|november|december|\d{4})\b)", re.I)
+# Only lines that are not a company's own shares are left out: ETFs, ETNs, warrants, rights, units of a shell (a share
+# plus a warrant), preferreds, notes and bonds. Every listed share stays in, a blank-check shell, a closed-end fund, a
+# partnership's common units and a foreign company's American depositary shares included: what is listed can be drawn,
+# and one with too little to research ends in a Fail for missing evidence. Each word ends on a word boundary, so
+# "United", "Unity" or "Rightmove" in a company's name never matches.
+EXCLUDE = re.compile(r"\b(warrants?|rights?|preferred|preference\s+shares?|pfd|prd"
+                     r"|(?<!american\s)(?<!global\s)deposit[ao]ry\s+shares?|dep\s+shs|notes?|debentures?"
+                     r"|(mortgage\s+)?bonds?\s+(due|series)|mortgage\s+bonds?|etns?|trust\s+preferred|etfs?|exchange[- ]traded"
+                     r"|when[- ]issued|subordinated|capital\s+securities|trust\s+securities|(?<!participation\s)(?<!unit\s)certificates?"
+                     r"|strats|zones|capital\s+trust|due\s+(january|february|march|april|may|june|july|august|september|october|november"
+                     r"|december|\d{4}))\b|%|\bseries\s+\d{4}-", re.I)
+# A unit is left out when it is a shell's bundle of a share and a warrant or right; a partnership's or a trust's own
+# units are its shares ("Common Units representing limited partner interests", "Units of Beneficial Interest").
+UNIT = re.compile(r"\bunits?\b", re.I)
+OWN_UNITS = re.compile(r"\b(common|depositary|partnership|beneficial|class\s+[a-z])\s+units?\b|\bunits?\s+(of\s+(beneficial|limited)|representing)", re.I)
 # "Depositary" and "Depository" both appear in the exchanges' files, and so do ADS, ADSs, ADR and ADRs.
-ADR = re.compile(r"\b(american\s+deposit[ao]ry|deposit[ao]ry\s+(shares?|receipts?)|adss?\b|adrs?\b|each\s+representing)", re.I)
+ADR = re.compile(r"\b(american\s+deposit[ao]ry|global\s+deposit[ao]ry|adss?\b|adrs?\b)", re.I)
 SYMBOL = re.compile(r"[A-Z]{1,5}(\.[A-Z])?")      # a "$" marks a preferred share in the exchanges' files: never a common stock
 FILTER_VERSION = "2026-12-23"
-def left_out(name, include_adr=False):
-    """True if a security with this name is not a common stock under the rule."""
-    return bool(EXCLUDE.search(name) or (ADR.search(name) and not include_adr))
+def left_out(name, include_adr=True):
+    """True if a security with this name is not a company's own listed share under the rule."""
+    if ADR.search(name):
+        # a receipt for a foreign company's shares is its listed share; a warrant or a preferred on one is not
+        return bool(not include_adr or re.search(r"\b(warrants?|rights?|preferred|preference|notes?)\b|%", name, re.I))
+    return bool(EXCLUDE.search(name) or (UNIT.search(name) and not OWN_UNITS.search(name)))
 
 
-def parse(nasdaq_txt, other_txt, include_adr=False):
+def parse(nasdaq_txt, other_txt, include_adr=True):
     out = {}
     for txt, sym_col, etf_col, test_col in ((nasdaq_txt, "Symbol", "ETF", "Test Issue"), (other_txt, "ACT Symbol", "ETF", "Test Issue")):
         lines = [l for l in txt.splitlines() if l and not l.startswith("File Creation Time")]
@@ -48,7 +59,7 @@ def parse(nasdaq_txt, other_txt, include_adr=False):
 
 NASDAQ = "https://www.nasdaqtrader.com/dynamic/SymDir/"
 LISTED_MICS = {"XNYS": "NYSE", "XNAS": "Nasdaq", "XASE": "NYSE American", "ARCX": "NYSE Arca", "BATS": "Cboe BZX", "IEXG": "IEX"}
-FINNHUB_TYPES = {"Common Stock", "REIT", "NY Reg Shrs", "Foreign Sh.", "Tracking Stk", "Royalty Trst", "Stapled Security", "MLP", "Ltd Part"}
+FINNHUB_TYPES = {"Common Stock", "ADR", "GDR", "Closed-End Fund", "REIT", "NY Reg Shrs", "Foreign Sh.", "Tracking Stk", "Royalty Trst", "Stapled Security", "MLP", "Ltd Part"}
 
 
 def created(txt):
@@ -57,7 +68,7 @@ def created(txt):
     return f"{m[3]}-{m[1]}-{m[2]} {m[4]}:{m[5]} ET" if m else None
 
 
-def parse_finnhub(rows, include_adr=False):
+def parse_finnhub(rows, include_adr=True):
     """Finnhub /stock/symbol?exchange=US rows -> {symbol: name}: listed on a U.S. exchange (not OTC), a
     common-stock type, and the same name filters as the Nasdaq Trader list."""
     out = {}
@@ -79,12 +90,11 @@ def body_of(u):
 def fetch():
     """(universe, source, files): files maps a source file name to its bytes. Nasdaq Trader first;
     Finnhub only if Nasdaq Trader fails. Raises if neither answers (never falls back to an old list)."""
-    adr = os.environ.get("TRI_INCLUDE_ADR") == "1"
     errors = []
     try:
         n = get(NASDAQ + "nasdaqlisted.txt", raw=True)
         o = get(NASDAQ + "otherlisted.txt", raw=True)
-        u = parse(n.decode(), o.decode(), adr)
+        u = parse(n.decode(), o.decode())
         if len(u) < 3000:
             raise ValueError(f"only {len(u)} stocks: the files look cut short")
         return u, "Nasdaq Trader symbol directory (nasdaqlisted.txt + otherlisted.txt)", {"nasdaqlisted.txt": n, "otherlisted.txt": o}
@@ -95,7 +105,7 @@ def fetch():
         try:
             raw = get(f"https://finnhub.io/api/v1/stock/symbol?exchange=US&token={key}", raw=True)
             import json
-            u = parse_finnhub(json.loads(raw), adr)
+            u = parse_finnhub(json.loads(raw))
             if len(u) < 3000:
                 raise ValueError(f"only {len(u)} stocks")
             return u, "Finnhub U.S. symbol list (Nasdaq Trader could not be reached: " + errors[0][:200] + ")", {"finnhub-us-symbols.json": raw}
@@ -108,8 +118,7 @@ def cross_check(u, source):
     """How the list compares with the other connected source (counts only; it never changes the list)."""
     try:
         if source.startswith("Nasdaq") and os.environ.get("FINNHUB_API_KEY"):
-            other = parse_finnhub(get(f"https://finnhub.io/api/v1/stock/symbol?exchange=US&token={os.environ['FINNHUB_API_KEY']}"),
-                                  os.environ.get("TRI_INCLUDE_ADR") == "1")
+            other = parse_finnhub(get(f"https://finnhub.io/api/v1/stock/symbol?exchange=US&token={os.environ['FINNHUB_API_KEY']}"))
             name = "Finnhub"
         else:
             return None
@@ -142,8 +151,9 @@ def freeze(live=False):
                          kept_as=f"draw-sources/{h[:16]}-{name}.gz")
     ev = dict(type="universe", date=today(), file=os.path.relpath(path, ROOT), file_sha256=hashlib.sha256(body.encode()).hexdigest(),
               count=len(u), source=source, sources=src, fetched_at=now.isoformat().replace("+00:00", "Z"), live=live, filter_version=FILTER_VERSION,
-              rule="U.S.-listed common stocks on NYSE, Nasdaq, NYSE American, NYSE Arca, Cboe and IEX; no funds, ETFs, warrants, rights, units, "
-                   "preferreds, notes, bonds or test issues; every listed share is in, blank-check shells and closed-end funds included" + ("" if os.environ.get("TRI_INCLUDE_ADR") == "1" else "; no ADRs") + "; sorted by symbol")
+              rule="Every listed share on NYSE, Nasdaq, NYSE American, NYSE Arca, Cboe and IEX, blank-check shells, closed-end funds, "
+                   "partnerships' common units and foreign companies' American depositary shares included; no ETFs, ETNs, warrants, rights, "
+                   "shells' units, preferreds, notes, bonds or test issues; sorted by symbol")
     cc = cross_check(u, source)
     if cc:
         ev["cross_check"] = cc
