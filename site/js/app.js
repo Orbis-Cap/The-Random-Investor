@@ -1009,14 +1009,34 @@ function votesHtml(votes) {
 }
 /* Protocol 0e: each bot's own call and one-liner, then what the Review Bot made of it. */
 const BOT_ABOUT = {"Warren Bot": "thinks like Warren Buffett", "Munger Bot": "thinks like Charlie Munger", "Abacus Bot": "purely mechanical: numbers, rules, base rates", "Review Bot": "checks the other three against the evidence and the rules"};
-/* Every source keeps its own footnote: the link, the place in the document, and the page(s). */
+/* Every source is kept, grouped by document: one line per document, with each place in it and its pages
+   ("Annual report for 2025: Business, p. 3, 4; Management's discussion, p. 26 to 28"). */
 function srcItems(list) {
-  return (list || []).map(x => {
-    const pg = (x.pages && x.pages.length ? x.pages : x.page ? [x.page] : []);
-    return `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}`
-      + (x.where ? `: ${esc(x.where)}` : "") + (pg.length ? `, p. ${pg.map(esc).join(", ")}` : ""); });
+  const docs = new Map();
+  for (const x of list || []) {
+    const key = (x.url || "") + "|" + (x.label || "");
+    if (!docs.has(key)) docs.set(key, { url: x.url, label: x.label, places: new Map() });
+    // one entry per section of the document; what was read there ("sales for 2024 and 2025") is listed once under it
+    const pl = docs.get(key).places, raw = String(x.where || "").trim(), cut = raw.indexOf(": "),
+      w = cut > 0 ? raw.slice(0, cut) : raw, what = cut > 0 ? raw.slice(cut + 2) : "";
+    if (!pl.has(w)) pl.set(w, { pages: new Set(), what: [] });
+    const e = pl.get(w);
+    for (const part of what.split(/;\s*/)) if (part && !e.what.includes(part)) e.what.push(part);
+    for (const p of (x.pages && x.pages.length ? x.pages : x.page ? [x.page] : [])) e.pages.add(String(p));
+  }
+  const pages = s => { const n = [...s].map(Number).filter(Number.isFinite).sort((a, b) => a - b), out = [];
+    for (let i = 0; i < n.length; i++) { let j = i; while (j + 1 < n.length && n[j + 1] === n[j] + 1) j++;
+      out.push(j - i >= 2 ? `${n[i]} to ${n[j]}` : j > i ? `${n[i]}, ${n[j]}` : `${n[i]}`); i = j; }
+    const other = [...s].filter(p => !Number.isFinite(Number(p)));
+    return [...out, ...other].map(esc).join(", "); };
+  return [...docs.values()].map(d => `${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.label)}</a>` : esc(d.label)}`
+    + ([...d.places].length ? ": " + [...d.places].map(([w, e]) => (w ? esc(w) : "") + (e.what.length ? ` (${e.what.map(esc).join("; ")})` : "")
+      + (e.pages.size ? `${w || e.what.length ? ", " : ""}p. ${pages(e.pages)}` : "")).filter(Boolean).join("; ") : ""));
 }
-const srcFold = list => (list || []).length ? `<details class="src-d"><summary><span class="src-h">${list.length > 1 ? "Sources" : "Source"}</span> <span class="src-n">(${list.length})</span></summary><ol>${srcItems(list).map(x => `<li>${x}</li>`).join("")}</ol></details>` : "";
+const srcFold = list => { const it = srcItems(list); return it.length ? `<details class="src-d"><summary><span class="src-h">${it.length > 1 ? "Sources" : "Source"}</span> <span class="src-n">(${it.length} ${it.length > 1 ? "documents" : "document"})</span></summary><ol>${it.map(x => `<li>${x}</li>`).join("")}</ol></details>` : ""; };
+// A point the fact check found at odds with the figures, the company's own account or another bot is left out, and the box says so.
+const heldNote = b => b.held === "unchecked" ? '<p class="note">This write-up is waiting for its fact check against the company&#39;s figures, so it isn&#39;t shown yet.</p>'
+  : b.held ? '<p class="note">A point here was left out because it did not match the company&#39;s figures or filings.</p>' : "";
 const noMd = t => String(t || "").replace(/\*\*|__/g, "");   // a model's markdown bold never shows as asterisks
 const longList = L => (L || []).length ? `<ul class="long">${L.map(x => `<li><b>${esc(noMd(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(noMd(x.detail))}</li>`).join("")}</ul>` : "";
 // A formatted block (the format pass): a short lead line, then bullets. Raw blocks of text never reach the page.
@@ -1037,19 +1057,19 @@ function botsHtml(bots, rb, numbers) {
   // Until the plain long version is written (busy free models), the format editor's plain retelling of the bot's working is
   // shown; a raw working never is. With neither, the box says the long version is on its way.
   const working = b => b.working_f ? `<p class="note">The full long version is still being written; this is a short plain-words summary of the bot's reasoning.</p>${fmtBlock(b.working_f)}`
-    : b.long_pending ? `<p class="note">The long version is still being written. It appears here within a day.</p>` : "";
+    : b.long_pending ? `<p class="note">The long version for this heading hasn&#39;t been written yet.</p>` : "";
   // The long version box is never empty: the plain bullets, else the plain summary or a note, then what the filings didn't show
   const long = b => (b.long || []).length ? longList(b.long) : working(b);
-  const body = b => `${plain(b.plain)}${long(b) || (b.missing || []).length ? `<details class="vs-why"><summary>The long version</summary><div class="vs-text">${long(b)}${gapLine(b.missing)}</div></details>` : ""}${srcFold(b.sources)}`;
+  const body = b => `${plain(b.plain)}${heldNote(b)}${long(b) || (b.missing || []).length ? `<details class="vs-why"><summary>The long version</summary><div class="vs-text">${long(b)}${gapLine(b.missing)}</div></details>` : ""}${srcFold(b.sources)}`;
   const one = b => `<div class="bot"><div class="bot-head"><span class="bot-n" title="${esc(BOT_ABOUT[b.bot] || "")}">${esc(b.bot)}</span> <small class="note">${esc(BOT_ABOUT[b.bot] || "")}</small> ${call(b.result)}</div>${b.plain ? "" : b.one_liner ? `<p class="bot-t">${esc(b.one_liner)}</p>` : ""}${body(b)}</div>`;
   let rv = "";
   if (rb) {
     const status = rb.disputed ? "Still disagrees with this call after the questions ran out." :
       rb.changed ? `Questioned it${rb.questions > 1 ? ` (${rb.questions} questions)` : ""}, and the call was corrected before it agreed.` :
       rb.questions ? `Asked ${rb.questions > 1 ? rb.questions + " questions" : "a question"}, was satisfied by the answer${rb.questions > 1 ? "s" : ""}, and agreed.` : "Checked the other three and agreed.";
-    const ex = (rb.exchange || []).length ? `<details class="vs-why"><summary>Every question it asked, and the answers</summary><ol class="rb-ex">${rb.exchange.map(e => `<li><p class="rb-round">${e.final ? "Final look" : "Round " + esc(e.round)}</p>${e.pending ? '<p class="note">Part of this round is still being put into plain words. It appears here within a day.</p>' : ""}${(e.questions_f || []).map(q => `<div class="rb-q"><p class="rb-l">Question</p>${fmtBlock(q)}</div>`).join("")}${(e.answers || []).map(a => `<div class="rb-a"><p class="rb-l">Answer${a.accepted ? " (accepted, call corrected)" : ""}</p>${fmtBlock(a.reply_f)}</div>`).join("")}</li>`).join("")}</ol></details>` : "";
+    const ex = (rb.exchange || []).length ? `<details class="vs-why"><summary>Every question it asked, and the answers</summary><ol class="rb-ex">${rb.exchange.map(e => `<li><p class="rb-round">${e.final ? "Final look" : "Round " + esc(e.round)}</p>${e.pending ? '<p class="note">Part of this round hasn&#39;t been put into plain words yet.</p>' : ""}${(e.questions_f || []).map(q => `<div class="rb-q"><p class="rb-l">Question</p>${fmtBlock(q)}</div>`).join("")}${(e.answers || []).map(a => `<div class="rb-a"><p class="rb-l">Answer${a.accepted ? " (accepted, call corrected)" : ""}</p>${fmtBlock(a.reply_f)}</div>`).join("")}</li>`).join("")}</ol></details>` : "";
     const own = rb.plain && (rb.long || []).length ? body(rb) : rb.assessment_f ? `<details class="vs-why" open><summary>Its review</summary><div class="vs-text">${fmtBlock(rb.assessment_f)}</div></details>${srcFold(rb.sources)}`
-      : rb.assessment_pending ? '<p class="note">Its full review is still being put into plain words. It appears here within a day.</p>' : "";
+      : rb.assessment_pending ? '<p class="note">Its full review hasn&#39;t been put into plain words yet.</p>' : "";
     rv = `<div class="bot review"><div class="bot-head"><span class="bot-n" title="${esc(BOT_ABOUT["Review Bot"])}">Review Bot</span> <small class="note">${esc(BOT_ABOUT["Review Bot"])}</small></div><p class="bot-t">${status}</p>${own}${ex}</div>`;
   }
   return `${numbersHtml(numbers)}<div class="bots">${bots.map(one).join("")}${rv}</div>`;
@@ -1064,12 +1084,10 @@ function fillResearch(p, r) {
   const allSrc = [], srcKey = x => [x.url, x.where, x.page].join("|");
   for (const t of Object.values(r.tests || {})) for (const x of t.sources || []) if (!allSrc.some(y => srcKey(y) === srcKey(x))) allSrc.push(x);
   // Every source keeps its own footnote: the link, the place in the document, and the page(s). Nothing merged or dropped.
-  const srcGroups = list => list.map(x => {
-    const pg = (x.pages && x.pages.length ? x.pages : x.page ? [x.page] : []);
-    return `${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)}`
-      + (x.where ? `: ${esc(x.where)}` : "") + (pg.length ? `, p. ${pg.map(esc).join(", ")}` : ""); });
+  // Every source is kept, one line per document with each place and page in it (srcItems)
+  const allItems = srcItems(allSrc);
   box.querySelector(".ai-sum").innerHTML = (plainSum || '<p class="note">The plain-words write-up is on its way.</p>')
-    + (allSrc.length ? `<details class="src-d"><summary><span class="src-h">Where the facts come from</span> <span class="src-n">(${allSrc.length})</span></summary><ol class="src">${srcGroups(allSrc).map(x => `<li>${x}</li>`).join("")}</ol></details>` : "");
+    + (allItems.length ? `<details class="src-d"><summary><span class="src-h">Where the facts come from</span> <span class="src-n">(${allItems.length} ${allItems.length > 1 ? "documents" : "document"})</span></summary><ol class="src">${allItems.map(x => `<li>${x}</li>`).join("")}</ol></details>` : "");
   for (const [k, t] of Object.entries(r.tests || {})) {
     const row = box.querySelector(`.vs-row[data-k="${k}"]`); if (!row) continue;
     if (t.tag) { const tg = row.querySelector(".vs-tag"); tg.hidden = false; tg.textContent = t.tag; }
@@ -1077,6 +1095,7 @@ function fillResearch(p, r) {
       const [first, ...rest] = t.plain.split(/(?<=[.?])\s+/);   // the verdict word in bold
       row.querySelector(".vs-plain").innerHTML = `<p><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`;
     }
+    if (t.held) row.querySelector(".vs-plain").insertAdjacentHTML("beforeend", heldNote(t));
     const runs = row.querySelector(".vs-runs");
     if ((t.bots || []).length) { runs.hidden = false; runs.innerHTML = botsHtml(t.bots, t.review_bot, t.numbers); }
     else if ((t.votes || []).length) { runs.hidden = false; runs.innerHTML = votesHtml(t.votes); }
@@ -1087,8 +1106,7 @@ function fillResearch(p, r) {
       w.querySelector(".vs-text").innerHTML = long + ((t.missing || []).length ? `<p class="missing"><b>What the filings didn't show:</b> ${t.missing.map(esc).join(" · ")}</p>` : "")
         ;
     }
-    if ((t.sources || []).length) { const f = row.querySelector(".vs-srcs"); f.hidden = false;
-      f.innerHTML = `<details class="src-d"><summary><span class="src-h">${t.sources.length > 1 ? "Sources" : "Source"}</span> <span class="src-n">(${t.sources.length})</span></summary><ol>${srcGroups(t.sources).map(x => `<li>${x}</li>`).join("")}</ol></details>`; }
+    if ((t.sources || []).length) { const f = row.querySelector(".vs-srcs"); f.hidden = false; f.innerHTML = srcFold(t.sources); }
   }
 }
 document.addEventListener("click", e => {
