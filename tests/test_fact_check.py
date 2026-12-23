@@ -1,0 +1,145 @@
+"""Critic items 10, 11, 22 and 35 (22 Dec): no published statement contradicts the figures, the company's own account or
+another bot; figures are rounded the way people say them; terms of art are in plain words; sources are grouped, all kept."""
+import json, os, shutil, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "jobs"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import plain  # noqa: E402
+
+TFPM = "research/CIK0001829726/2026-12-18-entry.json"
+NIOCORP = "research/CIK0001512228/2026-12-11-entry.json"
+VRSN = "research/CIK0001014473/2026-12-19-review-2.json"
+
+
+def test_rule_catches_the_critics_examples():
+    f = plain.facts_for(os.path.join(ROOT, TFPM))
+    assert f["span"] == 5
+    assert plain.claim_problems("The ten-year average gross margin of 57.6% trails peers.", f)
+    assert plain.claim_problems("It has infinite interest cover.", f)
+    n = plain.facts_for(os.path.join(ROOT, NIOCORP))
+    assert plain.claim_problems("With fewer than 5 years of history, there is no earning power.", n)
+    assert not plain.claim_problems("It lost money in each of the last ten years.", n)
+
+
+def test_rule_leaves_true_and_forward_looking_statements_alone():
+    f = dict(span=5, first="2021", last="2025")
+    for t in ("Over the next ten years the business should look the same.", "Registrations run for one- to ten-year terms.",
+              "A five-year average gross margin of 57.6%.", "Buffett asks where the business will be in ten years."):
+        assert plain.claim_problems(t, f) == [], t
+    v = plain.facts_for(os.path.join(ROOT, VRSN))
+    assert v["span"] == 10
+    assert all(not plain.claim_problems(s["text"], v) for s in plain.statements(os.path.join(ROOT, VRSN)))
+
+
+def test_reader_tidy_rounds_and_says_it_plainly():
+    t = plain.reader_tidy("VeriSign spent $2,107,200,000 while insiders sold 4,300,000 shares, 0.049 of diluted shares. "
+                          "Margin was 85.54% and fell -10.0%; sales were down \u221213.2%. The MD&A gives an ROE of 4% and RSUs.")
+    assert "$2.1 billion" in t and "4.3 million shares" in t and "4.9% of diluted shares" in t and "85.5%" in t
+    assert "fell 10.0%" in t and "down 13.2%" in t and "MD&A" not in t and "ROE" not in t and "RSU" not in t
+    assert "a return on equity" in t
+    assert plain.figure_problems(t) == []
+    assert plain.reader_tidy("https://www.sec.gov/x/2,107,200,000") == "https://www.sec.gov/x/2,107,200,000"
+    o = plain.reader_tidy_all({"detail": "$24,214,787", "quote": "Warren Buffett (2) 8,989,880 9.87 %", "url": "u"})
+    assert o == {"detail": "$24.2 million", "quote": "Warren Buffett (2) 8,989,880 9.87 %", "url": "u"}
+
+
+def _copy(tmp_path, rel):
+    """A research file with its pack and write-ups, copied so the test can change them."""
+    src = os.path.join(ROOT, os.path.dirname(rel))
+    dst = tmp_path / os.path.dirname(rel)
+    dst.mkdir(parents=True)
+    stem = os.path.basename(rel)[:-5]
+    r = json.load(open(os.path.join(ROOT, rel)))
+    for n in os.listdir(src):
+        if n.startswith(stem) or n == r.get("pack_file") or n == (r.get("pack_file") or "").replace("-pack.json", "-pack-blinded.json"):
+            shutil.copy(os.path.join(src, n), dst / n)
+    return str(dst / os.path.basename(rel))
+
+
+def test_fact_check_flags_sends_back_and_the_page_holds_back(tmp_path, monkeypatch):
+    p = _copy(tmp_path, VRSN)
+    st = plain.statements(p)
+    target = next(s for s in st if s["who"] == "buffett" and s["key"] == "economics" and ".long." in s["id"])
+    asked = []
+
+    def fake_ask(prov, model, text):
+        asked.append(text)
+        assert "[" + target["id"] + "]" in text and "Business description" in text
+        return {"problems": [{"id": target["id"], "kind": "company", "why": "VeriSign is itself the .com registry operator."},
+                             {"id": "made.up.id", "why": "ignored"}]}
+    monkeypatch.setattr(plain, "_ask", fake_ask)
+    monkeypatch.setenv("TRI_PAUSE", "0")
+    redo = plain.fact_check(p, "VeriSign")
+    assert list(redo) == [("buffett", "economics")] and len(asked) == 1
+    saved = json.load(open(plain.check_file(p)))
+    assert list(saved["flagged"]) == [target["id"]] and saved["flagged"][target["id"]]["sha"]
+    # sent back: the heading leaves the bot's file, and its next request carries the reason
+    plain._FEEDBACK.update(redo)
+    try:
+        assert "registry operator" in plain.feedback_text("buffett", "economics") and plain.feedback_text("munger") == ""
+    finally:
+        plain._FEEDBACK.clear()
+    # the page leaves out a flagged statement whose text is unchanged, and says a point was left out
+    import tri
+    monkeypatch.setattr(tri, "ROOT", str(tmp_path))
+    i = int(target["id"].rsplit(".", 1)[1])
+    d = json.load(open(plain.bot_file(p, "buffett")))
+    tests = {"economics": {"bots": [dict(role="buffett", long=list(d["long"]["economics"]), plain=d["tests"]["economics"])]}}
+    assert tri.hold_back(tests, p) is False
+    b = tests["economics"]["bots"][0]
+    assert b["held"] and len(b["long"]) == len(d["long"]["economics"]) - 1 and d["long"]["economics"][i] not in b["long"]
+    plain.drop_flagged(p, redo)
+    d2 = json.load(open(plain.bot_file(p, "buffett")))
+    assert "economics" not in d2["long"] and "economics" not in d2["tests"] and "understand" in d2["long"]
+
+
+def test_published_pages_carry_no_contradiction_long_figure_or_jargon():
+    import re
+    folder = os.path.join(ROOT, "site", "data", "research")
+    for n in os.listdir(folder):
+        s = open(os.path.join(folder, n), encoding="utf-8").read()
+        d = json.loads(s[s.index("={") + 1:s.rindex(";")])
+        def walk(o, key=None):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    if k not in ("reasoning", "working", "review", "summaries", "one_liner") and k not in plain.READER_SKIP:
+                        walk(v, k)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v, key)
+            elif isinstance(o, str):
+                assert not plain.figure_problems(o), (n, key, o[:200])
+                assert not re.search(r"\b(\w[\w' ]+) \(\1\)", o), (n, key, o[:200])
+        walk(d)
+
+
+def test_unchecked_write_ups_wait_and_are_retried(tmp_path, monkeypatch):
+    """No AI could fact-check: nothing from the new write-ups is shown, no try is used, and the next run checks again."""
+    p = _copy(tmp_path, VRSN)
+    for fp in [plain.bot_file(p, "buffett"), p.replace(".json", "-plain.json")]:
+        d = json.load(open(fp)); d["needs_check"] = True; json.dump(d, open(fp, "w"))
+    assert plain.check_state(p) == "unchecked" and plain.check_needed(p)
+
+    def dead(prov, model, text):
+        raise RuntimeError("429 Too Many Requests")
+    monkeypatch.setattr(plain, "_ask", dead)
+    monkeypatch.setenv("TRI_PAUSE", "0")
+    called = []
+    for fn in ("write", "write_bots", "format_pass"):
+        monkeypatch.setattr(plain, fn, lambda *a, **k: called.append(1))
+    plain.check_and_rewrite(p, "VeriSign")
+    saved = json.load(open(plain.check_file(p)))
+    assert saved["checked_by"] is None and saved.get("tries", 0) == 0 and not called
+    assert plain.check_state(p) == "unchecked" and plain.check_needed(p)
+    import tri
+    monkeypatch.setattr(tri, "ROOT", str(tmp_path))
+    d = json.load(open(plain.bot_file(p, "buffett")))
+    tests = {"moat": {"plain": "Pass. x.", "bots": [dict(role="buffett", plain=d["tests"]["understand"], one_liner="raw", working_f={"lead": "w"})]}}
+    assert tri.hold_back(tests, p) is True
+    b = tests["moat"]["bots"][0]
+    assert b["held"] == "unchecked" and not any(k in b for k in ("plain", "one_liner", "working_f")) and "plain" not in tests["moat"]
+    # once an AI answers, it is shown
+    monkeypatch.setattr(plain, "_ask", lambda *a: {"problems": []})
+    plain.check_and_rewrite(p, "VeriSign")
+    assert plain.check_state(p) == "ok" and not plain.check_needed(p)
