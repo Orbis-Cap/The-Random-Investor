@@ -8,7 +8,7 @@ def test_shells_and_funds_are_known_by_their_sec_filings(tmp_path, monkeypatch):
     tick = {"0": dict(ticker="CEPO", cik_str=1), "1": dict(ticker="PDCC", cik_str=2), "2": dict(ticker="VRSN", cik_str=3),
             "3": dict(ticker="BRK-B", cik_str=4), "4": dict(ticker="ARCC", cik_str=5)}
     subs = {1: dict(sic="6770", filings=dict(recent=dict(form=["10-K"]))), 2: dict(sic="", filings=dict(recent=dict(form=["N-CSR", "NPORT-P"]))),
-            3: dict(sic="7370", filings=dict(recent=dict(form=["10-K", "8-K"]))), 4: dict(sic="6331", filings=dict(recent=dict(form=["10-K"]))),
+            3: dict(sic="7370", filings=dict(recent=dict(form=["10-K", "8-K", "N-PX"]))), 4: dict(sic="6331", filings=dict(recent=dict(form=["10-K"]))),
             5: dict(sic="", filings=dict(recent=dict(form=["10-K", "N-2", "N-54A", "40-17G"])))}
     calls = []
     def fetch(url):
@@ -44,3 +44,13 @@ def test_a_draw_never_uses_a_list_the_check_could_not_cover(tmp_path, monkeypatc
     import pytest
     with pytest.raises(RuntimeError, match="unchecked list"):
         universe.freeze(live=True)
+
+
+def test_an_institutional_manager_is_not_a_fund_and_old_entries_are_read_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(universe, "SEC_KINDS", str(tmp_path / "k.json"))
+    assert universe.kind_from("5961", ["N-PX"]) == "company"        # Amazon files N-PX as a manager
+    assert universe.kind_from("6199", ["N-54A", "N-54C"]) == "company"   # a withdrawn BDC election
+    assert universe.kind_from("", ["N-CSR", "NPORT-P"]) == "fund"
+    json.dump({"AMZN": dict(cik="1", kind="fund", sic="5961", checked="2026-12-23"),
+               "PDCC": dict(cik="2", kind="fund", sic="", forms=["N-CSR"], checked="2026-12-23")}, open(universe.SEC_KINDS, "w"))
+    assert universe.load_kinds() == {"PDCC": dict(cik="2", kind="fund", sic="", forms=["N-CSR"], checked="2026-12-23")}
