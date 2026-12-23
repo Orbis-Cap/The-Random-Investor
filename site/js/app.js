@@ -370,20 +370,32 @@ const upFirst = s => s ? s[0].toUpperCase() + s.slice(1) : "";
 const soldWhy = rule => RULE_NAMES[rule] ? `<p class="note">Why: ${esc(RULE_NAMES[rule])}.</p>` : "";
 
 const PF = LEDGER.portfolios;
-let LIVE = null; // /api/live, asked every 5 minutes when served over http(s)
+let LIVE = null, liveFails = 0, asked = false; // /api/live, asked every 5 minutes when served over http(s)
+const FRESH = 20 * 60e3;   // "live" is a trade of the last 20 minutes: the free whole-market feed runs 15 minutes late, plus our own 5
+/* The newest trade of a holding, if it is newer than the close on the record. Outside the main session a few shares can
+   change hands at a freak price, so one far from the close is left out until the main session confirms it. */
+function newTrade(x) {
+  const q = !x.exit && LIVE?.quotes?.[x.ticker];
+  if (!q || !q.t || !x.priced || !TRI_HOURS.afterClose(q.t * 1000, x.priced)) return null;
+  if (!TRI_HOURS.session(q.t * 1000).main && x.last > 0 && Math.abs(q.p / x.last - 1) > 0.4) return null;
+  const now = TRI_HOURS.session().open && Date.now() - q.t * 1000 <= FRESH;
+  // The exchanges repeat the official close in the evening, stamped 7 or 8 PM: the same price is still the closing price
+  return now || Math.abs(q.p - x.last) >= 0.00005 ? {p: q.p, t: q.t * 1000, now} : null;
+}
+const tradeTime = t => { const d = TRI_HOURS.ny(t), h = d.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}) + " ET"; return iso(d) === iso(TRI_HOURS.ny(Date.now())) ? h : `${d.toLocaleDateString("en-US", {weekday: "short"})} ${h}`; };
 function perf(pf) {
   const P = PF[pf];
   const pos = P.positions.map(x => {
     const p = PICKS.find(q => q.id === x.id) || {id: x.id, ticker: x.ticker, name: x.name, date: x.date};
-    const q = !x.exit && LIVE?.quotes?.[x.ticker];
+    const q = newTrade(x);
     const last = q ? q.p : x.last, value = q ? x.shares * q.p : x.value;
-    return {...x, p, last, value, live: !!q, ret: x.invested ? (value + x.dividends) / x.invested - 1 : null};
+    return {...x, p, last, value, live: !!q?.now, traded: q?.t, ret: x.invested ? (value + x.dividends) / x.invested - 1 : null};
   });
   const value = P.cash + pos.filter(x => !x.exit).reduce((s, x) => s + x.value, 0);
-  const live = pos.some(x => x.live);
-  // Return per unit (built by the engine); live quotes move it by the same factor as the value
-  const ret = P.ret == null ? null : live && P.value ? (1 + P.ret) * value / P.value - 1 : P.ret;
-  return {...P, pos, value: live ? value : P.value, ret, dep: P.deposits, live};
+  const moved = pos.filter(x => x.traded), held = pos.filter(x => !x.exit), live = held.length > 0 && held.every(x => x.live);
+  // Return per unit (built by the engine); newer trades move it by the same factor as the value
+  const ret = P.ret == null ? null : moved.length && P.value ? (1 + P.ret) * value / P.value - 1 : P.ret;
+  return {...P, pos, value: moved.length ? value : P.value, ret, dep: P.deposits, live, traded: moved.length ? Math.max(...moved.map(x => x.traded)) : 0};
 }
 
 const C_PF = "#00806a", C_BM = "#b07a2a", C_EW = "#5a64a8";
@@ -567,7 +579,7 @@ function renderPortfolios() {
   if (empty) { if (!$("#holdEmpty")) $("#posFold").insertAdjacentHTML("beforebegin", '<p class="pf-lead" id="holdEmpty"></p>'); $("#holdEmpty").innerHTML = $("#pfLead").innerHTML; $("#holdEmpty").hidden = false; return; }
   if ($("#holdEmpty")) $("#holdEmpty").hidden = true;
   $("#pfKpis").innerHTML = `
-    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value " + esc(LIVE.label) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} put in</span></div>
+    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value, " + esc(tradeTime(P.traded)) : P.traded ? "Value at the last prices, " + esc(tradeTime(P.traded)) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} put in</span></div>
     <div class="kpi"><b>${pctFmt(P.rret)}</b><span>The S&amp;P 500 with every company counted equally (RSP)</span></div>
     <div class="kpi"><b>${held}${exited ? ` <small>+ ${exited} closed</small>` : ""}</b><span>Positions held</span></div>
     <div class="kpi"><b>${fmtUSD(P.cash)}</b><span>${P.value > 0 ? `Cash (${pctFmt(P.cash / P.value).replace("+","")} of value)` : "Cash"}</span></div>
@@ -597,7 +609,7 @@ function renderPortfolios() {
     const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(upFirst(RULE_NAMES[rule]))}</div>` : `<span class="chip pass">Held</span>${added ? `<div class="note">${added} top-up${added > 1 ? "s" : ""}</div>` : ""}`;
     const more = posMore(x), open = firstPos; firstPos = false;
     return `<tr class="pos-row" data-open="${esc(x.p.id)}" tabindex="0"><td><button type="button" class="pos-tg" aria-expanded="${open}" aria-label="Show or hide ${esc(x.ticker)}'s purchases"></button><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}${adj}</td><td>${esc(shortDate(x.date))}</td>
-      <td class="num">${px(x.entry)}</td><td class="num">${px(x.last)}${x.live ? ' <span class="live-dot" title="Live price">live</span>' : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : ""}</td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
+      <td class="num">${px(x.entry)}</td><td class="num"><span class="px-now">${px(x.last)}${x.live ? ` <span class="live-dot" title="Traded at ${esc(tradeTime(x.traded))}">live</span>` : x.traded ? `<div class="note">last live price, ${esc(tradeTime(x.traded))}</div>` : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : !x.exit && P.traded ? '<div class="note">closing price</div>' : ""}</span></td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
       <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>${more}`;
   };
   const groups = byYear(P.pos.slice().reverse(), x => x.date), tbl = $("#posTbl");
@@ -613,6 +625,7 @@ function renderPortfolios() {
   const nStale = P.pos.filter(stale).length;
   $("#costNote").innerHTML = (nStale ? `${nStale} holding${nStale === 1 ? " is" : "s are"} valued at an older close than ${esc(shortDate(newest))}, the newest one; each shows its date. ` : "") + `Costs paid: spread ${fmtUSD(T.spread)}, SEC fee on sales ${fmtUSD(T.sec)}, FINRA fee on sales ${fmtUSD(T.taf)}, commission $0.00, taxes $0.00. Returns include dividends. <a href="data/trades-${pfSel}.csv" download>Trades CSV</a> · <a href="data/values-${pfSel}.csv" download>Daily values CSV</a> · <a href="data/ledger.jsonl" download>The full record</a>`;
   filterPositions();
+  liveLine();
 }
 /* Search in Holdings. Closed positions of older years load first, so a company sold long ago is found too. */
 let posFailed = false;
@@ -1502,37 +1515,6 @@ document.addEventListener("keydown", e => {
 $$(".nav [role=tab], .nav button").forEach(b => b.addEventListener("click", () => { if (focused) toggleFocus(focused); if (root.classList.contains("bg-only")) setBgOnly(false); }));
 
 /* ---------------- Live prices ---------------- */
-/* The New York Stock Exchange's yearly holidays, by its own rule: one that falls on a Saturday is kept the Friday before
-   (New Year's Day is not), one on a Sunday the Monday after. A day it closes without warning isn't here; the page then says
-   the prices are delayed, and the last official close stands either way. */
-function marketHoliday(d) {
-  const y = d.getFullYear(), m = d.getMonth() + 1, n = d.getDate(), wd = d.getDay(), week = Math.ceil(n / 7);
-  if (wd === 1 && week === 3 && m === 1) return "Martin Luther King Jr. Day";
-  if (wd === 1 && week === 3 && m === 2) return "Presidents’ Day";
-  if (wd === 1 && m === 5 && n > 24) return "Memorial Day";
-  if (wd === 1 && m === 9 && n < 8) return "Labor Day";
-  if (wd === 4 && week === 4 && m === 11) return "Thanksgiving";
-  for (const [hm, hn, name] of [[1, 1, "New Year’s Day"], [6, 19, "Juneteenth"], [7, 4, "Independence Day"], [12, 25, "Christmas Day"]]) {
-    const off = {0: 1, 6: hm === 1 ? 0 : -1}[new Date(y, hm - 1, hn).getDay()] || 0;
-    if (m === hm && n === hn + off && wd % 6) return name;
-  }
-  const g = y % 19, c = Math.floor(y / 100), h = (c - (c >> 2) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30;   // Easter Sunday, less two days
-  const i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - g) / 11));
-  const j = (y + (y >> 2) + i + 2 - c + (c >> 2)) % 7, em = 3 + Math.floor((i - j + 40) / 44);
-  const good = new Date(y, em - 1, i - j + 28 - 31 * (em >> 2) - 2);
-  return iso(good) === iso(d) ? "Good Friday" : "";
-}
-// 13:00 on the regular short days, the same days as close_hour in jobs/common.py
-function closeHour(d) {
-  const m = d.getMonth() + 1, n = d.getDate(), wd = d.getDay();
-  return (m === 11 && wd === 5 && n >= 23 && n <= 29) || (m === 12 && n === 24 && wd >= 1 && wd <= 4) || (m === 7 && n === 3 && wd >= 1 && wd <= 4) ? 13 : 16;
-}
-function marketState(now = new Date()) {
-  const ny = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"}));
-  const mins = ny.getHours() * 60 + ny.getMinutes(), wd = ny.getDay();
-  return wd >= 1 && wd <= 5 && !marketHoliday(ny) && mins >= 570 && mins < closeHour(ny) * 60 ? "open" : "closed";
-}
-let liveFails = 0;
 async function loadLive() {
   if (location.protocol === "file:") return;
   let j = null;
@@ -1540,18 +1522,19 @@ async function loadLive() {
   const ok = j && j.asOf && j.quotes && Object.keys(j.quotes).length;
   const had = LIVE;
   liveFails = ok ? 0 : liveFails + 1;
-  // Age from the newest trade time in the quotes, so holidays and halts (old quotes) never pass as live.
-  const newest = ok ? Math.max(...Object.values(j.quotes).map(q => (q.t || 0) * 1000)) : 0;
-  const age = ok && newest ? (Date.now() - newest) / 60000 : Infinity;
-  const mkt = marketState(), holiday = marketHoliday(new Date(new Date().toLocaleString("en-US", {timeZone: "America/New_York"})));
-  // Live quotes are used only while the market is open and the snapshot is fresh; otherwise the last official close stands.
-  if (ok && mkt === "open" && age <= 20) {
-    LIVE = {...j, label: "as of " + new Date(newest).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZone: "America/New_York"}) + " ET"};
-  } else LIVE = null;
-  const redraw = LIVE || had;   // nothing live before or now: the table and the chart stay as they are
-  const st = $("#liveState");
-  if (st) st.textContent = mkt === "closed" ? `Market closed${holiday ? ` for ${holiday}` : ""} · values at the last official close` : LIVE ? "Live prices " + LIVE.label + " · display only, never recorded" : liveFails >= 3 || !ok ? "Live prices unavailable · showing the last official close" : "Live prices delayed · showing the last official close";
-  if (redraw) renderPortfolios();
+  if (ok || liveFails >= 3) LIVE = ok ? j : null;   // one missed answer keeps the last prices, with their own times
+  asked = true;
+  if (LIVE || had) renderPortfolios(); else liveLine();
+}
+// The line over the holdings. Every price shown is either a trade of the last minutes (live), the last trade, or the official close.
+function liveLine() {
+  const st = $("#liveState"); if (!st || !asked) return;
+  const s = TRI_HOURS.session(), held = perf(pfSel).pos.filter(x => !x.exit);
+  const n = held.filter(x => x.live).length, some = held.some(x => x.traded);
+  const newest = Math.max(0, ...held.map(x => x.traded || 0)), shown = some ? "last live price or closing price" : "closing prices";
+  st.textContent = !s.open ? `Market closed${s.holiday ? ` for ${s.holiday}` : ""} until ${s.reopens} · ${shown}`
+    : n ? `Live prices, ${tradeTime(newest)}${n < held.length ? " · the rest show their last live price or closing price" : ""} · display only, never recorded`
+    : !LIVE ? "Live prices unavailable · closing prices" : some ? "Last live price or closing price · display only, never recorded" : "Closing prices · no newer trade yet";
 }
 loadLive(); setInterval(loadLive, 5 * 60 * 1000);
 // Every 15 minutes, reload if the built data changed (new entries and exits) or the day did; never while something is being
