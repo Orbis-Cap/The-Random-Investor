@@ -386,10 +386,11 @@ function newTrade(x) {
   // The exchanges repeat the official close in the evening, stamped 7 or 8 PM: the same price is still the closing price
   return now || TRI_HOURS.openedSince(x.priced, q.t * 1000) || Math.abs(q.p - x.last) >= 0.00005 ? {p: q.p, t: q.t * 1000, now} : null;
 }
-const tradeTime = t => { const d = TRI_HOURS.ny(t), h = d.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}) + " ET"; return iso(d) === iso(TRI_HOURS.ny(Date.now())) ? h : `${d.toLocaleDateString("en-US", {weekday: "short"})} ${h}`; };
-/* How far SPY and RSP have moved since the close on the record, or null when returns stay at that close. A return and the
-   S&P 500 beside it must be from the same time. Overnight only a few holdings trade while SPY moves on, so both sides
-   move together only once a main session has started and nearly all the money held has a newer price too. */
+const tradeTime = t => { const d = TRI_HOURS.ny(t), h = d.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}).replace(" ", "\u00a0") + "\u00a0ET"; return iso(d) === iso(TRI_HOURS.ny(Date.now())) ? h : `${d.toLocaleDateString("en-US", {weekday: "short"})} ${h}`; };
+/* How far SPY and RSP have moved since the close on the record, or null when values and returns stay at that close. A
+   value, its return and the S&P 500 beside it must be from the same time. Overnight only a few holdings trade while SPY
+   moves on, so all of them move together only once a main session has started and nearly all the money held has a newer
+   price too. A jump of more than 40% is more likely a split the record doesn't have yet. */
 function indexMoves() {
   if (!LIVE) return null;
   if (LIVE.moves !== undefined) return LIVE.moves;
@@ -399,6 +400,7 @@ function indexMoves() {
   for (const t of ["SPY", "RSP"]) {
     if (!(at?.[t] > 0) || !(q[t]?.p > 0) || !TRI_HOURS.afterClose(q[t].t * 1000, close)) return null;
     f[t] = q[t].p / at[t];
+    if (f[t] > 1.4 || f[t] < 1 / 1.4) return null;
   }
   const held = Object.values(PF).flatMap(P => P.positions.filter(x => !x.exit)), sum = xs => xs.reduce((s, x) => s + x.value, 0);
   return LIVE.moves = sum(held.filter(newTrade)) >= 0.9 * sum(held) ? f : null;
@@ -408,15 +410,15 @@ function perf(pf) {
   const pos = P.positions.map(x => {
     const p = PICKS.find(q => q.id === x.id) || {id: x.id, ticker: x.ticker, name: x.name, date: x.date};
     const q = newTrade(x);
-    const last = q ? q.p : x.last, value = q ? x.shares * q.p : x.value;
-    return {...x, p, last, value, live: !!q?.now, traded: q?.t, ret: x.invested ? ((move ? value : x.value) + x.dividends) / x.invested - 1 : null, bret: q ? by(x.bret, "SPY") : x.bret};
+    const last = q && move ? q.p : x.last, value = q && move ? x.shares * q.p : x.value;
+    return {...x, p, last, value, newest: q?.p, live: !!q?.now, traded: q?.t, ret: x.invested ? (value + x.dividends) / x.invested - 1 : null, bret: q ? by(x.bret, "SPY") : x.bret};
   });
   const value = P.cash + pos.filter(x => !x.exit).reduce((s, x) => s + x.value, 0);
   const moved = pos.filter(x => x.traded), held = pos.filter(x => !x.exit), live = held.length > 0 && held.every(x => x.live);
   // Return per unit (built by the engine); newer trades move it by the same factor as the value
   const ret = P.ret == null ? null : move && moved.length && P.value ? (1 + P.ret) * value / P.value - 1 : P.ret;
   const ann = move && P.ann != null && P.years > 0 ? Math.pow(1 + ret, 1 / P.years) - 1 : P.ann;
-  return {...P, pos, value: moved.length ? value : P.value, ret, ann, bret: by(P.bret, "SPY"), rret: by(P.rret, "RSP"), atClose: !move, dep: P.deposits, live, traded: moved.length ? Math.max(...moved.map(x => x.traded)) : 0};
+  return {...P, pos, value: move && moved.length ? value : P.value, ret, ann, bret: by(P.bret, "SPY"), rret: by(P.rret, "RSP"), atClose: !move, dep: P.deposits, live, traded: moved.length ? Math.max(...moved.map(x => x.traded)) : 0};
 }
 
 const C_PF = "#00806a", C_BM = "#b07a2a", C_EW = "#5a64a8";
@@ -515,7 +517,7 @@ function drawChart(el, rowsAll, pfName, again = false) {
   // The readout above the chart names each line (it is the legend) and shows the figures for the day under the pointer or finger; the latest day otherwise.
   const readout = r => {
     const g = hasB ? val(r, "v") - val(r, "b") : null;
-    return `<span class="ro-d">${esc(r === L ? (LEDGER.meta?.lastClose ? "Latest, at the " + shortDate(LEDGER.meta.lastClose) + " close" : "Latest, " + shortDate(r.d)) : shortDate(r.d))}</span>` + SER.map(([k, n, c, dash]) => `<span class="ro-i"><i class="sw${dash ? " dot" : ""}" style="${dash ? "border-color" : "background"}:${c}"></i>${esc(n)} <b>${fmtV(val(r, k))}</b></span>`).join("")
+    return `<span class="ro-d">${esc(r === L ? (LEDGER.meta?.lastClose ? "At the last close, " + shortDate(LEDGER.meta.lastClose) : "Latest, " + shortDate(r.d)) : shortDate(r.d))}</span>` + SER.map(([k, n, c, dash]) => `<span class="ro-i"><i class="sw${dash ? " dot" : ""}" style="${dash ? "border-color" : "background"}:${c}"></i>${esc(n)} <b>${fmtV(val(r, k))}</b></span>`).join("")
       + (g != null ? `<span class="ro-i ro-gap ${g >= 0 ? "up" : "down"}">${g >= 0 ? "Ahead of" : "Behind"} the S&amp;P by <b>${gapFmt(Math.abs(g)).replace(/^[+−]/, "")}</b></span>` : "")
       + `<span class="ro-n">Value ${fmtUSD(r.v)} · money put in ${fmtUSD(r.dep)} · cash ${fmtUSD(r.cash)}</span>`;
   };
@@ -589,7 +591,7 @@ function renderPortfolios() {
   orderRules();
   $("#pfTitle").textContent = meta.title; $("#pfDesc").textContent = meta.desc;
   const held = P.pos.filter(x => !x.exit).length, exited = P.pos.length - held + olderCount(P), diff = P.ret != null && P.bret != null ? P.ret - P.bret : NaN;
-  const T = P.totals;
+  const T = P.totals, closeWords = w => LEDGER.meta?.lastClose ? `${w} at the ${esc(shortDate(LEDGER.meta.lastClose))} close` : `${w} on ${esc(shortDate(AS_OF))}`;
   // Day one: one plain sentence, not a wall of dashes
   const empty = !P.pos.length && !olderCount(P);
   $$("#pfChart, #pfKpis, #chartCap, #liveState, .pf-panel .table-wrap, #costNote").forEach(e => { e.hidden = empty; });
@@ -600,7 +602,7 @@ function renderPortfolios() {
   if (empty) { if (!$("#holdEmpty")) $("#posFold").insertAdjacentHTML("beforebegin", '<p class="pf-lead" id="holdEmpty"></p>'); $("#holdEmpty").innerHTML = $("#pfLead").innerHTML; $("#holdEmpty").hidden = false; return; }
   if ($("#holdEmpty")) $("#holdEmpty").hidden = true;
   $("#pfKpis").innerHTML = `
-    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.live ? "Live value, " + esc(tradeTime(P.traded)) : P.traded ? "Value at the last prices, " + esc(tradeTime(P.traded)) : (LEDGER.meta?.lastClose ? "Value at the " + esc(shortDate(LEDGER.meta.lastClose)) + " close" : "Value on " + esc(shortDate(AS_OF)))} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} put in</span></div>
+    <div class="kpi"><b>${fmtUSD(P.value)}</b><span>${P.atClose ? closeWords("Value") : P.live ? "Live value, " + esc(tradeTime(P.traded)) : P.traded ? "Value at the last prices, " + esc(tradeTime(P.traded)) : closeWords("Value")} · ${fmtUSD(P.dep).replace(/\.\d\d$/, "")} put in</span></div>
     <div class="kpi"><b>${pctFmt(P.rret)}</b><span>The S&amp;P 500 with every company counted equally (RSP)</span></div>
     <div class="kpi"><b>${held}${exited ? ` <small>+ ${exited} closed</small>` : ""}</b><span>Positions held</span></div>
     <div class="kpi"><b>${fmtUSD(P.cash)}</b><span>${P.value > 0 ? `Cash (${pctFmt(P.cash / P.value).replace("+","")} of value)` : "Cash"}</span></div>
@@ -622,6 +624,7 @@ function renderPortfolios() {
     ${x.exit?.rolled_into ? `Became shares of ${esc(P.pos.find(y => y.id === x.exit.rolled_into)?.ticker || "the buyer")} on ${esc(shortDate(x.exit.date))}` : x.exit ? `${String(x.exit.rule).startsWith("RW") && x.exit.rule !== "RW1" ? "Closed" : "Sold"} ${esc(shortDate(x.exit.date))}${x.exit.price ? ` at ${fmtUSD(x.exit.price)}` : ""}, because ${esc(RULE_NAMES[x.exit.rule] || "")}.` : `${shareChange(x) ? shareChange(x) + `, so the cost is ${fmtUSD(x.avg_cost)} for each share held now.` : `Average cost ${px(x.avg_cost)} a share.`}`}
     Dividends ${fmtUSD(x.dividends)} · costs ${fmtUSD(x.fees)} · <button type="button" class="linkish" data-open="${esc(x.p.id)}">Open the company's record</button></div></td></tr>`;
   const newest = LEDGER.meta?.lastClose, stale = x => !x.exit && x.priced && newest && x.priced < newest;   // priced from an older close than the newest market close
+  const liveDot = x => `<span class="live-dot" title="Traded at ${esc(tradeTime(x.traded))}">live</span>`;
   const posRow = x => {
     const d = x.ret - x.bret, rule = x.exit?.rule;
     const added = x.lots.filter(l => l.kind === "topup" || l.kind === "redraw").length;
@@ -630,7 +633,7 @@ function renderPortfolios() {
     const status = x.exit ? `<span class="chip fail">${String(rule).startsWith("RW") ? "Closed" : "Exited"} ${esc(shortDate(x.exit.date))}</span><div class="note">${esc(upFirst(RULE_NAMES[rule]))}</div>` : `<span class="chip pass">Held</span>${added ? `<div class="note">${added} top-up${added > 1 ? "s" : ""}</div>` : ""}`;
     const more = posMore(x), open = firstPos; firstPos = false;
     return `<tr class="pos-row" data-open="${esc(x.p.id)}" tabindex="0"><td><button type="button" class="pos-tg" aria-expanded="${open}" aria-label="Show or hide ${esc(x.ticker)}'s purchases"></button><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}${adj}</td><td>${esc(shortDate(x.date))}</td>
-      <td class="num">${px(x.entry)}</td><td class="num"><span class="px-now">${px(x.last)}${x.live ? ` <span class="live-dot" title="Traded at ${esc(tradeTime(x.traded))}">live</span>` : x.traded ? `<div class="note">last live price, ${esc(tradeTime(x.traded))}</div>` : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : !x.exit && P.traded ? '<div class="note">closing price</div>' : ""}</span></td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
+      <td class="num">${px(x.entry)}</td><td class="num"><span class="px-now">${px(x.last)}${x.traded && P.atClose ? `<div class="note">closing price</div><div class="note">${x.live ? `${px(x.newest)} ${liveDot(x)}` : `last live price ${px(x.newest)}, ${esc(tradeTime(x.traded))}`}</div>` : x.live ? " " + liveDot(x) : x.traded ? `<div class="note">last live price, ${esc(tradeTime(x.traded))}</div>` : stale(x) ? `<div class="note">close of ${esc(shortDate(x.priced))}</div>` : !x.exit && P.traded ? '<div class="note">closing price</div>' : ""}</span></td><td class="num">${fmtUSD(x.invested)}</td><td class="num">${fmtUSD(x.value)}</td><td class="num">${pctFmt(x.ret)}</td><td class="num">${pctFmt(x.bret)}</td>
       <td class="num ${d >= 0 ? "pos" : "neg"}">${ppFmt(d)}</td><td class="num">${fmtUSD(x.fees)}</td><td>${status}</td></tr>${more}`;
   };
   const groups = byYear(P.pos.slice().reverse(), x => x.date), tbl = $("#posTbl");
@@ -1553,10 +1556,11 @@ function liveLine() {
   const s = TRI_HOURS.session(), held = perf(pfSel).pos.filter(x => !x.exit);
   const n = held.filter(x => x.live).length, some = held.some(x => x.traded);
   const newest = Math.max(0, ...held.map(x => x.traded || 0)), shown = some ? "last live price or closing price" : "closing prices";
-  st.textContent = (!s.open ? `Market closed${s.holiday ? ` for ${s.holiday}` : ""} until ${s.reopens} · ${shown}`
+  const close = LEDGER.meta?.lastClose, atClose = some && !indexMoves() && close ? `values and returns at the ${shortDate(close)} close, newer prices beside it` : "";
+  st.textContent = !s.open ? `Market closed${s.holiday ? ` for ${s.holiday}` : ""} until ${s.reopens} · ${atClose || shown}`
+    : atClose ? `${upFirst(atClose)} · display only, never recorded`
     : n ? `Live prices, ${tradeTime(newest)}${n < held.length ? " · the rest show their last live price or closing price" : ""} · display only, never recorded`
-    : !LIVE ? "Live prices unavailable · closing prices" : some ? "Last live price or closing price · display only, never recorded" : "Closing prices · no newer trade yet")
-    + (some && !indexMoves() ? ` · returns and the S&P 500 at the ${shortDate(LEDGER.meta.lastClose)} close` : "");
+    : !LIVE ? "Live prices unavailable · closing prices" : some ? "Last live price or closing price · display only, never recorded" : "Closing prices · no newer trade yet";
 }
 loadLive(); setInterval(loadLive, 5 * 60 * 1000);
 // Every 15 minutes, reload if the built data changed (new entries and exits) or the day did; never while something is being
