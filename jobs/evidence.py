@@ -313,6 +313,150 @@ def receipt_ratio(h, ticker, filed, cik=None):
     return 1.0, "shares listed directly"
 
 
+# ------------------------------------------------------------------ figures under a company's own label
+# Some filers tag a figure with a name of their own (an "extension") instead of the standard one: Toyota files its
+# spending on property and equipment as tm:PurchaseOfPropertyPlantAndEquipmentExcludingEquipmentLeasedToOthers... and
+# tm:PurchaseOfEquipmentLeasedToOthers... The SEC's companyfacts leaves such names out, so the figure is read from the
+# annual report's own XBRL file: the whole-company amount (no segment) for each year it covers, in its currency. The
+# figure was filed, so it is used rather than counted as missing.
+CAPEX_OWN = re.compile(r"^(Purchases?|Payments?|Acquisitions?|Expenditures?|CapitalExpenditures?)(Of|For|To|ToAcquire|On)?"
+                       r"(PropertyPlant|PropertiesPlant|PropertyAndEquipment|Equipment|FixedAssets|TangibleFixed|TangibleAssets|Plant)", re.I)
+_OWN = {}
+
+
+def instance_url(cik, f):
+    base = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{f['accessionNumber'].replace('-', '')}/"
+    try:
+        items = [i["name"] for i in sec(base + "index.json")["directory"]["item"]]
+    except Exception:
+        return None
+    xml = [n for n in items if n.endswith("_htm.xml")] or [n for n in items if re.fullmatch(r"[a-z0-9-]+-\d{8}\.xml", n)]
+    return base + xml[0] if xml else None
+
+
+_INST = {}
+
+
+def instance_facts(url, form="", filed="", accn=""):
+    """The whole-company facts (no segment) of one report's XBRL file, shaped like companyfacts:
+    {taxonomy: {concept: {"units": {unit: [rows]}}}}. Names that are not U.S. GAAP, IFRS, dei or srt go under "own"."""
+    if url in _INST:
+        return _INST[url]
+    import xml.etree.ElementTree as ET
+    out = {}
+    try:
+        root = ET.fromstring(sec(url, raw=True))
+    except Exception:
+        _INST[url] = out
+        return out
+    ctx, units = {}, {}
+    for c in root.iter():
+        t = c.tag.rsplit("}", 1)[-1]
+        if t == "context":
+            if any(x.tag.endswith("}segment") or x.tag.endswith("}scenario") for x in c.iter()):
+                continue
+            d = {x.tag.rsplit("}", 1)[-1]: (x.text or "").strip() for x in c.iter()}
+            if d.get("endDate"):
+                ctx[c.get("id")] = (d.get("startDate"), d["endDate"])
+            elif d.get("instant"):
+                ctx[c.get("id")] = (None, d["instant"])
+        elif t == "unit":
+            ms = [(x.text or "").split(":")[-1].strip() for x in c.iter() if x.tag.endswith("}measure")]
+            units[c.get("id")] = "/".join(ms) if len(ms) == 2 else (ms[0] if ms else "")
+    for e in root:
+        if not e.tag.startswith("{") or e.get("contextRef") not in ctx or e.get("unitRef") is None or not (e.text or "").strip():
+            continue
+        ns, name = e.tag[1:].split("}", 1)
+        tax = ("us-gaap" if "fasb.org/us-gaap" in ns else "ifrs-full" if "xbrl.ifrs.org" in ns else "dei" if "xbrl.sec.gov/dei" in ns
+               else "srt" if "fasb.org/srt" in ns else "own")
+        try:
+            v = float(e.text.strip())
+        except ValueError:
+            continue
+        st, en = ctx[e.get("contextRef")]
+        row = dict(end=en, val=v, form=form, filed=filed, accn=accn, **({"start": st} if st else {}))
+        rows = out.setdefault(tax, {}).setdefault(name, {"units": {}})["units"].setdefault(units.get(e.get("unitRef"), ""), [])
+        if row not in rows:
+            rows.append(row)
+    _INST[url] = out
+    return out
+
+
+def add_missing_reports(cik, facts, asof, n=2):
+    """The SEC's companyfacts can lag or leave out a report (Toyota's 20-F of June 2026 is missing from it). For each of
+    the newest n annual reports filed by asof that it lacks, the report's own XBRL file is read and its facts added."""
+    have = {}
+    for t in facts.values():
+        for v in t.values():
+            for rows in v.get("units", {}).values():
+                for r in rows:
+                    have[r.get("accn")] = have.get(r.get("accn"), 0) + 1
+    added = []
+    try:
+        reports = [f for f in all_filings(cik) if f["form"] in ANNUAL and f["filingDate"] <= asof][:n]
+    except Exception:
+        return added
+    for f in reports:
+        if have.get(f["accessionNumber"], 0) >= 100:   # a report companyfacts holds in full (a full report has hundreds)
+            continue
+        url = instance_url(cik, f)
+        got = instance_facts(url, f["form"], f["filingDate"], f["accessionNumber"]) if url else {}
+        n = 0
+        for tax in ("us-gaap", "ifrs-full", "dei"):
+            for name, v in got.get(tax, {}).items():
+                for unit, rows in v["units"].items():
+                    old = facts.setdefault(tax, {}).setdefault(name, {"units": {}})["units"].setdefault(unit, [])
+                    seen = {(r.get("accn"), r.get("start"), r["end"]) for r in old}
+                    new = [r for r in rows if (r["accn"], r.get("start"), r["end"]) not in seen]
+                    old.extend(new); n += len(new)
+        if n:
+            added.append(f"{f['form']} filed {f['filingDate']} ({n} figures)")
+    return added
+
+
+def own_label_capex(cik, asof, cur):
+    """{fiscal year: (U.S. dollars, label)} of property-and-equipment spending filed under the company's own names, from
+    the newest annual reports filed by asof (each covers three years). Where one name is a total "excluding" a part
+    and another is that part, the two are added; otherwise the largest is the total."""
+    key = (cik, asof)
+    if key in _OWN:
+        return _OWN[key]
+    out = {}
+    try:
+        reports = [f for f in all_filings(cik) if f["form"] in ANNUAL and f["filingDate"] <= asof][:4]
+    except Exception:
+        reports = []
+    for f in reports:
+        url = instance_url(cik, f)
+        own = (instance_facts(url, f["form"], f["filingDate"], f["accessionNumber"]) if url else {}).get("own", {})
+        by_year = {}
+        for name, v in own.items():
+            if not CAPEX_OWN.search(name) or re.search(r"Proceeds|Sale|Disposal", name):
+                continue
+            for r in v["units"].get(cur, []):
+                if not r.get("start"):
+                    continue
+                days = (dt.date.fromisoformat(r["end"]) - dt.date.fromisoformat(r["start"])).days
+                if 340 <= days <= 390:
+                    by_year.setdefault(fiscal_label(r["end"]), {})[name] = (abs(r["val"]), r["start"], r["end"])
+        for y, names in by_year.items():
+            if y in out:
+                continue    # a newer report already gave this year (restated figures win)
+            parts = [n for n in names if "Excluding" in n]
+            if parts:
+                tail = parts[0].split("Excluding", 1)[1]
+                pick = [parts[0]] + [n for n in names if n != parts[0] and tail[:20] and tail[:20] in n]
+            else:
+                pick = [max(names, key=lambda n: names[n][0])]
+            v = sum(names[n][0] for n in pick)
+            _, st, en = names[pick[0]]
+            rate = fx_rate(cur, st, en)
+            if rate:
+                out[y] = (v * rate, " + ".join(pick))
+    _OWN[key] = out
+    return out
+
+
 def fiscal_label(end):
     """Fiscal year label from the period end (a year ending Jan 2016 is fiscal 2015)."""
     return (dt.date.fromisoformat(end) - dt.timedelta(days=92)).year
@@ -502,6 +646,11 @@ def history(facts, asof, cik=None):
             debt[y], debt_basis[y] = (noncur or 0) + (cur or 0), "reported"
     h["debt"], h["debt_basis"] = debt, debt_basis
     h["cash_total"] = {y: v + (h["st_investments"].get(y) or 0) for y, v in h["cash"].items()}
+    if cik and any(h["capex"].get(y) is None for y in years[-5:]):
+        for y, (v, label) in own_label_capex(cik, asof, h["currency"]).items():
+            if y in years and h["capex"].get(y) is None:
+                h["capex"][y] = v
+                h.setdefault("_source", {}).setdefault("capex", {})[y] = f"the company's own label in its annual report's XBRL: {label}"
     mineral = []
     for y in years:
         if h["capex"].get(y) is None and h["capex_mineral"].get(y) is not None:
@@ -1571,6 +1720,7 @@ def build(cik, date, price=None, ticker=None):
         # no financial figures filed in a form the SEC reads (a new shell, a fund): the pack is built with none, so
         # the tests that need figures fail for missing evidence and the research ends in a verdict, not a crash
         facts = {}
+    added_reports = add_missing_reports(cik, facts, date)
     MAIN[0] = cik
     h = history(facts, date, cik=cik)
     m = metrics(h)
@@ -1816,6 +1966,7 @@ def build(cik, date, price=None, ticker=None):
                      tickers=sub.get("tickers"), sic=sic, sic_description=sub.get("sicDescription"), bank_or_insurer=bank),
         price=price, years_of_history=m["years_of_history"],
         reporting_currency=h["currency"],
+        **({"reports_read_from_their_own_xbrl": added_reports} if added_reports else {}),
         **({"currency_note": f"The company reports in {h['currency']}. Every amount here is in U.S. dollars: amounts over a year at that "
                              "year's average daily exchange rate, amounts on a date at that date's rate (Yahoo Finance daily rates). "
                              "Share counts are the company's own shares; Test 7 turns them into listed shares."} if h["currency"] != "USD" else {}),
