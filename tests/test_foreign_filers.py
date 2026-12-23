@@ -88,3 +88,44 @@ def test_display_names_drop_the_receipt_wording():
     assert tri.display_name("Energy Transfer LP Common Units") == "Energy Transfer LP"
     assert tri.display_name("VOC Energy Trust Units of Beneficial Interest") == "VOC Energy Trust"
     assert tri.display_name("UnitedHealth Group Incorporated Common Stock (DE)") == "UnitedHealth Group Incorporated"
+
+
+INSTANCE = b"""<?xml version="1.0"?>
+<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi"
+      xmlns:ifrs-full="https://xbrl.ifrs.org/taxonomy/2025-03-27/ifrs-full" xmlns:tm="http://www.toyota.example/2026"
+      xmlns:iso4217="http://www.xbrl.org/2003/iso4217">
+  <context id="FY25"><entity><identifier scheme="x">1</identifier></entity><period><startDate>2025-04-01</startDate><endDate>2026-03-31</endDate></period></context>
+  <context id="FY24"><entity><identifier scheme="x">1</identifier></entity><period><startDate>2024-04-01</startDate><endDate>2025-03-31</endDate></period></context>
+  <context id="FY25seg"><entity><identifier scheme="x">1</identifier><segment><xbrldi:explicitMember dimension="a">b</xbrldi:explicitMember></segment></entity><period><startDate>2025-04-01</startDate><endDate>2026-03-31</endDate></period></context>
+  <unit id="JPY"><measure>iso4217:JPY</measure></unit>
+  <ifrs-full:Revenue contextRef="FY25" unitRef="JPY" decimals="-6">50684952000000</ifrs-full:Revenue>
+  <ifrs-full:Revenue contextRef="FY25seg" unitRef="JPY" decimals="-6">1000</ifrs-full:Revenue>
+  <tm:PurchaseOfPropertyPlantAndEquipmentExcludingEquipmentLeasedToOthersClassifiedAsInvestingActivities contextRef="FY25" unitRef="JPY">-2148192000000</tm:PurchaseOfPropertyPlantAndEquipmentExcludingEquipmentLeasedToOthersClassifiedAsInvestingActivities>
+  <tm:PurchaseOfEquipmentLeasedToOthersClassifiedAsInvestingActivities contextRef="FY25" unitRef="JPY">-2766352000000</tm:PurchaseOfEquipmentLeasedToOthersClassifiedAsInvestingActivities>
+  <tm:ProceedsFromSalesOfPropertyPlantAndEquipmentExcludingEquipmentLeasedToOthersClassifiedAsInvestingActivities contextRef="FY25" unitRef="JPY">50000000000</tm:ProceedsFromSalesOfPropertyPlantAndEquipmentExcludingEquipmentLeasedToOthersClassifiedAsInvestingActivities>
+</xbrl>"""
+
+
+def fake_sec(monkeypatch):
+    evidence._INST.clear(); evidence._OWN.clear()
+    monkeypatch.setattr(evidence, "sec", lambda url, raw=False: INSTANCE)
+    monkeypatch.setattr(evidence, "instance_url", lambda cik, f: "https://example/x_htm.xml")
+    monkeypatch.setattr(evidence, "all_filings", lambda cik: [dict(form="20-F", filingDate="2026-06-10", accessionNumber="0001-26-1")])
+
+
+def test_a_report_missing_from_companyfacts_is_read_from_its_own_xbrl(monkeypatch):
+    fake_sec(monkeypatch)
+    f = {"ifrs-full": {"Revenue": {"units": {"JPY": [row(48_000e9, "2025-03-31", "2024-04-01", accn="old")]}}}}
+    assert evidence.add_missing_reports("1", f, "2026-12-18") == ["20-F filed 2026-06-10 (1 figures)"]
+    rows = f["ifrs-full"]["Revenue"]["units"]["JPY"]
+    assert [r["val"] for r in rows if r["end"] == "2026-03-31"] == [50684952000000.0]     # the segment line is not taken
+    assert "tm" not in f and "own" not in f                                              # own names never mix with standard ones
+
+
+def test_spending_under_the_companys_own_label(monkeypatch):
+    fake_sec(monkeypatch)
+    monkeypatch.setattr(evidence, "fx_rate", lambda cur, start, end: 0.0065)
+    got = evidence.own_label_capex("1", "2026-12-18", "JPY")
+    v, label = got[2025]
+    assert round(v) == round((2148192e6 + 2766352e6) * 0.0065)     # the "excluding" total plus the part it excludes
+    assert "Proceeds" not in label
