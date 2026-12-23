@@ -1390,8 +1390,9 @@ def build(cik, date, price=None, ticker=None):
             v = [pm[key].get(y) for _, pm in peer_mets.values() if pm.get(key, {}).get(y) is not None]
             if len(v) >= 5:
                 med[y] = pct(v, .5)
-        return sum(1 for y, r in m[key].items() if y in med and r < med[y]), len(med), \
-            sum(1 for y, r in m[key].items() if y in med and r >= med[y])
+        # only years where the company has a figure too: a year it has none is not a year compared
+        both = [y for y, r in m[key].items() if y in med and r is not None]
+        return sum(1 for y in both if m[key][y] < med[y]), len(both), sum(1 for y in both if m[key][y] >= med[y])
     opinc_med_negative = any(
         pct([pm["operating_income_by_year"].get(y) for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None], .5) < 0
         for y in yrs if len([1 for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None]) >= 5)
@@ -1566,9 +1567,12 @@ def build(cik, date, price=None, ticker=None):
             "step 5: value >= 0, or value >= peer_median", None if m["operating_income_trend"] is None else
             (m["operating_income_trend"] >= 0 or bool(ge(m["operating_income_trend"], s_trend, "peer_median"))), s_trend),
         row(6, "revenue_growth_10y (yearly rate over the window)", m["revenue_growth_10y"], "context", None, s_rg),
-        row(2, "roic_years_at_or_above_peer_median (returns held above competitors: measurable moat evidence for step 2)", roic_above,
+        row(2, "roic_years_at_or_above_peer_median (returns held above competitors: measurable moat evidence for step 2)",
+            roic_above if roic_cmp else None,
             "context; above the peer median in at least 8 of every 10 years compared counts as measurable evidence", None,
-            dict(years_compared=roic_cmp), basis="peer"),
+            dict(years_compared=roic_cmp), basis="peer" if roic_cmp else "data gap",
+            calc="" if roic_cmp else "can't be worked out: no year has both the company's return on invested capital and enough "
+                                     "competitors' figures (it is undefined when invested capital is zero or negative)"),
     ]
     before = [f for f in filings if f["filingDate"] <= date]
     tenks = [f for f in before if f["form"] in ANNUAL]

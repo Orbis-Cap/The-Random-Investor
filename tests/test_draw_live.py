@@ -39,6 +39,8 @@ class LiveDraw(unittest.TestCase):
             if "finnhub" in url:
                 if finnhub is None: raise OSError("no finnhub")
                 return json.dumps(finnhub).encode() if raw else finnhub
+            if url.endswith("company_tickers.json"):
+                return {}                     # no SEC records: every stock stays in, none counted as unchecked
             if url.endswith("/info"):
                 return {"genesis_time": 1692803367, "period": 3, "hash": draw.DRAND, "public_key": "pk"}
             raise AssertionError(url)

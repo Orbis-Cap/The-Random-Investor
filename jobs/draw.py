@@ -58,6 +58,23 @@ def us_exchange(ticker):
     return None
 
 
+def sec_exchange(ticker):
+    """A second source for the U.S. exchange: the SEC's ticker list, which names it ('NYSE', 'Nasdaq', 'CBOE')."""
+    try:
+        t = get("https://www.sec.gov/files/company_tickers_exchange.json")
+        i, x = t["fields"].index("ticker"), t["fields"].index("exchange")
+        return next((r[x] for r in t["data"] if (r[i] or "").upper() == ticker.replace(".", "-") and r[x] and r[x] != "OTC"), None)
+    except Exception as e:
+        print("SEC exchange lookup failed:", e)
+    return None
+
+
+def _us_name(x):
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    from tri import us_exchange_name
+    return us_exchange_name(x)
+
+
 def open_request(evs):
     """The latest draw_request with no draw or draw_void after it, or None."""
     req = None
@@ -196,13 +213,15 @@ def main():
             prof = get(f"https://finnhub.io/api/v1/stock/profile2?symbol={ticker}&token={os.environ['FINNHUB_API_KEY']}")
         except Exception as e:
             print("profile lookup failed:", e)
-    us = us_exchange(ticker)
+    us = us_exchange(ticker) or sec_exchange(ticker)
     home = prof.get("exchange")
+    if not us and home and _us_name(home):   # Finnhub's home exchange is a U.S. one: that is the U.S. listing
+        us, home = home, None
     redraw = any(e["type"] == "draw" and e["id"] == cid for e in evs)
     add(dict(type="draw", date=d, id=cid, cik=cik, ticker=ticker, name=name, redraw=redraw, request_seq=req["seq"], kind=req["kind"],
              timing=dict(requested_at=req["requested_at"], request_on_record_at=pushed, round_published_at=_iso(round_t)),
-             sector=prof.get("finnhubIndustry"), exchange=us or home,
-             **({"home_exchange": home} if home and us and home.split()[0].upper() not in us.upper() else {}),
+             sector=prof.get("finnhubIndustry"), exchange=us,
+             **({"home_exchange": home} if home and not (us and _us_name(home) == _us_name(us)) else {}),
              market_cap=(prof.get("marketCapitalization") or 0) * 1e6 or None,
              seed=dict(method="drand", **beacon, universe_seq=u["seq"], digest=digest, index=int(digest, 16) % len(symbols), n=len(symbols))))
     out = os.environ.get("GITHUB_OUTPUT")
