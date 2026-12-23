@@ -32,15 +32,14 @@ def test_planted_problems_are_caught(tmp_path):
     _write(r, "data/HANDOVER.md", "notes")
     found = "\n".join(public_check.scan(r, env={"ADMIN_PATH": "/s3cr3t-desk-path"}))
     for want in ["GitHub token", "secret ADMIN_PATH", "email address", "held comments path", "sealed private row",
-                 "carries ['ip_hash']", "company-website document", ".pdf file", "internal or secret file"]:
+                 "comments don't belong", "company-website document", ".pdf file", "internal or secret file"]:
         assert want in found, want
 
 
 def test_zipped_lists_pictures_and_prices_are_searched(tmp_path):
     r = str(tmp_path)
     _write(r, "data/prices/CIK1.csv", "date,close\n2026-01-01,sk-or-v1-" + "a" * 40)
-    _write(r, "site/data/comments.js", "window.TRI_COMMENTS={};")
-    os.makedirs(os.path.join(r, "site/img"))
+    os.makedirs(os.path.join(r, "site/img")); os.makedirs(os.path.join(r, "site/data"))
     open(os.path.join(r, "site/data/list.txt.gz"), "wb").write(gzip.compress(b"AAPL\nme@gmail.com\n"))
     open(os.path.join(r, "site/img/a.jpg"), "wb").write(b"\xff\xd8\xff\xe1\x00\x20Exif\0\0GPS")
     open(os.path.join(r, "site/img/b.webp"), "wb").write(b"RIFF\0\0\0\0WEBPVP8 a@b.cd ghp_" + b"C" * 36)
@@ -55,16 +54,20 @@ def test_zipped_lists_pictures_and_prices_are_searched(tmp_path):
 def test_filings_quoted_in_research_may_name_emails(tmp_path):
     r = str(tmp_path)
     _write(r, "research/CIK1/2026-01-01-pack.json", '{"text": "Investor relations: ir@company.com"}')
-    _write(r, "site/data/comments.js", "window.TRI_COMMENTS={};")
     assert public_check.scan(r, env={}) == []
 
 
-def test_visitor_comments_cannot_block_deploys(tmp_path):
+def test_visitor_comments_stay_out_of_the_public_files(tmp_path):
+    # A comment the owner removes must not live on in the public history or the monthly copies
     r = str(tmp_path)
-    rows = [{"id": "1", "name": "A", "body": "mail me at a@gmail.com, ghp_" + "B" * 36 + " comments/held/x", "at": "x"}]
-    _write(r, "site/data/comments.js", "window.TRI_COMMENTS=" + json.dumps({"CIK1": rows}) + ";")
+    _write(r, "site/index.html", "<p>ok</p>")
     assert public_check.scan(r, env={}) == []
-    assert public_check.scan(r, env={"DESK_KEY": "B" * 36})            # a real secret value still stops it
+    _write(r, "site/data/comments.js", "window.TRI_COMMENTS={};")
+    assert len(public_check.scan(r, env={})) == 1
+    root = os.path.join(os.path.dirname(__file__), "..")
+    assert not os.path.exists(os.path.join(root, "site", "data", "comments.js"))
+    for f in ("tools/tri.py", "site/index.html", "site/js/app.js"):
+        assert "TRI_COMMENTS" not in open(os.path.join(root, f), encoding="utf-8").read(), f
 
 
 def test_working_branches_use_none_of_the_days_deploys():
