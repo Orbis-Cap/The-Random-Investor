@@ -222,7 +222,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
   <p>Only I can see this page. Whatever I save here is checked, sealed into the public record and shown on the site within a few minutes.</p></div>
   <div class="foldall"><button class="btn small" type="button" id="openAll">Expand all</button><button class="btn small" type="button" id="shutAll">Collapse all</button></div>
 </div>
-<div class="updated" id="updated" role="status" hidden><span>The site has been rebuilt since this page was opened. Reloading shows the newest record; anything typed here and not saved is lost.</span><button class="btn small" type="button" id="reload">Reload the desk</button></div>
+<div class="updated" id="updated" role="status" hidden><span>The site has been rebuilt since this page was opened. Reloading shows the newest record. What I typed and haven't saved stays in this browser.</span><button class="btn small" type="button" id="reload">Reload the desk</button></div>
 
 <div class="panel" id="panel-today" role="tabpanel" aria-labelledby="tab-today">
 <nav class="tiles" aria-label="At a glance">
@@ -481,6 +481,38 @@ const radio = name => (document.querySelector(`input[name="${name}"]:checked`) |
 const byName = (a, b) => String(a.name || a.ticker).localeCompare(String(b.name || b.ticker), "en", {sensitivity: "base"});   // every company list is A to Z
 const label = p => `${esc(p.name)} (${esc(p.ticker)})`;
 
+// ---------- What I type stays in this browser until I save it or discard it, so a reload or a closed tab loses nothing.
+// Each form registers KEEP[kind]: read() gives [key, values, worth keeping] per form that is ready; title, open and clear are for the list on Today.
+const DRAFT_KEY = "tri-desk-draft:", KEEP = {}, keepBase = {}, keepLast = {};
+let keepFails = false, deskReady = false;
+const getDraft = key => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY + key)); } catch { return null; } };
+const dropDraft = key => { delete keepLast[key]; try { localStorage.removeItem(DRAFT_KEY + key); } catch {} };
+const allDrafts = () => { try { return Object.keys(localStorage).filter(k => k.startsWith(DRAFT_KEY)).map(k => [k.slice(DRAFT_KEY.length), getDraft(k.slice(DRAFT_KEY.length))]).filter(([, d]) => d && d.v); } catch { return []; } };
+const draftNow = key => { const x = KEEP[key.split(":")[0]].read().find(([k]) => k === key); return x && JSON.stringify(x[1]); };
+function keep() {
+  let list = false; keepFails = false;
+  for (const kind of Object.values(KEEP)) for (const [key, v, worth] of kind.read()) {
+    const now = JSON.stringify(v);
+    if (!worth || now === keepBase[key]) { if (key in keepLast) { dropDraft(key); list = true; } continue; }   // only what this page kept itself: another open desk may have its own
+    if (now === keepLast[key]) continue;
+    try { localStorage.setItem(DRAFT_KEY + key, JSON.stringify({at: Date.now(), v})); list ||= !(key in keepLast); keepLast[key] = now; } catch { keepFails = true; }
+  }
+  if (list && deskReady) nShow();
+}
+// What was kept for a form, and from now on this page looks after it
+function takeDraft(key) { const d = getDraft(key); if (d && d.v) keepLast[key] = JSON.stringify(d.v); return d && d.v ? d : null; }
+// The form it belongs to is gone (a company no longer held, a letter already published): the words stay readable on Today
+function strayDraft(key, d) { try { localStorage.setItem(DRAFT_KEY + "stray:" + key + ":" + d.at, JSON.stringify(d)); dropDraft(key); } catch {} }
+const putBack = (el, d, more = "") => status(el, "wait", `<b>Not saved yet.</b> This is what I typed on ${esc(when(d.at))}.${more}`);
+const picksOption = (sel, v) => [...$(sel).options].some(o => o.value === v);
+document.addEventListener("input", keep);
+for (const e of ["change", "click"]) document.addEventListener(e, () => setTimeout(keep));   // after the form's own handler
+window.addEventListener("beforeunload", e => { keep(); if (keepFails) e.preventDefault(); });   // asks only if this browser can't keep it
+
+// ---------- What each list on Today rests on: loading, done or failed. "Nothing needs me" is only said when every one was read
+const CHECKS = {comments: ["the comments", () => loadHeld()], letters: ["the annual letters", () => lYears()], research: ["the unfinished research", () => oLoad()], jobs: ["the automatic jobs", () => jLoad()]}, checkState = {comments: "loading", letters: "loading", research: "loading", jobs: "loading"};
+function checked(what, how) { checkState[what] = how; if (deskReady) nShow(); }
+
 // ---------- Fold: each card opens and shuts; the choice is remembered on this device
 const FOLD_KEY = "tri-desk-fold-2";   // new with the tabs: folds remembered from the one long page don't fit them
 const foldState = (() => { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || "{}"); } catch { return {}; } })();
@@ -677,13 +709,34 @@ document.addEventListener("click", async e => {
     status(st, "ok", "<b>Started.</b> A fresh research run, with the second AI's review, takes 30 to 60 minutes. If they agree this time, the verdict appears here.");
   } catch (err) { status(st, "err", `<b>Not started.</b> ${esc(err.message)}`); b.disabled = false; }
 });
-let cur = null;
+let cur = null, formId = "";   // formId: the company the open form was made for
 let drafted = {};   // which of my notes were drafted from an AI answer: shown on the record as "drafted with AI help"
 document.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (!b || !b.closest("#pending")) return; cur = D.picks.find(p => p.id === b.dataset.id); openForm(); });
-$("#fCancel").onclick = () => { $("#form").hidden = true; cur = null; };
+$("#fCancel").onclick = () => { keep(); $("#form").hidden = true; cur = null; formId = ""; };
+const draftedFor = pm => Object.fromEntries(Object.entries(drafted).filter(([k]) => k.startsWith("pm_") === pm));
+KEEP.decide = {
+  read: () => formId && !$("#form").hidden ? [["decide:" + formId, {ai: aiSays(cur), tests: mine(), overall: radio("overall") || "", notes: Object.fromEntries($$("#fTests [data-n]").map(t => [t.dataset.n, t.value]).filter(([, x]) => x)),
+    reason: $("#fReason").value, comment: $("#fComment").value, drafted: draftedFor(false)}, true]] : [],
+  title: key => { const p = pickById(key.slice(7)); return "My decision" + (p ? " on " + label(p) : ""); },
+  open: key => { cur = pickById(key.slice(7)); openForm(); },
+  clear: key => { if (formId === key.slice(7)) openForm(); }
+};
+const aiSays = p => p.ai ? [p.ai.result, ...KEYS.map(k => (p.criteria[k] || [])[0] || "")].join() : "";
+function formBack() {   // what I had typed for this company, over the fresh form
+  const key = "decide:" + formId; keepBase[key] = draftNow(key);
+  const d = takeDraft(key); if (!d) return;
+  const v = d.v, same = v.ai === aiSays(cur);
+  if (same) {
+    for (const [k, x] of Object.entries(v.tests)) if (x) { const i = $(`#t-${k}-${x === "pass" ? "p" : "f"}`); i.checked = true; i.dispatchEvent(new Event("change", {bubbles: true})); }
+    if (v.overall) $(v.overall === "pass" ? "#oPass" : "#oFail").checked = true;
+  }
+  for (const [k, x] of Object.entries(v.notes)) { const t = $(`#fTests [data-n="${k}"]`); if (t) { t.value = x; grow(t); } }
+  $("#fReason").value = v.reason; $("#fComment").value = v.comment; Object.assign(drafted, v.drafted); $$("#fReason, #fComment").forEach(grow);
+  putBack($("#fStatus"), d, same ? "" : " The AI's verdict has changed since, so my words are back but not my Pass and Fail calls.");
+}
 function openForm() {
   for (const k of Object.keys(drafted)) if (!k.startsWith("pm_")) delete drafted[k];
-  const f = $("#form"); f.hidden = false; clear($("#fStatus")); $("#make").disabled = false; go("decide"); setShut($("#decide"), false);
+  const f = $("#form"); f.hidden = false; formId = ""; clear($("#fStatus")); $("#make").disabled = false; go("decide"); setShut($("#decide"), false);
   const split = (cur.stalemates || []).length > 0;
   $("#fTitle").textContent = `${cur.name} (${cur.ticker})`;
   const A = cur.ai, noAi = '<span class="pill flag">No AI verdict</span>';
@@ -704,7 +757,7 @@ function openForm() {
   if (A) $(A.result === "pass" ? "#oPass" : "#oFail").checked = true; else $$('input[name="overall"]').forEach(x => x.checked = false);   // no AI view: nothing is pre-chosen
   $("#fReason").value = ""; $("#fComment").value = "";
   $$("#form .suggest").forEach(x => x.classList.add("hide")); $$("#form .pstat").forEach(x => x.textContent = "");
-  showFlag();
+  formId = cur.id; formBack(); showFlag();
   $("#fAiSum").hidden = true;
   const resName = A ? A.research : ((cur.stalemates || []).at(-1) || {}).research;
   $("#fReview").hidden = true;
@@ -760,8 +813,10 @@ document.addEventListener("change", e => { if (cur && (e.target.name || "").matc
 
 // ---------- Saving: through the signed-in server function; the build job checks every entry fully
 // Every save adds a line to the record that can't be edited afterwards, so each one asks first (asked: the button already did)
-async function save(obj, el, name, done, asked) {
+// key: the kept text this entry was made from (KEEP), let go once it is saved
+async function save(obj, el, name, done, asked, key) {
   if (!asked && !confirm("Add this to the record? It can't be edited or deleted afterwards, only put right by a new entry.")) { clear(el); return; }
+  const typed = key && draftNow(key);
   status(el, "wait", "Saving…");
   try {
     const r = await fetch("/api/admin?action=save", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({entry: obj, name})});
@@ -769,7 +824,9 @@ async function save(obj, el, name, done, asked) {
     if (!r.ok) throw new Error(j.error || ("the server answered " + r.status));
     watchSite();
     status(el, "ok", "<b>Saved.</b> It shows on the site once it has been checked and added to the record, usually within five minutes.");
+    if (key) keepBase[key] = typed;
     if (done) done();
+    keep();
   } catch (e) {
     status(el, "err", `<b>Not saved.</b> ${esc(e.message)}. Nothing was lost on this page; try again in a minute.
       <details><summary>Show the entry that wasn't saved</summary><pre>${esc(JSON.stringify(obj, null, 2))}</pre></details>`);
@@ -799,7 +856,7 @@ $("#make").onclick = () => {
   save(ev, st, `owner-${cur.id}-${today}.json`, () => {
     $("#make").disabled = true; markSent(ev.id); decideCount(); nShow(); remShow();
     $$("#pending [data-id], #pending [data-retry], #pending [data-rerun]").forEach(b => { if (Object.values(b.dataset).includes(ev.id)) b.disabled = true; });
-  });
+  }, false, "decide:" + ev.id);
 };
 
 // ---------- Draw
@@ -837,18 +894,18 @@ $("#pForm").addEventListener("submit", async e => {
 const threadName = t => { if (t === "general") return "the general discussion"; const p = D.picks.find(x => x.id === t); return p ? label(p) : esc(t); };
 let heldCount = null;   // null until known
 async function loadHeld() {
-  const box = $("#held");
+  const box = $("#held"); checkState.comments = "loading";
   try {
     const r = await fetch("/api/admin?action=held", {credentials: "same-origin"}); const j = await r.json();
     if (!r.ok) throw new Error(j.error || r.status);
-    $("#tComments b").textContent = j.comments.length; $("#tComments").classList.toggle("alert", j.comments.length > 0); heldCount = j.comments.length + j.locked; badge("comments", heldCount); nShow(); remShow();
+    $("#tComments b").textContent = j.comments.length; $("#tComments").classList.toggle("alert", j.comments.length > 0); heldCount = j.comments.length + j.locked; checkState.comments = "done"; badge("comments", heldCount); nShow(); remShow();
     box.innerHTML = j.comments.length ? j.comments.map(c => `<div class="citem"><div class="meta"><b>${esc(c.name)}</b>${c.reply ? " (a reply)" : ""} on ${threadName(c.thread)} · ${fmt(String(c.at).slice(0, 10))}</div>
       <p class="body">${esc(c.body)}</p>${c.reported ? `<p class="why">Reported by ${c.reported.times === 1 ? "one visitor" : c.reported.times + " visitors"}, first on ${fmt(String(c.reported.at).slice(0, 10))}. It is still on the page.${c.reported.own ? " One report came from the same internet connection as the comment, so the writer may want it gone." : ""}${c.reported.read ? " I approved this one myself before." : " The AI approved it."}</p>` : c.why ? `<p class="why">Why it was held: ${esc(c.why)}</p>` : ""}
       <div class="actions">${(c.reported ? [["keep", "Approve again", ""], ["remove", "Remove", " danger"]] : [["approve", "Approve", ""], ["reject", "Reject", " danger"]])
         .map(([d, t, k]) => `<button class="btn small${k}" data-mod="${d}" data-t="${esc(c.thread)}" data-c="${esc(c.id)}">${t}</button>`).join("")}</div>
       <div class="status" data-res="${esc(c.id)}"></div></div>`).join("") : '<p class="empty">Nothing is waiting: no comment is held and none is reported.</p>';
     if (j.locked) box.insertAdjacentHTML("afterbegin", `<p class="empty">${j.locked} held comment${j.locked === 1 ? "" : "s"} couldn't be opened: they were locked with a different key. Put the old desk address (or old DESK_KEY) in the Vercel variable DESK_KEY_OLD and reload. They are kept safe meanwhile.</p>`);
-  } catch (err) { $("#tComments b").textContent = "?"; box.innerHTML = `<p class="empty">Couldn't load them just now (${esc(err.message)}). Reload the page to try again.</p>`; }
+  } catch (err) { heldCount = null; badge("comments", 0); checked("comments", "failed"); $("#tComments b").textContent = "?"; $("#tComments").classList.remove("alert"); box.innerHTML = `<p class="empty">Couldn't load them just now (${esc(err.message)}). Reload the page to try again.</p>`; }
 }
 document.addEventListener("click", async ev => {
   const b = ev.target.closest("[data-mod]"); if (!b) return;
@@ -894,8 +951,23 @@ $("#rMake").onclick = () => {
   const ev = {type: "review", date: today, portfolio: "wc", id: $("#rId").value, kind: $("#rKind").value, result: sell ? "exit" : "hold", note};
   if (sell) ev.rule = rule; else { ev.test7 = radio("rT7"); ev.margin_of_safety = Math.round((+$("#rMos").value || 0) * 10) / 1000; }
   if (+$("#rPx").value) ev.price = +$("#rPx").value;
-  save(ev, st, `review-${ev.id}-${today}.json`, () => { reviewed.add(ev.id); badge("holdings", rDue.filter(r => !reviewed.has(r.id)).length); nShow(); });
+  save(ev, st, `review-${ev.id}-${today}.json`, () => { reviewed.add(ev.id); badge("holdings", rDue.filter(r => !reviewed.has(r.id)).length); nShow(); }, false, "review");
 };
+KEEP.review = {
+  ready: false,
+  read: () => KEEP.review.ready ? [["review", {id: $("#rId").value, kind: $("#rKind").value, res: radio("rRes"), rule: $("#rRule").value, t7: radio("rT7"), mos: $("#rMos").value, px: $("#rPx").value, note: $("#rNote").value}, Boolean($("#rNote").value.trim() || $("#rMos").value || $("#rPx").value)]] : [],
+  title: (key, v) => { const p = pickById(v.id); return "My review" + (p ? " of " + label(p) : ""); }, open: () => go("review"),
+  clear: () => { $("#rNote").value = $("#rMos").value = $("#rPx").value = ""; }
+};
+{
+  const d = getDraft("review"), v = d && d.v;
+  if (v && !picksOption("#rId", v.id)) strayDraft("review", d);
+  else if (v) {
+    takeDraft("review"); $("#rId").value = v.id; $("#rKind").value = v.kind; $(v.res === "sell" ? "#rSell" : "#rKeep").checked = true; $("#rRule").value = v.rule; $(v.t7 === "fail" ? "#rT7f" : "#rT7p").checked = true;
+    $("#rMos").value = v.mos; $("#rPx").value = v.px; $("#rNote").value = v.note; rSync(); putBack($("#rStatus"), d);
+  }
+  KEEP.review.ready = true;
+}
 
 $("#rRead").onclick = async () => {
   const b = $("#rRead"), st = $("#rStatus"); b.disabled = true; status(st, "wait", "Starting…");
@@ -926,6 +998,18 @@ function pmShow() {
 if (!sales.length) { $("#mNone").classList.remove("hide"); $("#mForm").classList.add("hide"); }
 pmList(false); $("#mSale").onchange = pmShow;
 $$("#mLesson, #mText").forEach(addPolish);
+KEEP.lesson = {
+  ready: false,
+  read: () => KEEP.lesson.ready ? [["lesson", {sale: $("#mSale").value, lesson: $("#mLesson").value, text: $("#mText").value, drafted: draftedFor(true)}, Boolean($("#mLesson").value.trim() || $("#mText").value.trim())]] : [],
+  title: (key, v) => { const m = sales.find(x => saleKey(x) === v.sale); return "A post-mortem" + (m ? " on " + label(m) : ""); }, open: () => go("lessons"),
+  clear: () => { $("#mLesson").value = $("#mText").value = ""; delete drafted.pm_lesson; delete drafted.pm_text; }
+};
+{
+  const d = getDraft("lesson"), v = d && d.v;
+  if (v && !picksOption("#mSale", v.sale)) strayDraft("lesson", d);
+  else if (v) { takeDraft("lesson"); $("#mSale").value = v.sale; $("#mLesson").value = v.lesson; $("#mText").value = v.text; Object.assign(drafted, v.drafted); pmShow(); putBack($("#mStatus"), d); }
+  KEEP.lesson.ready = true;
+}
 $("#mMake").onclick = async () => {
   const st = $("#mStatus"), m = sales.find(x => saleKey(x) === $("#mSale").value), lesson = $("#mLesson").value.trim(), text = $("#mText").value.trim(), b = $("#mMake");
   if (!m) return status(st, "err", "Pick the sale this is about.");
@@ -938,40 +1022,52 @@ $("#mMake").onclick = async () => {
   await save(ev, st, `post-mortem-${m.id}-${m.date}.json`, () => {
     pmSent[saleKey(m)] = Date.now(); try { localStorage.setItem(PM_KEY, JSON.stringify(pmSent)); } catch {}
     $("#mLesson").value = ""; $("#mText").value = ""; delete drafted.pm_lesson; delete drafted.pm_text; $$("#lessons .pstat").forEach(x => x.textContent = ""); pmList();
-  });
+  }, false, "lesson");
   b.disabled = false;
 };
 
 // ---------- The annual letter: numbers worked out by the desk's server when I open it (api/_letter.js), words by me, drafts in the private repo
-let lFresh = "", lSha = "", lSaved = "", lCur = "";
+let lFresh = "", lSha = "", lSaved = "", lCur = "", lReady = false;
 let lettersDue = [];
 const lDirty = () => $("#lText").value !== lSaved;
+KEEP.letter = {
+  read: () => lReady ? [["letter:" + lCur, {text: $("#lText").value, sha: lSha}, lDirty()]] : [],
+  title: key => `The ${esc(key.slice(7))} letter`,
+  open: key => { const y = key.slice(7); go("letter"); if (lCur !== y && picksOption("#lYear", y)) { $("#lYear").value = y; lOpen(y); } },
+  clear: key => { if (lReady && "letter:" + lCur === key) { $("#lText").value = lSaved; clear($("#lStatus")); } }
+};
 async function lOpen(y) {
-  lCur = y; $("#lState").textContent = "Loading…"; clear($("#lStatus")); $$("#letter .btn").forEach(b => b.disabled = true);
+  keep(); lReady = false; lCur = y; $("#lState").textContent = "Loading…"; clear($("#lStatus")); $$("#letter .btn").forEach(b => b.disabled = true);
   try {
     const j = await deskApi("letter&year=" + y);
     if (lCur !== y) return;
     lFresh = j.fresh; lSha = j.sha || ""; $("#lText").value = lSaved = j.draft ? j.draft.text : lFresh;
     $("#lState").textContent = j.draft ? "My draft, saved " + when(j.draft.at) : "Not started: only the numbers are filled in";
     $$("#letter .btn").forEach(b => b.disabled = false);
+    const d = takeDraft("letter:" + y);
+    if (d && d.v.text !== lSaved) {   // typed after the last saved draft; a draft saved elsewhere since then is one press away
+      $("#lText").value = d.v.text;
+      putBack($("#lStatus"), d, d.v.sha === lSha ? "" : ` A draft was saved somewhere else since then. ${deed("Use that draft instead", () => { $("#lText").value = lSaved; clear($("#lStatus")); }, true)}`);
+    }
+    lReady = true; keep();
   } catch (e) { $("#lText").value = lSaved = ""; $("#lState").textContent = "Not loaded"; status($("#lStatus"), "err", esc(e.message) + ". Pick the year again to retry."); }
 }
 async function lSave() {
   const text = $("#lText").value, y = lCur, j = await deskApi("letter-draft", {year: y, text, sha: lSha});
-  lSha = j.sha || ""; lSaved = text; $("#lState").textContent = "My draft, saved " + when(j.at);
+  lSha = j.sha || ""; lSaved = text; $("#lState").textContent = "My draft, saved " + when(j.at); keep();
 }
-(async () => {
+async function lYears() {
   let ys;
   try { ys = (await deskApi("letters")).years; }
-  catch (e) { $("#lForm").classList.add("hide"); $("#lNone").classList.remove("hide"); $("#lNone").textContent = `The years couldn't be loaded: ${e.message}. Reload the page to try again.`; return; }
+  catch (e) { $("#lForm").classList.add("hide"); $("#lNone").classList.remove("hide"); $("#lNone").textContent = `The years couldn't be loaded: ${e.message}. Reload the page to try again.`; checked("letters", "failed"); return; }
+  checked("letters", "done");
+  for (const [key, d] of allDrafts()) if (key.startsWith("letter:") && !ys.map(String).includes(key.slice(7))) strayDraft(key, d);   // published meanwhile
+  $("#lForm").classList.toggle("hide", !ys.length); $("#lNone").classList.toggle("hide", ys.length > 0);
   if (!ys.length) { $("#lForm").classList.add("hide"); $("#lNone").classList.remove("hide"); $("#lNone").textContent = (D.letters || []).length ? "Every finished year has its letter." : "No year has finished yet. The first letter can be written in January."; return; }
   $("#lYear").innerHTML = ys.map(y => `<option>${y}</option>`).join(""); lettersDue = ys; nShow(); onTab("writing", () => lOpen(ys[0]));
-})();
-$("#lYear").onchange = e => {
-  if (lDirty() && !confirm("This letter has changes that aren't saved. Leave it anyway?")) { e.target.value = lCur; return; }
-  lOpen(e.target.value);
-};
-window.addEventListener("beforeunload", e => { if (lDirty()) e.preventDefault(); });
+}
+lYears();
+$("#lYear").onchange = e => lOpen(e.target.value);   // unsaved words for the other year are kept and come back with it
 $("#lSave").onclick = async () => {
   status($("#lStatus"), "wait", "Saving…");
   try { await lSave(); status($("#lStatus"), "ok", "<b>Draft saved.</b> Only this desk can read it."); } catch (e) { status($("#lStatus"), "err", "<b>Not saved.</b> " + esc(e.message) + ". My text is still here."); }
@@ -1022,6 +1118,16 @@ function xPick() {   // what can be put right about the entry picked
 }
 const xHow = () => $("#xFigs").classList.toggle("hide", $("#xHowBox").classList.contains("hide") || $("#xHow").value !== "figure");
 $("#xHow").onchange = xHow; $("#xEnt").onchange = xPick;
+// The entry, choice and figures picked: put back once the record has loaded, or after the card was folded
+let xWant = null;
+const xVals = () => ({ent: $("#xEnt").value, how: $("#xHow").value, figs: Object.fromEntries($$("#xFigs [data-fig]").filter(i => i.value !== i.dataset.was).map(i => [i.dataset.fig, i.value]))});
+const xAgain = () => { if (!xWant && xRows && $("#xEnt").value) xWant = xVals(); return xSync(); };
+KEEP.fix = {
+  ready: false,
+  read: () => KEEP.fix.ready ? [["fix", {kind: $("#xKind").value, co: $("#xCo").value, text: $("#xText").value, ...(xWant || xVals())}, Boolean($("#xText").value.trim() || Object.keys((xWant || xVals()).figs).length)]] : [],
+  title: (key, v) => { const p = pickById(v.co); return (v.kind === "correction" ? "A correction" : "A note") + (p ? " about " + label(p) : ""); }, open: () => go("fix"),
+  clear: () => { $("#xText").value = ""; xWant = null; xPick(); }
+};
 async function xSync() {
   const corr = $("#xKind").value === "correction", co = $("#xCo").value;
   $("#xEntBox").classList.toggle("hide", !corr); $("#xLbl").textContent = corr ? "What was wrong, and what is right" : "The note";
@@ -1030,11 +1136,24 @@ async function xSync() {
     await xLoad();
     const rows = xRows.filter(e => (co ? e.id === co : !e.id)).reverse();
     $("#xEnt").innerHTML = rows.map(e => `<option value="${e.seq}">#${e.seq} · ${fmt(e.date)} · ${esc(X_NAME[e.type] || e.type)}${xWhat(e) ? ": " + esc(xWhat(e)) : ""}</option>`).join("") || '<option value="">No entry yet</option>';
+    if (xWant && picksOption("#xEnt", xWant.ent)) {
+      const w = xWant; xWant = null; $("#xEnt").value = w.ent; xPick();
+      if (picksOption("#xHow", w.how)) $("#xHow").value = w.how;
+      for (const [f, x] of Object.entries(w.figs)) { const i = $(`#xFigs [data-fig="${f}"]`); if (i) i.value = x; }
+      return xHow();
+    }
+    xWant = null;
   } catch (e) { $("#xEnt").innerHTML = '<option value="">The record didn\'t load. Reload the page.</option>'; }
   xPick();
 }
-$("#xKind").onchange = $("#xCo").onchange = xSync;
-new MutationObserver(xSync).observe($("#fix"), {attributes: true, attributeFilter: ["class"]}); xSync(); onTab("writing", xSync);
+$("#xKind").onchange = $("#xCo").onchange = () => { xWant = null; xSync(); };
+{
+  const d = getDraft("fix"), v = d && d.v;
+  if (v && !picksOption("#xCo", v.co)) strayDraft("fix", d);
+  else if (v) { takeDraft("fix"); $("#xKind").value = v.kind; $("#xCo").value = v.co; $("#xText").value = v.text; if (v.ent) xWant = {ent: v.ent, how: v.how, figs: v.figs}; putBack($("#xStatus"), d); }
+  KEEP.fix.ready = true;
+}
+new MutationObserver(xAgain).observe($("#fix"), {attributes: true, attributeFilter: ["class"]}); xSync(); onTab("writing", xSync);
 $("#xMake").onclick = async () => {
   const st = $("#xStatus"), corr = $("#xKind").value === "correction", text = $("#xText").value.trim(), id = $("#xCo").value, b = $("#xMake");
   if (corr && $("#xEnt").value === "") return status(st, "err", "Pick the entry to put right.");
@@ -1054,7 +1173,7 @@ $("#xMake").onclick = async () => {
   if (how !== "words" && !confirm(how === "never" ? "Cancel this entry? It stays on the record, and everything since then is worked out as if it never happened." : "Put this right? The old figure stays on the record, and every value since that day is worked out again.")) return;
   const ev = corr ? {type: "correction", date: today, target_seq: +$("#xEnt").value, ...(id ? {id} : {}), ...more, reason: text} : {type: "note", date: today, ...(id ? {id} : {}), text};
   b.disabled = true;
-  await save(ev, st, `${ev.type}-${id || "record"}-${today}.json`, () => { $("#xText").value = ""; }, how !== "words");
+  await save(ev, st, `${ev.type}-${id || "record"}-${today}.json`, () => { $("#xText").value = ""; }, how !== "words", "fix");
   b.disabled = false;
 };
 
@@ -1071,6 +1190,19 @@ const kSync = () => {
   $("#kDateLbl").textContent = a === "late_dividend" ? "Ex-dividend date" : a === "late_split" ? "First day at the new share count" : "Date it took effect";
 };
 $("#kAct").addEventListener("change", kSync); kSync();
+const K_BOXES = ["kId", "kAct", "kDate", "kPx", "kDiv", "kSplit", "kTk", "kNm", "kCik", "kRatio", "kCash", "kNewPx", "kCs", "kNote"];
+KEEP.news = {
+  ready: false,
+  read: () => KEEP.news.ready ? [["news", Object.fromEntries(K_BOXES.map(k => [k, $("#" + k).value])), K_BOXES.slice(3).some(k => $("#" + k).value.trim())]] : [],
+  title: (key, v) => { const p = pickById(v.kId); return "Company news" + (p ? " for " + label(p) : ""); }, open: () => go("events"),
+  clear: () => { for (const k of K_BOXES.slice(3)) $("#" + k).value = ""; }
+};
+{
+  const d = getDraft("news"), v = d && d.v;
+  if (v && !picksOption("#kId", v.kId)) strayDraft("news", d);
+  else if (v) { takeDraft("news"); for (const k of K_BOXES) $("#" + k).value = v[k] ?? ""; kSync(); putBack($("#kStatus"), d); }
+  KEEP.news.ready = true;
+}
 $("#kMake").onclick = () => {
   const st = $("#kStatus"), err = t => status(st, "err", t), a = $("#kAct").value, id = $("#kId").value, px = $("#kPx").value, tk = $("#kTk").value.trim().toUpperCase();
   const date = $("#kDate").value, note = $("#kNote").value.trim(), cik = $("#kCik").value.replace(/\D/g, ""), ratio = +$("#kRatio").value;
@@ -1097,7 +1229,7 @@ $("#kMake").onclick = () => {
     }
   }
   if (note.length < 10) return err("Add a short note with the source.");
-  save(ev, st, `${ev.type}-${id}-${date}.json`);
+  save(ev, st, `${ev.type}-${id}-${date}.json`, null, false, "news");
 };
 
 // ---------- Ask the AI about a company (the server sends the rules and the BLINDED evidence file; keys never reach this page)
@@ -1180,14 +1312,16 @@ $("#cModelPick").onchange = () => {
   fillQuestion(false);
 };
 $("#cJson").addEventListener("input", refreshSaveTo);
-const modelNoteText = () => models.length > 1 ? `${models.length - 1} free models, best first. Automatic moves down the list when one is busy.` : "Only OpenRouter's free pick is listed right now.";
+const modelNoteText = () => modelsFailed ? "The list of models couldn't be loaded. Automatic still works; reload the page for the list." : models.length > 1 ? `${models.length - 1} free models, best first. Automatic moves down the list when one is busy.` : "Only OpenRouter's free pick is listed right now.";
 
+let modelsFailed = false;
 async function loadModels() {
   let list = [{spec: "auto", label: "Automatic (best free model)"}];
   try {
     const r = await fetch("/api/admin?action=models", {credentials: "same-origin"});
-    if (r.ok) list = (await r.json()).models || list;
-  } catch {}
+    if (!r.ok) throw new Error();
+    list = (await r.json()).models || list; modelsFailed = false;
+  } catch { modelsFailed = true; }
   models = list;
   $("#cModelPick").innerHTML = list.map(m => `<option value="${esc(m.spec)}">${esc(m.label)}</option>`).join("") + '<option value="other">Another chatbot: I paste its answer</option>';
   $("#cModelNote").textContent = modelNoteText();
@@ -1237,7 +1371,7 @@ async function ask(mode) {
   } catch (e) {
     status(st, "err", `<b>No answer.</b> ${esc(e.message)}`);
   } finally {
-    $("#cAsk").disabled = false; $("#cAgain").disabled = !asked; $("#cReph").disabled = !asked || asked.heading === "verdict";
+    keep(); $("#cAsk").disabled = false; $("#cAgain").disabled = !asked; $("#cReph").disabled = !asked || asked.heading === "verdict";
   }
 }
 $("#cAsk").onclick = () => ask("ask");
@@ -1268,7 +1402,7 @@ $("#cCheck").onclick = async () => {
     if ((pickById(id) || {}).ai) return err("This company already has the AI's verdict, and the first one stands. This answer can go to my notes.");
     if (asked && asked.names) return err("The question named the company, so this answer can't count as a verdict. It can go to my notes.");
     const [problem, v] = verdictProblem(text); if (problem) return err(problem);
-    return save({type: "chatbot_verdict", date: today, id, model, verdict: v, pasted: pasting(), ...(pasting() ? {} : {ask: asked && asked.askId})}, st, `chatbot-${id}-${today}.json`);
+    return save({type: "chatbot_verdict", date: today, id, model, verdict: v, pasted: pasting(), ...(pasting() ? {} : {ask: asked && asked.askId})}, st, `chatbot-${id}-${today}.json`, null, false, "ask");
   }
   if (to === "form") {
     const p = pend.find(x => x.id === id); if (!p) return err("This company isn't waiting for my decision.");
@@ -1276,16 +1410,19 @@ $("#cCheck").onclick = async () => {
     const box = k === "verdict" || k === "nutshell" || k === "other" ? $("#fComment") : document.querySelector(`[data-n="${k}"]`);
     box.value = (box.value ? box.value + "\n\n" : "") + text; grow(box);
     drafted[box.id === "fComment" ? "commentary" : k] = (pasting() ? model : labelOf(model)) || "an AI model";
+    keepBase.ask = draftNow("ask");
     status(st, "ok", "<b>Copied</b> into my decision form, below. Nothing is saved until I press Save there, and the record will say that note was drafted with AI help.");
     box.scrollIntoView({behavior: "smooth", block: "center"}); box.focus();
     return;
   }
+  const typed = draftNow("ask");
   status(st, "wait", "Saving…");
   try {
     const r = await fetch("/api/admin?action=note", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin",
       body: JSON.stringify({id, heading: k, question: k === "verdict" ? "" : $("#cQ").value.trim(), model: model || "", answer: text, names_company: Boolean(asked && asked.names), pasted: pasting()})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "the server answered " + r.status);
+    keepBase.ask = typed; keep();
     status(st, "ok", "<b>Saved</b> to my private notes.");
     loadNotes();
   } catch (e) { err(`<b>Not saved.</b> ${esc(e.message)}`); }
@@ -1308,7 +1445,8 @@ async function loadNotes() {
   if (!id) return;
   try {
     const r = await fetch("/api/admin?action=notes&id=" + encodeURIComponent(id), {credentials: "same-origin"});
-    if (!r.ok) return;
+    if (!r.ok) throw new Error("the server answered " + r.status);
+    if ($("#cId").value !== id) return;
     const jn = await r.json(), ns = jn.notes || [];
     $("#cNoteCount").textContent = ns.length;
     // Each note is its own entry: it folds open and shut, and has its own Copy button. The newest starts open.
@@ -1319,10 +1457,30 @@ async function loadNotes() {
       <div class="actions"><button class="mini" type="button" data-copy="${i}">Copy to clipboard</button><small class="cstat" role="status"></small></div></div></details>`).join("");
     if (jn.locked) $("#cNoteList").insertAdjacentHTML("afterbegin", `<p class="empty">${jn.locked} note${jn.locked === 1 ? "" : "s"} couldn't be opened: they were locked with a different key. Put the old desk address (or old DESK_KEY) in the Vercel variable DESK_KEY_OLD and reload. They are kept safe meanwhile.</p>`);
     NOTES = ns;
-  } catch {}
+  } catch (e) { if ($("#cId").value !== id) return; $("#cNoteCount").textContent = "?"; $("#cNoteList").innerHTML = `<p class="empty">Couldn't load my notes just now (${esc(e.message)}). They are safe; pick the company again to retry.</p>`; }
 }
 
-loadModels().then(() => { fillQuestion(true); });
+KEEP.ask = {
+  ready: false,
+  read: () => KEEP.ask.ready ? [["ask", {id: $("#cId").value, head: heading(), model: $("#cModelPick").value, other: $("#cModel").value, q: $("#cQ").value, answer: $("#cJson").value, asked, to: $("#cSaveTo").value},
+    Boolean($("#cJson").value.trim() || $("#cModel").value.trim() || ($("#cQ").value.trim() && !Object.values(SUGGEST).includes($("#cQ").value.trim())))]] : [],
+  title: (key, v) => { const p = pickById(v.id); return (v.answer ? "An answer from the AI" : "A question for the AI") + (p ? " about " + label(p) : ""); }, open: () => go("chatbot"),
+  clear: () => { asked = null; $("#cModel").value = ""; showAnswer(null); $("#cQ").value = ""; fillQuestion(true); }
+};
+function askBack() {
+  const d = getDraft("ask"), v = d && d.v;
+  if (v && !picksOption("#cId", v.id)) strayDraft("ask", d);
+  else if (v && !$("#cJson").value.trim() && (!$("#cQ").value.trim() || Object.values(SUGGEST).includes($("#cQ").value.trim()))) {   // not over something typed while the page loaded
+    takeDraft("ask"); $("#cId").value = v.id; $("#cHead").value = v.head;
+    if (picksOption("#cModelPick", v.model)) $("#cModelPick").value = v.model;
+    $("#cModelPick").onchange(); $("#cQ").value = v.q; $("#cModel").value = v.other;
+    if (v.asked) { asked = v.asked; showAnswer(asked); } else { $("#cJson").value = v.answer; refreshSaveTo(); }
+    if (picksOption("#cSaveTo", v.to)) { $("#cSaveTo").value = v.to; saveNote(); }
+    $("#cAsk").disabled = false; loadNotes(); putBack($("#cStatus"), d);
+  }
+  KEEP.ask.ready = true;
+}
+loadModels().then(() => { fillQuestion(false); askBack(); keep(); });
 refreshSaveTo(); loadNotes();
 
 // ---------- Prompts the AIs get (api/admin.js: prompts, prompt, prompt-save, prompt-reset; kept in the private repo)
@@ -1334,28 +1492,39 @@ async function pApi(q, body) {
   if (!r.ok) throw new Error(j.error || "the server answered " + r.status);
   return j;
 }
-async function pList(keep) {
+async function pList(chosen) {
   try {
     P = await pApi("prompts");
     $("#pPick").innerHTML = '<option value="">Pick a prompt…</option>' + P.prompts.map(p => `<option value="${esc(p.name)}">${esc(p.title)}${p.edited ? " (edited)" : ""}</option>`).join("");
-    if (keep) $("#pPick").value = keep;
+    if (chosen) $("#pPick").value = chosen;
+    else if (pWant) { $("#pPick").value = pWant; pWant = ""; pOpen($("#pPick").value); }
   } catch (err) { $("#pPick").innerHTML = '<option value="">Couldn\'t load the prompts</option>'; status($("#pStatus"), "err", esc(err.message)); }
 }
+KEEP.prompt = {
+  read: () => pCur ? [["prompt:" + pCur.name, {text: $("#pText").value, sha: pCur.sha || ""}, $("#pText").value !== (pCur.edited ?? pCur.original)]] : [],
+  title: key => `An edited prompt (${esc(key.slice(7).replace(/_/g, " "))})`,
+  open: key => { go("prompts"); if (picksOption("#pPick", key.slice(7))) { $("#pPick").value = key.slice(7); pOpen(key.slice(7)); } else pWant = key.slice(7); },
+  clear: key => { if (pCur && "prompt:" + pCur.name === key) { $("#pText").value = pCur.edited ?? pCur.original; pCount(); clear($("#pStatus")); } }
+};
+let pWant = "";   // a prompt to open once the list has loaded
 function pCount() { const n = $("#pText").value.length; $("#pCount").textContent = `${n.toLocaleString()} characters${P ? ` (the limit is ${P.max_chars.toLocaleString()})` : ""}.`; }
 async function pOpen(name, msg) {
-  pCur = null; $("#pSave").disabled = $("#pReset").disabled = $("#pShowOrig").disabled = true;
+  keep(); pCur = null; $("#pSave").disabled = $("#pReset").disabled = $("#pShowOrig").disabled = true;
   if (!name) { $("#pText").value = ""; $("#pParts").innerHTML = ""; $("#pHist").innerHTML = '<li class="empty">None yet.</li>'; $("#pState").textContent = "Pick a prompt."; return; }
   status($("#pStatus"), "wait", "Loading…");
   try {
     const p = await pApi("prompt&name=" + encodeURIComponent(name));
-    pCur = p;
+    if ($("#pPick").value !== name) return;
     $("#pWho").textContent = "Used by: " + p.who + ".";
     $("#pState").innerHTML = p.edited !== null ? '<span class="pill flag">Edited</span> My edited copy is used.' : '<span class="pill">Original</span> The original is used.';
     $("#pParts").innerHTML = p.fields.length ? `<span>Parts the script fills in (keep the ones marked needed, written exactly like this)</span><ul>${p.fields.map(f => `<li><code>{{${esc(f)}}}</code>${p.required.includes(f) ? " <b>needed</b>" : ""}: ${esc(P.fields[f] || "")}</li>`).join("")}</ul>${p.shape.length ? `<small>The answer format must still name ${p.shape.map(esc).join(", ")}, so the script can read the reply.</small>` : ""}` : "<small>No parts to fill in: this text is used as written.</small>";
-    $("#pText").value = p.edited ?? p.original; pCount();
+    const saved = p.edited ?? p.original, d = takeDraft("prompt:" + name), typed = d && d.v.text !== saved;
+    $("#pText").value = typed ? d.v.text : saved; pCur = p; pCount();
     $("#pSave").disabled = false; $("#pReset").disabled = p.edited === null; $("#pShowOrig").disabled = false;
     $("#pHist").innerHTML = p.history.length ? p.history.map(h => `<li><span>${esc(pWhen(h.at))}: ${esc(h.what.replace(/^Desk: /, ""))}</span><button class="mini" type="button" data-pver="${esc(h.sha)}">Load into the editor</button></li>`).join("") : '<li class="empty">None yet: this prompt has never been edited.</li>';
-    if (msg) status($("#pStatus"), "ok", msg); else $("#pStatus").className = "status";
+    if (msg) status($("#pStatus"), "ok", msg);
+    else if (typed) putBack($("#pStatus"), d, d.v.sha === (p.sha || "") ? "" : ` This prompt was changed somewhere else since then. ${deed("Use that version instead", () => { $("#pText").value = saved; pCount(); clear($("#pStatus")); }, true)}`);
+    else $("#pStatus").className = "status";
   } catch (err) { status($("#pStatus"), "err", "Couldn't load it: " + esc(err.message)); }
 }
 $("#pPick").addEventListener("change", e => pOpen(e.target.value));
@@ -1366,6 +1535,7 @@ $("#pSave").onclick = async () => {
   $("#pSave").disabled = true; status($("#pStatus"), "wait", "Saving…");
   try {
     const j = await pApi("prompt-save", {name: pCur.name, text: $("#pText").value, sha: pCur.sha || ""});
+    keepBase["prompt:" + pCur.name] = draftNow("prompt:" + pCur.name); keep(); delete keepBase["prompt:" + pCur.name];
     await pList(pCur.name);
     await pOpen(pCur.name, j.edited ? "<b>Saved.</b> Runs that start from now on use this version." : "<b>Saved.</b> It matches the original, so the original is used and no edited copy is kept.");
   } catch (err) { $("#pSave").disabled = false; status($("#pStatus"), "err", esc(err.message)); }
@@ -1375,6 +1545,7 @@ $("#pReset").onclick = async () => {
   $("#pReset").disabled = true; status($("#pStatus"), "wait", "Going back…");
   try {
     await pApi("prompt-reset", {name: pCur.name, sha: pCur.sha || ""});
+    keepBase["prompt:" + pCur.name] = draftNow("prompt:" + pCur.name); keep(); delete keepBase["prompt:" + pCur.name];
     await pList(pCur.name);
     await pOpen(pCur.name, "<b>Back to the original.</b> Runs that start from now on use it. My edits stay in the list of earlier versions.");
   } catch (err) { $("#pReset").disabled = false; status($("#pStatus"), "err", esc(err.message)); }
@@ -1384,11 +1555,11 @@ document.addEventListener("click", async e => {
   try {
     const j = await pApi("prompt&name=" + encodeURIComponent(pCur.name) + "&ref=" + b.dataset.pver);
     if (j.text === null) return status($("#pStatus"), "ok", "That entry is when it went back to the original, so there is no edited text to load.");
-    $("#pText").value = j.text; pCount();
+    $("#pText").value = j.text; pCount(); keep();
     status($("#pStatus"), "ok", "That version is in the editor. Press Save to use it again.");
   } catch (err) { status($("#pStatus"), "err", "Couldn't load that version: " + esc(err.message)); }
 });
-onTab("prompts", pList);
+onTab("prompts", () => pList());
 // ---------- Finish the research with my own AI (api/admin.js: outside, outside-file, outside-upload; the work: jobs/outside.py)
 const O_KIND = {entry: "Research after the draw", review: "Review of a holding", writeups: "Plain-words write-ups"};
 const oAgo = t => { const h = (Date.now() - new Date(t)) / 36e5; return h < 1 ? "less than an hour" : h < 24 ? `${Math.floor(h)} hour${Math.floor(h) === 1 ? "" : "s"}` : `${Math.floor(h / 24)} day${Math.floor(h / 24) === 1 ? "" : "s"}`; };
@@ -1416,14 +1587,26 @@ function oItem(j, waiting) {
       <div class="actions field wide"><button class="btn" type="button" data-osend>Upload</button></div></div></div>` : ""}
     <div class="status" data-ostatus role="status"></div>${oUpload(j.last_upload)}</div>`;
 }
+KEEP.myai = {
+  read: () => $$("#oList .oitem").filter(it => it.querySelector("[data-otext]")).map(it => { const v = {ai: it.querySelector("[data-oai]").value, text: it.querySelector("[data-otext]").value}; return ["myai:" + it.dataset.okey, v, Boolean(v.ai.trim() || v.text.trim())]; }),
+  title: key => { const p = pickById(key.slice(5).replace(/-[a-z]+$/, "")); return "An answer to upload" + (p ? " for " + label(p) : ""); }, open: () => go("myai"),
+  clear: key => $$("#oList .oitem").filter(it => "myai:" + it.dataset.okey === key).forEach(it => { it.querySelector("[data-oai]").value = it.querySelector("[data-otext]").value = ""; })
+};
 let oOld = [];   // unfinished for more than a day: worth finishing with my own AI
 async function oLoad() {
+  keep();
   try {
     const j = await pApi("outside");
     const open = j.jobs.filter(x => { const p = pickById(x.id); return !(x.kind === "entry" && p && (p.ai || p.owner)); }).sort((a, b) => a.since < b.since ? -1 : 1);   // decided without it: nothing to finish
     oOld = open.filter(x => x.file && x.pending.some(d => d.yours) && Date.now() - new Date(x.since) > 864e5 && !j.waiting.some(w => oKey(w) === oKey(x))); nShow();
     $("#oList").innerHTML = open.length ? open.map(x => oItem(x, j.waiting)).join("") : '<p class="empty">Nothing is unfinished right now. When the free AIs run out part way through a company, it appears here.</p>';
-  } catch (err) { $("#oList").innerHTML = `<p class="empty">Couldn't load it: ${esc(err.message)}</p>`; }
+    for (const [key, d] of allDrafts()) if (key.startsWith("myai:")) {
+      const it = $$("#oList .oitem").find(it => "myai:" + it.dataset.okey === key && it.querySelector("[data-otext]"));
+      if (!it) { strayDraft(key, d); continue; }
+      takeDraft(key); it.querySelector("[data-oai]").value = d.v.ai; it.querySelector("[data-otext]").value = d.v.text; putBack(it.querySelector("[data-ostatus]"), d);
+    }
+    checked("research", "done");
+  } catch (err) { checked("research", "failed"); $("#oList").innerHTML = `<p class="empty">Couldn't load it: ${esc(err.message)}</p>`; }
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-osend]"); if (!b) return;
@@ -1435,7 +1618,7 @@ document.addEventListener("click", async e => {
   b.disabled = true; status(st, "wait", "Uploading…");
   try {
     const j = await pApi("outside-upload", {id: it.dataset.oid, kind: it.dataset.okind, ai, texts});
-    it.querySelector("[data-ofile]").value = ""; it.querySelector("[data-otext]").value = "";
+    it.querySelector("[data-ofile]").value = ""; it.querySelector("[data-otext]").value = ""; keepBase["myai:" + it.dataset.okey] = draftNow("myai:" + it.dataset.okey); keep();
     status(st, "ok", j.started ? "<b>Uploaded.</b> It is checked within about ten minutes, and the free AIs then carry on. Reload the desk to see what was kept." : "<b>Uploaded and saved,</b> but the check couldn't be started just now. It is read on the next daily try, or as soon as I press Retry now.");
   } catch (err) { status(st, "err", `<b>Not uploaded.</b> ${esc(err.message)}`); }
   b.disabled = false;
@@ -1449,8 +1632,20 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-deed
 const row = (title, small, buttons) => `<div class="qitem"><div class="who"><b>${title}</b><small>${small}</small></div><div class="right">${buttons}</div></div>`;
 const some = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
 const decideOn = p => () => { cur = p; openForm(); };
+const listed = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs.at(-1);
+function draftRows() {
+  return allDrafts().sort((a, b) => b[1].at - a[1].at).map(([key, d]) => {
+    const stray = key.startsWith("stray:"), own = stray ? key.slice(6) : key, k = KEEP[own.split(":")[0]]; if (!k) return "";
+    const words = stray ? Object.entries(d.v).flatMap(([n, x]) => typeof x === "string" && /text|note|reason|comment|lesson|answer|^q$/i.test(n) ? [x] : n === "notes" ? Object.values(x) : []).filter(Boolean).join("\n\n") : "";
+    return row(`${k.title(stray ? own.replace(/:\d+$/, "") : own, d.v)}: not saved yet`, `Typed on ${esc(when(d.at))}, kept only in this browser.${stray ? ` Its form is no longer open, so it can only be read here.<details><summary>Read it</summary><div class="rtext">${esc(words)}</div></details>` : ""}`,
+      (stray ? "" : deed("Go on", () => k.open(key))) + deed("Discard", () => { if (!confirm("Discard what I typed? It can't be brought back.")) return; dropDraft(key); if (!stray) k.clear(key); keep(); nShow(); }, true));
+  }).filter(Boolean);
+}
 function nShow() {
-  const rows = [];
+  const rows = [], failed = Object.keys(CHECKS).filter(k => checkState[k] === "failed"), loading = Object.keys(CHECKS).filter(k => checkState[k] === "loading"), unread = jobs.filter(jobUnread);
+  if (failed.length) rows.push(row(`Couldn't check ${listed(failed.map(k => CHECKS[k][0]))}`, "GitHub or the desk's server didn't answer, so something may be waiting there that isn't listed here.", deed("Try again", b => { b.disabled = true; for (const k of failed) { checkState[k] = "loading"; CHECKS[k][1](); } })));
+  if (unread.length && !failed.includes("jobs")) rows.push(row(`Couldn't see how ${some(unread.length, "automatic job")} did`, `${esc(listed(unread.map(j => j.name)))}. GitHub didn't answer for ${unread.length === 1 ? "it" : "them"}.`, deed("Try again", b => { b.disabled = true; jLoad(); })));
+  rows.push(...draftRows());
   for (const p of toDecide.filter(p => !sent[p.id])) rows.push(row(`Decide on ${label(p)}`, `Drawn ${fmt(p.date)}. ${p.ai ? `The AI says ${WORD[p.ai.result]}; its calls are filled in, and I can change each one.` : (p.stalemates || []).length ? "The two AIs couldn't agree, so it is my call alone." : "There is no AI verdict. I can wait for one or decide without it."}`, deed("Decide", decideOn(p))));
   for (const r of rq.filter(r => r.stopped && !sent[r.id])) rows.push(row(`Research on ${esc(r.ticker || r.id)} has stopped`, esc(r.why), deed("Open", () => go("decide"))));
   if (heldCount) rows.push(row(some(heldCount, "comment") + " to check", "Held by the automatic checker, or reported by a visitor.", deed("Open", () => go("comments"))));
@@ -1461,7 +1656,7 @@ function nShow() {
   for (const j of jobs.filter(jobBad)) rows.push(row(`${esc(j.name)}: ${j.off ? "switched off" : "failed last time"}`, `${j.off ? "GitHub switched its schedule off. Run it once to switch it back on." : `On ${esc(when(j.last.at))}.${j.next ? ` It runs again by itself on ${esc(when(j.next))}.` : ""}`}`, deed("Open", () => go("jobs"))));
   const fold = rows.length > 8 ? rows.splice(6) : [], open = $("#nMore")?.open;
   $("#nList").innerHTML = rows.length ? rows.join("") + (fold.length ? `<details class="fold2" id="nMore"${open ? " open" : ""}><summary>${fold.length} more</summary><div class="in">${fold.join("")}</div></details>` : "")
-    : '<p class="empty">Nothing needs me right now.</p>';
+    : `<p class="empty">${loading.length ? `Still checking ${listed(loading.map(k => CHECKS[k][0]))}…` : "Nothing needs me right now."}</p>`;
 }
 
 // ---------- Reminders the jobs left (GitHub issues). The desk works out which ones look settled; I clear them
@@ -1528,21 +1723,27 @@ let undone = [];   // the last ones cleared, in case I want them back
 function openNews(f, hint) {   // the company news form, filled in; I check it and press Save
   go("events"); $("#kId").value = f.id; $("#kAct").value = f.act || "cash_takeover"; kSync();
   $("#kDate").value = f.date || today; $("#kNote").value = f.note || ""; $("#kDiv").value = f.act === "late_dividend" ? f.x : ""; $("#kSplit").value = f.act === "late_split" && f.x ? f.x : "";
+  keepBase.news = draftNow("news");   // filled in by the desk, not typed by me
   status($("#kStatus"), "wait", "<b>Not saved yet.</b> " + esc(hint)); $("#kForm").scrollIntoView({behavior: "smooth", block: "start"});
 }
 
 // ---------- The automatic jobs (api/_jobs.js)
 let jobs = [], jTimer = 0;
+let jStale = "";   // set when the last check failed: what is on the page is then older than it looks
+const jobUnread = j => Boolean(j.error || j.unsure);
 const jobBad = j => j.off || (j.last && j.last.state === "failed" && j.key !== "research");   // stopped research has its own line under Decide
 const J_PILL = {ok: ["pass", "Worked"], failed: ["fail", "Failed"], running: ["wait", "Running now"], waiting: ["wait", "Waiting its turn"], cancelled: ["flag", "Cancelled"]};
 const J_BY = {itself: "by itself", hand: "started by hand or by another job", change: "after a change"};
 function jShow() {
   const was = Object.fromEntries($$("#jList .fold2").map(d => [d.dataset.k, d.open])), picked = Object.fromEntries($$("#jList select").map(x => [x.dataset.pick, x.value]));
   $("#jList").innerHTML = [["record", "The record"], ["ai", "The AIs"], ["checks", "Checks and backups"]].map(([k, name]) => {
-    const js = jobs.filter(j => j.group === k), bad = js.filter(j => jobBad(j) || (j.last && j.last.state === "failed")).length, on = js.filter(j => j.last && !j.last.ended).length;
-    return `<details class="fold2" data-k="${k}"${was[k] ?? (bad > 0 || k === "record") ? " open" : ""}><summary>${name} <span class="pill ${bad ? "fail" : "pass"}">${bad ? some(bad, "needs", "need") + " a look" : "All fine"}</span>${on ? `<span class="pill wait">${on} running</span>` : ""}</summary><div class="in">${js.map(j => {
+    const js = jobs.filter(j => j.group === k), bad = js.filter(j => jobBad(j) || (j.last && j.last.state === "failed")).length, on = js.filter(j => j.last && !j.last.ended).length, un = js.filter(jobUnread).length;
+    const pills = [bad ? ["fail", some(bad, "needs", "need") + " a look"] : null, jStale ? ["flag", "Unknown now"] : un ? ["flag", un === js.length ? "Unknown" : `${un} unknown`] : null].filter(Boolean);
+    if (!pills.length) pills.push(["pass", "All fine"]);
+    return `<details class="fold2" data-k="${k}"${was[k] ?? (bad > 0 || un > 0 || k === "record") ? " open" : ""}><summary>${name} ${pills.map(([c, t]) => `<span class="pill ${c}">${t}</span>`).join(" ")}${on ? `<span class="pill wait">${on} running</span>` : ""}</summary><div class="in">${js.map(j => {
       const L = j.last, [cls, word] = j.off ? ["fail", "Switched off"] : j.error ? ["flag", "Unknown"] : L ? J_PILL[L.state] : ["flag", "Never run yet"];
       const lines = [j.does + (j.note ? " " + j.note : ""), `${j.times}.${j.next && !j.off ? ` Next: ${when(j.next)}.` : ""}`,
+        j.unsure ? "Couldn't see whether its schedule is switched on." : "",
         j.error ? `Couldn't read how it did: ${j.error}.` : L ? `Last ${L.ended ? "run" : "started"}: ${when(L.at)}, ${J_BY[L.by]}.${L.state !== "ok" && L.ended && j.good ? ` It last worked on ${when(j.good.at)}.` : ""}` : ""];
       return `<div class="qitem job" data-job="${esc(j.key)}"><div class="who"><b>${esc(j.name)}</b>${lines.filter(Boolean).map(t => `<small>${esc(t)}</small>`).join("")}${L ? `<small><a href="${esc(L.url)}" target="_blank" rel="noopener">Its log on GitHub</a></small>` : ""}</div>
       <div class="right"><span class="pill ${cls}">${word}</span>${j.choose ? Object.entries(j.choose).map(([n, xs]) => `<select data-pick="${esc(n)}" aria-label="${esc(j.chooseLabel)}">${xs.map(v => `<option value="${esc(v)}"${picked[n] === v ? " selected" : ""}>${esc(j.chooseLabel)} ${esc(v)}</option>`).join("")}</select>`).join("") : ""}
@@ -1553,10 +1754,10 @@ function jShow() {
 async function jLoad() {
   clearTimeout(jTimer); $("#jRefresh").disabled = true;
   try {
-    jobs = (await deskApi("jobs")).jobs; const said = $$("#jList .job .status.show").map(x => [x.closest(".job").dataset.job, x.className, x.innerHTML]);
+    jobs = (await deskApi("jobs")).jobs; jStale = ""; checkState.jobs = "done"; const said = $$("#jList .job .status.show").map(x => [x.closest(".job").dataset.job, x.className, x.innerHTML]);
     jShow(); for (const [k, c, h] of said) { const el = $(`[data-job="${k}"] .status`); el.className = c; el.innerHTML = h; }
     $("#jAt").textContent = "Checked " + new Date().toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"}); nShow(); remShow();
-  } catch (e) { $("#jAt").textContent = ""; if (!jobs.length) $("#jList").innerHTML = `<p class="empty">Couldn't load them just now (${esc(e.message)}). Press Check again.</p>`; else $("#jAt").textContent = "Couldn't check again: " + e.message; }
+  } catch (e) { jStale = e.message; checked("jobs", "failed"); $("#jAt").textContent = ""; if (jobs.length) jShow(); if (!jobs.length) $("#jList").innerHTML = `<p class="empty">Couldn't load them just now (${esc(e.message)}). Press Check again.</p>`; else $("#jAt").textContent = "Couldn't check again: " + e.message; }
   $("#jRefresh").disabled = false;
   if (jobs.some(j => j.last && !j.last.ended)) jTimer = setTimeout(function again() { if (tabNow === "automation" && !document.hidden) jLoad(); else jTimer = setTimeout(again, 20000); }, 20000);   // follows a running job while I look
 }
@@ -1583,7 +1784,12 @@ function watchSite() {
 siteMark().then(t => siteTag = t);
 $("#reload").onclick = () => location.reload();
 
-nShow(); jLoad();
+for (const [key, d] of allDrafts()) if (key.startsWith("decide:")) {
+  const p = pickById(key.slice(7));
+  if (!p || p.decision !== "pending") strayDraft(key, d);   // decided meanwhile
+  else if (!sent[p.id]) $$(`#pending button[data-id="${CSS.escape(p.id)}"]`).forEach(b => b.textContent = "Go on with my decision");
+}
+deskReady = true; nShow(); jLoad();
 deskApi("reminders").then(j => { rems = j.reminders; }, e => { remErr = e.message; }).then(remShow);
 if (!go(location.hash.slice(1), false)) showTab("today");
 </script></body></html>
