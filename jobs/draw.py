@@ -69,6 +69,18 @@ def sec_exchange(ticker):
     return None
 
 
+def usd_market_cap(prof, date):
+    """Finnhub's market value in U.S. dollars. Finnhub gives it in millions of the profile's currency, which for some
+    foreign companies is their home currency; the trading-cost tier needs dollars (an unknown rate leaves it unknown)."""
+    cap = (prof.get("marketCapitalization") or 0) * 1e6 or None
+    cur = (prof.get("currency") or "USD").upper()
+    if cap and cur != "USD":
+        import evidence
+        rate = evidence.fx_rate(cur, None, date)
+        cap = cap * rate if rate else None
+    return cap
+
+
 def _us_name(x):
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     from tri import us_exchange_name
@@ -222,7 +234,7 @@ def main():
              timing=dict(requested_at=req["requested_at"], request_on_record_at=pushed, round_published_at=_iso(round_t)),
              sector=prof.get("finnhubIndustry"), exchange=us,
              **({"home_exchange": home} if home and not (us and _us_name(home) == _us_name(us)) else {}),
-             market_cap=(prof.get("marketCapitalization") or 0) * 1e6 or None,
+             market_cap=usd_market_cap(prof, d),
              seed=dict(method="drand", **beacon, universe_seq=u["seq"], digest=digest, index=int(digest, 16) % len(symbols), n=len(symbols))))
     out = os.environ.get("GITHUB_OUTPUT")
     if out:   # tells the workflow that this run added a draw (research starts only then)
