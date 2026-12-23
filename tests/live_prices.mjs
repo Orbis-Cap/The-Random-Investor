@@ -1,6 +1,6 @@
 // Live quotes and the desk's price look-up: Tiingo in one request, Finnhub for what is missing. Run: node tests/live_prices.mjs
 import assert from "node:assert/strict";
-import { quotesFor, lookup, usable } from "../api/_prices.js";
+import { quotesFor, lookup, usable, splitsSince } from "../api/_prices.js";
 import live from "../api/live.js";
 import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -140,3 +140,19 @@ await assert.rejects(look("../x", ""), /Type a ticker/);
 await assert.rejects(lookup("QQQQQ", "2020-01-02", { get: async () => res(404, {}), cfg: all, now }), /Check the ticker/);
 await assert.rejects(lookup("NEWCO", "2020-01-02", { get: async () => res(200, []), cfg: { ...all, history: ["tiingo"] }, now }), /may not have been trading/);
 console.log("live prices: ok");
+
+
+// a holding far from its close: a split since that close is found on Yahoo; an answer with none means a real move
+{
+  const yahoo = async url => {
+    const t = decodeURIComponent(url.split("/chart/")[1].split("?")[0]);
+    if (t === "DOWN") return res(500, {});
+    const ev = t === "LIN" ? { splits: { a: { date: Date.parse("2026-12-23T14:30:00Z") / 1000, numerator: 2, denominator: 1 } } } : {};
+    return res(200, { chart: { result: [{ meta: { gmtoffset: -18000 }, events: ev }] } });
+  };
+  const got = await splitsSince({ LIN: { date: "2026-12-22" }, ACME: { date: "2026-12-22" }, DOWN: { date: "2026-12-22" } }, { get: yahoo });
+  assert.deepEqual(got, { splits: { LIN: { ratio: 2, date: "2026-12-23" } }, checked: ["ACME", "LIN"] });
+  const old = await splitsSince({ LIN: { date: "2026-12-23" } }, { get: yahoo });   // already on the record: nothing to add
+  assert.deepEqual(old, { splits: {}, checked: ["LIN"] });
+  console.log("splits since the close: ok");
+}

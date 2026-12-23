@@ -168,6 +168,27 @@ const isDate = d => /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) 
 
 /** The desk's price look-up for any U.S. ticker: the price now (no date), or the official close on a past date.
  *  On a weekend or holiday it is the last close before that date, and `date` says which day it is from. */
+/** Splits that took effect after the record's close, for the holdings whose newest price is far from that close
+ *  ({ticker: last close on the record, with its date}). Yahoo lists a split on its ex-date, the morning it starts:
+ *  {splits: {ticker: {ratio, date}}, checked: [tickers whose answer came back]}. A ticker that is not in `checked`
+ *  could not be looked at, so the page holds it at its close; one checked with no split moved for real. */
+export async function splitsSince(closes, { get = fetch } = {}) {
+  const splits = {}, checked = [];
+  await Promise.allSettled(Object.entries(closes).slice(0, 20).map(async ([t, { date }]) => {
+    const j = await ask(get, `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(dash(t))}?range=1mo&interval=1d&events=split`, BROWSER);
+    const r = j?.chart?.result?.[0];
+    if (!r) return;
+    const day = s => new Date((s + (r.meta?.gmtoffset ?? -18000)) * 1000).toISOString().slice(0, 10);
+    let ratio = 1, at = null;
+    for (const x of Object.values(r.events?.splits || {})) {
+      if (x.numerator > 0 && x.denominator > 0 && day(x.date) > date) { ratio *= x.numerator / x.denominator; at = day(x.date); }
+    }
+    if (ratio !== 1) splits[t] = { ratio, date: at };
+    checked.push(t);
+  }));
+  return { splits, checked: checked.sort() };
+}
+
 export async function lookup(ticker, date = "", { get = fetch, cfg, now = new Date() } = {}) {
   const t = String(ticker || "").trim().toUpperCase().replace("-", ".");
   if (!/^[A-Z0-9]{1,6}(\.[A-Z0-9]{1,3})?$/.test(t)) throw say(400, "Type a ticker, for example KO.");
