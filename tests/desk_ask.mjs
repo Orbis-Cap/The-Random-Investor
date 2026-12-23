@@ -63,4 +63,12 @@ assert.match(sameAnswer(log, { ask: "k1", verdict: reworded }), /wording has bee
 const reordered = Object.fromEntries(Object.entries(given).reverse());   // key order and spacing don't matter
 assert.equal(sameAnswer(log, { ask: "k1", verdict: reordered }), null);
 assert.equal(sameAnswer(log, { pasted: true, verdict: edited }), null);   // pasted answers are the owner's outside path
+// the desk asks for as many words per test as the record does, so "Saved" isn't followed by a refusal
+{
+  const { readFile } = await import("node:fs/promises"), read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
+  const page = await read("private/admin.html"), least = +/^MIN_REASONING_WORDS = (\d+)/m.exec(await read("jobs/research.py"))[1];
+  const src = page.slice(page.indexOf("const MIN_WORDS ="), page.indexOf('$("#cCheck").onclick')), problem = new Function(src + "return verdictProblem;")();
+  const answer = n => JSON.stringify({ tests: [1, 2, 3, 4, 5, 6].map(id => ({ id, result: "pass", reasoning: " " + "word ".repeat(id === 3 ? n : least) })) });
+  assert.match(problem(answer(least - 1))[0], new RegExp(`^Test 3 has under ${least} words`)); assert.equal(problem(answer(least))[0], null);
+}
 console.log("desk ask: all checks passed");
