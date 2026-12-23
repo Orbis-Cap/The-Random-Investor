@@ -785,7 +785,7 @@ ul.long b{color:var(--ink)}
 .c-vote.off{cursor:default;opacity:.8}
 .c-vote:disabled{opacity:.6;cursor:wait}
 .c-rbtn{font-size:13px;margin-left:4px}
-.c-note{font-size:12.5px;color:#8a3b2e}.c-note.ok{color:var(--ink-2)}
+.c-note{font-size:14px;color:#8a3b2e}.c-note.ok{color:var(--ink-2)}
 .c-replies{margin:10px 0 0 6px;padding-left:14px;border-left:2px solid rgba(15,74,64,.18);display:flex;flex-direction:column;gap:8px}
 .c-item.c-reply{background:rgba(255,255,255,.45);padding:8px 12px}
 .c-rform{display:flex;flex-direction:column;gap:8px;margin-top:10px}
@@ -959,7 +959,7 @@ html:not(.portrait) .c-rules{display:none}
 .facts{display:flex;flex-wrap:wrap}.facts div{flex:1 1 150px}
 /* The comment box sits above the comments */
 .disc form{flex:none;margin:12px 0 16px;padding-bottom:16px;border-bottom:1px solid #ddd3bf}.disc textarea.field{flex:none;min-height:84px}
-.c-rbtn{min-height:36px;padding:6px 10px;font-size:14px}.c-rbtn:disabled{opacity:.7;cursor:default;text-decoration:none}
+.c-rbtn{min-height:36px;padding:6px 10px;font-size:14px}.c-rbtn[aria-disabled="true"]{color:var(--ink-2);cursor:default;text-decoration:none}
 /* The random numbers behind a pick */
 dl.proof{margin:10px 0;font-size:13px}dl.proof dt{font-weight:700;color:var(--muted)}dl.proof dd{margin:0 0 8px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 /* The numbers behind a test: on phones and tablets each measure is a small card, so no column is cut off */
