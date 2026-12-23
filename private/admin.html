@@ -1381,14 +1381,15 @@ $("#cReph").onclick = () => ask("rephrase");
 $("#cQ").addEventListener("input", () => delete $("#cAskStatus").dataset.confirmed);
 
 // The light checks a verdict gets here; the full check runs when it is saved
+const MIN_WORDS = 250;   // per test, as MIN_REASONING_WORDS in jobs/research.py: fewer would be refused after "Saved"
 function verdictProblem(text) {
   let v; try { const t = text.trim().replace(/^```(json)?/, "").replace(/```$/, ""); v = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); }
   catch { return ["That answer isn't in the format the research rules ask for. A pasted answer needs the chatbot's whole reply, including the opening and closing braces."]; }
   const tests = v.tests || [];
   if (tests.length < 6) return [`The answer should cover tests 1 to 6; it covers ${tests.length}.`];
   if (tests.some(t => !["pass", "fail"].includes(t.result))) return ["Every test in the answer must be a Pass or a Fail."];
-  const thin = tests.filter(t => t.id <= 6 && String(t.reasoning || "").split(/\s+/).length < 150);
-  if (thin.length) return [`Test${thin.length > 1 ? "s" : ""} ${thin.map(t => t.id).join(", ")} ${thin.length > 1 ? "have" : "has"} under 150 words of reasoning; the research rules ask for more. Ask again for a fuller answer.`];
+  const thin = tests.filter(t => t.id <= 6 && String(t.reasoning || "").trim().split(/\s+/).length < MIN_WORDS);
+  if (thin.length) return [`Test${thin.length > 1 ? "s" : ""} ${thin.map(t => t.id).join(", ")} ${thin.length > 1 ? "have" : "has"} under ${MIN_WORDS} words of reasoning, the least the research rules accept. Ask again for a fuller answer.`];
   return [null, v];
 }
 $("#cCheck").onclick = async () => {
