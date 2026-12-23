@@ -179,7 +179,11 @@ function route() {
 const sheet = $("#story"), root = document.documentElement;
 const panel = () => {
   if (!current) return null;
-  if (current === "experiment") return sheet.hidden ? null : sheet.querySelector(".scroller");
+  if (current === "experiment") {
+    if (!sheet.hidden) return sheet.querySelector(".scroller");
+    const hero = $(".hero");   // a very low phone screen scrolls the home page; otherwise the arrow opens the story
+    return root.classList.contains("portrait") && hero.scrollHeight > hero.clientHeight + 4 ? hero : null;
+  }
   const pnl = $("#" + current);
   if (root.classList.contains("portrait")) return pnl;   // phones: the whole tab scrolls as one page
   return pnl.querySelector(".pane:not([hidden])") || pnl.querySelector("[data-main]") || pnl.querySelector(".scroller");
@@ -1321,17 +1325,21 @@ function sha256(str) {
 /* Responsive canvas: the stage always fills the screen. Layout units grow with
    the screen's own shape (no fixed ratio, no bars); the scale s keeps type fluid. */
 function fitStage() {
-  const W = innerWidth, H = innerHeight, flat = W >= H && H < 500 && W < 1000, portrait = W / H < 0.95 || W < 760 || flat;   // flat: a phone held sideways, at its real size
+  // Some in-app browsers report a page wider than the screen until it settles: the smaller figure is the real one
+  const W = Math.min(innerWidth, document.documentElement.clientWidth) || innerWidth, H = innerHeight;
+  if (!W || !H) return;   // a page still hidden has no size yet; a resize follows
+  const flat = W >= H && H < 500, portrait = W / H < 0.95 || W < 1000 || flat;   // flat: a phone held sideways, at its real size
   document.documentElement.classList.toggle("portrait", portrait); document.documentElement.classList.toggle("flat", flat);
-  const minW = flat ? W : portrait ? (W >= 700 ? 640 : 400) : 1280, minH = flat ? H : portrait ? 700 : 760;   // tablets get more room, not giant type
-  const s = Math.min(W / minW, H / minH);
+  // Phones and tablets scroll, so only their width sets the size of the type: a low window must not shrink it. Tablets get more room, not giant type.
+  const phoneW = W < 360 ? Math.max(350, W / .9) : W <= 440 ? 400 : W <= 800 ? Math.min(640, W * .91) : Math.min(960, W / 1.25);
+  const s = flat ? Math.min(1, Math.max(.85, W / 760)) : portrait ? W / phoneW : Math.min(W / 1280, H / 760);
   // Most computer screens, big ones too, are this low once scaled: Portfolios drops its spare lines so the whole chart shows
   document.documentElement.classList.toggle("compact", !portrait && H / s < 900);
   const st = $("#stage"); st.style.width = W / s + "px"; st.style.height = H / s + "px";
   st.style.transform = `scale(${s})`;
   document.documentElement.style.setProperty("--s", s.toFixed(4));
   if (fitStage.p !== portrait) { fitStage.p = portrait; renderPortfolios(); }
-  updateChrome(); fitHero();
+  fitBar(); updateChrome(); fitHero();
 }
 /* If the hero copy and the pillar strip together are taller than the screen, shrink both
    (zoom) until they fit. Runs on every resize, font load and tab change. */
@@ -1347,11 +1355,22 @@ function fitHero() {
   root.style.setProperty("--hk", k.toFixed(3));
 }
 document.fonts?.ready.then(fitHero);
-addEventListener("resize", fitStage); fitStage();
+addEventListener("resize", fitStage); addEventListener("pageshow", fitStage); fitStage();
+new ResizeObserver(fitStage).observe(document.documentElement);   // in-app browsers can change size without a resize event
 
 /* Keep --nav-h equal to the real top bar height (it wraps on small screens). */
-const setNavH = () => document.documentElement.style.setProperty("--nav-h", $("#topbar").offsetHeight + "px");
-new ResizeObserver(setNavH).observe($("#topbar")); setNavH();
+function setNavH() {
+  const root = document.documentElement, s = +getComputedStyle(root).getPropertyValue("--s") || 1;
+  root.style.setProperty("--nav-h", ($("#topbar").getBoundingClientRect().height / s).toFixed(1) + "px");
+}
+function fitBar() {
+  const bar = $("#topbar"), root = document.documentElement;
+  root.style.setProperty("--bk", 1);
+  root.style.setProperty("--bk", bar.scrollWidth > bar.clientWidth ? Math.max(.6, (bar.clientWidth - 6) / bar.scrollWidth).toFixed(3) : 1);
+  setNavH();
+}
+document.fonts?.ready.then(fitBar);
+new ResizeObserver(setNavH).observe($("#topbar")); fitBar();
 
 /* ---------------- Start ---------------- */
 route();
