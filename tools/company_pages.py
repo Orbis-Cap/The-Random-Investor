@@ -18,6 +18,7 @@ WORD = {"pass": "Pass", "fail": "Fail", "pending": "Not decided yet"}
 ABOUT = ("The Random Investor: chance picks one U.S.-listed company at a time, AI does the research, and I decide whether it "
          "also earns a place in the Warren–Charlie Portfolio. Virtual money only; nothing here is investment advice. "
          "Not affiliated with or endorsed by Warren Buffett, Charlie Munger or Berkshire Hathaway.")
+PALM = ('<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>')
 esc = lambda x: html.escape(str(x if x is not None else ""), quote=True)
 
 
@@ -111,7 +112,7 @@ def page(p, slug, base, staging):
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Lora:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/company.css">
 </head><body><div class="art" aria-hidden="true"></div>
-<header class="top"><a class="brand" href="../index.html"><span>The Random Investor</span></a><a class="back" href="../index.html#companies">All companies</a></header>
+<header class="top"><a class="brand" href="../index.html">{PALM}<span>The Random Investor</span></a><a class="back" href="../index.html#companies">All companies</a></header>
 <main>
 <h1>{esc(name)} <small>({esc(tick)})</small></h1>
 {'<p class="test">This is a test run: the draw and the decision are a rehearsal, not a judgement of the company.</p>' if staging else ''}
