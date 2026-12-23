@@ -43,7 +43,11 @@ jobs:
       - name: Build
         run: python3 tools/tri.py build
       - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
+        env: { BEFORE: "${{ github.event.before }}" }
         run: |
+          # Only when the record moved: each new proof is a commit, so a change of code alone would put a second version
+          # on Vercel. Proofs still waiting for Bitcoin are completed by the nightly job.
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null && git diff --quiet "$BEFORE" -- events inbox; then echo "The record didn't change: nothing to stamp."; exit 0; fi
           pip install -q opentimestamps-client==0.8.0
           python3 tools/stamp.py stamp; python3 tools/stamp.py stamp --test; python3 tools/stamp.py upgrade   # --test: the test record is stamped too, so the path is proven before Go live
           python3 tools/tri.py build
