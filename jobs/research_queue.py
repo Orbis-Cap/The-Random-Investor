@@ -15,7 +15,9 @@ This job runs once a day, just after the free allowances reset, and:
   by api/admin.js after its own sign-in check). Each press allows one try, even past MAX_AUTO_TRIES. A press for a
   company whose research is already running is dropped. A press may name the AI for the research bots and for the
   Review Bot (passed to research.yml as research_model / review_model; blank = automatic). The reviewer must be a
-  different AI from the researchers, so a press naming the same one for both is dropped.
+  different AI from the researchers, so a press naming the same one for both is dropped;
+- does the same when the owner uploads an answer from their own AI (the request then says "own": entry or review; see
+  jobs/outside.py). If that company's research is already running, the request waits for the next run of this job.
 
 It never changes a prompt, a test or the record: it only starts the same research job the draw starts."""
 import datetime as dt, glob, json, os, re, sys
@@ -133,12 +135,16 @@ def main():
     queue = json.load(open(QUEUE)) if os.path.exists(QUEUE) else {}
     req_files = sorted(glob.glob(os.path.join(REQUESTS, "*.json")))
     asked, asked_at, choice = [], {}, {}
+    uploads = []   # (request file, company, kind): an answer from the owner's own AI is waiting to be read
     for f in req_files:
         try:
             req = json.load(open(f))
         except Exception:
             req = {}
         cid = req.get("id")
+        if isinstance(cid, str) and re.fullmatch(r"CIK\d{10}", cid) and req.get("own") in ("entry", "review"):
+            uploads.append((f, cid, req["own"]))
+            continue
         if isinstance(cid, str) and cid.startswith("CIK") and cid not in asked:
             ch = model_choice(req)
             if ch is None:
@@ -151,7 +157,16 @@ def main():
         print("couldn't list research runs:", e)
         runs = [("in_progress", today, "unknown")]   # unsure: start nothing automatic; presses wait for the next run
         asked = []
-        req_files = []
+        req_files, uploads = [], []
+    for f, cid, kind in uploads:
+        if running_for(runs, cid) or cid in asked:
+            print(f"{cid}: an uploaded answer is waiting, and its research is running or about to; that run reads it")
+            if cid not in asked:
+                req_files.remove(f)   # looked at again next time, in case that run ended before the upload
+            continue
+        github("actions/workflows/research.yml/dispatches", "POST", {"ref": "main", "inputs": {"id": cid, "kind": kind}})
+        print("research started for", cid, "to read an uploaded answer")
+        runs.append(("queued", today, cid))   # the day's automatic try leaves the allowance to it
     start, notes, new = plan(queue, waiting(evs), runs, today, asked, scheduled)
     for r in new["waiting"]:
         if r["id"] in asked_at:

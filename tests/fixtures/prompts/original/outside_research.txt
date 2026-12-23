@@ -1,0 +1,5 @@
+STAND-IN: finish these parts of file {{CODE}}.
+{{PART_LIST}}
+Reply with {"tri_answer": "{{CODE}}", "parts": { {{PART_NAMES}} }}
+{{MATERIAL}}
+{{TASKS}}
