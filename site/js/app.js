@@ -520,6 +520,15 @@ const PF_META = {
   random: {title:"The Random Portfolio", desc:"Every draw is bought at the first market close after it, paid from Cash first. Once a year an unweighted random draw decides Hold or Sell for each holding, whatever its size or result. Sale proceeds and dividends wait in Cash, earning the T-bill rate, until the next pick spends them."},
   wc: {title:"The Warren–Charlie Portfolio", desc:"Only companies that pass all seven of Buffett and Munger’s tests are entered. Each is looked at again when a new annual report or material news arrives. A business that still passes, at a price that still passes Test 7, gets topped up from Cash. Sales happen only for one of their four reasons, listed under Rules; a falling price is never one."}
 };
+/* The one line of news on the home page: the latest pick and how both portfolios stand */
+function heroNow(R, WC) {
+  const el = $("#heroNow"), p = PICKS.reduce((a, x) => !a || x.date >= a.date ? x : a, null);
+  el.hidden = !p; if (!p) return;
+  const result = p.decision === "pending" ? "waiting for my decision" : p.decision === "pass" ? "Pass" : "Fail";
+  const now = [["Random", R], ["Warren–Charlie", WC]].filter(([, x]) => x.ret != null).map(([n, x]) => `${n} <b>${pctFmt(x.ret)}</b>`).join(", ");
+  el.innerHTML = `${LEDGER.meta?.mode === "staging" ? "Test run. " : ""}Latest pick: <button type="button" class="linkish" data-open="${esc(p.id)}">${esc(p.name.length > 26 ? p.ticker : p.name)}</button>, ${result}.${now ? ` <span>Returns so far: ${now}.</span>` : ""}`;
+  fitHero();
+}
 function renderPortfolios() {
   const R = perf("random"), WC = perf("wc");
   const sub = P => P.pos.length || olderCount(P) ? `${P.pos.filter(x => !x.exit).length} held · ${pctFmt(P.ret)}, S&P 500 ${pctFmt(P.bret)}` : "Nothing bought yet";
@@ -527,6 +536,7 @@ function renderPortfolios() {
   const jvc = WC.ret != null && R.ret != null ? WC.ret - R.ret : null;
   $("#jvc").innerHTML = jvc == null ? "" : `<b>Judgment vs Chance: ${ppFmt(jvc)}</b> · Warren–Charlie ${pctFmt(WC.ret)} against Random ${pctFmt(R.ret)}. ${jvc >= 0 ? "So far, reading the annual report beats throwing the dart." : "So far, the dart is winning. It happens."}`;
   $("#pfSubWc").textContent = sub(WC);
+  heroNow(R, WC);
   $$(".pf-switch [role=tab]").forEach(b => { const on = b.dataset.pf === pfSel; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
   $("#pfPanel").setAttribute("aria-labelledby", "pf-" + pfSel);
   const P = pfSel === "random" ? R : WC, meta = PF_META[pfSel];
