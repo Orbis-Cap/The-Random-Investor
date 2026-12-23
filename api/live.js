@@ -1,22 +1,16 @@
 // Vercel function: live quotes for every ticker currently held (display only, never in the record).
 // The keys stay on the server; see _prices.js for the sources and their limits.
 // An answer is kept for 5 minutes, here and in Vercel's CDN, so the price source sees a handful of requests an hour
-// however many people have the site open. While the market is closed the page shows the last official close, so
-// nothing is asked then (the nightly job needs the same hourly allowance).
+// however many people have the site open. Shares trade 23 hours a day, five days a week. Outside the main session only the
+// sources that carry those trades are asked (see _prices.js), so the nightly job keeps Tiingo's hourly allowance; while the
+// market is closed the last trades can't change, so an answer is kept longer.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import "../site/js/hours.js";   // sets TRI_HOURS, the hours the page uses too
 import { config, quotesFor, usable } from "./_prices.js";
 
-const KEEP = 300;                 // seconds
+const KEEP = 300, KEEP_CLOSED = 900;   // seconds
 const kept = new Map();           // what this copy of the function fetched: {tickers asked: {at, body}}
-
-/** NYSE hours, the same test as marketState() in site/js/app.js. Holidays pass: the quotes are then old and the page ignores them. */
-export function marketOpen(now = new Date()) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" })
-    .formatToParts(now).map(x => [x.type, x.value]));
-  const mins = +p.hour * 60 + +p.minute;
-  return !["Sat", "Sun"].includes(p.weekday) && mins >= 570 && mins < 960;
-}
 
 export default async function handler(req, res) {
   const cache = s => res.setHeader("Cache-Control", `public, s-maxage=${s}, stale-while-revalidate=${s < 300 ? 30 : 300}`);
@@ -35,17 +29,18 @@ export default async function handler(req, res) {
   if (byHand) {
     const allowed = new Set(["SPY", "RSP", ...tickers]);
     tickers = String(req.query.symbols).toUpperCase().split(",").map(x => x.trim()).filter(x => allowed.has(x)).slice(0, 5);
-  } else if (!marketOpen()) return res.status(200).json({ asOf: null, source: "market closed", quotes: {} });
+  }
   tickers = [...new Set(tickers)].sort();
-  const key = tickers.join(), now = Date.now();
+  const now = Date.now(), { open, main } = globalThis.TRI_HOURS.session(now), keep = open ? KEEP : KEEP_CLOSED;
+  const key = tickers.join() + (main ? "" : "|extended");   // so the first answer of a session never comes from the one before
   let got = kept.get(key);
-  if (!got || now - got.at >= KEEP * 1000) {
-    const { quotes, source } = await quotesFor(tickers, { cfg });
+  if (!got || now - got.at >= keep * 1000) {
+    const { quotes, source } = await quotesFor(tickers, { cfg, main });
     got = { at: now, body: { asOf: new Date(now).toISOString(), source: source ? source + " (display only)" : "no answer", quotes } };
     if (kept.size > 50) kept.clear();
     if (source) kept.set(key, got);                 // a failed answer isn't kept: the next visitor, a minute later, tries again
     else return res.status(200).json(got.body);
   }
-  cache(Math.max(30, KEEP - Math.floor((now - got.at) / 1000)));
+  cache(Math.max(30, keep - Math.floor((now - got.at) / 1000)));
   res.status(200).json(got.body);
 }
