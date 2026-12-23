@@ -65,3 +65,12 @@ def test_visitor_comments_cannot_block_deploys(tmp_path):
     _write(r, "site/data/comments.js", "window.TRI_COMMENTS=" + json.dumps({"CIK1": rows}) + ";")
     assert public_check.scan(r, env={}) == []
     assert public_check.scan(r, env={"DESK_KEY": "B" * 36})            # a real secret value still stops it
+
+
+def test_working_branches_use_none_of_the_days_deploys():
+    """Vercel's free plan allows 100 deploys a day, and a skipped one counts too. On 22 Dec 2026 previews of working branches
+    used them up and the live site stopped updating, so only main deploys; the tests build the site for every change anyway."""
+    import json
+    on = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "vercel.json"), encoding="utf-8"))["git"]["deploymentEnabled"]
+    assert on["claude/*"] is False and on["comments"] is False
+    assert "main" not in on and not any(k.startswith("*") for k in on)

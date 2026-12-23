@@ -17,6 +17,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (!m) return res(404, {});
   const p = decodeURIComponent(m[1]);
   if (method === "GET") {
+    if (p === "comments/held") return res(200, [...files.keys()].filter(k => k.startsWith(p + "/")).map(k => ({ type: "file", name: k.split("/").pop(), path: k })));
     if (p === "comments") return res(200, [...files.keys()].filter(k => /^comments\/[^/]+\.jsonl$/.test(k)).map(k => ({ type: "file", name: k.split("/").pop(), path: k })));
     const f = files.get(p);
     return f ? res(200, { content: Buffer.from(f.text).toString("base64"), sha: f.sha }) : res(404, {});
@@ -162,4 +163,58 @@ console.log("comments: all checks passed");
   assert.ok(c("A real comment about the moat", "1234").err);          // a name needs letters
   assert.equal(c("I like their moat here", "Ann").err, undefined);
   console.log("comments: text-only checks passed");
+}
+
+// Nothing a person wrote is dropped behind a "Thanks": a quick send, a page left open for days, a wrong clock or a browser
+// that fills in every field all reach the owner's desk or the moderator. A request to remove a comment goes to the desk too.
+{
+  const { default: admin } = await import("../api/admin.js");
+  const heldRows = () => (files.get("comments/held/general.jsonl")?.text || "").trim().split("\n").filter(Boolean).map(l => mod.unseal(JSON.parse(l)));
+  const post = (b, ip) => call("POST", { body: { thread: "general", name: "Dee", ...b }, ip });
+  const last = () => heldRows().at(-1);
+  let q = await post({ body: "Sent in a hurry, but real.", spent: 1500 }, "20.0.0.1");
+  assert.equal(q.out.status, "held"); assert.equal(last().body, "Sent in a hurry, but real."); assert.match(last().mod.why, /four seconds/);
+  q = await post({ body: "The browser filled in every field.", spent: 60000, website: "https://dee.example" }, "20.0.0.2");
+  assert.equal(last().body, "The browser filled in every field."); assert.match(last().mod.why, /hidden from people/);
+  q = await post({ body: "This page sat open for three days.", spent: 3 * 86400000 }, "20.0.0.3");
+  assert.equal(last().body, "This page sat open for three days."); assert.match(last().mod.why, /No moderator answered/, "a page left open goes to the moderator like any other");
+  q = await post({ body: "An old page with a clock set wrong.", opened: Date.now() + 3600000 }, "20.0.0.4");
+  assert.equal(last().body, "An old page with a clock set wrong.");
+  q = await post({ body: "No form at all, perhaps a bot." }, "20.0.0.5");
+  assert.equal(last().body, "No form at all, perhaps a bot.");
+  // Bot-like comments have their own daily tally, and past it the sender is told the truth
+  const day = [...files.keys()].find(k => k.startsWith("comments/daily/")), t0 = JSON.parse(files.get(day).text);
+  assert.equal(t0._odd, 4);
+  files.set(day, { text: JSON.stringify({ ...t0, _odd: 60 }), sha: "d1" });
+  const before = heldRows().length;
+  q = await post({ body: "One bot-like comment too many.", spent: 10 }, "20.0.0.6");
+  assert.equal(q.code, 429); assert.match(q.out.error, /^Not sent/); assert.equal(heldRows().length, before);
+  q = await post({ body: "A person can still post today.", spent: 20000 }, "20.0.0.7");
+  assert.equal(q.out.status, "held"); assert.equal(heldRows().length, before + 1);
+  // "please remove this comment": held for the owner, with whether the same connection wrote it, and never posted
+  q = await post({ body: "please remove this comment", spent: 9000, parent: "abc123def" }, author);
+  assert.match(q.out.message, /request/); assert.deepEqual(last().remove, { id: "abc123def", same: true });
+  const askSame = last().id;
+  q = await post({ body: "Please remove", spent: 9000, parent: "abc123def" }, "20.0.0.8");
+  assert.deepEqual(last().remove, { id: "abc123def", same: false });
+  const askOther = last().id;
+  // On the desk: the request names its comment, can't be posted, and "remove" takes that comment down; "reject" only clears the request
+  process.env.ADMIN_PASSWORD = "a-long-test-password-123"; delete process.env.ADMIN_PASSWORD_HASH;
+  const { token } = await import("../api/admin.js");
+  const desk = async (method, action, body) => { let code = 0, out = null; const res = { status: c => { code = c; return res; }, json: o => { out = o; return res; }, setHeader: () => {} };
+    await admin({ method, query: { action }, headers: { host: "h", origin: "https://h", cookie: "tri_admin=" + token(Date.now() + 60000) }, body }, res); return { code, out }; };
+  const listed = (await desk("GET", "held")).out.comments.find(c => c.id === askSame);
+  assert.deepEqual(listed.remove, { same: true, name: "A", body: "First comment here.", gone: false });
+  const act = (comment, decision) => desk("POST", "moderate", { thread: "general", comment, decision });
+  assert.equal((await act(askSame, "approve")).code, 502);
+  assert.equal((await act(askOther, "reject")).out.result, "rejected");
+  assert.ok(files.get("comments/general.jsonl").text.includes("abc123def"), "clearing a request leaves the comment up");
+  const n0 = JSON.parse(files.get("comments/counts.json").text).general;
+  assert.equal((await act(askSame, "remove")).out.result, "removed");
+  assert.ok(!files.get("comments/general.jsonl").text.includes("abc123def"));
+  assert.equal(JSON.parse(files.get("comments/counts.json").text).general, n0 - 1);
+  assert.ok(!heldRows().some(c => c.id === askSame || c.id === askOther));
+  const other = heldRows()[0].id;
+  assert.equal((await act(other, "remove")).code, 502, "an ordinary held comment can't take another one down");
+  console.log("comments: nothing is dropped, and removal requests work");
 }
