@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://the-random-investor.vercel.app/sitemap.xml
+Sitemap: https://the-random-investor.vercel.app/company/sitemap.xml
