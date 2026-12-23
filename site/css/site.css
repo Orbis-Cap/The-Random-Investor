@@ -925,6 +925,18 @@ details.yr>summary{position:static}
 .pf-switch button[aria-selected="false"] .eyebrow{color:#6d4c10}
 .portrait .day .tks .tk.rev{letter-spacing:0;padding:0 2px}
 
+/* Holdings search, the notes by the comment box, and the update feed's address */
+.pos-out{display:none!important}
+.pos-tools{margin-bottom:10px}.pos-tools .search{flex:0 1 380px}
+.portrait .pos-tools .search{flex:1 1 100%}
+.disc .c-info{font-size:14px;color:var(--ink-2)}
+.disc .c-info summary{cursor:pointer;font-weight:700;color:var(--sea);padding:6px 0}
+.disc .c-info p{margin:0 0 8px;line-height:1.5}
+.disc .c-info .rules{margin:6px 0 10px}
+html:not(.portrait) .c-rules{display:none}
+.disc form>p.note{margin:0}
+.follow-row{display:flex;gap:10px;flex-wrap:wrap}.follow-row .field{flex:1 1 240px;min-width:0}
+
 /* ==== Readability pass: gold text dark enough to read, nothing tiny on phones, the chart before the figures ==== */
 :root{--gold-ink:#7f5a16}
 .eyebrow,.criterion b span,.step::before,.rule-card ol b,.ld-left,.port-card li::before{color:var(--gold-ink)}
