@@ -111,6 +111,16 @@ def summary(p, staging):
     return ("Test run, not a real verdict. " if staging else "") + s
 
 
+def old_rules_note(ai):
+    """The same note as the full record: this research used older rules, so a heading may rest on a rule since dropped."""
+    o = (ai or {}).get("old_rules")
+    if not o:
+        return ""
+    return (f'<p class="note">This research used an earlier version of my research rules ({esc(o["version"])}; today’s is '
+            f'{esc(o["now"])}). Some rules have changed since, so a heading may rest on a rule that no longer applies. '
+            f'It will be researched again under today’s rules.</p>')
+
+
 def page(p, slug, base, staging):
     name, tick, url = p["name"], p["ticker"], f"{base}/company/{slug}"
     title = f"{name} ({tick}): {(standing(p) or {}).get('word') or WORD[p['decision']]}"
@@ -161,7 +171,7 @@ def page(p, slug, base, staging):
 <section><p class="lead">{esc(summary(p, False))}</p>
 <dl>{''.join(f'<div><dt>{esc(a)}</dt><dd>{b}</dd></div>' for a, b in facts if b)}</dl>
 <p><a class="btn" href="../index.html#co/{esc(p['id'])}">The full record, with the reasoning and sources</a></p></section>
-{f'<section><h2>Buffett and Munger’s seven tests</h2><ol class="tests">{"".join(rows)}</ol></section>' if rows else ''}
+{f'<section><h2>Buffett and Munger’s seven tests</h2>{old_rules_note(ai)}<ol class="tests">{"".join(rows)}</ol></section>' if rows else ''}
 {f'<section><h2>My words</h2>{"".join(f"<p>{esc(w)}</p>" for w in words)}</section>' if words else ''}
 <section><h2>Record history</h2><ol class="log">{hist}</ol></section>
 <p class="about">{esc(ABOUT)}</p>

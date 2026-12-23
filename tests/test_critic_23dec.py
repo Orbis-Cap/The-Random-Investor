@@ -107,3 +107,17 @@ def test_only_the_newest_entry_and_review_are_written_again(tmp_path, monkeypatc
     for fn in ("incomplete", "bots_incomplete", "format_incomplete", "check_needed", "stuck"):
         monkeypatch.setattr(plain, fn, lambda f: True)
     assert sorted(os.path.basename(p) for p in plain.missing()) == ["2026-12-18-entry.json", "2026-12-23-review.json"]
+
+
+def test_triple_flag_lines_read_plainly():
+    import plain
+    assert plain.reader_tidy("but no insider trading reports trades are shown.") == "but no insider trades are shown."
+    assert "deferred share awards" in plain.reader_tidy("via DSUs and options")
+    assert plain.claim_problems("Owner cash was positive in only four of five years, while peers managed nine profitable years.", {"span": 5})
+    assert not plain.claim_problems("Four of five years showed positive operating income, an 80% rate, but peers show 100%.", {"span": 5})
+
+
+def test_company_page_says_older_rules_were_used():
+    import company_pages
+    assert "earlier version of my research rules (2.5" in company_pages.old_rules_note({"old_rules": {"version": "2.5", "now": "6.0"}})
+    assert company_pages.old_rules_note({}) == ""
