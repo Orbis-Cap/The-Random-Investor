@@ -1828,10 +1828,19 @@ def format_pass(path, name=None, keep=True):
 
 def missing(redo=False):
     """Research files of recorded verdicts whose plain-words file is missing or incomplete."""
-    out = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-*.json"))):
+    out, newest = [], {}
+    for f in glob.glob(os.path.join(ROOT, "research", "CIK*", "*-*.json")):
         if re.search(r"-(pack|pack-blinded|plain|plain-[\w-]+)\.json$", f):
             continue
+        m = re.match(r"(\d{4}-\d{2}-\d{2})-(entry|review)(?:-(\d+))?\.json$", os.path.basename(f))
+        if not m:
+            continue
+        key, rank = (os.path.dirname(f), m.group(2)), (m.group(1), int(m.group(3) or 1))
+        if key not in newest or rank > newest[key][0]:
+            newest[key] = (rank, f)
+    # Only the newest entry and the newest review of each company are on the page; an older one, replaced since, is never
+    # written again (a run once spent its whole time on a replaced review and never reached the new one).
+    for f in sorted(f for _, f in newest.values()):
         if redo or incomplete(f) or bots_incomplete(f) or format_incomplete(f) or check_needed(f) or stuck(f):   # a partial file (a busy day for the models) is filled in, never left half done
             out.append(f)
     return out
