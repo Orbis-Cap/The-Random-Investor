@@ -137,42 +137,46 @@ async function putNew(p, text, message) {
 async function heldComments() {
   const r = await ghc(`/repos/${DATA_REPO}/contents/comments/held?ref=${BRANCH}`);
   if (!r.ok && r.status !== 404) throw new Error("GitHub said " + r.status);   // never shown as "nothing is waiting"
-  const out = []; let n = 0;
+  const out = [], threads = {}; let n = 0;
+  const shownIn = async t => threads[t] ||= lines((await getFile(`comments/${t}.jsonl`)).text);
   for (const f of r.ok ? (await r.json()).filter(f => f.name.endsWith(".jsonl")) : []) {   // 404: nothing has ever been held
     const rows = lines((await getFile(f.path)).text); n += locked(rows);
-    for (const c of rows.filter(c => !c._locked)) out.push({ id: c.id, thread: c.thread, name: c.name, body: c.body, at: c.at, why: c.mod?.why || "", reply: Boolean(c.parent) });
+    for (const c of rows.filter(c => !c._locked)) out.push({ id: c.id, thread: c.thread, name: c.name, body: c.body, at: c.at, why: c.mod?.why || "", reply: Boolean(c.parent),
+      ...(c.parent && !(await shownIn(c.thread)).some(p => p.id === c.parent) ? { gone: true } : {}) });   // gone: the comment it answers was removed
   }
   const { all } = await readReports();
   for (const [thread, ids] of Object.entries(all.t)) {
     if (!Object.keys(ids).length) continue;
-    const shown = lines((await getFile(`comments/${thread}.jsonl`)).text);
+    const shown = await shownIn(thread);
     for (const [id, e] of Object.entries(ids)) {
       const c = shown.find(c => c.id === id);
-      if (c) out.push({ id, thread, name: c.name, body: c.body, at: c.at, reply: Boolean(c.parent),
+      if (c) out.push({ id, thread, name: c.name, body: c.body, at: c.at, reply: Boolean(c.parent), replies: shown.filter(x => x.parent === id).length,
         reported: { times: e.by.length, at: e.at, own: e.by.includes(c.iph), read: c.mod?.owner === "approve" } });   // own: from the writer's own connection
     }
   }
   return { comments: out, locked: n };
 }
 // The owner's call. On a held comment: approve moves it to the thread, reject deletes it. On a reported one: keep approves it
-// again, so later reports of it are not listed, and remove takes it off the page.
+// again, so later reports of it are not listed, and remove takes it off the page with the replies under it.
 async function moderate(thread, id, decision) {
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(thread) || !["approve", "reject", "keep", "remove"].includes(decision)) throw new Error("bad request");
   const tp = `comments/${thread}.jsonl`;
   if (decision === "keep" || decision === "remove") {
     const { all } = await readReports();
     if (!Object.hasOwn(all.t[thread] || {}, id)) return "already handled";
+    const off = new Set([id]);
     if (decision === "remove") {
-      const shown = await getFile(tp), rows = lines(shown.text), rest = rows.filter(c => c.id !== id);
+      const shown = await getFile(tp), rows = lines(shown.text), rest = rows.filter(c => c.id !== id && c.parent !== id);
+      rows.filter(c => c.parent === id).forEach(c => off.add(c.id));
       if (rest.length < rows.length) {
         const w = await writeLines(tp, rest, shown.sha, `Comment removed by the owner (${thread}) [skip ci]`);
         if (!w.ok) throw new Error("GitHub said " + w.status);
-        await bumpCount(thread, -1).catch(() => {});
+        await bumpCount(thread, rest.length - rows.length).catch(() => {});
       }
     }
     await editReports(all => {
       if (!Object.hasOwn(all.t[thread] || {}, id)) return false;
-      delete all.t[thread][id];
+      for (const x of off) delete all.t[thread][x];
       if (!Object.keys(all.t[thread]).length) delete all.t[thread];
       if (decision === "keep") (all.kept[thread] ||= {})[id] = new Date().toISOString();
     }, `Reported comment dealt with: ${decision} (${thread})`);
@@ -181,11 +185,14 @@ async function moderate(thread, id, decision) {
   const hp = `comments/held/${thread}.jsonl`, held = await getFile(hp), rows = lines(held.text), hit = rows.find(c => c.id === id);
   if (!hit) return "already handled";
   if (decision === "approve") {
-    const shown = await getFile(tp);
-    hit.mod = { ...(hit.mod || {}), owner: "approve", owner_at: new Date().toISOString() };
-    const w = await writeLines(tp, [...lines(shown.text), hit], shown.sha, `Comment approved by the owner (${thread}) [skip ci]`);
-    if (!w.ok) throw new Error("GitHub said " + w.status);
-    await bumpCount(thread).catch(() => {});
+    const shown = await getFile(tp), posted = lines(shown.text);
+    if (hit.parent && !posted.some(c => c.id === hit.parent)) throw new Error("the comment it answers was removed, so this reply can only be rejected");
+    if (!posted.some(c => c.id === id)) {   // already there when an earlier Approve posted it but couldn't clear it from the desk
+      hit.mod = { ...(hit.mod || {}), owner: "approve", owner_at: new Date().toISOString() };
+      const w = await writeLines(tp, [...posted, hit], shown.sha, `Comment approved by the owner (${thread}) [skip ci]`);
+      if (!w.ok) throw new Error("GitHub said " + w.status);
+      await bumpCount(thread).catch(() => {});
+    }
   }
   const rest = rows.filter(c => c.id !== id);
   const w2 = rest.length ? await writeLines(hp, rest, held.sha, `Held comment dealt with: ${decision} (${thread}) [skip ci]`)

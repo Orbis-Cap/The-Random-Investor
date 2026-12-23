@@ -52,7 +52,6 @@ PRIVATE_TEXT = {
 }
 BAD_EXT = (".pdf", ".doc", ".docx", ".zip", ".env", ".pem", ".key", ".p12", ".sqlite", ".db")
 BAD_NAME = re.compile(r"(?i)handover|process[-_ ]?notes|\.env(\.|$)|credentials|secret")
-COMMENT_KEYS = {"id", "name", "body", "at", "parent"}
 
 
 def files(root):
@@ -87,35 +86,23 @@ def scan(root=ROOT, env=os.environ):
             for name, rx in HIDDEN.items():
                 if re.search(rx, raw):
                     found.append(f"{path}: the picture carries {name}")
-        # Visitors write comments.js themselves: a pasted look-alike key or an email there must not be able to stop
-        # every deploy, so only the secret values and the comment fields are checked in it.
-        visitor_text = path == "site/data/comments.js"
-        for name, rx in ({} if visitor_text else KEYS).items():
+        for name, rx in KEYS.items():
             for m in re.finditer(rx, text):
                 found.append(f"{path}: {name} (at character {m.start()})")   # never the value: this log can be public
         for k, v in secrets.items():
             if v in text:
                 found.append(f"{path}: contains the value of the secret {k}")
         quoted_filings = path.startswith("research/") or path.startswith("site/data/research/")
-        if not quoted_filings and not visitor_text and not low.endswith(BINARY):
+        if not quoted_filings and not low.endswith(BINARY):
             for m in EMAIL.finditer(text):
                 if not EMAIL_OK.search(m.group(0)):
                     found.append(f"{path}: email address {m.group(0)[:3]}...@{m.group(0).split('@')[1]}")
         for name, rx in PRIVATE_TEXT.items():
-            if path.startswith("site/") and not visitor_text and re.search(rx, text):
+            if path.startswith("site/") and re.search(rx, text):
                 found.append(f"{path}: {name}")
-    cjs = os.path.join(root, "site", "data", "comments.js")
-    if os.path.exists(cjs):
-        s = open(cjs, encoding="utf-8").read()
-        try:
-            data = json.loads(s[s.index("=") + 1:].strip().rstrip(";"))
-            for thread, rows in data.items():
-                for c in rows:
-                    extra = set(c) - COMMENT_KEYS
-                    if extra:
-                        found.append(f"site/data/comments.js: comment {c.get('id')} in {thread} carries {sorted(extra)}")
-        except ValueError as e:
-            found.append(f"site/data/comments.js: unreadable ({e})")
+    # Visitors' comments are read live from the private storage. A copy here would outlive a comment the owner removes.
+    if os.path.exists(os.path.join(root, "site", "data", "comments.js")):
+        found.append("site/data/comments.js: visitors' comments don't belong in the public files")
     return found
 
 
