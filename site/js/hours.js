@@ -47,5 +47,11 @@ function afterClose(t, date) {
   const d = ny(t), [y, m, n] = date.split("-").map(Number), c = new Date(y, m - 1, n);
   return d >= day(c, 1) || (d >= c && mins(d) > closeHour(c) * 60 + 5);
 }
-return {marketHoliday, closeHour, session, afterClose, ny};
+/** Has a main session started by `t` since the official close of `date` (YYYY-MM-DD)? */
+function openedSince(date, t = Date.now()) {
+  const now = ny(t), [y, m, n] = date.split("-").map(Number);
+  for (let d = new Date(y, m - 1, n + 1); d <= now; d = day(d, 1)) if (trades(d) && (day(d, 1) <= now || mins(now) >= 570)) return true;
+  return false;
+}
+return {marketHoliday, closeHour, session, afterClose, openedSince, ny};
 })();

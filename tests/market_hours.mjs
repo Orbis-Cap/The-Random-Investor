@@ -1,7 +1,7 @@
 // The market's holidays and short days, as the page works them out, against the exchange's own published calendars.
 import assert from "node:assert/strict";
 import "../site/js/hours.js";
-const { marketHoliday, closeHour, session, afterClose } = globalThis.TRI_HOURS;
+const { marketHoliday, closeHour, session, afterClose, openedSince } = globalThis.TRI_HOURS;
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const closed = y => { const out = []; for (let d = new Date(y, 0, 1); d.getFullYear() === y; d.setDate(d.getDate() + 1)) if (marketHoliday(d)) out.push(iso(d).slice(5)); return out.join(" "); };
 const short = y => { const out = []; for (let d = new Date(y, 0, 1); d.getFullYear() === y; d.setDate(d.getDate() + 1)) if (closeHour(d) === 13 && !marketHoliday(d)) out.push(iso(d).slice(5)); return out.join(" "); };
@@ -30,4 +30,8 @@ assert.equal(s("2026-11-25T03:00:00Z"), "open"); assert.equal(s("2026-11-26T02:3
 assert.ok(!afterClose(Date.parse("2026-12-22T21:04:00Z"), "2026-12-22")); assert.ok(afterClose(Date.parse("2026-12-22T21:07:00Z"), "2026-12-22"));
 assert.ok(afterClose(Date.parse("2026-12-23T09:00:00Z"), "2026-12-22")); assert.ok(!afterClose(Date.parse("2026-12-21T23:00:00Z"), "2026-12-22"));
 assert.ok(afterClose(Date.parse("2026-12-24T18:10:00Z"), "2026-12-24"));
+// a main session since that close: not overnight, on a weekend or on a holiday, only from 9:30 on the next trading day
+for (const [d, t, want] of [["2026-12-22", "2026-12-23T01:00:00Z", false], ["2026-12-22", "2026-12-23T14:29:00Z", false], ["2026-12-22", "2026-12-23T14:30:00Z", true],
+  ["2026-12-22", "2026-12-24T03:00:00Z", true], ["2026-12-24", "2026-12-25T18:00:00Z", false], ["2026-12-24", "2026-12-27T18:00:00Z", false], ["2026-12-24", "2026-12-28T14:30:00Z", true], ["2026-12-22", "2026-12-22T20:00:00Z", false]])
+  assert.equal(openedSince(d, Date.parse(t)), want, `${d} ${t}`);
 console.log("market hours ok");

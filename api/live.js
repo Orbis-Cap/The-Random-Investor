@@ -22,6 +22,7 @@ export default async function handler(req, res) {
     const site = JSON.parse(await readFile(path.join(process.cwd(), "site", "data", "site.json"), "utf8"));
     for (const pf of Object.values(site.portfolios)) for (const p of pf.positions) if (!p.exit && p.ticker) tickers.push(p.ticker);
     if (site.meta.sample) tickers = []; // sample companies are fictional
+    if (tickers.length) tickers.push("SPY", "RSP");   // the two index funds, so the page compares both sides at the same time
   } catch { tickers = []; }
   // ?symbols=SPY,RSP  (up to 5, for checking the feed by hand). Only the benchmarks and tickers the site
   // already shows, so the endpoint can't be used as an open price relay (quota and data licence).

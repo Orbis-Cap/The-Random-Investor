@@ -374,22 +374,39 @@ function newTrade(x) {
   if (!TRI_HOURS.session(q.t * 1000).main && x.last > 0 && Math.abs(q.p / x.last - 1) > 0.4) return null;
   const now = TRI_HOURS.session().open && Date.now() - q.t * 1000 <= FRESH;
   // The exchanges repeat the official close in the evening, stamped 7 or 8 PM: the same price is still the closing price
-  return now || Math.abs(q.p - x.last) >= 0.00005 ? {p: q.p, t: q.t * 1000, now} : null;
+  return now || TRI_HOURS.openedSince(x.priced, q.t * 1000) || Math.abs(q.p - x.last) >= 0.00005 ? {p: q.p, t: q.t * 1000, now} : null;
 }
 const tradeTime = t => { const d = TRI_HOURS.ny(t), h = d.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}) + " ET"; return iso(d) === iso(TRI_HOURS.ny(Date.now())) ? h : `${d.toLocaleDateString("en-US", {weekday: "short"})} ${h}`; };
+/* How far SPY and RSP have moved since the close on the record, or null when returns stay at that close. A return and the
+   S&P 500 beside it must be from the same time. Overnight only a few holdings trade while SPY moves on, so both sides
+   move together only once a main session has started and nearly all the money held has a newer price too. */
+function indexMoves() {
+  if (!LIVE) return null;
+  if (LIVE.moves !== undefined) return LIVE.moves;
+  const {lastClose: close, benchClose: at} = LEDGER.meta || {}, q = LIVE.quotes, f = {};
+  LIVE.moves = null;
+  if (!close || !TRI_HOURS.openedSince(close)) return null;
+  for (const t of ["SPY", "RSP"]) {
+    if (!(at?.[t] > 0) || !(q[t]?.p > 0) || !TRI_HOURS.afterClose(q[t].t * 1000, close)) return null;
+    f[t] = q[t].p / at[t];
+  }
+  const held = Object.values(PF).flatMap(P => P.positions.filter(x => !x.exit)), sum = xs => xs.reduce((s, x) => s + x.value, 0);
+  return LIVE.moves = sum(held.filter(newTrade)) >= 0.9 * sum(held) ? f : null;
+}
 function perf(pf) {
-  const P = PF[pf];
+  const P = PF[pf], move = indexMoves(), by = (r, t) => r == null || !move ? r : (1 + r) * move[t] - 1;
   const pos = P.positions.map(x => {
     const p = PICKS.find(q => q.id === x.id) || {id: x.id, ticker: x.ticker, name: x.name, date: x.date};
     const q = newTrade(x);
     const last = q ? q.p : x.last, value = q ? x.shares * q.p : x.value;
-    return {...x, p, last, value, live: !!q?.now, traded: q?.t, ret: x.invested ? (value + x.dividends) / x.invested - 1 : null};
+    return {...x, p, last, value, live: !!q?.now, traded: q?.t, ret: x.invested ? ((move ? value : x.value) + x.dividends) / x.invested - 1 : null, bret: q ? by(x.bret, "SPY") : x.bret};
   });
   const value = P.cash + pos.filter(x => !x.exit).reduce((s, x) => s + x.value, 0);
   const moved = pos.filter(x => x.traded), held = pos.filter(x => !x.exit), live = held.length > 0 && held.every(x => x.live);
   // Return per unit (built by the engine); newer trades move it by the same factor as the value
-  const ret = P.ret == null ? null : moved.length && P.value ? (1 + P.ret) * value / P.value - 1 : P.ret;
-  return {...P, pos, value: moved.length ? value : P.value, ret, dep: P.deposits, live, traded: moved.length ? Math.max(...moved.map(x => x.traded)) : 0};
+  const ret = P.ret == null ? null : move && moved.length && P.value ? (1 + P.ret) * value / P.value - 1 : P.ret;
+  const ann = move && P.ann != null && P.years > 0 ? Math.pow(1 + ret, 1 / P.years) - 1 : P.ann;
+  return {...P, pos, value: moved.length ? value : P.value, ret, ann, bret: by(P.bret, "SPY"), rret: by(P.rret, "RSP"), atClose: !move, dep: P.deposits, live, traded: moved.length ? Math.max(...moved.map(x => x.traded)) : 0};
 }
 
 const C_PF = "#00806a", C_BM = "#b07a2a", C_EW = "#5a64a8";
@@ -568,7 +585,7 @@ function renderPortfolios() {
   $$("#pfChart, #pfKpis, #chartCap, #liveState, .pf-panel .table-wrap, #costNote").forEach(e => { e.hidden = empty; });
   $("#pfPanel").classList.toggle("pf-empty", empty);
   $("#pfLead").innerHTML = empty ? `<b>${PICKS.length ? "Nothing bought yet." : "Nothing drawn yet."}</b> ${pfSel === "random" ? "The first company chance picks is bought here at the first market close after its draw." : "The first company that passes all seven tests is bought here at the first market close after my decision."} From then on this page shows the return, the S&amp;P 500 beside it and every holding.`
-    : `<b class="big">${pctFmt(P.ret)}</b> <span>return since the first purchase${P.ann != null ? `, or ${pctFmt(P.ann)} a year` : ""}. The S&amp;P 500 made ${pctFmt(P.bret)} over the same time, so the portfolio is <b class="${diff >= 0 ? "up" : "down"}">${signed(Math.abs(diff), " points").replace("+", "")} ${diff >= 0 ? "ahead" : "behind"}</b>.</span>`;
+    : `<b class="big">${pctFmt(P.ret)}</b> <span>return since the first purchase${P.ann != null ? `, or ${pctFmt(P.ann)} a year` : ""}. The S&amp;P 500 made ${pctFmt(P.bret)} over the same time${!P.traded ? "" : P.atClose ? `, both at the ${esc(shortDate(LEDGER.meta.lastClose))} close` : ", both at the latest prices"}, so the portfolio is <b class="${diff >= 0 ? "up" : "down"}">${signed(Math.abs(diff), " points").replace("+", "")} ${diff >= 0 ? "ahead" : "behind"}</b>.</span>`;
   $("#posFold").innerHTML = "";
   if (empty) { if (!$("#holdEmpty")) $("#posFold").insertAdjacentHTML("beforebegin", '<p class="pf-lead" id="holdEmpty"></p>'); $("#holdEmpty").innerHTML = $("#pfLead").innerHTML; $("#holdEmpty").hidden = false; return; }
   if ($("#holdEmpty")) $("#holdEmpty").hidden = true;
@@ -1526,9 +1543,10 @@ function liveLine() {
   const s = TRI_HOURS.session(), held = perf(pfSel).pos.filter(x => !x.exit);
   const n = held.filter(x => x.live).length, some = held.some(x => x.traded);
   const newest = Math.max(0, ...held.map(x => x.traded || 0)), shown = some ? "last live price or closing price" : "closing prices";
-  st.textContent = !s.open ? `Market closed${s.holiday ? ` for ${s.holiday}` : ""} until ${s.reopens} · ${shown}`
+  st.textContent = (!s.open ? `Market closed${s.holiday ? ` for ${s.holiday}` : ""} until ${s.reopens} · ${shown}`
     : n ? `Live prices, ${tradeTime(newest)}${n < held.length ? " · the rest show their last live price or closing price" : ""} · display only, never recorded`
-    : !LIVE ? "Live prices unavailable · closing prices" : some ? "Last live price or closing price · display only, never recorded" : "Closing prices · no newer trade yet";
+    : !LIVE ? "Live prices unavailable · closing prices" : some ? "Last live price or closing price · display only, never recorded" : "Closing prices · no newer trade yet")
+    + (some && !indexMoves() ? ` · returns and the S&P 500 at the ${shortDate(LEDGER.meta.lastClose)} close` : "");
 }
 loadLive(); setInterval(loadLive, 5 * 60 * 1000);
 // Every 15 minutes, reload if the built data changed (new entries and exits) or the day did; never while something is being
