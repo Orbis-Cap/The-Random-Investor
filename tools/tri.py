@@ -195,7 +195,8 @@ def to_site(res, evs, sample, as_of, head, data):
             return dict(at=str(d.get("at", ""))[:20], why=str(d.get("why", ""))[:1000])
         except (OSError, ValueError):
             return None
-    research_queue = [dict(id=r["id"], ticker=r.get("ticker"), drawn=r.get("drawn"), tries=r.get("tries", []), next_try=r.get("next_try"), stopped=bool(r.get("stopped")), why=r.get("why", ""),
+    research_queue = [dict(id=r["id"], ticker=r.get("ticker"), drawn=r.get("drawn"), tries=r.get("tries", []), next_try=r.get("next_try"), stopped=bool(r.get("stopped")),
+                           why=stop_words(r.get("why", ""), last_stop(r["id"])), cause=stop_cause(last_stop(r["id"])),
                            last_stop=last_stop(r["id"]), chosen=r.get("chosen"))
                       for r in rq.get("waiting", []) if r.get("id") in undecided]
     # Warren-Charlie reviews waiting (jobs/edgar.py, jobs/deadlines.py), for the owner desk; answered ones are left out
@@ -484,6 +485,28 @@ REASON_WORDS = [(r"\bthe 40-F reader and the company-website reader existed\b", 
                 (r"\bannual-report text\b", "annual report to read"), (r"\bno annual report text\b", "no annual report to read"),
                 (r"\b(?:evidence )?pack\b", "the figures"), (r"\bscripts?\b", "the calculations"), (r"\bprotocol\b", "rules"),
                 (r"\bOwner chose\b", "The owner chose")]
+
+
+def stop_cause(stop):
+    """Why the newest research try stopped, as one of a few kinds a visitor can be told truthfully (critic 86): 'ai' (the free
+    AI services were out of allowance or busy), 'filings' (the company's documents couldn't be read), 'setup' (something
+    on the site's side, such as a choice of AI on the desk), or None when no reason was saved."""
+    w = str((stop or {}).get("why", "")).lower()
+    if not w:
+        return None
+    if re.search(r"429|quota|allowance|busy|rate limit|too many requests|out of|no ai answered|every free model|limit for the day|unavailable|timed? ?out", w):
+        return "ai"
+    if re.search(r"website documents|filing|annual report|evidence|companyfacts|edgar|sec\b|pack", w):
+        return "filings"
+    return "setup"
+
+
+def stop_words(queue_why, stop):
+    """The desk's line for research that stopped: the saved reason when there is one, never a guess that the AIs ran out."""
+    cause = stop_cause(stop)
+    if cause and cause != "ai" and "still running" not in queue_why:
+        return f"The last try stopped for this reason: {str(stop['why'])[:600]}"
+    return queue_why
 
 
 def long_date(d):

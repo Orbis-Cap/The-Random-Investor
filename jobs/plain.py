@@ -1037,9 +1037,13 @@ def lay_words(text):
     def pct(m):
         x = float(m.group(0))
         return f"{x * 100:.1f}%".replace(".0%", "%")
-    t = re.sub(r"(?<![\d.$,])-?0\.\d{3,}(?![\d%])", pct, t)
-    t = re.sub(r"(\d+\.\d)\d+%", r"\1%", t)
-    t = re.sub(r"(?<![\d.$,])(\d+\.\d{3,})(?![\d%])", lambda m: f"{float(m.group(1)):.2f}", t)
+    # A bare decimal becomes a percentage only when it is a share of something: never a multiple ("0.423 times"), an amount
+    # per share or in money ("a loss of 0.375 per share", "$0.375"), or a rate already written with its own unit.
+    t = re.sub(r"(?<![\d.$,])(?<!\$)-?0\.\d{3,}(?![\d%])(?!\s*(?:times|x\b|per\b|a share|an? (?:ADS|unit)|dollars?|cents?|million|billion|years?|months?|days?))",
+               lambda m: m.group(0) if re.search(r"\b(?:loss|earnings|profit|income|dividend|EPS|price|paid|cost|value|cover(?:age)?|ratio|multiple)\s+(?:of\s+|was\s+|is\s+)?$",
+                                                 t[max(0, m.start() - 30):m.start()], re.I) else pct(m), t)
+    t = re.sub(r"(?<![\d.])(\d+\.\d{2,})(?=\s?%)", lambda m: round_pct(m.group(1), t, m.start()), t)
+    t = re.sub(r"(?<![\d.$,])(\d+\.\d{3,})(?![\d%])(?!\s*(?:per\b|a share|an? ADS))", lambda m: f"{float(m.group(1)):.2f}", t)
     t = re.sub(r"\b[Tt]he (?:visible |provided |full )?(the (?:risk|business|legal|controls|shareholder) section|the financial statements|management's discussion|the figures|the annual report)",
                lambda m: m.group(1) if m.group(0)[0] == "t" else m.group(1)[0].upper() + m.group(1)[1:], t)
     t = re.sub(r"\b(the|The) the\b", r"\1", t)
@@ -1064,7 +1068,29 @@ PLAIN_TERMS = [(r"\ban (?=ROE|ROIC|ROA|RSU|MD&A|EBITDA|EPS)", "a "),
                (r"\bCIK\b", "SEC company number"), (r"\bGIPS\b", "the investment-industry reporting standard"),
                (r"\bdrand\b", "the public random-number service"), (r"\bRW[1-4]\b", "the rule"), (r"\bbps\b", "hundredths of a percentage point"),
                (r"\bYoY\b", "from a year earlier"), (r"\bQoQ\b", "from the quarter before"), (r"\bD&A\b", "depreciation"),
-               (r"\bcapex\b", "capital spending"), (r"\bcomps\b", "comparable companies")]
+               (r"\bcapex\b", "capital spending"), (r"\bcomps\b", "comparable companies"),
+               (r"\bPSU\b", "performance share award"), (r"\b(?:inline )?XBRL\b", "SEC-tagged"),
+               (r"\b(?:8-K )?Item 4\.02\b", "restatement"), (r"\bItem 1A\b", "the risk section"), (r"\bItem 7A?\b", "management's discussion"),
+               (r"\bItem 9A\b", "the controls section"), (r"\bItem 8\b", "the financial statements"), (r"\bItem 1\b(?!\.\d)", "the business section"),
+               (r"\bItem 3\b", "the legal section"), (r"\bForm 4s?\b", "insider trading reports"), (r"\bDEF 14A\b", "the proxy statement"),
+               (r"\b10b5-1\b", "pre-set trading"), (r"\bGAAP\b", "standard accounting"), (r"\bIFRS\b", "international accounting standards")]
+
+
+RATE_WORDS = re.compile(r"\s?%\s*(?:senior |convertible |subordinated |unsecured |secured |fixed[- ]rate |coupon |interest |annual )*"
+                        r"(?:notes?|bonds?|debentures?|coupon|interest|rate|yield|loan|term loan|credit|preferred|dividend rate)\b", re.I)
+
+
+def round_pct(num, text, pos):
+    """A percentage with two or more decimals, rounded to one the usual way (85.54% -> 85.5%), except where the decimals
+    are the figure itself: an interest or coupon rate ("4.25% notes" stays), or a small share under 10% ("0.04% of sales",
+    "2.61%"), which one decimal would distort. Rounds half up, never to even."""
+    from decimal import Decimal, ROUND_HALF_UP
+    after = text[pos + len(num):pos + len(num) + 60]
+    if RATE_WORDS.match(after):
+        return num
+    if abs(float(num)) < 10:
+        return num if len(num.split(".")[1]) <= 2 else str(Decimal(num).quantize(Decimal("0.01"), ROUND_HALF_UP))
+    return str(Decimal(num).quantize(Decimal("0.1"), ROUND_HALF_UP))
 
 
 def _money(x, unit="$"):
@@ -1089,11 +1115,15 @@ def reader_tidy(text):
                lambda m: _money(float(m.group(1).replace(",", "")), unit=""), t)
     t = re.sub(r"(?<![\d.])0\.(\d{2,4}) of (?=(?:the |its |all )?(?:diluted |outstanding |total )?(?:shares|stock|sales|revenue|assets|profit|earnings))",
                lambda m: f"{float('0.' + m.group(1)) * 100:.1f}".rstrip("0").rstrip(".") + "% of ", t)
-    t = re.sub(r"(?<![\d.])(\d+\.\d{2,})(?=\s?%)", lambda m: f"{float(m.group(1)):.1f}", t)
+    t = re.sub(r"(?<![\d.])(\d+\.\d{2,})(?=\s?%)", lambda m: round_pct(m.group(1), t, m.start()), t)
     t = re.sub(r"\b(down|fell|falls|fall|fallen|dropped|drops|declined|declines|decreased|lower|shrank|slipped)( by)? [\u2212\u2013-]\s?(?=\$?\d)", r"\1\2 ", t)
     t = re.sub(r"\b(up|rose|rises|grew|grows|increased|higher|gained)( by)? \+\s?(?=\$?\d)", r"\1\2 ", t)
     for pat, w in PLAIN_TERMS:
         t = re.sub(pat, w, t)
+    t = re.sub(r"\b([Tt]he) the\b", r"\1", t)
+    t = re.sub(r"\b([Aa])n (?=restatement|SEC-tagged)", r"\1 ", t)
+    t = re.sub(r"((?:^|(?<!e\.g)(?<!i\.e)[.?!]\s+))(performance share|share award|return on|management's|restatement|the risk|the business|the legal|the controls|the financial|insider trading|pre-set)",
+               lambda m: m.group(1) + m.group(2)[0].upper() + m.group(2)[1:], t)
     return t
 
 
@@ -1117,7 +1147,7 @@ def figure_problems(text):
     m = re.search(r"\$?\d{1,3}(?:,\d{3}){2,}", t)
     if m:
         errs.append(f"figure written out in full: {m.group(0)} (round it, e.g. $2.1 billion, 4.3 million shares)")
-    m = re.search(r"\d+\.\d{2,}\s?%", t)
+    m = next((x for x in re.finditer(r"(\d+\.\d{2,})\s?%", t) if round_pct(x.group(1), t, x.start(1)) != x.group(1)), None)
     if m:
         errs.append(f"percentage with two decimals: {m.group(0)} (one decimal at most)")
     m = re.search(r"(?<![\d.])0\.\d{2,4} of ", t)
