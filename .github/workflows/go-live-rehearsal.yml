@@ -35,8 +35,8 @@ jobs:
           { ls events/staging data/prices research site/data/research site/data/universe proofs site/archive 2>&1; } | sed 's/^/    /' >> $GITHUB_STEP_SUMMARY
           python3 - >> $GITHUB_STEP_SUMMARY <<'PY'
           import json
-          s = json.load(open("site/data/site.json")); c = open("site/data/comments.js").read().strip()
-          print(f"\n- picks on the site: {len(s.get('picks', []))}\n- comments on the site: {c}\n- mode: {json.load(open('config/mode.json'))['mode']}")
+          s = json.load(open("site/data/site.json"))
+          print(f"\n- picks on the site: {len(s.get('picks', []))}\n- mode: {json.load(open('config/mode.json'))['mode']}")
           PY
       - name: Draw (dry run - drand round, the exchanges' list, the pick math; records nothing)
         run: |

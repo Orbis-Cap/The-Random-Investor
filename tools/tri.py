@@ -19,12 +19,13 @@ Maintenance notes
 - site/data/ is generated: never edit it by hand, and never commit it to settle a clash (tools/push.sh rebuilds it).
 - How the jobs, the desk and the site fit together: docs/BACKEND.md in the private repo.
 """
-import argparse, csv, datetime as dt, glob, hashlib, io, json, os, re, shutil, subprocess, sys, urllib.parse, urllib.request
+import argparse, csv, datetime as dt, glob, hashlib, io, json, os, re, shutil, subprocess, sys, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import company_pages, engine, ledger  # noqa: E402
+from engine import REVIEW_WORDS  # noqa: E402
 
 TEST_KEYS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
 
@@ -121,7 +122,9 @@ def to_site(res, evs, sample, as_of, head, data):
         c = res["companies"][cid]
         dec = res["decisions"].get(cid)
         ver = current_ai(evs, cid) if res["verdicts"].get(cid) else None
-        rnd = next((t for t in res["portfolios"]["random"]["trades"] if t["id"] == cid and t["side"] == "buy"), None)
+        lots = draw_buys([x for x in draws if x["id"] == cid], res["portfolios"]["random"]["trades"])
+        rnd = lots[0][1]
+        told = draw_decisions([x for x, _ in lots], evs, dec["decision"] if dec else "pending")
         s = data["prices"].get(cid)
         pts = {str(d): v for d, v in zip(s.d, s.v)} if s else {}
         base = ai_basis(evs, cid, dec) if dec else ver               # the verdict the decision answered
@@ -132,7 +135,7 @@ def to_site(res, evs, sample, as_of, head, data):
         crit = {k: [own_t.get(k, ai_t.get(k)), one.get(k, "")] for k in TEST_KEYS if k in ai_t or k in own_t}
         # the latest Warren–Charlie sale (a company sold, drawn again and bought again can have more than one)
         wc_exit = next((p["exit"] for p in reversed(res["portfolios"]["wc"]["positions"]) if p["id"] == cid and p["exit"]), None)
-        revs = [dict(date=r["date"], type=("Annual review (10-K)" if r["kind"] == "annual" else "Event review (8-K)" if r["kind"] == "event" else r["kind"].capitalize() + " review"),
+        revs = [dict(date=r["date"], type=REVIEW_WORDS.get(r["kind"], r["kind"].capitalize() + " review"),
                      result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(cid, [])]
         corp = [dict(date=x["date"], type=deal_name(x["action"]), rule={"cash_takeover": "RW2", "stock_merger": "RW3", "delisting": "RW4", "bankruptcy": "RW4"}.get(x["action"], ""),
                      price=x.get("price"), exit=x["action"] != "spinoff", note=put_right(x)) for x in res["corporate"].get(cid, [])]
@@ -143,6 +146,9 @@ def to_site(res, evs, sample, as_of, head, data):
         picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), old_tickers=old_t, held=dict(random=held_r, wc=held_w), in_wc=in_w, name=display_name(c.get("name")), security=c.get("name"), sector=c.get("sector"), exchange=display_exchange(c.get("exchange"), c.get("home_exchange")),
                           cik=c.get("cik"), market_cap=c.get("market_cap"), seed=e.get("seed"), timing=e.get("timing"),
                           entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="sample price" if sample else price_source(evs, cid, rnd)),
+                          **({"first_decision": told[0], "redraws": [dict(date=x["date"], ticker=x.get("ticker"), decision=said, seed=x.get("seed"), timing=x.get("timing"),
+                                               entry=dict(price=b["price"], asOf=b["date"] + " close", source="sample price" if sample else price_source(evs, cid, b)) if b else None)
+                                          for (x, b), said in zip(lots[1:], told[1:])]} if len(lots) > 1 else {}),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=base.get("model"), protocol=base.get("protocol"), result=base.get("result"), date=base["date"],
                                   calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
@@ -209,6 +215,30 @@ def to_site(res, evs, sample, as_of, head, data):
                 picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"]), "positions": [{**x, "name": display_name(x["name"])} for x in v["positions"]]} for k, v in res["portfolios"].items()})
 
 
+def draw_buys(draws, trades):
+    """[(draw, the Random Portfolio's buy for it or None)], oldest first. Every draw buys its own lot at the first close
+    after it, so the lots pair up with the draws in order; the newest draw can still be waiting for its close."""
+    buys = [t for t in trades if t["id"] == draws[0]["id"] and t["side"] == "buy" and t.get("kind", "entry") in ("entry", "redraw")]
+    out = []
+    for e in sorted(draws, key=lambda e: e["date"]):
+        b = next((t for t in buys if t["date"] >= e["date"]), None)
+        if b:
+            buys.remove(b)
+        out.append((e, b))
+    return out
+
+
+def draw_decisions(draws, evs, now):
+    """My decision on each draw of one company. The newest draw carries the one that stands now. A draw made while the
+    Warren–Charlie Portfolio held the company gets a review and no new decision, so it keeps the one before it."""
+    mine = [e for e in evs if e["type"] == "owner_decision" and e["id"] == draws[0]["id"]]
+    out = []
+    for d, nxt in zip(draws, draws[1:]):
+        got = [e for e in mine if d["seq"] < e["seq"] < nxt["seq"]]
+        out.append(got[-1]["decision"] if got else out[-1] if out else "pending")
+    return out + [now]
+
+
 def ai_basis(evs, cid, dec):
     """The AI verdict an owner decision answered: the latest one for the company dated on or before it.
     None when the latest AI word on the entry was a stalemate (section 4d): no AI verdict stands then."""
@@ -243,8 +273,8 @@ def summary_by_rule(tests, overall, t7=None):
     def line(k):
         if k not in tests and k == TEST_KEYS[6]:
             if t7.get("price") and t7.get("conservative_value_per_share"):
-                return (f"{names[k]}: the share price, ${t7['price']:,.2f}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
-                        f"a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
+                return (f"{names[k]}: the share price, {engine.usd(t7['price'])}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
+                        f"a conservative value of {engine.usd(t7['conservative_value_per_share'])} a share.")
             return ""
         sents = [x for x in re.split(r"(?<=[.?!])\s+", (tests[k].get("plain") or "").strip()) if x]
         if sents and re.match(r"^\W*(pass|fail)\W*$", sents[0], re.I):
@@ -430,12 +460,12 @@ def research_detail(cid, ver, name=None):
     # The price test is worked out by the script, not the AI: its two numbers are said under the Valuation heading too
     t7 = ver.get("test7") or pack.get("test7") or {}
     if t7.get("price") and t7.get("conservative_value_per_share") and t7.get("result") in ("pass", "fail"):
-        line = (f"The share price, ${t7['price']:,.2f}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
-                f"a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
+        line = (f"The share price, {engine.usd(t7['price'])}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
+                f"a conservative value of {engine.usd(t7['conservative_value_per_share'])} a share.")
         v = tests.get(TEST_KEYS[6])
         if v is None:
             tests[TEST_KEYS[6]] = dict(result=t7["result"], plain=f"{t7['result'].capitalize()}. {line}", from_rule=True)
-        elif v.get("plain") and f"{t7['price']:,.2f}" not in v["plain"]:
+        elif v.get("plain") and not any(x in v["plain"] for x in (engine.usd(t7["price"]), f"{t7['price']:,.2f}")):
             first, _, rest = v["plain"].partition(" ")
             v["plain"] = f"{first} {line} {rest}".strip()
     # The researcher worked blind; a reader sees the real names, and no markdown
@@ -829,9 +859,14 @@ def make_stats(picks, evs, res):
                 a[1] += 1
     mistakes = mistake_log(evs, res)
     # Rejections that would have beaten the market (the ones that got away), shown honestly
-    got_away = []
+    got_away, rejects = [], dict(beat=0, trailed=0, trailed_10=0)
     for p in decided:
         rpos = next((x for x in res["portfolios"]["random"]["positions"] if x["id"] == p["id"]), None)
+        if p["decision"] == "fail" and rpos and rpos["ret"] is not None and rpos["bret"] is not None:
+            gap = rpos["ret"] - rpos["bret"]
+            rejects["beat"] += gap > 0
+            rejects["trailed"] += gap < 0
+            rejects["trailed_10"] += gap < -0.10
         if p["decision"] == "fail" and rpos and rpos["ret"] is not None and rpos["bret"] is not None and rpos["ret"] - rpos["bret"] > 0.10:
             got_away.append(dict(id=p["id"], ticker=p["ticker"], ret=rpos["ret"], bret=rpos["bret"],
                                  failed=[k for k, (r, _) in p["criteria"].items() if r == "fail"]))
@@ -851,35 +886,7 @@ def make_stats(picks, evs, res):
                 sectors=dict(sorted(sectors.items(), key=lambda x: -(x[1]["pass"] + x[1]["fail"]))),
                 overrides=len(override_list), with_ai=sum(1 for d in decisions if ai_basis(evs, d["id"], d)), decisions=len(decisions),
                 agreement={k: round(a[0] / a[1], 3) for k, a in agree.items() if a[1]},
-                mistakes=sorted(mistakes, key=lambda m: m["date"], reverse=True), got_away=got_away)
-
-
-def comment_files():
-    """Approved comments from the "comments" branch (origin/comments, fetched by the jobs), or from a
-    local comments/ folder when the branch isn't in this clone (Vercel's clone, local runs)."""
-    git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True)
-    names = git("ls-tree", "--name-only", "origin/comments", "comments/").stdout.split()
-    if names:
-        return [(os.path.basename(n)[:-6], git("show", f"origin/comments:{n}").stdout) for n in names if n.endswith(".jsonl")]
-    if os.environ.get("GITHUB_ACTIONS") == "true":
-        # Comments are stored in the private repo; approved ones are public, so the jobs read them
-        # from the site's own comments API. Any failure returns nothing, and the build keeps the copy it had.
-        try:
-            base = (os.environ.get("SITE_URL") or "https://the-random-investor.vercel.app").rstrip("/") + "/api/comments"
-            rd = lambda q: json.loads(urllib.request.urlopen(urllib.request.Request(base + q, headers={"User-Agent": "tri-build"}), timeout=20).read())
-            out = []
-            for t, n in sorted(rd("?counts=1").get("counts", {}).items()):
-                if n:
-                    got = rd("?thread=" + urllib.parse.quote(t))
-                    if got.get("note"):   # the storage couldn't be read: an empty list here isn't "no comments"
-                        raise OSError(got["note"])
-                    cs = got.get("comments", [])
-                    out.append((t, "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cs)))
-            return out
-        except Exception as e:
-            print(f"comments not refreshed ({e}); keeping the built copy", file=sys.stderr)
-            return []
-    return [(os.path.basename(f)[:-6], open(f, encoding="utf-8").read()) for f in sorted(glob.glob(os.path.join(ROOT, "comments", "*.jsonl")))]
+                mistakes=sorted(mistakes, key=lambda m: m["date"], reverse=True), got_away=got_away, rejects=rejects)
 
 
 def chart_rows(rows):
@@ -1158,15 +1165,15 @@ def card_lines(ver):
         out[k] = _plain.reader_tidy(line)
     t7 = ver.get("test7") or {}
     if TEST_KEYS[6] not in out and t7.get("result") in ("pass", "fail") and t7.get("price") and t7.get("conservative_value_per_share"):
-        out[TEST_KEYS[6]] = (f"The share price, ${t7['price']:,.2f}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
-                             f"a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
+        out[TEST_KEYS[6]] = (f"The share price, {engine.usd(t7['price'])}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
+                             f"a conservative value of {engine.usd(t7['conservative_value_per_share'])} a share.")
     return out
 
 
 # What a company keeps in the main data file once its year is split off: enough for the calendar, the filters, the
 # search and the owner desk. The rest (the seven test lines, the full reasons, the record history, the draw receipt) is
 # in its year's file, which the page loads when that year's companies or one company's record are opened.
-PICK_HEAVY = ("override", "history", "seed", "timing", "dividends", "security", "criteria", "cik", "market_cap", "prices")
+PICK_HEAVY = ("override", "history", "seed", "timing", "dividends", "security", "criteria", "cik", "market_cap", "prices", "now")
 
 
 def split_years(site, as_of, before=None):
@@ -1193,6 +1200,8 @@ def split_years(site, as_of, before=None):
         if p.get("owner"):
             short["owner"] = {k: p["owner"][k] for k in ("decision", "date") if k in p["owner"]}
         short["randomReviews"] = [{k: r[k] for k in ("date", "result", "price") if k in r} for r in p.get("randomReviews") or []]
+        if p.get("redraws"):   # the calendar shows every draw; the proofs come with the year's file
+            short["redraws"] = [{k: r[k] for k in ("date", "ticker", "decision", "entry")} for r in p["redraws"]]
         short["stub"] = True
         site["picks"][i] = short
     for k, pf in site["portfolios"].items():
@@ -1291,28 +1300,17 @@ def cmd_build(args):
     write_download_names(out)
     # RSS feed of record entries (newest 50)
     from xml.sax.saxutils import escape
-    items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"]) for pk in site["picks"] for h in pk.get("history", [])), reverse=True)[:50]
+    items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"], pk.get("page") or "") for pk in site["picks"] for h in pk.get("history", [])), reverse=True)[:50]
     when = lambda d: dt.datetime.fromisoformat(d).strftime('%a, %d %b %Y 21:00:00 +0000')
     rss = ['<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>The Random Investor</title>',
            f'<link>{base}/</link><atom:link href="{base}/feed.xml" rel="self" type="application/rss+xml"/>',
            '<description>Every draw, decision, review and exit, as recorded.</description><language>en</language>',
            f'<lastBuildDate>{when(items[0][0]) if items else when(dt.date.today().isoformat())}</lastBuildDate>']
-    for d, t, e, cid in items:
-        link = f"{base}/#co/{urllib.parse.quote(cid)}"
+    for d, t, e, cid, page in items:
+        link = f"{base}/company/{page}" if page else f"{base}/#co/{urllib.parse.quote(cid)}"
         rss.append(f"<item><title>{escape(t + ': ' + e)}</title><link>{escape(link)}</link><description>{escape(e)}</description>"
                    f"<guid isPermaLink=\"false\">{escape(cid + '|' + d + '|' + e)}</guid><pubDate>{when(d)}</pubDate></item>")
     open(os.path.join(ROOT, "site", "feed.xml"), "w", encoding="utf-8").write("".join(rss) + "</channel></rss>\n")
-    # Approved comments, copied in so the offline archive keeps them; the page asks /api/comments
-    # for newer ones. Only name, text and time: the hashed address and moderator notes stay out.
-    comments, files = {}, ([] if sample else comment_files())
-    cjs = os.path.join(out, "comments.js")
-    if not sample and not files and os.path.exists(cjs):
-        files = None      # no comments branch in this clone (Vercel's): keep the copy the jobs built
-    if files is not None:
-        for name, text in files:
-            rows = [json.loads(l) for l in text.split("\n") if l.strip()]
-            comments[name] = [{k: c.get(k) for k in ("id", "name", "body", "at", "parent") if c.get(k) is not None} for c in rows]
-        open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS=" + json.dumps(comments, ensure_ascii=False) + ";\n")
     for k in ("random", "wc"):
         p = res["portfolios"][k]
         print(f"{k:6} value {p['value']:>10,.2f}  in {p['deposits']:>9,.2f}  cash {p['cash']:>9,.2f}  ret {p['ret'] or 0:+.2%}  SPY {p['bret'] or 0:+.2%}  costs {p['totals']['fees']:.2f}")
@@ -1387,10 +1385,6 @@ def cmd_go_live(args):
         os.makedirs(os.path.join(pdir, "test-run"), exist_ok=True)
         for f in old:
             shutil.move(f, os.path.join(pdir, "test-run", os.path.basename(f)))
-    # Comments from the test run stay in the private repo under test-run/ (go-live.yml); the site's copy starts empty.
-    cjs = os.path.join(ROOT, "site", "data", "comments.js")
-    if os.path.exists(cjs):
-        open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS={};\n")
     for f in ("notified.json", "alerts.json", "edgar-seen.json", "live-failures.txt", "price-reads.json", "price-rechecks.json", "price-notes.csv",
               "research-queue.json", "reviews-due.json", "price-corrections.csv"):
         try:
