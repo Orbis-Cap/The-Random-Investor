@@ -936,7 +936,6 @@ details.yr>summary{position:static}
 .disc .c-info summary{cursor:pointer;font-weight:700;color:var(--sea);padding:6px 0}
 .disc .c-info .rules{margin:6px 0 10px}
 html:not(.portrait) .c-rules{display:none}
-.follow-row{display:flex;gap:10px;flex-wrap:wrap}.follow-row .field{flex:1 1 240px;min-width:0}
 
 /* ==== Readability pass: gold text dark enough to read, nothing tiny on phones, the chart before the figures ==== */
 :root{--gold-ink:#7f5a16}

@@ -244,12 +244,6 @@ function openDialog(d) { if (!d.open) d.showModal(); }
 $$("dialog").forEach(d => {
   d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
 });
-$("#feedUrl").value = new URL("feed.xml", location.href).href.replace(/[?#].*$/, "");
-$("#followBtn").addEventListener("click", e => { e.preventDefault(); $("#feedMsg").textContent = ""; openDialog($("#followDialog")); });
-$("#feedCopy").addEventListener("click", async () => {
-  const f = $("#feedUrl"); f.select();
-  try { await navigator.clipboard.writeText(f.value); $("#feedMsg").textContent = "Copied."; } catch { $("#feedMsg").textContent = "Selected. Copy it from the box."; }
-});
 $("#previewBadge")?.addEventListener("click", () => openDialog($("#aboutDialog")));
 
 /* ---------------- Experiment: criteria ---------------- */

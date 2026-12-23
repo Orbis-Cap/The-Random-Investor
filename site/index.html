@@ -10,7 +10,6 @@
 <meta property="og:url" content="https://the-random-investor.vercel.app/"><meta property="og:image" content="https://the-random-investor.vercel.app/img/share.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0f3f37">
-<link rel="alternate" type="application/rss+xml" title="TRI updates" href="feed.xml">
 <script>
 /* The home page fetches its picture first, in the size this screen needs. Any other page fetches its data and text first. */
 if (/^#(calendar|portfolios|discussion|companies|co\/)/.test(location.hash)) document.documentElement.classList.add("deep");
@@ -350,7 +349,7 @@ else {
 <section class="panel" id="companies" role="tabpanel" aria-labelledby="tab-companies" tabindex="-1" hidden>
   <div class="tab-bg"><picture><source media="(max-width:760px), (max-height:500px)" srcset="img/companies-m.webp?v=2"><img src="img/companies.webp?v=2" alt="" loading="lazy"></picture></div>
   <div class="tab-inner">
-    <div class="tab-head"><div class="tab-tag">The archive</div><h2>Every company, kept on the record.</h2><p>Every company picked so far is listed here, including the ones that didn’t make the Warren–Charlie Portfolio.</p><p class="rec-links"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Every pick, trade and verdict is on a public record: <a href="ledger.html">the record, entry by entry</a> · <a href="verify.html">how anyone can check it</a> · <a href="feed.xml" id="followBtn">follow updates</a></p></div>
+    <div class="tab-head"><div class="tab-tag">The archive</div><h2>Every company, kept on the record.</h2><p>Every company picked so far is listed here, including the ones that didn’t make the Warren–Charlie Portfolio.</p><p class="rec-links"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Every pick, trade and verdict is on a public record: <a href="ledger.html">the record, entry by entry</a> · <a href="verify.html">how anyone can check it</a></p></div>
     <div class="glass pad arch">
       <div class="seg arch-seg" role="group" aria-label="View"><button type="button" data-pane="rec" aria-pressed="true">Record</button><button type="button" data-pane="stats" aria-pressed="false">Pass/Fail numbers</button><button type="button" data-pane="mist" aria-pressed="false">Mistakes</button><button type="button" data-pane="letters" aria-pressed="false">Letters</button></div>
       <div class="pane arch-pane" data-pane-body="rec">
@@ -408,17 +407,6 @@ else {
       <summary style="font-size:17px" id="ldHowTitle">How anyone can check this draw</summary>
       <div class="ld-how" id="ldHow"></div>
     </details>
-  </div>
-</dialog>
-
-<!-- How to follow the update feed: opened as a page, the feed itself is code -->
-<dialog id="followDialog" aria-labelledby="followTitle">
-  <div class="dlg-head"><div><span class="eyebrow">Follow along</span><h2 id="followTitle">New entries, as they happen</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
-  <div class="dlg-body" style="display:grid;gap:12px;font-size:16px">
-    <p style="margin:0">Every new pick, decision, review and sale goes into a free update feed. A feed reader app, such as Feedly or Inoreader, checks it and shows what is new.</p>
-    <p style="margin:0">To follow it, add this address in the app:</p>
-    <div class="follow-row"><input class="field" id="feedUrl" readonly aria-label="Address of the update feed"><button type="button" class="btn btn-primary btn-small" id="feedCopy">Copy the address</button></div>
-    <p class="note" id="feedMsg" role="status" style="margin:0"></p>
   </div>
 </dialog>
 

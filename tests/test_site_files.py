@@ -25,3 +25,10 @@ def test_story_sheet_scrolls_on_phones():
     """On phones every scroller inside a tab grows to its content, except the story sheet: it lies over the home page and scrolls by itself."""
     css = (SITE / "css" / "site.css").read_text(encoding="utf-8")
     assert ".portrait .panel .scroller:not(.table-wrap,.sheet-body)" in css
+
+
+def test_no_page_offers_the_update_feed():
+    """The site offers no "follow updates" link; the feed file itself is still built."""
+    for f in [*SITE.glob("*.html"), SITE / "js/app.js", SITE.parent / "tools/company_pages.py"]:
+        text = f.read_text(encoding="utf-8")
+        assert "feed.xml" not in text and "follow updates" not in text.lower(), f.name
