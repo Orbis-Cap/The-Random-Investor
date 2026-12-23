@@ -1,6 +1,7 @@
 """Faults found by the third review: two kinds of share, a split between research and purchase, foreign filers' 6-Ks."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 import evidence, edgar
 
 
@@ -111,3 +112,21 @@ def test_heavy_share_issuing_is_never_taken_for_a_split(monkeypatch):
     monkeypatch.setattr(evidence, "tiingo_rows", lambda t, a, b: [{"date": "2026-01-01"}])
     monkeypatch.setattr(evidence, "split_multiplier", lambda t, a, b: 1.0)
     assert abs(evidence.metrics(h, "ACME")["diluted_share_change_3y"] - 0.45) < 1e-9
+
+
+def test_a_spin_off_is_noticed_in_the_filings(monkeypatch):
+    assert edgar.sixk("The Board approved the spin-off of Beta; the record date for the distribution is 1 May 2026.")[1] == ["spin-off or demerger"]
+    assert edgar.sixk("The demerger was completed on 3 March 2026 and holders received one Beta share for each share.")[1] == ["spin-off or demerger"]
+    assert edgar.sixk("We could consider a spin-off of our chemicals arm in the future.") == (None, [])
+    issues = []
+    monkeypatch.setattr(edgar, "issue_once", lambda title, body: issues.append(title) or True)
+    monkeypatch.setattr(edgar, "review_due", lambda *a, **k: None)
+    monkeypatch.setattr(edgar, "sixk_text", lambda c, acc, doc, fetch=None: "Acme Corp completed the spin-off of Beta Inc. on 2 March 2026.")
+    c = dict(cik="1", ticker="ACME", name="Acme Corp")
+    assert edgar.report(c, "CIK1", ("8-K", "0001-26-000001", "2026-03-03", "2.01,9.01", "a.htm"), set(), {"CIK1"})
+    assert issues == ["Corporate event check: ACME (2026-03-03)"]
+
+
+def test_cash_earns_the_bills_true_yield():
+    import engine
+    assert abs(engine.bill_yield(4.0) - 4.097) < 0.001 and engine.bill_yield(0) == 0.0

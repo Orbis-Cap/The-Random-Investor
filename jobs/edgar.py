@@ -48,6 +48,12 @@ def check(form, items):
 SIXK_RESULTS = re.compile(r"\b((first|second|third|fourth|1st|2nd|3rd|4th)\s+(fiscal\s+)?(quarter|half)|\bq[1-4]|\bh[12]|half[- ]year(ly)?|interim|quarterly|semi[- ]annual)"
                           r"\b.{0,60}\b(financial\s+)?(results|report|statements|earnings)\b|\bunaudited\s+(condensed\s+)?(consolidated\s+)?(interim\s+)?financial\s+statements"
                           r"|\b(three|six|nine|twelve)[- ]months?\s+ended\b|\bearnings\s+release\b|\bfinancial\s+results\b", re.I | re.S)
+# A spin-off hands holders shares of a new company. Nothing in the price feed says so, so the filings are read for it:
+# an 8-K about a disposal or other events, and every 6-K.
+SPIN = (r"\b(completed|announced|approved|declared|effected|record\s+date|distribution\s+date|will\s+distribute|distributed)\b.{0,100}"
+        r"\b(spin[- ]?off|demerger|split[- ]off|separation)\b|\b(spin[- ]?off|demerger|split[- ]off)\b.{0,100}\b(completed|was\s+completed|"
+        r"is\s+expected\s+to\s+be\s+completed|record\s+date|distribution\s+date|effective)\b|\bpro\s+rata\s+distribution\b.{0,80}\b(shares|common\s+stock)\b")
+SPIN_ITEMS = {"2.01", "7.01", "8.01"}   # an 8-K that may carry it: its text is read
 # Each kind of news is matched only as something that happened: a filing made, an agreement signed, a charge recorded.
 SIXK_NEWS = {"restatement": r"\b(restated|will\s+restate|to\s+restate|restatement\s+of)\b.{0,60}\b(financial|accounts|results|statements)|\bshould\s+no\s+longer\s+be\s+relied\b",
              "going-concern doubt": r"\bsubstantial\s+doubt\b.{0,120}\bgoing\s+concern\b|\bmaterial\s+uncertainty\b.{0,120}\bgoing\s+concern\b",
@@ -66,8 +72,9 @@ SIXK_NEWS = {"restatement": r"\b(restated|will\s+restate|to\s+restate|restatemen
              r"(will|is\s+to|to|intends\s+to|has\s+decided\s+to)\s+(step\s+down|retire|resign|leave))\b",
              "impairment": r"\b(recorded|recognized|recognised|booked|took|incurred|reported|announced)\b.{0,80}\b(impairments?|write-?downs?|write-?offs?)\b"
              r"|\b(impairment|write-?down|write-?off)\s+(charge\s+|loss\s+)?of\s+(us)?[$€£¥]",
-             "material agreement": r"\b(entered\s+into|signed|executed)\b.{0,40}\bmaterial\s+(definitive\s+)?agreement\b"}
-SIXK_CORP = {"bankruptcy or insolvency", "delisting", "takeover or merger"}
+             "material agreement": r"\b(entered\s+into|signed|executed)\b.{0,40}\bmaterial\s+(definitive\s+)?agreement\b",
+             "spin-off or demerger": SPIN}
+SIXK_CORP = {"bankruptcy or insolvency", "delisting", "takeover or merger", "spin-off or demerger"}
 
 # A sentence in a risk or forward-looking passage is about what could happen, and so is a match with a cautious word
 # just before it ("could file for bankruptcy"). A cautious word after it ("holders would receive") leaves it news.
@@ -192,6 +199,10 @@ def report(c, cid, filing, wc, rnd, fetch=None):
     form, acc, date, items = filing[:4]
     url = f"https://www.sec.gov/Archives/edgar/data/{int(c['cik'])}/{acc.replace('-', '')}/"
     review, corp, hits = check(form, items)
+    if form in ("8-K", "8-K/A") and SPIN_ITEMS & {i.strip() for i in str(items).split(",")}:
+        text = sixk_text(c, acc, filing[4] if len(filing) > 4 else "", fetch)
+        if text and "spin-off or demerger" in sixk(text)[1]:
+            corp = ((corp + "; ") if corp else "") + "8-K reporting a spin-off or demerger"
     if form in ("6-K", "6-K/A"):
         text = sixk_text(c, acc, filing[4] if len(filing) > 4 else "", fetch)
         review, news, reader = read_sixk(text, c.get("name") or c.get("ticker")) if text else ("quarterly", [], None)
@@ -227,7 +238,8 @@ def report(c, cid, filing, wc, rnd, fetch=None):
                          f"{corp} filed {date} for {c.get('name', cid)}, held in the {where} Portfolio: {url}\n"
                          "If a deal closed, the shares were delisted or the company went bankrupt, record it on the owner desk "
                          "(Record a corporate event): cash takeover at the deal price (RW2), stock merger with the acquirer's ticker and ratio (RW3), "
-                         "delisting at the last trade or bankruptcy at zero (RW4). If nothing has happened yet, close this issue.")
+                         "delisting at the last trade or bankruptcy at zero (RW4), a spin-off with the new company's ticker, its shares for each "
+                         "share held and the share of the cost it takes (the issuer's Form 8937). If nothing has happened yet, close this issue.")
     return ok
 
 

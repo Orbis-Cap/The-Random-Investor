@@ -58,6 +58,14 @@ def late_dividend(ev):
     return ev["type"] == "correction" and ev.get("adds") == "dividend"
 
 
+def bill_yield(discount_pct):
+    """The 3-month T-bill's investment yield (bond-equivalent, % a year) from its quoted rate. FRED's DTB3 is quoted on
+    a discount basis (a 360-day year, the discount taken off the face value), which understates what the bill earns:
+    4.00% quoted is about 4.10% earned. Treasury's formula for a 91-day bill: 365 x d / (360 - 91 x d)."""
+    d = discount_pct / 100
+    return 100 * 365 * d / (360 - 91 * d) if 0 < d < 1 else 0.0
+
+
 def pending_review(ev):
     """A Warren–Charlie review saved from the desk (it carries decided_at and no price): what it decides happens at the
     first close after it, through an entry of its own. Older reviews carry their price, or sell at their own day's close."""
@@ -327,7 +335,7 @@ def run(events, data, params, as_of):
     d = start
     while d <= as_of:
         # 1) interest on yesterday's cash
-        rate = tbill.at(d) or 0.0
+        rate = bill_yield(tbill.at(d) or 0.0)
         for p in pf.values():
             if p.cash > 0:
                 i = p.cash * rate / 100 / 365
