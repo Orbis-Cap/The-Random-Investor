@@ -20,9 +20,9 @@ window.TRI_ENTRY = (() => {
     multiple_at_or_below_peer_p25: "Cheaper than three in four competitors", multiple_comparison_basis: "What the price is compared by", peer_multiple_p25: "Price multiple of the cheapest quarter of competitors", peer_multiples_n: "Competitors compared", own_history_multiples_n: "Past years compared", price_multiple: "Price multiple", missing: "Not available",
     understand: "Understandability", moat: "Durable advantage", economics: "Business economics", management: "Management", balance: "Balance sheet", predict: "Predictability", valuation: "Valuation"};
   const WORD = {pass: "Pass", fail: "Fail", hold: "Hold", sell: "Sell", exit: "Sold", random: "Random Portfolio", wc: "Warren–Charlie Portfolio", entry: "First purchase", topup: "Added to a holding", redraw: "Drawn again", owner: "Asked for by the owner", weekly: "Weekly draw", annual: "Yearly", event: "After news", quarterly: "Quarterly",
-    drand: "drand, a public random number", secrets: "This computer's own random number", "test-fixture": "Made up for a test entry", cash_first: "From Cash first", agreed: "Agreed", disputed: "Still disputed", cash_takeover: "Cash takeover", stock_merger: "Stock merger", spinoff: "Spin-off", delisting: "Delisting", bankruptcy: "Bankruptcy",
+    drand: "drand, a public random number", secrets: "This computer's own random number", "test-fixture": "Made up for a test entry", cash_first: "From Cash first", review: "Review", agreed: "Agreed", disputed: "Still disputed", cash_takeover: "Cash takeover", stock_merger: "Stock merger", spinoff: "Spin-off", delisting: "Delisting", bankruptcy: "Bankruptcy",
     X1: "The original reasoning was wrong", X2: "The moat or the business economics wore away", X3: "Management could no longer be trusted", X4: "The balance sheet put survival in doubt", RW1: "The yearly random draw said Sell", RW2: "The company was bought out for cash", RW3: "It merged into another company", RW4: "It was delisted or went bankrupt"};
-  const WORDED = new Set(["result", "decision", "portfolio", "kind", "rule", "action", "method", "outcome", "votes", "overall_before", "entry_funding", "adds"]), MONEY = new Set(["price", "stake", "market_cap", "min_cap", "new_price", "cash_per_share", "topup_max", "conservative_value_per_share", "base_owner_earnings", "taf_max", "sec_fee_per_million", "taf_per_share", "commission", "taxes"]),
+  const WORDED = new Set(["result", "decision", "portfolio", "kind", "rule", "action", "method", "outcome", "votes", "overall_before", "entry_funding", "adds"]), MONEY = new Set(["price", "amount", "stake", "market_cap", "min_cap", "new_price", "cash_per_share", "topup_max", "conservative_value_per_share", "base_owner_earnings", "taf_max", "sec_fee_per_million", "taf_per_share", "commission", "taxes"]),
     SHARE = new Set(["half_spread", "benchmark_half_spread", "margin_of_safety", "discount_rate", "growth_used", "growth_company", "growth_peer_median", "cost_share"]), COUNT = new Set(["diluted_shares", "count", "universe_count", "n", "index", "bytes", "in_both", "only_in_list", "only_in_other"]);
   const label = k => LABEL[k] || (/\./.test(k) ? k : (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, " "));
   const day = s => new Date(String(s).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", {day: "numeric", month: "short", year: "numeric", timeZone: "UTC"});
@@ -32,13 +32,22 @@ window.TRI_ENTRY = (() => {
     .map(w => /^(glm|gpt|lfm|oss)$/i.test(w) ? w.toUpperCase() : /^\d/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   // A date inside a sentence, in the same style as the rest; file names and lines that are scrambled stay as they are
   const dates = s => String(s ?? "").replace(/(^|[\s(])(\d{4}-\d\d-\d\d)(?![-\/\w]|\.\w)/g, (_, a, d) => a + day(d));
+  // Rounded for reading: cents, whole dollars from $10,000, four decimals under a dollar. The stored line keeps every digit.
+  const money = (v, k) => (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US", Math.abs(v) >= 1e4 ? {maximumFractionDigits: 0} : {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: k === "taf_per_share" ? 6 : Math.abs(v) < 1 ? 4 : 2});
+  const share = (v, k) => +(v * 100).toFixed(/spread/.test(k) ? 4 : k === "discount_rate" ? 2 : 1) + "%";
+  const RULE = /^Pass if price <= (conservative )?value per share AND price multiple <= peer 25th percentile/;
+  const plain = s => String(s).replace(RULE, "Passes if the price is no higher than the careful value per share, and the price multiple is no higher than that of the cheapest quarter of competitors")
+    .replace(/ ?<= ?/g, " at or below ").replace(/ ?>= ?/g, " at or above ").replace(/^judgement: /, "").replace(/ \(section 1c?\)/g, "").replace(/\bpeers\b/g, "competitors").replace(/\bpeer median( growth)?/g, "competitors’ middle growth");
   function word(k, v) {
     if (k === "random_review" && /SHA-256/.test(v)) return "Once a year from each holding's first purchase, a public random number decides: odd means Sell, even means Hold";
     if (v === null || v === undefined || v === "") return "Not available";
     if (typeof v === "boolean") return v ? "Yes" : "No";
     if (/^(model|reviewers?|by)$/.test(k)) return [...new Set(String(v).split(",").map(model))].join(", ");
-    if (typeof v === "number") return MONEY.has(k) ? "$" + v.toLocaleString("en-US", {maximumFractionDigits: 6, minimumFractionDigits: v % 1 ? 2 : 0}) : SHARE.has(k) ? +(v * 100).toFixed(4) + "%" : COUNT.has(k) ? v.toLocaleString("en-US") : String(v);
-    if (WORDED.has(k)) return WORD[v] || v;
+    if (typeof v === "number") return MONEY.has(k) ? money(v, k) : SHARE.has(k) ? share(v, k) : COUNT.has(k) ? v.toLocaleString("en-US") : String(v);
+    if (k === "multiple_comparison_basis" && v === "peer") return "Competitors’ price multiples";
+    if (v === "pass" || v === "fail") return WORD[v];
+    if (WORDED.has(k)) return WORD[v] || plain(v);
+    if (/^(growth_note|multiple_comparison_basis|missing)$/.test(k) || (k === "reason" && /^fewer than \d/.test(v))) return dates(plain(v));
     if (DAY.test(v)) return day(v);
     if (TIME.test(v)) return `${day(v)}, ${v.slice(11, 16)} UTC`;
     if (k === "sec_fee_note") return dates(String(v).replace(/; update with a config_change.*/, ""));
@@ -46,10 +55,10 @@ window.TRI_ENTRY = (() => {
   }
   function value(k, v) {
     if (Array.isArray(v)) return !v.length ? "None" : v.some(x => x && typeof x === "object") ? `<ol>${v.map(x => `<li>${value(k, x)}</li>`).join("")}</ol>` : v.map(x => esc(word(k, x))).join(", ");
-    if (v && typeof v === "object") return Object.keys(v).length ? `<dl class="sub">${Object.entries(v).map(([n, x]) => `<div><dt>${esc(label(n))}</dt><dd>${value(n, x)}</dd></div>`).join("")}</dl>` : "None";
+    if (v && typeof v === "object") return Object.keys(v).length ? `<dl class="sub">${Object.entries(v).map(([n, x]) => `<div><dt>${esc(n === "rule" && /^(Pass if|fewer than)/.test(x) ? "How it was judged" : label(n))}</dt><dd>${value(n, x)}</dd></div>`).join("")}</dl>` : "None";
     return esc(word(k, v));
   }
   const TAIL = ["seq", "v", "prev", "hash"];
   const rows = e => ["date", ...Object.keys(e).filter(k => k !== "type" && k !== "date" && !TAIL.includes(k)).sort(), ...TAIL].filter(k => k in e).map(k => `<tr><td>${esc(label(k))}</td><td>${value(k, e[k])}</td></tr>`).join("");
-  return {rows, day, dates, label, model};
+  return {rows, day, dates, label, model, money};
 })();
