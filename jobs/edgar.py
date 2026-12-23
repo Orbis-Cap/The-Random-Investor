@@ -49,7 +49,9 @@ SIXK_RESULTS = re.compile(r"\b((first|second|third|fourth|1st|2nd|3rd|4th)\s+(fi
                           r"\b.{0,60}\b(financial\s+)?(results|report|statements|earnings)\b|\bunaudited\s+(condensed\s+)?(consolidated\s+)?(interim\s+)?financial\s+statements"
                           r"|\b(three|six|nine|twelve)[- ]months?\s+ended\b|\bearnings\s+release\b|\bfinancial\s+results\b", re.I | re.S)
 SIXK_NEWS = {"restatement": r"\brestat(e|ed|ement)\b.{0,60}\b(financial|accounts|results)", "going-concern doubt": r"\bgoing\s+concern\b",
-             "bankruptcy or insolvency": r"\b(bankruptcy|insolvency|receivership|chapter\s+11|judicial\s+recovery|administrators?\s+appointed)\b",
+             "bankruptcy or insolvency": r"\b(filed|files|filing|commenced|initiated|entered|enters|placed|declared|approved|granted|"
+             r"appointed)\b.{0,80}\b(bankruptcy|insolvency|receivership|chapter\s+11|judicial\s+recovery|reorgani[sz]ation\s+proceedings|"
+             r"administration|liquidation|administrators?)\b|\b(voluntary\s+petition|declared\s+bankrupt)\b",
              "delisting": r"\bdelist(ing|ed)?\b", "takeover or merger": r"\b(merger\s+agreement|tender\s+offer|scheme\s+of\s+arrangement|takeover\s+(offer|bid)|"
              r"definitive\s+agreement\s+to\s+(acquire|be\s+acquired|merge)|change\s+(in|of)\s+control)\b",
              "CEO/CFO change": r"\b(resign\w*|appoint\w*|step(s|ping)?\s+down)\b.{0,80}\b(chief\s+executive|chief\s+financial|ceo|cfo)\b",
@@ -57,10 +59,17 @@ SIXK_NEWS = {"restatement": r"\brestat(e|ed|ement)\b.{0,60}\b(financial|accounts
 SIXK_CORP = {"bankruptcy or insolvency", "delisting", "takeover or merger"}
 
 
+# A sentence about what could happen (risk factors, forward-looking statements) is not news that it did.
+HEDGE = re.compile(r"(?i:\b(risks?|could|might|would|possible|possibly|potential(ly)?|if|whether|uncertaint\w*|forward[- ]looking|"
+                   r"no\s+assurance|risk\s+factors?|cannot\s+(assure|guarantee)|including\s+but\s+not\s+limited|such\s+as)\b)|\bmay\b")   # "May" the month is no hedge
+
+
 def sixk(text):
-    """(review kind or None, news found) for a 6-K's text: 'quarterly' for results, 'event' for 8-K-like news."""
+    """(review kind or None, news found) for a 6-K's text: 'quarterly' for results, 'event' for 8-K-like news. News
+    counts only in a sentence that says it happened, never in one about what could happen."""
     head = re.sub(r"\s+", " ", text[:60000])
-    news = [k for k, rx in SIXK_NEWS.items() if re.search(rx, head, re.I)]
+    plain = [x for x in re.split(r"(?<=[.;!?])\s+(?=[A-Z0-9(\"'])", head) if not HEDGE.search(x)]
+    news = [k for k, rx in SIXK_NEWS.items() if any(re.search(rx, x, re.I) for x in plain)]
     if news:
         return "event", news
     return ("quarterly" if SIXK_RESULTS.search(head) else None), []

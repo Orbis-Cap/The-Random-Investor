@@ -457,27 +457,109 @@ def own_label_capex(cik, asof, cur):
     return out
 
 
-def class_ratio(ticker, kinds, date, per_share):
-    """(price of this kind of share / price of the kind the reported share count is in, where it comes from).
-    A company with two kinds of listed share reports one share count: Berkshire counts Class A equivalents, so a BRK.B
-    share is about 1/1,500 of one. The reported kind is the one whose price is a plausible multiple of the earnings per
-    reported share (nearest to 20 times); kinds within 5% of each other in price count as one (GOOGL and GOOG)."""
+_CLASSES = {}
+
+
+def share_classes(cik, asof):
+    """Per kind of share, from the newest annual report filed by asof (its own XBRL file):
+    {"cover": date of the share counts, "kinds": {member: {"ticker", "shares", "eps"}}, "eps", "weighted"}.
+    shares = the cover page's count outstanding; eps = earnings per share of that kind for the year (basic, else diluted);
+    eps/weighted (top level) = the one figure for all shares, where the report gives no split by kind."""
+    key = (cik, asof)
+    if key in _CLASSES:
+        return _CLASSES[key]
+    import xml.etree.ElementTree as ET
+    out = None
+    try:
+        f = next(f for f in all_filings(cik) if f["form"] in ANNUAL and f["filingDate"] <= asof)
+        root = ET.fromstring(sec(instance_url(cik, f), raw=True))
+    except Exception:
+        _CLASSES[key] = None
+        return None
+    ctx = {}
+    for c in root.iter():
+        if c.tag.endswith("}context"):
+            dims = [(m.get("dimension") or "", (m.text or "").strip()) for m in c.iter() if m.tag.endswith("}explicitMember")]
+            d = {x.tag.rsplit("}", 1)[-1]: (x.text or "").strip() for x in c.iter()}
+            cls = [v for k, v in dims if k.endswith("StatementClassOfStockAxis")]
+            if len(cls) <= 1 and all(k.endswith("StatementClassOfStockAxis") or k.endswith("EntityListingsExchangeAxis") for k, _ in dims):
+                ctx[c.get("id")] = (cls[0] if cls else None, d.get("startDate"), d.get("endDate") or d.get("instant"))
+    kinds, top, cover = {}, {}, None
+    end = f.get("reportDate") or ""
+    for e in root:
+        name = e.tag.rsplit("}", 1)[-1]
+        if e.get("contextRef") not in ctx or not (e.text or "").strip():
+            continue
+        cls, st, en = ctx[e.get("contextRef")]
+        if name == "TradingSymbol" and cls:
+            kinds.setdefault(cls, {})["ticker"] = e.text.strip().upper().replace("-", ".")
+            continue
+        try:
+            v = float(e.text.strip())
+        except ValueError:
+            continue
+        if name == "EntityCommonStockSharesOutstanding" and cls:
+            kinds.setdefault(cls, {})["shares"] = v
+            cover = en
+        elif name in ("EarningsPerShareBasic", "EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted") and st and en == end:
+            if (dt.date.fromisoformat(en) - dt.date.fromisoformat(st)).days < 340:
+                continue
+            slot = kinds.setdefault(cls, {}) if cls else top
+            if name == "EarningsPerShareBasic" or "eps" not in slot:   # basic first: every kind of share has one
+                slot["eps"] = v
+        elif name in ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic") and not cls and st and en == end:
+            top.setdefault("weighted", v)
+    letter = lambda m: (re.findall(r"Class([A-Z])(?=[A-Z][a-z]|$)", m.split(":")[-1].replace("Member", "")) or [None])[0]
+    for m, k in kinds.items():   # earnings per share given on a "per equivalent Class A share" member (Berkshire)
+        if k.get("shares") and k.get("eps") is None and letter(m):
+            alt = [x for x, v in kinds.items() if x != m and not v.get("shares") and v.get("eps") is not None and letter(x) == letter(m)]
+            if len(alt) == 1:
+                k["eps"] = kinds[alt[0]]["eps"]
+    out = dict(cover=cover, report=f"{f['form']} filed {f['filingDate']}", kinds=kinds, **top)
+    _CLASSES[key] = out
+    return out
+
+
+def class_shares(cik, ticker, kinds, asof):
+    """(shares of this kind that the whole company's earnings are spread over, where it comes from, date of the
+    counts), or None when the company has one kind of listed share; True in place of the count when every kind has an
+    equal claim, so the reported diluted count stands. Each kind's count is turned into this kind's
+    units with the earnings per share the company reports for each kind (a BRK.B share earns 1/1,500 of a BRK.A
+    share; Biglari's Class B earns a fifth of Class A). Accounting rules make a company with unequal kinds report
+    earnings per share for each, so a report with one figure for all kinds gives them equal claims (HEICO). Anything else is not settled by the
+    filing: (None, why, None), which Test 7 counts as missing evidence rather than guessing from the prices."""
     ticker = (ticker or "").replace("-", ".")
-    others = sorted({k.replace("-", ".") for k in kinds or [] if k} - {ticker})
-    others = [k for k in others if listed_name(k)]
-    if not ticker or not others or not per_share or per_share <= 0:
-        return 1.0, None
-    prices = {k: close_price(k, date) for k in [ticker] + others}
-    prices = {k: v for k, v in prices.items() if v}
-    if ticker not in prices or len(prices) < 2:
-        return 1.0, None
-    ref = min(prices, key=lambda k: abs(math.log(prices[k] / per_share / 20)))
-    r = prices[ticker] / prices[ref]
-    if ref == ticker:
-        return 1.0, f"{ticker} is the kind its reported share count is in ({', '.join(sorted(prices))} listed)"
-    if abs(math.log(r)) < math.log(1.05):
-        return 1.0, f"kinds of share priced alike ({', '.join(sorted(prices))})"
-    return r, f"{ticker} priced against {ref}, the kind its reported share count is in ({', '.join(sorted(prices))} listed)"
+    others = {k.replace("-", ".") for k in kinds or [] if k} - {ticker}
+    others = {k for k in others if listed_name(k)}   # only other listed shares in the draw list, never notes or ETNs
+    if not ticker or not cik or not others:
+        return None
+    sc = share_classes(cik, asof)
+    if not sc:
+        return None, "the annual report's XBRL file could not be read for its kinds of share", None
+    bare = lambda t: (t or "").replace(".", "")
+    held = {m: k for m, k in sc["kinds"].items() if k.get("shares")}
+    on_cover = {bare(k.get("ticker")) for k in sc["kinds"].values()}
+    if not any(k.get("ticker") for k in sc["kinds"].values()):
+        return None, f"the annual report ({sc['report']}) does not list its kinds of share", None
+    if not {bare(t) for t in others} & on_cover:
+        return None   # the other tickers are not shares of this company's common stock (a note, an ETN, a trust preferred)
+    mine = [m for m, k in sc["kinds"].items() if bare(k.get("ticker")) == bare(ticker)]
+    if len(held) < 2:
+        return None, f"the annual report ({sc['report']}) gives no count for each kind of share", None
+    if not mine or mine[0] not in held:
+        return None, f"the annual report ({sc['report']}) gives no share count for {ticker}", None
+    me = held[mine[0]]
+    names = ", ".join(f"{k.get('ticker') or 'unlisted ' + m.split(':')[-1].replace('Member', '')} {k['shares']:,.0f}" for m, k in sorted(held.items()))
+    if all(k.get("eps") is not None for k in held.values()) and me["eps"]:
+        n = sum(k["shares"] * k["eps"] / me["eps"] for k in held.values())
+        return n, (f"{ticker}-equivalent shares from each kind's count and its earnings per share in the {sc['report']} "
+                   f"({names})"), sc["cover"]
+    if not any(k.get("eps") is not None for k in held.values()) and sc.get("eps") is not None and sc.get("weighted"):
+        total = sum(k["shares"] for k in held.values())
+        if abs(math.log(total / sc["weighted"])) < math.log(1.5):   # not a count of one kind's equivalents (Berkshire's)
+            return True, (f"one earnings per share for every kind in the {sc['report']}, over a share count close to all "
+                          f"kinds together, so each kind has an equal claim and the reported diluted count is used ({names})"), None
+    return None, f"the {sc['report']} does not say how earnings are shared between its kinds of share", None
 
 
 def fiscal_label(end):
@@ -1360,12 +1442,18 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None, kin
     if shares:   # the price is per listed share: a receipt standing for several shares is counted as one
         shares = shares / ratio if ratio else None
     out.update(currency=h.get("currency", "USD"), shares_per_listed_share=ratio, shares_per_listed_share_basis=ratio_basis)
-    cr = 1.0
-    if shares and m["owner_earnings_5y_avg"]:
-        cr, cr_basis = class_ratio(ticker, kinds, date, m["owner_earnings_5y_avg"] / shares)
-        if cr_basis:
-            shares = shares / cr
-            out.update(kind_of_share_ratio=round(cr, 6), kind_of_share_basis=cr_basis)
+    cr, rep = 1.0, shares
+    cs = class_shares(cik, ticker, kinds, date) if shares else None
+    if cs:   # two or more kinds of listed share: the count in this kind's units, from the filing's own figures
+        n, basis, cover = cs
+        if n is True:          # equal claims: the reported count, already split- and receipt-adjusted, stands
+            shares = rep
+        else:
+            if n and ticker:
+                n *= split_multiplier(ticker, cover, date)
+            shares = n / ratio if n and ratio else None
+        out.update(kind_of_share_shares=round(shares) if shares else None, kind_of_share_basis=basis)
+        cr = rep / shares if shares else 1.0   # past years' counts are in the reported basis: the same step turns them
     base = m["owner_earnings_5y_avg"]
     own_g = m["owner_earnings_growth_10y"]
     peer_g = [pm["owner_earnings_growth_10y"] for _, pm in peer_mets.values() if pm["owner_earnings_growth_10y"] is not None]
@@ -1406,7 +1494,7 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None, kin
     below_value = (price <= vps) if price and vps else None
     cheap_vs_peers = (multiple <= p25) if multiple and p25 else None
     missing = [k for k, v in (("price", price), ("5-year owner earnings", base), ("growth", g), ("10-year Treasury yield", rate),
-                              ("diluted shares" if ratio else f"diluted shares per listed share ({ratio_basis})", shares), ("price-multiple comparison (5+ peers, or 5+ years of own history)", p25)) if v is None]
+                              ("diluted shares" if ratio and not cs else f"shares of this kind ({cs[1]})" if ratio else f"diluted shares per listed share ({ratio_basis})", shares), ("price-multiple comparison (5+ peers, or 5+ years of own history)", p25)) if v is None]
     result = "pass" if below_value and cheap_vs_peers else "fail"
     out.update(base_owner_earnings=base, growth_company=own_g, growth_peer_median=peer_g_med, growth_used=g, growth_note=g_note,
                discount_rate=rate, diluted_shares=shares, conservative_value_per_share=round(vps, 2) if vps else None, price=price,
@@ -1760,13 +1848,14 @@ def build(cik, date, price=None, ticker=None):
     m = metrics(h)
     yrs = m["years"]
     last = yrs[-1] if yrs else int(date[:4]) - 1
-    stale = None   # the newest annual report filed by the judging date is newer than the newest year of figures
+    stale = stale_at = None   # the newest annual report filed by the judging date is newer than the newest year of figures
     try:
         newest = next(f for f in all_filings(cik, sub) if f["form"] in ANNUAL and f["filingDate"] <= date and f.get("reportDate"))
         if yrs and fiscal_label(newest["reportDate"]) > yrs[-1]:
             stale = (f"The newest annual report ({newest['form']} for the year ended {newest['reportDate']}, filed {newest['filingDate']}) "
                      f"could not be read for figures, so the figures run only to fiscal {yrs[-1]}: they are a year or more old. "
                      "Weigh the latest year's results with that in mind.")
+            stale_at = dict(year=yrs[-1], form=newest["form"], report_date=newest["reportDate"], filed=newest["filingDate"])
     except StopIteration:
         pass
     rev = h["revenue"].get(last)
@@ -2009,7 +2098,7 @@ def build(cik, date, price=None, ticker=None):
                      tickers=sub.get("tickers"), sic=sic, sic_description=sub.get("sicDescription"), bank_or_insurer=bank),
         price=price, years_of_history=m["years_of_history"],
         reporting_currency=h["currency"],
-        **({"figures_out_of_date": stale} if stale else {}),
+        **({"figures_out_of_date": stale, "figures_run_to": stale_at} if stale else {}),
         **({"reports_read_from_their_own_xbrl": added_reports} if added_reports else {}),
         **({"currency_note": f"The company reports in {h['currency']}. Every amount here is in U.S. dollars: amounts over a year at that "
                              "year's average daily exchange rate, amounts on a date at that date's rate (Yahoo Finance daily rates). "

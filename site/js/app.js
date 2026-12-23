@@ -1146,7 +1146,8 @@ function fillResearch(p, r) {
   // Every source keeps its own footnote: the link, the place in the document, and the page(s). Nothing merged or dropped.
   // Every source is kept, one line per document with each place and page in it (srcItems)
   const allItems = srcItems(allSrc);
-  box.querySelector(".ai-sum").innerHTML = (plainSum || '<p class="note">The plain-words write-up is on its way.</p>')
+  box.querySelector(".ai-sum").innerHTML = (r.old_figures ? `<p class="note old-figs">${esc(r.old_figures)}</p>` : "")
+    + (plainSum || '<p class="note">The plain-words write-up is on its way.</p>')
     + (allItems.length ? `<details class="src-d"><summary><span class="src-h">Where the facts come from</span> <span class="src-n">(${allItems.length} ${allItems.length > 1 ? "documents" : "document"})</span></summary><ol class="src">${allItems.map(x => `<li>${x}</li>`).join("")}</ol></details>` : "");
   for (const [k, t] of Object.entries(r.tests || {})) {
     const row = box.querySelector(`.vs-row[data-k="${k}"]`); if (!row) continue;
