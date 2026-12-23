@@ -57,9 +57,9 @@
   },
   {
    "version": "5.0",
-   "sha256": "e3bd532b0ee1ae686a4a30f94594bd20116c6110bc414cb71fe6b3e770d4a377",
+   "sha256": "94553580b721f83996e8b185ab44dcec3fd894b85b2ed958e7ccaae5170ecafa",
    "from": "2026-12-23",
-   "note": "Foreign filers and depositary receipts: figures translated to dollars; Test 7 counts listed receipts. Changed Test 7 input; U.S. filers unchanged."
+   "note": "Foreign filers and depositary receipts: figures translated to dollars; Test 7 counts listed receipts; figures company-facts misses read from the report's own tagged data. Changed Test 7 input; U.S. filers unchanged."
   }
  ]
 }
