@@ -895,6 +895,10 @@ def display_name(n):
     out = re.sub(r"\s+-\s+(Class\s+\w+\s+)?(Common|Ordinary|Subordinate|American Depositary|Voting|Capital)\b.*$", "", n, flags=re.I).strip()
     # NYSE lists the share type without a dash: 'Hubbell Inc Common Stock', 'Bio-Rad Laboratories, Inc. Class B  Common Stock'
     out = re.sub(r"(?<=[\w.)])\s*(Class\s+[A-Z]\s+)?\b(Common|Ordinary)\s+(Stock|Shares?)(\s+New|\s*\([^)]*\)|,.*)?$", "", out, flags=re.I).strip()
+    # foreign companies' receipts and partnerships' units: 'Vodafone Group Plc - American Depositary Shares each representing
+    # ten Ordinary Shares', 'Energy Transfer LP Common Units', 'VOC Energy Trust Units of Beneficial Interest'
+    out = re.sub(r"(\s+-)?(\s+(Un)?spon\w*)?\s+((American|Global)\s+Deposit[ao]ry\s+(Shares?|Receipts?)|ADSs?\b|ADRs?\b|Sponsored\s+ADR|"
+                 r"(Common|Depositary|Limited\s+Partnership|Class\s+[A-Z])\s+Units?\b|(Series\s+\w+\s+)?Operating\s+Partnership\s+Units|Class\s+[A-Z]\s+Depositary\s+Receipts|\(each\s+representing|Units\s+of\s+Beneficial|Beneficial\s+Unit).*$", "", out, flags=re.I).strip()
     return out or n
 
 
