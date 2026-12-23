@@ -52,8 +52,12 @@ def gemini_ranked():
 def score_openrouter(m):
     mid = m["id"].lower()
     fam = max((s for pat, s in FAMILY if re.search(pat, mid)), default=50)
-    size = max((float(x) for x in re.findall(r"(\d+(?:\.\d+)?)b\b", mid)), default=0)
-    return (fam, min(size, 1000), m.get("context_length") or 0)
+    size = max((float(x) for x in re.findall(r"(?<![a-z])(\d+(?:\.\d+)?)b\b", mid)), default=0)
+    # Size counts as much as the family name: a 550B model with no famous name is not weaker than a 31B one that has one.
+    # Active parameters ("a55b") stand for the model's per-word size when it is a mixture of experts.
+    active = max((float(x) for x in re.findall(r"\ba(\d+(?:\.\d+)?)b\b", mid)), default=size)
+    by_size = 88 if size >= 400 and active >= 30 else 85 if size >= 200 and active >= 20 else 80 if size >= 100 else 0
+    return (max(fam, by_size), min(size, 1000), m.get("context_length") or 0)
 
 
 MIN_PARAMS_B = 20   # a free model smaller than this (by its name) never writes or reviews a verdict
@@ -137,12 +141,21 @@ def choose():
             if o == ["openrouter:openrouter/free"]:
                 o = [c for c in old if c.startswith("openrouter:") and (c.endswith("openrouter/free") or capable(c.split(":", 1)[1]))] or o
         chain = g + o + backups_ranked()
-    if not chain:
+    prev = os.path.join(ROOT, "research", "models-in-use.json")
+    if not chain:   # no key or no list here (a test, a build with no secrets): the saved list stands, untouched
+        try:
+            old = json.load(open(prev))
+            if old.get("chain"):
+                return old
+        except (OSError, ValueError):
+            pass
         chain = ["gemini:gemini-2.5-flash"]
     info = dict(source=source, chain=chain, top_gemini=next((c for c in chain if c.startswith("gemini:")), None),
                 top_openrouter=next((c for c in chain if c.startswith("openrouter:") and not c.endswith("openrouter/free")), None))
-    os.makedirs(os.path.join(ROOT, "research"), exist_ok=True)
-    json.dump(info, open(os.path.join(ROOT, "research", "models-in-use.json"), "w"), indent=1)
+    # Only a real job with real keys writes the list the site and every verdict read; tests and keyless runs never do.
+    if not os.environ.get("PYTEST_CURRENT_TEST") and (source == "pinned" or os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENROUTER_API_KEY")):
+        os.makedirs(os.path.join(ROOT, "research"), exist_ok=True)
+        json.dump(info, open(prev, "w"), indent=1)
     return info
 
 

@@ -118,11 +118,11 @@ def plan(queue, wait, runs, today, asked=(), scheduled=True):
         r["stopped"] = r["auto"] >= MAX_AUTO_TRIES
         r["next_try"] = None if (r["id"] in start or r["stopped"]) else next_try(today)
         if r["stopped"]:
-            r["why"] = (f"The research was tried {len(r['tries'])} times and each time the free AI services were out of allowance "
-                        "or busy, so automatic tries have stopped. Press Retry now to try again.")
+            r["why"] = (f"The research was tried {len(r['tries'])} times and each try stopped before a verdict, so automatic tries "
+                        "have stopped. The reason the last one stopped is shown with it. Press Retry now to try again.")
         elif r["tries"] or (r["drawn"] or "") < today:
-            r["why"] = ("The research after the draw stopped because the free AI services were out of allowance for the day. "
-                        "Any part the AIs finished is kept, so a later try picks up from there.")
+            r["why"] = ("The research after the draw stopped before a verdict. Any part the AIs finished is kept, so a later try "
+                        "picks up from there.")
         else:
             r["why"] = "The research started after the draw and is still running."
     return start, notes, dict(updated=today, retry_utc=RETRY_UTC, max_auto_tries=MAX_AUTO_TRIES, waiting=rows)

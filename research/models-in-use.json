@@ -1,8 +1,17 @@
 {
  "source": "auto",
  "chain": [
-  "gemini:gemini-2.5-flash"
+  "gemini:gemini-4-neon",
+  "gemini:gemini-4-hydrogen",
+  "gemini:gemini-4-helium",
+  "gemini:gemini-4-carbon",
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+  "openrouter:z-ai/glm-5.3:free",
+  "openrouter:google/gemma-4-31b-it:free",
+  "openrouter:openrouter/free",
+  "mistral:mistral-medium-latest",
+  "mistral:mistral-medium"
  ],
- "top_gemini": "gemini:gemini-2.5-flash",
- "top_openrouter": null
+ "top_gemini": "gemini:gemini-4-neon",
+ "top_openrouter": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
 }
