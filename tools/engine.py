@@ -106,7 +106,7 @@ class Series:
 
 def usd(x):
     """A price a reader can check: cents, and four decimals under a dollar, where cents would hide the price."""
-    return f"${x:,.2f}" if x >= 1 or round(x, 2) == x else f"${x:,.4f}".rstrip("0")
+    return f"${x:,.2f}" if abs(x) >= 1 or round(x, 2) == x else f"${x:,.4f}".rstrip("0")
 
 
 def split_words(ratio):

@@ -12,6 +12,9 @@ import os
 import re
 import shutil
 
+from engine import usd
+from ledger import RULE_WORDS
+
 TESTS = [("understand", "Understandability"), ("moat", "Durable advantage"), ("economics", "Business economics"),
          ("management", "Management"), ("balance", "Balance sheet"), ("predict", "Predictability"), ("valuation", "Valuation")]
 WORD = {"pass": "Pass", "fail": "Fail", "pending": "Not decided yet"}
@@ -58,24 +61,59 @@ def _and(l):
     return ", ".join(l[:-1]) + " and " + l[-1] if len(l) > 1 else "".join(l)
 
 
+def standing(p):
+    """What happened after my decision and is newer than it: a sale from the Warren–Charlie Portfolio, my own later review,
+    or a later AI review. {"word": for the title, "line": the sentence that opens the page}, or None when my decision is
+    still the newest word. A company drawn again since starts over, so nothing older than its newest draw counts."""
+    own = p.get("owner")
+    if not own:
+        return None
+    since = max([own["date"], p["date"]] + [r["date"] for r in p.get("redraws") or []])
+    held, out = (p.get("held") or {}).get("wc"), []
+    x = p.get("exit")
+    if x and not held and x["date"] >= since:
+        why = RULE_WORDS.get(x.get("rule"), "")
+        chosen = str(x.get("rule", "")).startswith("X")
+        out.append((x["date"], 3, "Sold" if chosen else "Closed", (f"I sold it from the Warren–Charlie Portfolio on {_day(x['date'])}" if chosen else
+                    f"It left the Warren–Charlie Portfolio on {_day(x['date'])}") + (f" because {why}." if why else ".")))
+    for r in p.get("reviews") or []:
+        if r["result"] != "exit" and r["date"] > since:
+            out.append((r["date"], 2, "", f"My latest review, on {_day(r['date'])}: I kept it."))
+    v = p.get("ai_review")
+    if v and v.get("result") in ("pass", "fail") and v["date"] >= since:
+        said, failed = WORD[v["result"]], [n.lower() for k, n in TESTS if (v.get("tests") or {}).get(k) == "fail"]
+        same = v["result"] == own["decision"]
+        out.append((v["date"], 1, "" if same else f"{WORD[own['decision']]}, but the latest AI review says {said}",
+                    f"The latest AI review, on {_day(v['date'])}, says {said}" + ("." if not failed else f", on {_and(failed)}.") + ("" if same else " My own decision has not changed.")))
+    if not out:
+        return None
+    _, _, word, line = max(out)
+    return dict(word=word, line=line)
+
+
 def summary(p, staging):
-    """The sentence shown under the title when the link is shared."""
-    s = f"Chance picked {p['name']} on {_day(p['date'])}. "
+    """The sentence shown under the title when the link is shared: the newest thing first."""
+    now = standing(p)
+    s = (now["line"] + " " if now else "") + f"Chance picked {p['name']} on {_and([_day(d['date']) for d in [p] + (p.get('redraws') or [])])}. "
+    mine = f"My decision{' on ' + _day(p['owner']['date']) if now else ''}:"
     crit = p.get("criteria") or {}
     failed = [n for k, n in TESTS if (crit.get(k) or [None])[0] == "fail"]
     if p["decision"] == "pending":
-        s += "The research and my decision are still to come."
+        before = [d.get("decision") for d in (p.get("redraws") or [])[:-1]] + [p.get("first_decision")] if p.get("redraws") else []
+        before = next((x for x in before if x in ("pass", "fail")), None)
+        s += (f"My decision on the earlier draw was {WORD[before]}. For the new draw, the research and my decision are still to come." if before else
+              "The research and my decision are still to come.")
     elif p["decision"] == "pass":
-        s += "My decision: Pass. It met all seven of Buffett and Munger’s tests."
+        s += f"{mine} Pass. It met all seven of Buffett and Munger’s tests."
     else:
-        s += "My decision: Fail." + (" It failed all seven of Buffett and Munger’s tests." if len(failed) == 7 else
+        s += f"{mine} Fail." + (" It failed all seven of Buffett and Munger’s tests." if len(failed) == 7 else
                                      f" It failed Buffett and Munger’s {'test' if len(failed) == 1 else 'tests'} on {_and([f.lower() for f in failed])}." if failed else "")
     return ("Test run, not a real verdict. " if staging else "") + s
 
 
 def page(p, slug, base, staging):
     name, tick, url = p["name"], p["ticker"], f"{base}/company/{slug}"
-    title = f"{name} ({tick}): {WORD[p['decision']]}"
+    title = f"{name} ({tick}): {(standing(p) or {}).get('word') or WORD[p['decision']]}"
     desc = summary(p, staging)
     crit, ai, own = p.get("criteria") or {}, p.get("ai") or {}, p.get("owner") or {}
     chip = lambda r: f'<span class="chip {esc(r)}">{esc(WORD.get(r, r))}</span>'
@@ -90,10 +128,14 @@ def page(p, slug, base, staging):
         rows.append(f"<li><b>{esc(n)}</b> {chip(r)}{differ}{f'<p>{esc(note)}</p>' if note else ''}</li>")
     held = p.get("held") or {}
     where = _and([n for k, n in (("random", "the Random Portfolio"), ("wc", "the Warren–Charlie Portfolio")) if held.get(k)])
-    price = (p.get("entry") or {}).get("price")
-    facts = [("Drawn", _day(p["date"])), ("My decision", chip(p["decision"])),
-             ("The AI’s advice", chip(ai["result"]) if ai.get("result") else ""),
-             ("Entry price", f"${price:,.2f}, {esc(_dates((p.get('entry') or {}).get('asOf')))}" if price else ""),
+    lots = [p] + (p.get("redraws") or [])
+    paid = lambda e: f"{usd(e['price'])}, {esc(_dates(e.get('asOf')))}" if (e or {}).get("price") else ""
+    first = lambda w, n: w if len(lots) == 1 else f"{w}, draw {n}"
+    facts = [x for n, d in enumerate(lots, 1) for x in ((first("Drawn", n), _day(d["date"])), (first("Entry price", n), paid(d.get("entry")) or ("waiting for the first close after the draw" if n > 1 else "")))]
+    late = p.get("ai_review") if standing(p) else None
+    facts += [("My decision", chip(p["decision"])),
+             ("The AI’s advice then" if late else "The AI’s advice", chip(ai["result"]) if ai.get("result") else ""),
+             ("Latest AI review", f"{chip(late['result'])} {_day(late['date'])}" if late and late.get("result") else ""),
              ("Sector", esc(p.get("sector"))), ("Listed on", esc(p.get("exchange"))), ("Held now in", esc(where) or "neither portfolio")]
     words = [] if p.get("test_entry") else [w for w in (own.get("commentary"), own.get("reason")) if w]
     words = list(dict.fromkeys(words))
@@ -138,6 +180,9 @@ def write(site, evs, out, base, staging):
         if not own:
             continue
         p["page"] = own[0]
+        now = standing(p)
+        if now:
+            p["now"] = now
         text = page(p, own[0], base, staging)
         for s in own:
             with open(os.path.join(out, s + ".html"), "w", encoding="utf-8") as fh:

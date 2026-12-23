@@ -47,3 +47,38 @@ def test_test_run_pages_stay_out_of_search_engines(tmp_path):
     cp.write(dict(picks=[pick("CIK0000000001", "ABC")]), [draw(1, "CIK0000000001", "ABC")], str(out), "https://x.example", True)
     assert 'name="robots" content="noindex"' in (out / "abc.html").read_text() and "Test run, not a real verdict" in (out / "abc.html").read_text()
     assert "/company/" not in re.sub(r"<urlset[^>]*>", "", (out / "sitemap.xml").read_text())
+
+
+OWN = dict(decision="pass", date="2027-01-10")
+ALL = {k: ["pass", ""] for k, _ in cp.TESTS}
+
+
+def test_the_newest_word_comes_first():
+    held = pick("CIK0000000001", "ABC", decision="pass", owner=OWN, criteria=ALL, held=dict(random=True, wc=True))
+    assert cp.standing(held) is None and "It met all seven" in cp.summary(held, False)
+    ai = dict(held, ai_review=dict(date="2028-02-01", result="fail", tests=dict(moat="fail", management="pass")))
+    text = cp.page(ai, "abc", "https://x.example", False)
+    assert "(ABC): Pass, but the latest AI review says Fail" in text
+    assert cp.summary(ai, False).startswith("The latest AI review, on Feb 1, 2028, says Fail, on durable advantage.")
+    sold = dict(ai, held=dict(random=True, wc=False), exit=dict(date="2028-03-01", rule="X4", price=2))
+    assert cp.standing(sold)["word"] == "Sold" and cp.summary(sold, False).startswith("I sold it from the Warren–Charlie Portfolio on Mar 1, 2028 because the balance sheet")
+    assert cp.standing(dict(held, held=dict(wc=False), exit=dict(date="2028-03-01", rule="RW2")))["word"] == "Closed"
+    again = dict(sold, redraws=[dict(date="2028-04-01", decision="pending", entry=None)], first_decision="pass", decision="pending")
+    assert cp.standing(again) is None and "My decision on the earlier draw was Pass" in cp.summary(again, False)
+
+
+def test_every_draw_and_a_tiny_price_are_shown():
+    p = pick("CIK0000000001", "ABC", entry=dict(price=0.0712, asOf="2027-01-05 close"), first_decision="fail",
+             redraws=[dict(date="2027-06-01", decision="pending", entry=dict(price=3.5, asOf="2027-06-02 close")), dict(date="2027-09-01", decision="pending", entry=None)])
+    text = cp.page(p, "abc", "https://x.example", False)
+    for want in ("$0.0712", "$3.50", "Jun 1, 2027", "Sep 1, 2027", "waiting for the first close"):
+        assert want in text
+
+
+def test_draws_pair_with_their_own_buys_and_decisions():
+    import tri
+    draws = [dict(id="A", seq=1, date="2027-01-04"), dict(id="A", seq=9, date="2027-06-01"), dict(id="A", seq=12, date="2027-09-01")]
+    buys = [dict(id="A", side="buy", kind=k, date=d, price=x) for k, d, x in (("entry", "2027-01-05", 1), ("redraw", "2027-06-02", 2))]
+    assert [b and b["price"] for _, b in tri.draw_buys(draws, buys)] == [1, 2, None]
+    evs = [dict(type="owner_decision", id="A", seq=4, decision="fail", date="2027-01-06"), dict(type="owner_decision", id="A", seq=10, decision="pass", date="2027-06-03")]
+    assert tri.draw_decisions(draws, evs, "pending") == ["fail", "pass", "pending"]
