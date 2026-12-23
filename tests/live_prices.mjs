@@ -2,6 +2,9 @@
 import assert from "node:assert/strict";
 import { quotesFor, lookup, usable } from "../api/_prices.js";
 import live, { marketOpen } from "../api/live.js";
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 process.env.TIINGO_API_KEY = "tiingo-key"; process.env.FINNHUB_API_KEY = "finnhub-key";
 const names = Array.from({ length: 450 }, (_, i) => "T" + String.fromCharCode(65 + i % 26, 65 + Math.floor(i / 26))).concat("BRK.B");
@@ -40,6 +43,11 @@ const RealDate = Date; let clock;
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } };
 globalThis.fetch = net;
 const call = async (query = {}) => { const o = { h: {} }; await live({ query }, { setHeader: (k, v) => { o.h[k] = v; }, status: () => ({ json: b => { o.body = b; } }) }); return o; };
+// a made-up site with 60 holdings, so the check doesn't depend on how many the record has today
+const home = process.cwd(), made = mkdtempSync(path.join(tmpdir(), "live-"));
+cpSync("config", path.join(made, "config"), { recursive: true }); mkdirSync(path.join(made, "site", "data"), { recursive: true });
+writeFileSync(path.join(made, "site", "data", "site.json"), JSON.stringify({ meta: {}, portfolios: { random: { positions: names.slice(0, 60).map(ticker => ({ ticker })) } } }));
+process.chdir(made);
 clock = RealDate.parse("2026-12-22T15:00:00Z"); asked.length = 0;
 let a = await call(); const first = asked.length;
 assert.ok(Object.keys(a.body.quotes).length > 50, "past the old limit of 50"); assert.ok(first <= 2);
@@ -49,7 +57,7 @@ a = await call({ symbols: "SPY,ZZZZQ" }); assert.deepEqual(Object.keys(a.body.qu
 clock = RealDate.parse("2026-12-22T22:00:00Z"); asked.length = 0;
 a = await call(); assert.equal(asked.length, 0); assert.deepEqual(a.body.quotes, {});
 a = await call({ symbols: "SPY" }); assert.ok(a.body.quotes.SPY.p);         // the by-hand check answers at any hour
-globalThis.Date = RealDate;
+globalThis.Date = RealDate; process.chdir(home);
 
 // the key's old name still works, and the new one wins
 delete process.env.TIINGO_API_KEY; assert.deepEqual(usable({ ...cfg, live: ["tiingo"] }), []);
