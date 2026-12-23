@@ -419,7 +419,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
 <div class="panel" id="panel-comments" role="tabpanel" aria-labelledby="tab-comments" hidden>
 <section class="card" id="comments">
   <header><h2>Comments waiting for me</h2>
-  <p class="lead">Comments the automatic checker wasn't sure about, and comments a visitor reported. A held one isn't on the site yet: Approve puts it there, Reject deletes it for good. A reported one stays on the site until I choose: Approve again keeps it, and later reports of it no longer show here; Remove takes it off the page.</p></header>
+  <p class="lead">Comments the automatic checker wasn't sure about, and comments a visitor reported. A held one isn't on the site yet: Approve puts it there, Reject deletes it for good. A reported one stays on the site until I choose: Approve again keeps it, and later reports of it no longer show here; Remove takes it off the page, with any replies under it.</p></header>
   <div class="queue" id="held"><p class="empty">Loading…</p></div>
 </section>
 </div>
@@ -843,8 +843,8 @@ async function loadHeld() {
     if (!r.ok) throw new Error(j.error || r.status);
     $("#tComments b").textContent = j.comments.length; $("#tComments").classList.toggle("alert", j.comments.length > 0); heldCount = j.comments.length + j.locked; badge("comments", heldCount); nShow(); remShow();
     box.innerHTML = j.comments.length ? j.comments.map(c => `<div class="citem"><div class="meta"><b>${esc(c.name)}</b>${c.reply ? " (a reply)" : ""} on ${threadName(c.thread)} · ${fmt(String(c.at).slice(0, 10))}</div>
-      <p class="body">${esc(c.body)}</p>${c.reported ? `<p class="why">Reported by ${c.reported.times === 1 ? "one visitor" : c.reported.times + " visitors"}, first on ${fmt(String(c.reported.at).slice(0, 10))}. It is still on the page.${c.reported.own ? " One report came from the same internet connection as the comment, so the writer may want it gone." : ""}${c.reported.read ? " I approved this one myself before." : " The AI approved it."}</p>` : c.why ? `<p class="why">Why it was held: ${esc(c.why)}</p>` : ""}
-      <div class="actions">${(c.reported ? [["keep", "Approve again", ""], ["remove", "Remove", " danger"]] : [["approve", "Approve", ""], ["reject", "Reject", " danger"]])
+      <p class="body">${esc(c.body)}</p>${c.reported ? `<p class="why">Reported by ${c.reported.times === 1 ? "one visitor" : c.reported.times + " visitors"}, first on ${fmt(String(c.reported.at).slice(0, 10))}. It is still on the page.${c.reported.own ? " One report came from the same internet connection as the comment, so the writer may want it gone." : ""}${c.reported.read ? " I approved this one myself before." : " The AI approved it."}${c.replies ? ` Remove also takes down the ${c.replies === 1 ? "reply" : c.replies + " replies"} under it.` : ""}</p>` : c.why ? `<p class="why">Why it was held: ${esc(c.why)}${c.gone ? " The comment it answers has been removed since, so it can only be rejected." : ""}</p>` : ""}
+      <div class="actions">${(c.reported ? [["keep", "Approve again", ""], ["remove", "Remove", " danger"]] : [...(c.gone ? [] : [["approve", "Approve", ""]]), ["reject", "Reject", " danger"]])
         .map(([d, t, k]) => `<button class="btn small${k}" data-mod="${d}" data-t="${esc(c.thread)}" data-c="${esc(c.id)}">${t}</button>`).join("")}</div>
       <div class="status" data-res="${esc(c.id)}"></div></div>`).join("") : '<p class="empty">Nothing is waiting: no comment is held and none is reported.</p>';
     if (j.locked) box.insertAdjacentHTML("afterbegin", `<p class="empty">${j.locked} held comment${j.locked === 1 ? "" : "s"} couldn't be opened: they were locked with a different key. Put the old desk address (or old DESK_KEY) in the Vercel variable DESK_KEY_OLD and reload. They are kept safe meanwhile.</p>`);
@@ -853,13 +853,13 @@ async function loadHeld() {
 document.addEventListener("click", async ev => {
   const b = ev.target.closest("[data-mod]"); if (!b) return;
   const out = document.querySelector(`[data-res="${CSS.escape(b.dataset.c)}"]`); status(out, "wait", "Saving…");
+  const both = b.parentElement.querySelectorAll("button"); both.forEach(x => x.disabled = true);   // a second press can't send it twice
   try {
     const r = await fetch("/api/admin?action=moderate", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({thread: b.dataset.t, comment: b.dataset.c, decision: b.dataset.mod})});
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status);
-    status(out, "ok", j.result === "approved" ? "Approved. It's on the site now." : j.result === "kept" ? "Approved again. It stays on the site." : j.result === "removed" ? "Removed. It leaves the page within a minute or so. An older copy can stay in the site's file history on GitHub." : j.result === "rejected" ? "Deleted." : "This one was already dealt with.");
-    b.parentElement.querySelectorAll("button").forEach(x => x.disabled = true);
+    status(out, "ok", j.result === "approved" ? "Approved. It's on the site now." : j.result === "kept" ? "Approved again. It stays on the site." : j.result === "removed" ? "Removed. It leaves the page within a minute or so." : j.result === "rejected" ? "Deleted." : "This one was already dealt with.");
     if (heldCount) { heldCount--; $("#tComments b").textContent = heldCount; $("#tComments").classList.toggle("alert", heldCount > 0); badge("comments", heldCount); nShow(); remShow(); }
-  } catch (e) { status(out, "err", "Not saved. " + esc(e.message)); }
+  } catch (e) { both.forEach(x => x.disabled = false); status(out, "err", "Not saved. " + esc(e.message)); }
 });
 loadHeld();
 

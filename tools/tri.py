@@ -19,7 +19,7 @@ Maintenance notes
 - site/data/ is generated: never edit it by hand, and never commit it to settle a clash (tools/push.sh rebuilds it).
 - How the jobs, the desk and the site fit together: docs/BACKEND.md in the private repo.
 """
-import argparse, csv, datetime as dt, glob, hashlib, io, json, os, re, shutil, subprocess, sys, urllib.parse, urllib.request
+import argparse, csv, datetime as dt, glob, hashlib, io, json, os, re, shutil, subprocess, sys, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -831,34 +831,6 @@ def make_stats(picks, evs, res):
                 mistakes=sorted(mistakes, key=lambda m: m["date"], reverse=True), got_away=got_away)
 
 
-def comment_files():
-    """Approved comments from the "comments" branch (origin/comments, fetched by the jobs), or from a
-    local comments/ folder when the branch isn't in this clone (Vercel's clone, local runs)."""
-    git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True)
-    names = git("ls-tree", "--name-only", "origin/comments", "comments/").stdout.split()
-    if names:
-        return [(os.path.basename(n)[:-6], git("show", f"origin/comments:{n}").stdout) for n in names if n.endswith(".jsonl")]
-    if os.environ.get("GITHUB_ACTIONS") == "true":
-        # Comments are stored in the private repo; approved ones are public, so the jobs read them
-        # from the site's own comments API. Any failure returns nothing, and the build keeps the copy it had.
-        try:
-            base = (os.environ.get("SITE_URL") or "https://the-random-investor.vercel.app").rstrip("/") + "/api/comments"
-            rd = lambda q: json.loads(urllib.request.urlopen(urllib.request.Request(base + q, headers={"User-Agent": "tri-build"}), timeout=20).read())
-            out = []
-            for t, n in sorted(rd("?counts=1").get("counts", {}).items()):
-                if n:
-                    got = rd("?thread=" + urllib.parse.quote(t))
-                    if got.get("note"):   # the storage couldn't be read: an empty list here isn't "no comments"
-                        raise OSError(got["note"])
-                    cs = got.get("comments", [])
-                    out.append((t, "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cs)))
-            return out
-        except Exception as e:
-            print(f"comments not refreshed ({e}); keeping the built copy", file=sys.stderr)
-            return []
-    return [(os.path.basename(f)[:-6], open(f, encoding="utf-8").read()) for f in sorted(glob.glob(os.path.join(ROOT, "comments", "*.jsonl")))]
-
-
 def chart_rows(rows):
     """The chart doesn't need every recorded day across decades: the last 120 days in full, then Fridays and days new
     money came in back to two years, then one row per month. The values CSV keeps every row."""
@@ -1279,17 +1251,6 @@ def cmd_build(args):
         rss.append(f"<item><title>{escape(t + ': ' + e)}</title><link>{escape(link)}</link><description>{escape(e)}</description>"
                    f"<guid isPermaLink=\"false\">{escape(cid + '|' + d + '|' + e)}</guid><pubDate>{when(d)}</pubDate></item>")
     open(os.path.join(ROOT, "site", "feed.xml"), "w", encoding="utf-8").write("".join(rss) + "</channel></rss>\n")
-    # Approved comments, copied in so the offline archive keeps them; the page asks /api/comments
-    # for newer ones. Only name, text and time: the hashed address and moderator notes stay out.
-    comments, files = {}, ([] if sample else comment_files())
-    cjs = os.path.join(out, "comments.js")
-    if not sample and not files and os.path.exists(cjs):
-        files = None      # no comments branch in this clone (Vercel's): keep the copy the jobs built
-    if files is not None:
-        for name, text in files:
-            rows = [json.loads(l) for l in text.split("\n") if l.strip()]
-            comments[name] = [{k: c.get(k) for k in ("id", "name", "body", "at", "parent") if c.get(k) is not None} for c in rows]
-        open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS=" + json.dumps(comments, ensure_ascii=False) + ";\n")
     for k in ("random", "wc"):
         p = res["portfolios"][k]
         print(f"{k:6} value {p['value']:>10,.2f}  in {p['deposits']:>9,.2f}  cash {p['cash']:>9,.2f}  ret {p['ret'] or 0:+.2%}  SPY {p['bret'] or 0:+.2%}  costs {p['totals']['fees']:.2f}")
@@ -1364,10 +1325,6 @@ def cmd_go_live(args):
         os.makedirs(os.path.join(pdir, "test-run"), exist_ok=True)
         for f in old:
             shutil.move(f, os.path.join(pdir, "test-run", os.path.basename(f)))
-    # Comments from the test run stay in the private repo under test-run/ (go-live.yml); the site's copy starts empty.
-    cjs = os.path.join(ROOT, "site", "data", "comments.js")
-    if os.path.exists(cjs):
-        open(cjs, "w", encoding="utf-8").write("window.TRI_COMMENTS={};\n")
     for f in ("notified.json", "alerts.json", "edgar-seen.json", "live-failures.txt", "price-reads.json", "price-rechecks.json", "price-notes.csv",
               "research-queue.json", "reviews-due.json", "price-corrections.csv"):
         try:

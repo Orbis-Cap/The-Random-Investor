@@ -640,12 +640,13 @@ $(".pf-switch").addEventListener("keydown", e => { if (["ArrowLeft","ArrowRight"
 renderPortfolios();
 
 /* ---------------- Discussion threads ---------------- */
-const CCOUNT = {};   // live counts from /api/comments?counts=1; the built-in copy until they arrive
+const CCOUNT = {};   // live counts from /api/comments?counts=1
+let ccKnown = false;   // no number is shown until they arrive
 const ccWord = k => `${k} comment${k === 1 ? "" : "s"}`;
 function drawThreads() {
-  const n = id => CCOUNT[id] ?? ((window.TRI_COMMENTS || {})[id] || []).length;
+  const n = id => CCOUNT[id] ?? (ccKnown ? 0 : null);
   const open = new Set([...$$("#threads details.fold")].filter(d => d.open).map(d => d.dataset.y));
-  const btn = ([id, a, b]) => `<button type="button" class="thread linkish" data-thread="${esc(id)}"><span><b>${esc(a)}</b> · ${esc(b)}</span><span class="note">${ccWord(n(id))}</span></button>`;
+  const btn = ([id, a, b]) => `<button type="button" class="thread linkish" data-thread="${esc(id)}"><span><b>${esc(a)}</b> · ${esc(b)}</span><span class="note">${n(id) === null ? "" : ccWord(n(id))}</span></button>`;
   const g = byYear(PICKS.slice().reverse(), p => p.date);
   $("#threads").innerHTML = `<h4 class="sub-h" style="margin-bottom:6px">Threads</h4>` + btn(["general", "General", "Anything about the experiment"]) +
     `<div class="fold-scope">${foldBar(g.length)}${g.map(([y, ps], i) => `<details class="fold" data-y="${esc(y)}"${(open.size ? open.has(y) : i === 0) ? " open" : ""}><summary><b>${esc(y)}</b> <span class="note">${ps.length} compan${ps.length === 1 ? "y" : "ies"}</span></summary>${ps.map(p => btn([p.id, p.ticker, p.name])).join("")}</details>`).join("")}</div>`;
@@ -655,7 +656,6 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
 
 /* ---------------- Comments (self-hosted, AI-moderated: api/comments.js) ---------------- */
 (function comments() {
-  const STATIC = window.TRI_COMMENTS || {};
   $("#thread").innerHTML = `<option value="general">General</option>` + yearOptions(PICKS.slice().reverse(), p => p.date, p => `<option value="${esc(p.id)}">${esc(p.ticker)} · ${esc(p.name)}</option>`);
   $("#cRules").innerHTML = $("#houseRules").innerHTML;   // on phones the side panel sits below every comment
   let opened = performance.now(), live = false, cur = "general", votes = {};
@@ -672,6 +672,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
       <div class="c-acts">${btn(1, t.u, "Thumbs up")}${btn(-1, t.d, "Thumbs down")}${live && !c.parent ? `<button type="button" class="c-rbtn linkish" data-reply="${esc(c.id)}">Reply</button>` : ""}${live ? `<button type="button" class="c-rbtn linkish" data-report aria-label="Report the comment by ${esc(c.name)}"${told[c.id] ? " disabled>Reported" : ">Report"}</button>` : ""}<span class="c-note" role="status"></span></div>${kids}</article>`;
   };
   const draw = list => {
+    if (!list) { $("#cList").innerHTML = `<p class="note">${failed ? "The comments couldn't be loaded just now." : "Loading the comments…"}</p>`; return; }
     // Unfinished replies survive a redraw
     const drafts = [...$$("#cList .c-rform")].filter(f => f.elements.body.value.trim()).map(f => [f.closest(".c-item").dataset.cid, f]);
     const top = list.filter(c => !c.parent || !list.some(x => x.id === c.parent)).reverse();   // newest first, right under the box
@@ -681,20 +682,24 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
     drafts.forEach(([id, f]) => $(`#cList [data-cid="${CSS.escape(id)}"] > .c-acts`)?.after(f));
     CCOUNT[cur] = list.length; drawThreads();
   };
-  let shown = [];
+  let shown = null, failed = false;   // null until the thread has been read
   const sent = {};   // comments posted from this page: shown at once, even while a cached copy of the thread is served
   const withSent = (thread, list) => list.concat((sent[thread] || []).filter(c => !list.some(x => x.id === c.id)));
   const load = async thread => {
-    cur = thread; votes = {}; shown = withSent(thread, STATIC[thread] || []); draw(shown);
+    cur = thread; votes = {}; shown = null; failed = false; draw(shown);
     try {
       const r = await fetch("/api/comments?thread=" + encodeURIComponent(thread));
-      if (r.ok) { const j = await r.json(); if (thread !== cur) return; votes = j.votes || {}; if (j.comments && !j.note) shown = withSent(thread, j.comments); draw(shown); }   // a note means the storage couldn't be read: keep the built-in copy
-    } catch { /* offline copy: the built-in comments stand */ }
+      const j = r.ok ? await r.json() : {};
+      if (thread !== cur) return;
+      if (j.comments && !j.note) { votes = j.votes || {}; shown = withSent(thread, j.comments); }   // a note means the storage couldn't be read
+      else failed = true;
+    } catch { if (thread !== cur) return; failed = true; }   // offline copy, or no connection
+    draw(shown);
   };
   fetch("/api/comments?status=1").then(r => r.ok ? r.json() : {}).then(j => {
     if (!j.enabled) return;
     live = true; $("#discOff").hidden = true; $("#cForm").hidden = false; opened = performance.now(); draw(shown);
-    fetch("/api/comments?counts=1").then(r => r.ok ? r.json() : {}).then(k => { Object.assign(CCOUNT, k.counts || {}); CCOUNT[cur] = Math.max(CCOUNT[cur] || 0, shown.length); drawThreads(); }).catch(() => {});
+    fetch("/api/comments?counts=1").then(r => r.ok ? r.json() : {}).then(k => { if (!k.counts || k.note) return; Object.assign(CCOUNT, k.counts); ccKnown = true; if (shown) CCOUNT[cur] = Math.max(CCOUNT[cur] || 0, shown.length); drawThreads(); }).catch(() => {});
   }).catch(() => {});
   const send = async (payload, msg, done) => {
     try {
