@@ -54,6 +54,12 @@
    "sha256": "c3a8cef524773d8fc91fb7b149242b3d0fa776342c92a1b463a2e521cbb0b51f",
    "from": "2026-12-23",
    "note": "Section 4e: any named AI model may do the work, finished parts are kept, and the record names the model behind each part. No test, step or threshold changed."
+  },
+  {
+   "version": "5.0",
+   "sha256": "94553580b721f83996e8b185ab44dcec3fd894b85b2ed958e7ccaae5170ecafa",
+   "from": "2026-12-23",
+   "note": "Foreign filers and depositary receipts: figures translated to dollars; Test 7 counts listed receipts; figures company-facts misses read from the report's own tagged data. Changed Test 7 input; U.S. filers unchanged."
   }
  ]
 }
