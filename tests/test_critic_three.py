@@ -49,3 +49,22 @@ def test_foreign_filings_are_sorted_by_what_they_say():
     assert edgar.sixk("Second Quarter Financial Results. We may face delisting if the price stays low.") == ("quarterly", [])
     assert edgar.sixk("The Company has filed a voluntary petition under Chapter 11.") == ("event", ["bankruptcy or insolvency"])
     assert edgar.sixk("On 3 May 2026 the company entered into a merger agreement with Acme.") == ("event", ["takeover or merger"])
+    # a cautious word after the news leaves it news; words that only look like it are not
+    assert edgar.sixk("The Company has signed a definitive merger agreement with Acme under which, subject to approval, holders "
+                      "would receive $40 per share.") == ("event", ["takeover or merger"])
+    assert edgar.sixk("In the quarter we recorded a non-cash impairment of $900 million, which would otherwise have been "
+                      "amortised.") == ("event", ["impairment"])
+    assert edgar.sixk("Half-year results. Administration costs rose 4% and administrative expenses fell.") == ("quarterly", [])
+    assert edgar.sixk("Interim report. We could record impairment charges if prices fall.") == ("quarterly", [])
+    assert edgar.sixk("Forward-looking statements: a merger agreement signed and a tender offer are mentioned.") == (None, [])
+
+
+def test_a_competitor_with_kinds_of_share_is_counted_the_same_way(monkeypatch):
+    monkeypatch.setattr(evidence, "class_shares", lambda cik, t, kinds, d: {"BH": (3139093.0, "filing", None), "BH.A": (627775.0, "filing", None),
+                                                                          "HEI": (True, "equal", None), "UHAL": (None, "not settled", None)}.get(t))
+    monkeypatch.setattr(evidence, "split_multiplier", lambda t, a, b: 1.0)
+    assert evidence.kind_shares("X", "BH", ["BH", "BH.A"], "2026-12-18", 620592.0, 1.0) == (3139093.0, "filing")
+    assert evidence.kind_shares("X", "BH.A", ["BH", "BH.A"], "2026-12-18", 620592.0, 1.0) == (627775.0, "filing")
+    assert evidence.kind_shares("X", "HEI", ["HEI", "HEI.A"], "2026-12-18", 141e6, 1.0) == (141e6, "equal")
+    assert evidence.kind_shares("X", "UHAL", ["UHAL", "UHAL.B"], "2026-12-18", 196e6, 1.0) == (None, "not settled")
+    assert evidence.kind_shares("X", "AAPL", ["AAPL"], "2026-12-18", 15e9, 1.0) == (15e9, None)
