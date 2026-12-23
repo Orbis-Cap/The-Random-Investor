@@ -1,0 +1,4 @@
+STAND-IN for the filing_news prompt.
+{{COMPANY}}
+{{FILING}}
+Reply with JSON: "kind" "news" "why"

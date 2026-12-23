@@ -68,3 +68,25 @@ def test_a_competitor_with_kinds_of_share_is_counted_the_same_way(monkeypatch):
     assert evidence.kind_shares("X", "HEI", ["HEI", "HEI.A"], "2026-12-18", 141e6, 1.0) == (141e6, "equal")
     assert evidence.kind_shares("X", "UHAL", ["UHAL", "UHAL.B"], "2026-12-18", 196e6, 1.0) == (None, "not settled")
     assert evidence.kind_shares("X", "AAPL", ["AAPL"], "2026-12-18", 15e9, 1.0) == (15e9, None)
+
+
+def test_an_ai_reads_foreign_filings_first_and_the_word_list_stands_in(monkeypatch):
+    import json as _j, models, prompts
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setattr(prompts, "render", lambda name, **v: "PROMPT " + v["FILING"])
+    monkeypatch.setattr(models, "choose", lambda: {"chain": ["gemini:a", "gemini:b"]})
+    said = []
+    def ask(prov, model, prompt):
+        said.append(model)
+        if model == "a":
+            raise RuntimeError("429 Too Many Requests")
+        return _j.dumps({"kind": "event", "news": ["CEO/CFO change", "made up"], "why": "the CEO will step down"})
+    text = "Acme said its long-serving leader plans to hand over the top job next spring."    # no word on the list
+    assert edgar.sixk(text) == (None, [])
+    assert edgar.read_sixk(text, "Acme", ask) == ("event", ["CEO/CFO change"], "gemini:b") and said == ["a", "b"]
+    dead = lambda *a: (_ for _ in ()).throw(RuntimeError("503"))
+    assert edgar.read_sixk("Interim Report January-June 2026", "Acme", dead) == ("quarterly", [], "the word list")
+    monkeypatch.delenv("GEMINI_API_KEY")
+    assert edgar.read_sixk("John Doe, Chief Executive Officer, will step down in March.", "Acme")[:2] == ("event", ["CEO/CFO change"])
+    assert edgar.sixk("Half-year results. We recorded no impairment of goodwill.") == ("quarterly", [])
+    assert edgar.sixk("Beta to acquire Acme for $40 per share in cash.") == ("event", ["takeover or merger"])

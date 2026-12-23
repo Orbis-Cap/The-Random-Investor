@@ -59,9 +59,11 @@ SIXK_NEWS = {"restatement": r"\b(restated|will\s+restate|to\s+restate|restatemen
              r"delisted\b|\b(decided|decision|intends|applied|application)\s+to\s+delist\b|\bdelisting\s+(notice|determination)\b",
              "takeover or merger": r"\b(signed|entered\s+into|executed|reached|announced|agreed|launched|commenced|received|accepted|approved|completed)\b.{0,80}"
              r"\b(merger\s+agreement|tender\s+offer|scheme\s+of\s+arrangement|takeover\s+(offer|bid)|definitive\s+agreement|business\s+combination|"
-             r"agreement\s+to\s+(acquire|be\s+acquired|merge))\b|\bchange\s+(in|of)\s+control\b.{0,40}\b(occurred|completed|took\s+effect)\b",
+             r"agreement\s+to\s+(acquire|be\s+acquired|merge))\b|\bchange\s+(in|of)\s+control\b.{0,40}\b(occurred|completed|took\s+effect)\b"
+             r"|\b(to|will|agree[sd]?\s+to)\s+(acquire|buy|merge\s+with|combine\s+with)\b.{0,80}\b(for|at)\s+(us)?[$€£¥]\s?\d",
              "CEO/CFO change": r"\b(resign\w*|appoint\w*|step(s|ped|ping)?\s+down|retire[sd]?|depart\w*|terminat\w*)\b.{0,80}\b(chief\s+executive|chief\s+financial|ceo|cfo)\b"
-             r"|\b(chief\s+executive|chief\s+financial|ceo|cfo)\b.{0,80}\b(resigned|has\s+resigned|stepped\s+down|retired|departed|was\s+terminated)\b",
+             r"|\b(chief\s+executive|chief\s+financial|ceo|cfo)\b.{0,80}\b(resigned|has\s+resigned|stepped\s+down|retired|departed|was\s+terminated|"
+             r"(will|is\s+to|to|intends\s+to|has\s+decided\s+to)\s+(step\s+down|retire|resign|leave))\b",
              "impairment": r"\b(recorded|recognized|recognised|booked|took|incurred|reported|announced)\b.{0,80}\b(impairments?|write-?downs?|write-?offs?)\b"
              r"|\b(impairment|write-?down|write-?off)\s+(charge\s+|loss\s+)?of\s+(us)?[$€£¥]",
              "material agreement": r"\b(entered\s+into|signed|executed)\b.{0,40}\bmaterial\s+(definitive\s+)?agreement\b"}
@@ -74,6 +76,9 @@ HEDGE = re.compile(r"(?i:\b(could|might|would|should|if|whether|risks?|no\s+assu
                    r"in\s+the\s+event|unless)\b)|\bmay\b")   # "May" the month is no hedge
 
 
+NEG = re.compile(r"\b(no|not|nor|without|nil|none)\b", re.I)   # "recorded no impairment" is not an impairment
+
+
 def sixk(text):
     """(review kind or None, news found) for a 6-K's text: 'quarterly' for results, 'event' for 8-K-like news. News
     counts only where the text says it happened, never where it is about what could happen."""
@@ -82,12 +87,51 @@ def sixk(text):
     news = []
     for k, rx in SIXK_NEWS.items():
         for x in sentences:
-            if any(not HEDGE.search(x[max(0, m.start() - 80):m.start()]) for m in re.finditer(rx, x, re.I)):
+            if any(not HEDGE.search(x[max(0, m.start() - 80):m.start()]) and not NEG.search(m.group(0)) for m in re.finditer(rx, x, re.I)):
                 news.append(k)
                 break
     if news:
         return "event", news
     return ("quarterly" if SIXK_RESULTS.search(head) else None), []
+
+
+def sixk_ai(text, name, ask=None, tries=3):
+    """(review kind or None, news, the AI that read it) from a free AI that reads the 6-K, or None when none answers
+    (no keys, the prompts can't be read, every model busy): then the word list (sixk) decides. The AI reads the whole
+    text, so it sees news worded in ways no list foresees, and risk wording for what it is."""
+    import models, prompts, research
+    if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENROUTER_API_KEY")):
+        return None
+    try:
+        prompt = prompts.render("filing_news", COMPANY=name or "the company", FILING=re.sub(r"\s+", " ", text)[:30000])
+        chain = models.choose()["chain"]
+    except Exception as ex:
+        print(f"6-K reader unavailable ({ex}); the word list decides")
+        return None
+    for spec in chain[:tries]:
+        prov, model = spec.split(":", 1)
+        try:
+            out = research.parse_json((ask or research.ask)(prov, model, prompt))
+        except Exception as ex:
+            print(f"6-K reader {spec}: {ex}")
+            continue
+        kind = str((out or {}).get("kind", "")).lower() if isinstance(out, dict) else ""
+        news = [n for n in out.get("news") or [] if n in SIXK_NEWS] if isinstance(out, dict) else []
+        if kind == "event" and news:
+            return "event", news, spec
+        if kind in ("quarterly", "routine"):
+            return ("quarterly" if kind == "quarterly" else None), [], spec
+        print(f"6-K reader {spec}: an answer in no usable shape")
+    return None
+
+
+def read_sixk(text, name, ask=None):
+    """(review kind or None, news, who read it): the AI first, the word list when no AI answers."""
+    got = sixk_ai(text, name, ask)
+    if got:
+        return got
+    review, news = sixk(text)
+    return review, news, "the word list"
 
 
 def sixk_text(c, acc, doc, fetch=None):
@@ -150,11 +194,12 @@ def report(c, cid, filing, wc, rnd, fetch=None):
     review, corp, hits = check(form, items)
     if form in ("6-K", "6-K/A"):
         text = sixk_text(c, acc, filing[4] if len(filing) > 4 else "", fetch)
-        review, news = sixk(text) if text else ("quarterly", [])
+        review, news, reader = read_sixk(text, c.get("name") or c.get("ticker")) if text else ("quarterly", [], None)
         if not review:
+            print(f"{c.get('ticker')} 6-K {acc}: routine ({reader})")
             return True    # routine: a notice, a meeting date, a buyback report
         if review == "event":
-            hits = news
+            hits = [f"{n} (read by {reader})" for n in news]
             if SIXK_CORP & set(news):
                 corp = "6-K reporting " + ", ".join(n for n in news if n in SIXK_CORP)
     ok = True
