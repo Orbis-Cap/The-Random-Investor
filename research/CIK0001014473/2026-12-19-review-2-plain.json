@@ -1,8 +1,9 @@
 {
  "source": "research/CIK0001014473/2026-12-19-review-2.json",
  "model": "gemini:gemini-4-helium",
- "written": "2026-12-22T23:29Z",
+ "written": "2026-12-23T11:19Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
+ "needs_check": true,
  "tests": {
   "understand": "Pass. VeriSign runs the official address book for .com and .net web names and collects annual fees in advance. Direct operating costs take just 11.8% of its $1,656.6 million in sales, across 173.5 million names. It is as plain to grasp as a highway toll booth.",
   "moat": "Pass. VeriSign holds the exclusive license to run the .com and .net directories, leaving competitors on the outside looking in. Over the past decade it kept 85.5% of sales after direct delivery costs, well ahead of the typical peer at 71.3%. That looks less like a crowded shop and more like the only bridge across a wide river.",

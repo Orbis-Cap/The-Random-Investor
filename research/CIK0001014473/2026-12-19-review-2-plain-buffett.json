@@ -3,8 +3,9 @@
  "bot": "Warren Bot",
  "role": "buffett",
  "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:recursive/flint-v1.1:free",
- "written": "2026-12-22T23:39Z",
+ "written": "2026-12-23T11:19Z",
  "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
+ "needs_check": true,
  "tests": {
   "understand": "Pass. The business runs the official address book for .com and .net domains, collecting annual fees up front. A private owner needs no PhD to see how cash arrives.",
   "moat": "Pass. Exclusive registry contracts for .com and .net through 2030 and 2029 give a wide moat. Pricing power shown by fee hikes while domains grow.",

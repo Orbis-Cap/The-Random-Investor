@@ -2,9 +2,10 @@
  "source": "research/CIK0001014473/2026-12-19-review-2.json",
  "bot": "Munger Bot",
  "role": "munger",
- "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-22T23:43Z",
+ "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:recursive/flint-v1.1:free",
+ "written": "2026-12-23T11:59Z",
  "note": "Plain-words retelling of Munger Bot's own working (house style). The calls are the research file's.",
+ "needs_check": true,
  "tests": {
   "understand": "Pass. The business is a single-segment domain registry selling through registrars. Contractual governance and truncated filings add complexity but do not hide how money is earned today.",
   "management": "Fail. The data flags insider selling during company buybacks, but the selling is largely from a 10% holder, not officers or directors. The classification cannot be overridden.",
@@ -150,6 +151,164 @@
    {
     "point": "Watching actions over words",
     "detail": "Counting an outside billionaire's stock sales as insider flight confuses the barometer, yet watching executives buy almost nothing personally while spending $2.1 billion of owner cash still tells a story."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Return on assets leads peers",
+    "detail": "ROA 38.7% beats peer median -0.9% and peer top quarter 1.5% over ten years."
+   },
+   {
+    "point": "Negative equity from buybacks",
+    "detail": "Book equity negative $2.15 billion in 2025 after $8.3 billion buybacks while net income grew $440.6 million to $825.7 million."
+   },
+   {
+    "point": "Owner earnings positive every year",
+    "detail": "Ten of ten years positive owner earnings at 100% share versus peer median 29%."
+   },
+   {
+    "point": "Customer prepayments fund operations",
+    "detail": "Ten years of customer-funded operations mean no invested capital needed while peers require capital."
+   },
+   {
+    "point": "Cash conversion near perfect",
+    "detail": "Owner earnings 100.8% of net income over five years versus peer median 150%."
+   },
+   {
+    "point": "Stock pay burden minimal",
+    "detail": "Stock-based pay 7.7% of owner earnings versus peer median 58% and top quarter 220%."
+   },
+   {
+    "point": "No loss years in recent period",
+    "detail": "Zero loss years in latest five years confirms steady profitability."
+   },
+   {
+    "point": "Payouts exceed earnings but debt falls",
+    "detail": "Five-year payouts $4,994.5 million exceed owner earnings $3,917.5 million yet debt fell $1.88 million."
+   },
+   {
+    "point": "Assets shrink as cash returns home",
+    "detail": "Total assets fell from $2.94 billion to $1.33 billion as excess cash left balance sheet."
+   },
+   {
+    "point": "Light maintenance spending",
+    "detail": "Capital expenditure $22.8 million in 2025 against $1,091.1 million operating cash flow."
+   },
+   {
+    "point": "Tax benefits small and flagged",
+    "detail": "2020 tax benefit $64.7 million was 7.9% of net income below 10% threshold."
+   },
+   {
+    "point": "Pre-tax income marches upward",
+    "detail": "Pre-tax income rose steadily from $581.2 million to $1,068.5 million over ten years."
+   },
+   {
+    "point": "Dividends begin after buyback era",
+    "detail": "First dividend $215.2 million paid in 2025 after decade of buybacks only."
+   },
+   {
+    "point": "Toll bridge pays own paint",
+    "detail": "Business model collects tomorrow's fares today to fund minimal upkeep."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Severe recession survival",
+    "detail": "Net debt at 1.5 years of owner earnings clears the three-year stress threshold with 7.3 times stressed interest cover."
+   },
+   {
+    "point": "Net debt versus peers",
+    "detail": "VeriSign carries 1.5 years of net debt while the peer median holds net cash at zero years."
+   },
+   {
+    "point": "Interest cover strength",
+    "detail": "Operating income covers interest 14.6 times, far above the peer median of 3.0 times."
+   },
+   {
+    "point": "Near-term debt covered",
+    "detail": "Cash plus one year of owner earnings exceeds the 2027 note maturity by more than two times."
+   },
+   {
+    "point": "Share count falling",
+    "detail": "Diluted shares dropped 13.2 percent over three years, well within the ten percent dilution limit."
+   },
+   {
+    "point": "Staggered maturity ladder",
+    "detail": "Notes mature in 2027, 2031, and 2032 with a 2028 revolver, and the 2025 notes were repaid."
+   },
+   {
+    "point": "Cash cushion thinner",
+    "detail": "Cash and short-term Treasuries fell from $2.4 billion to $580.5 million as buybacks consumed excess."
+   },
+   {
+    "point": "Covenant details missing",
+    "detail": "Note 12 on commitments and contingencies was not provided, leaving covenant terms and lease obligations unseen."
+   },
+   {
+    "point": "No pension deficit",
+    "detail": "Only a small defined-contribution 401(k) plan exists, with no defined-benefit obligation disclosed."
+   },
+   {
+    "point": "Debt is manageable",
+    "detail": "The company owes money but earns enough to pay it twice over even in hard times."
+   }
+  ],
+  "predict": [
+   {
+    "point": "Core registry agreements lack renewal",
+    "detail": "The .com Registry Agreement runs through November 30, 2030 and the .net Registry Agreement runs through June 30, 2029, which are 3.95 and 2.53 years from December 19, 2026, and the filings state no renewal right."
+   },
+   {
+    "point": "Business model derives from registries",
+    "detail": "The revenues are primarily derived from registrations for domain names in the .com and .net domain name registries, and all other registries are not significant."
+   },
+   {
+    "point": "Initial conditions assessed",
+    "detail": "The turnaround condition is not met, the spin-off condition is not met, and patent expiry does not apply."
+   },
+   {
+    "point": "Profitable operating income share",
+    "detail": "The operating income profitable share is 1.0, with 10 of 10 years positive and at the 100th percentile, versus peer median 0.58 and peer top quarter 0.93, so an owner has full profitable operating income share above peer top quarter."
+   },
+   {
+    "point": "Worst revenue fall",
+    "detail": "The worst revenue fall from peak is 0.0, at 0.0 percent and 55th percentile, versus peer median 0.0 and peer top quarter 0.22, so an owner sees no revenue fall from peak and stays below peer top quarter."
+   },
+   {
+    "point": "Operating income trend",
+    "detail": "The operating income trend is 0.47, up 47.1 percent and at 36th percentile, versus peer median 0.99 and peer top quarter 1.9, so an owner has positive trend growth but below peer median and top quarter."
+   },
+   {
+    "point": "Revenue growth over ten years",
+    "detail": "The revenue growth over ten years is 0.042, or 4.2 percent yearly and at 20th percentile, versus peer median 0.13 and peer top quarter 0.24, so an owner sees slow steady compounding and below peer median and top quarter."
+   },
+   {
+    "point": "Industry change evidence limited",
+    "detail": "Visible risk text does not state that commodity prices, interest rates, or a product-replacing technology shift can materially alter results, while technology risks center on cyber-attacks and artificial intelligence-driven threats."
+   },
+   {
+    "point": "General sector factors",
+    "detail": "There is no downturn year in revenue or operating income and cyclicality is low, aside from a modest 2 percent domain-base dip in 2024."
+   },
+   {
+    "point": "Registry fee caps",
+    "detail": "Fee caps permit 7 percent yearly hikes in four of six .com years and 10 percent yearly for .net rather than threatening most income, while contract renewal terms are the missing link."
+   },
+   {
+    "point": "Missing renewal clause evidence",
+    "detail": "The truncated annual report text does not show whether the .com and .net registry agreements contain a right of renewal or presumptive renewal clause, and this absence is the contract point."
+   },
+   {
+    "point": "Truncated risk factor text",
+    "detail": "The truncated remainder of the risk section does not finish checking industry-change disclosures for commodity prices, interest rates, or product-replacing technology shift, leaving that check incomplete."
+   },
+   {
+    "point": "Revenue progression",
+    "detail": "Revenue rose every single year from $1,142.2 million in 2016 to $1,656.6 million in 2025."
+   },
+   {
+    "point": "A registry watch needs its spring",
+    "detail": "The .com and .net registry agreements expire within five years, so without a renewal right VeriSign stops like a watch without its spring."
    }
   ]
  },
