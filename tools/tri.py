@@ -473,8 +473,12 @@ def research_detail(cid, ver, name=None):
                                 plain_summary=(not summary_held and plain.get("summary")) or summary_by_rule(tests, ver.get("result") or comb.get("overall"), ver.get("test7") or pack.get("test7")), review=r.get("review")), f, r, pack, name)
     readable = _pl.reader_tidy_all(readable)   # figures rounded the way people say them, terms of art in plain words
     name = out_name
+    old = pack.get("figures_run_to") or {}   # told to the bots in the figures; a reader is told the same, at the top
+    old_figures = (f"The figures here run only to fiscal {old['year']}, so they are a year or more old: the company's newest "
+                   f"annual report ({old['form']} for the year ended {long_date(old['report_date'])}, filed {long_date(old['filed'])}) "
+                   "could not be read for figures.") if old.get("year") else None
     RESEARCH_OUT[name] = dict(id=cid, date=ver["date"], file=f, models=[m for m in models if m], calibrated=ver.get("calibrated"),
-                              plain_model=plain.get("model", ""), **readable)
+                              plain_model=plain.get("model", ""), **({"old_figures": old_figures} if old_figures else {}), **readable)
     return name
 
 
