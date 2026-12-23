@@ -1161,7 +1161,7 @@ def claim_problems(text, facts=None):
             if n > span:
                 errs.append(f"says '{m.group(0)}' but the company's figures cover only {span} year{'s' if span != 1 else ''}"
                             f"{' (' + str(f['first']) + ' to ' + str(f['last']) + ')' if f.get('first') else ''}")
-        for m in re.finditer(rf"\b(?:under|less than|fewer than|only|just|barely) {_N} years? of (?:history|data|figures|results|records|filings|track record)\b", t, re.I):
+        for m in re.finditer(rf"\b(?:under|less than|fewer than|only|just|barely) {_N} years? of (?:\w+ )?(?:history|data|figures|results|records|filings|track record)\b", t, re.I):
             n = _n(m.group(1))
             if span >= n:
                 errs.append(f"says '{m.group(0)}' but the company's figures cover {span} years ({f.get('first')} to {f.get('last')})"
