@@ -40,6 +40,7 @@ PINS = {
     "desk_rephrase.txt": "5b4841432589b70c718773d5b14e3af946270f38bbfd63b12014d168e2efc1a9",
     "desk_styles.json": "e18c1dce9ccd80979a88a43252ec7006a9227425498bd0e39e2b583821555fbc",
     "fact_check.txt": "bc258c8574726017d15b8c1c6c060f3c124c023cb5dafc9145b3dffac70618df",
+    "filing_news.txt": "e7ad4f4ad78ac64e5551d71917b9205418fa234f212cf0f2fe10f42bbc37f08e",
     "format.txt": "7774b09138e19e278d486a919ee8bdb5078ab856700811f1a9190e02be01fc5f",
     "house_rules.txt": "6dc41e6ff747cbbc680df6a5b4f0e2b02b8c6a2d2bc251eec3e7e1004d790919",
     "lens_buffett.txt": "4fadbc9e51931ac9b52fcf2272a8882fc318caacfe39e0ccab6bcffdc7a7ace5",
@@ -95,6 +96,7 @@ FIELDS = {
     "TASKS": "each unfinished part, with the exact prompt a free AI gets for it",
     "FACTS": "the company's yearly figures, the worked-out measures and the start of its business description",
     "STATEMENTS": "every statement of the four bots and the overall write-up, one per line with its id",
+    "FILING": "the text of a foreign company's 6-K filing",
 }
 VERDICT_SHAPE = ['"tests"', '"agree"', '"objections"', '"assessment"', '"checked"', '"summary"']
 
@@ -127,6 +129,9 @@ _add("format", "Format editor", "The format pass every text gets before it is po
 _add("fact_check", "Fact checker", "Reads every statement of the four bots and the overall write-up before it is published, and flags any "
      "that contradicts the figures, the company's own account of itself or another bot", ["COMPANY", "FACTS", "STATEMENTS"], ["FACTS", "STATEMENTS"],
      ['"problems"', '"id"', '"why"'])
+_add("filing_news", "Foreign filings: what a 6-K reports", "Reads each 6-K a foreign holding files (jobs/edgar.py) and says whether it is "
+     "routine, results, or news the owner must review; the word list in jobs/edgar.py is used when no AI answers", ["COMPANY", "FILING"], ["FILING"],
+     ['"kind"', '"news"', '"why"'])
 _add("house_rules", "House rules", "Shared by every write-up and the format pass", [], [])
 _add("moderator", "Comment moderator", "Reads each visitor comment before it is shown (api/comments.js); if it can't be read, comments wait for you",
      ["NAME", "COMMENT"], ["NAME", "COMMENT"], ['"decision"', '"approve"', '"reject"', '"hold"'])
