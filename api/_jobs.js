@@ -37,7 +37,7 @@ export const JOBS = [
   { key: "watchdog", file: "watchdog.yml", title: "Watchdog", group: "checks", name: "Watchdog", crons: ["7 1,7,13,19 * * *"], times: "Four times a day, and after any job fails",
     does: "Opens a reminder when a job fails, misses its time, or the live site falls behind the record.", run: () => ({}) },
   { key: "versions", file: "vercel-tidy.yml", title: "Old site versions", group: "checks", name: "Old site versions", crons: [], times: "After every upload to Vercel",
-    does: "Keeps the newest six versions of the site on Vercel, always with the live one, and deletes the rest.", run: () => ({}) },
+    does: "Keeps the live version of the site and one backup on Vercel, and deletes the rest.", run: () => ({}) },
   { key: "backup", file: "backup.yml", title: "Weekly backup", group: "checks", name: "Weekly backup", crons: ["0 4 * * 0"], times: "Every Sunday", testNote: "It starts by itself once the site is live.",
     does: "Backs up both repositories, proves the copy restores, and keeps the newest three.", label: "Rehearse", liveLabel: "Run now", ask: "Rehearse the backup? The trial copy is deleted at the end.", run: live => ({ rehearse: live ? "false" : "true" }) },
 ];
