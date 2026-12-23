@@ -1357,7 +1357,14 @@ def clean(o):
 def build(cik, date, price=None, ticker=None):
     cik = str(cik).zfill(10)
     sub = submissions(cik)
-    facts = sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
+    try:
+        facts = sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
+    except Exception as e:
+        if "404" not in str(e):
+            raise
+        # no financial figures filed in a form the SEC reads (a new shell, a fund): the pack is built with none, so
+        # the tests that need figures fail for missing evidence and the research ends in a verdict, not a crash
+        facts = {}
     MAIN[0] = cik
     h = history(facts, date, cik=cik)
     m = metrics(h)
