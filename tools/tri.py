@@ -209,7 +209,7 @@ def to_site(res, evs, sample, as_of, head, data):
         for pos in res["portfolios"]["wc"]["positions"]:
             tick.setdefault(pos["id"], pos.get("ticker"))
         reviews_due = [dict(d, ticker=tick.get(d["id"]) or d["id"]) for d in _common.reviews_still_due(evs, json.load(open(rd_f)))]
-    return dict(stats=stats, letters=letters, research_queue=research_queue, reviews_due=reviews_due, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+    return dict(stats=stats, letters=letters, research_queue=research_queue, reviews_due=reviews_due, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), benchClose=bench_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                           events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
                 picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"]), "positions": [{**x, "name": display_name(x["name"])} for x in v["positions"]]} for k, v in res["portfolios"].items()})
@@ -920,6 +920,18 @@ def last_close(sample, as_of):
         return ds[-1] if ds else None
     except OSError:
         return None
+
+
+def bench_close(sample, as_of):
+    """SPY's and RSP's own price at that close, so the page can move both indexes by a newer trade, as it does the holdings."""
+    day, out = last_close(sample, as_of), {}
+    for t in ("SPY", "RSP"):
+        try:
+            with open(os.path.join(ROOT, "data", "sample" if sample else "", "prices", t + ".csv")) as f:
+                out[t] = next((float(r["close"]) for r in csv.DictReader(f) if r["date"] == day and r.get("close")), None)
+        except OSError:
+            out[t] = None
+    return out
 
 
 def display_name(n):
