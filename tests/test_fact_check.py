@@ -7,13 +7,15 @@ sys.path.insert(0, os.path.join(ROOT, "jobs"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import plain  # noqa: E402
 
+FIX = os.path.join(ROOT, "tests", "fixtures", "fact-check")   # own copies: Go live removes the test record's research
+
 TFPM = "research/CIK0001829726/2026-12-18-entry.json"
 NO_SALES = dict(span=10, sales_years=0, first="2017", last="2026")   # a mine being built: ten years of figures, no sales yet
 VRSN = "research/CIK0001014473/2026-12-19-review-2.json"
 
 
 def test_rule_catches_the_critics_examples():
-    f = plain.facts_for(os.path.join(ROOT, TFPM))
+    f = plain.facts_for(os.path.join(FIX, TFPM))
     assert f["span"] == 5
     assert plain.claim_problems("The ten-year average gross margin of 57.6% trails peers.", f)
     assert plain.claim_problems("It has infinite interest cover.", f)
@@ -26,9 +28,9 @@ def test_rule_leaves_true_and_forward_looking_statements_alone():
     for t in ("Over the next ten years the business should look the same.", "Registrations run for one- to ten-year terms.",
               "A five-year average gross margin of 57.6%.", "Buffett asks where the business will be in ten years."):
         assert plain.claim_problems(t, f) == [], t
-    v = plain.facts_for(os.path.join(ROOT, VRSN))
+    v = plain.facts_for(os.path.join(FIX, VRSN))
     assert v["span"] == 10
-    assert all(not plain.claim_problems(s["text"], v) for s in plain.statements(os.path.join(ROOT, VRSN)))
+    assert all(not plain.claim_problems(s["text"], v) for s in plain.statements(os.path.join(FIX, VRSN)))
 
 
 def test_reader_tidy_rounds_and_says_it_plainly():
@@ -45,11 +47,11 @@ def test_reader_tidy_rounds_and_says_it_plainly():
 
 def _copy(tmp_path, rel):
     """A research file with its pack and write-ups, copied so the test can change them."""
-    src = os.path.join(ROOT, os.path.dirname(rel))
+    src = os.path.join(FIX, os.path.dirname(rel))
     dst = tmp_path / os.path.dirname(rel)
     dst.mkdir(parents=True)
     stem = os.path.basename(rel)[:-5]
-    r = json.load(open(os.path.join(ROOT, rel)))
+    r = json.load(open(os.path.join(FIX, rel)))
     for n in os.listdir(src):
         if n.startswith(stem) or n == r.get("pack_file") or n == (r.get("pack_file") or "").replace("-pack.json", "-pack-blinded.json"):
             shutil.copy(os.path.join(src, n), dst / n)
@@ -96,7 +98,7 @@ def test_fact_check_flags_sends_back_and_the_page_holds_back(tmp_path, monkeypat
 def test_published_pages_carry_no_contradiction_long_figure_or_jargon():
     import re
     folder = os.path.join(ROOT, "site", "data", "research")
-    for n in os.listdir(folder):
+    for n in (os.listdir(folder) if os.path.isdir(folder) else []):
         s = open(os.path.join(folder, n), encoding="utf-8").read()
         d = json.loads(s[s.index("={") + 1:s.rindex(";")])
         def walk(o, key=None):

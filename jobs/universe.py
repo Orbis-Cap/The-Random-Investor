@@ -31,11 +31,30 @@ OWN_UNITS = re.compile(r"\b(common|depositary|partnership|beneficial|class\s+[a-
 ADR = re.compile(r"\b(american\s+deposit[ao]ry|global\s+deposit[ao]ry|adss?\b|adrs?\b)", re.I)
 SYMBOL = re.compile(r"[A-Z]{1,5}(\.[A-Z])?")      # a "$" marks a preferred share in the exchanges' files: never a common stock
 FILTER_VERSION = "2026-12-23"
+# The words that say a line is a company's own shares, and the ones that say it is something else even then. A word in
+# the company's own name never decides it: "Preferred Bank - Common Stock" and "Unit Corporation Common Stock" are
+# shares, "Warrants to purchase Common Stock" is not.
+SHARE = re.compile(r"\b(common|ordinary|capital)\s+(stock|shares?)\b|\bshares?\s+of\s+beneficial\s+interest\b|\bcmn\s+shs\b|\bcommon\s+units?\b", re.I)
+NOT_SHARE = re.compile(r"%|\bwarrants?\b|\brights?\b|(?<!common\s)(?<!partnership\s)\bunits?\s*(,|\(|each\b|consist)"
+                       r"|\b(when|ex)[- ](issued|distribution)\b|\bnotes?\b|\bdebentures?\b|(?<!american\s)(?<!global\s)\bdeposit[ao]ry\s+shares?\b", re.I)
+# A closed-end fund that holds preferreds is named for them ("Nuveen Preferred & Income Opportunities Fund"): its own
+# shares are listed shares.
+FUND = re.compile(r"\bfund\b|\bincome\s+(trust|fund)\b", re.I)
+# Issuers with no shares at all whose debt the exchange lists under a share's name: the Tennessee Valley Authority is
+# a federal corporation, and its listed "common stock" (TVC, TVE) are its power bonds.
+NO_SHARES = re.compile(r"^tennessee\s+valley\s+authority\b", re.I)
+
+
 def left_out(name, include_adr=True):
     """True if a security with this name is not a company's own listed share under the rule."""
+    if NO_SHARES.search(name):
+        return True
     if ADR.search(name):
-        # a receipt for a foreign company's shares is its listed share; a warrant or a preferred on one is not
-        return bool(not include_adr or re.search(r"\b(warrants?|rights?|preferred|preference|notes?)\b|%", name, re.I))
+        # a receipt for a foreign company's shares is its listed share (Brazil's banks list receipts for preferred shares,
+        # their main traded equity); a warrant, right or note on one is not
+        return bool(not include_adr or re.search(r"\b(warrants?|rights?|notes?)\b|%", name, re.I))
+    if SHARE.search(name) or (FUND.search(name) and not re.search(r"\bseries\b|\bcumulative\b|\bterm\s+preferred\b", name, re.I)):
+        return bool(NOT_SHARE.search(name))
     return bool(EXCLUDE.search(name) or (UNIT.search(name) and not OWN_UNITS.search(name)))
 
 

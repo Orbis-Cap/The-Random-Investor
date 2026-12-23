@@ -418,9 +418,9 @@ async function privateText(p, ref) {   // raw, because GitHub's ordinary answer 
 }
 async function unfinished() {
   const [files, ups] = await Promise.all([privateFile(PENDING, PROMPT_MAIN), privateFile(UPLOADS, BRANCH)]);
-  const names = (Array.isArray(files) ? files : []).map(f => f.name).filter(n => /^CIK\d{10}-(entry|review|writeups)-status\.json$/.test(n));
+  const names = (Array.isArray(files) ? files : []).map(f => f.name).filter(n => /^CIK\d{10}(?:-[A-Z.]{1,8})?-(entry|review|writeups)-status\.json$/.test(n));
   const jobs = await Promise.all(names.map(async n => { const { files: _codes, ...j } = JSON.parse(await privateText(`${PENDING}/${n}`, PROMPT_MAIN) || "{}"); return j; }));
-  const waiting = (Array.isArray(ups) ? ups : []).map(f => /^(CIK\d{10})-(entry|review|writeups)-(\d+)\.json$/.exec(f.name)).filter(Boolean).map(m => ({ id: m[1], kind: m[2], at: +m[3] }));
+  const waiting = (Array.isArray(ups) ? ups : []).map(f => /^(CIK\d{10}(?:-[A-Z.]{1,8})?)-(entry|review|writeups)-(\d+)\.json$/.exec(f.name)).filter(Boolean).map(m => ({ id: m[1], kind: m[2], at: +m[3] }));
   return { jobs: jobs.filter(j => j.id), waiting };
 }
 // What is wrong with an upload that can be told at once, or null. The job checks the answers themselves (jobs/outside.py).
@@ -583,7 +583,7 @@ export default async function handler(req, res) {
   }
   if (req.method === "GET" && action === "outside-file") {
     const id = String(q.id || ""), kind = String(q.kind || "");
-    if (!/^CIK\d{10}$/.test(id) || !WORK.includes(kind)) return res.status(400).json({ error: "bad company" });
+    if (!/^CIK\d{10}(?:-[A-Z.]{1,8})?$/.test(id) || !WORK.includes(kind)) return res.status(400).json({ error: "bad company" });
     try {
       const [st, text] = await Promise.all([privateText(`${PENDING}/${id}-${kind}-status.json`, PROMPT_MAIN), privateText(`${PENDING}/${id}-${kind}-file.txt`, PROMPT_MAIN)]);
       const file = JSON.parse(st || "{}").file;
@@ -597,7 +597,7 @@ export default async function handler(req, res) {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
     const b = await body(req), id = String(b.id || ""), kind = String(b.kind || "");
-    if (!/^CIK\d{10}$/.test(id) || !WORK.includes(kind)) return res.status(400).json({ error: "bad company" });
+    if (!/^CIK\d{10}(?:-[A-Z.]{1,8})?$/.test(id) || !WORK.includes(kind)) return res.status(400).json({ error: "bad company" });
     try {
       const st = JSON.parse(await privateText(`${PENDING}/${id}-${kind}-status.json`, PROMPT_MAIN) || "null");
       const why = uploadProblem(b, st);

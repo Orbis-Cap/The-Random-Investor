@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import company_pages, engine, ledger  # noqa: E402
+from engine import REVIEW_WORDS  # noqa: E402
 
 TEST_KEYS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
 
@@ -121,7 +122,9 @@ def to_site(res, evs, sample, as_of, head, data):
         c = res["companies"][cid]
         dec = res["decisions"].get(cid)
         ver = current_ai(evs, cid) if res["verdicts"].get(cid) else None
-        rnd = next((t for t in res["portfolios"]["random"]["trades"] if t["id"] == cid and t["side"] == "buy"), None)
+        lots = draw_buys([x for x in draws if x["id"] == cid], res["portfolios"]["random"]["trades"])
+        rnd = lots[0][1]
+        told = draw_decisions([x for x, _ in lots], evs, dec["decision"] if dec else "pending")
         s = data["prices"].get(cid)
         pts = {str(d): v for d, v in zip(s.d, s.v)} if s else {}
         base = ai_basis(evs, cid, dec) if dec else ver               # the verdict the decision answered
@@ -132,7 +135,7 @@ def to_site(res, evs, sample, as_of, head, data):
         crit = {k: [own_t.get(k, ai_t.get(k)), one.get(k, "")] for k in TEST_KEYS if k in ai_t or k in own_t}
         # the latest Warren–Charlie sale (a company sold, drawn again and bought again can have more than one)
         wc_exit = next((p["exit"] for p in reversed(res["portfolios"]["wc"]["positions"]) if p["id"] == cid and p["exit"]), None)
-        revs = [dict(date=r["date"], type=("Annual review (10-K)" if r["kind"] == "annual" else "Event review (8-K)" if r["kind"] == "event" else r["kind"].capitalize() + " review"),
+        revs = [dict(date=r["date"], type=REVIEW_WORDS.get(r["kind"], r["kind"].capitalize() + " review"),
                      result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(cid, [])]
         corp = [dict(date=x["date"], type=deal_name(x["action"]), rule={"cash_takeover": "RW2", "stock_merger": "RW3", "delisting": "RW4", "bankruptcy": "RW4"}.get(x["action"], ""),
                      price=x.get("price"), exit=x["action"] != "spinoff", note=put_right(x)) for x in res["corporate"].get(cid, [])]
@@ -143,6 +146,9 @@ def to_site(res, evs, sample, as_of, head, data):
         picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), old_tickers=old_t, held=dict(random=held_r, wc=held_w), in_wc=in_w, name=display_name(c.get("name")), security=c.get("name"), sector=c.get("sector"), exchange=display_exchange(c.get("exchange"), c.get("home_exchange")),
                           cik=c.get("cik"), market_cap=c.get("market_cap"), seed=e.get("seed"), timing=e.get("timing"),
                           entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="sample price" if sample else price_source(evs, cid, rnd)),
+                          **({"first_decision": told[0], "redraws": [dict(date=x["date"], ticker=x.get("ticker"), decision=said, seed=x.get("seed"), timing=x.get("timing"),
+                                               entry=dict(price=b["price"], asOf=b["date"] + " close", source="sample price" if sample else price_source(evs, cid, b)) if b else None)
+                                          for (x, b), said in zip(lots[1:], told[1:])]} if len(lots) > 1 else {}),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=base.get("model"), protocol=base.get("protocol"), result=base.get("result"), date=base["date"],
                                   calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
@@ -208,6 +214,30 @@ def to_site(res, evs, sample, as_of, head, data):
                 picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"]), "positions": [{**x, "name": display_name(x["name"])} for x in v["positions"]]} for k, v in res["portfolios"].items()})
 
 
+def draw_buys(draws, trades):
+    """[(draw, the Random Portfolio's buy for it or None)], oldest first. Every draw buys its own lot at the first close
+    after it, so the lots pair up with the draws in order; the newest draw can still be waiting for its close."""
+    buys = [t for t in trades if t["id"] == draws[0]["id"] and t["side"] == "buy" and t.get("kind", "entry") in ("entry", "redraw")]
+    out = []
+    for e in sorted(draws, key=lambda e: e["date"]):
+        b = next((t for t in buys if t["date"] >= e["date"]), None)
+        if b:
+            buys.remove(b)
+        out.append((e, b))
+    return out
+
+
+def draw_decisions(draws, evs, now):
+    """My decision on each draw of one company. The newest draw carries the one that stands now. A draw made while the
+    Warren–Charlie Portfolio held the company gets a review and no new decision, so it keeps the one before it."""
+    mine = [e for e in evs if e["type"] == "owner_decision" and e["id"] == draws[0]["id"]]
+    out = []
+    for d, nxt in zip(draws, draws[1:]):
+        got = [e for e in mine if d["seq"] < e["seq"] < nxt["seq"]]
+        out.append(got[-1]["decision"] if got else out[-1] if out else "pending")
+    return out + [now]
+
+
 def ai_basis(evs, cid, dec):
     """The AI verdict an owner decision answered: the latest one for the company dated on or before it.
     None when the latest AI word on the entry was a stalemate (section 4d): no AI verdict stands then."""
@@ -242,8 +272,8 @@ def summary_by_rule(tests, overall, t7=None):
     def line(k):
         if k not in tests and k == TEST_KEYS[6]:
             if t7.get("price") and t7.get("conservative_value_per_share"):
-                return (f"{names[k]}: the share price, ${t7['price']:,.2f}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
-                        f"a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
+                return (f"{names[k]}: the share price, {engine.usd(t7['price'])}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
+                        f"a conservative value of {engine.usd(t7['conservative_value_per_share'])} a share.")
             return ""
         sents = [x for x in re.split(r"(?<=[.?!])\s+", (tests[k].get("plain") or "").strip()) if x]
         if sents and re.match(r"^\W*(pass|fail)\W*$", sents[0], re.I):
@@ -429,12 +459,12 @@ def research_detail(cid, ver, name=None):
     # The price test is worked out by the script, not the AI: its two numbers are said under the Valuation heading too
     t7 = ver.get("test7") or pack.get("test7") or {}
     if t7.get("price") and t7.get("conservative_value_per_share") and t7.get("result") in ("pass", "fail"):
-        line = (f"The share price, ${t7['price']:,.2f}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
-                f"a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
+        line = (f"The share price, {engine.usd(t7['price'])}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
+                f"a conservative value of {engine.usd(t7['conservative_value_per_share'])} a share.")
         v = tests.get(TEST_KEYS[6])
         if v is None:
             tests[TEST_KEYS[6]] = dict(result=t7["result"], plain=f"{t7['result'].capitalize()}. {line}", from_rule=True)
-        elif v.get("plain") and f"{t7['price']:,.2f}" not in v["plain"]:
+        elif v.get("plain") and not any(x in v["plain"] for x in (engine.usd(t7["price"]), f"{t7['price']:,.2f}")):
             first, _, rest = v["plain"].partition(" ")
             v["plain"] = f"{first} {line} {rest}".strip()
     # The researcher worked blind; a reader sees the real names, and no markdown
@@ -527,7 +557,7 @@ def hold_back(tests, path):
     return summary
 
 
-RAW_WORDS = re.compile(r"\b[a-z]+_[a-z0-9_]+\b|CIK\d{10}|\.json\b|\.js\b")   # data names and file names: never for readers
+RAW_WORDS = re.compile(r"\b[a-z]+_[a-z0-9_]+\b|CIK\d{10}(-[A-Z.]{1,8})?|\.json\b|\.js\b")   # data names and file names: never for readers
 LEFT_LABEL = [(r"\b(?:Peer|Competitor) \d+\b", "a competitor"), (r"\bInsider \d+\b", "an insider"),
               (r"\bLarge holder \d+\b", "a large holder")]
 
@@ -806,9 +836,14 @@ def make_stats(picks, evs, res):
                 a[1] += 1
     mistakes = mistake_log(evs, res)
     # Rejections that would have beaten the market (the ones that got away), shown honestly
-    got_away = []
+    got_away, rejects = [], dict(beat=0, trailed=0, trailed_10=0)
     for p in decided:
         rpos = next((x for x in res["portfolios"]["random"]["positions"] if x["id"] == p["id"]), None)
+        if p["decision"] == "fail" and rpos and rpos["ret"] is not None and rpos["bret"] is not None:
+            gap = rpos["ret"] - rpos["bret"]
+            rejects["beat"] += gap > 0
+            rejects["trailed"] += gap < 0
+            rejects["trailed_10"] += gap < -0.10
         if p["decision"] == "fail" and rpos and rpos["ret"] is not None and rpos["bret"] is not None and rpos["ret"] - rpos["bret"] > 0.10:
             got_away.append(dict(id=p["id"], ticker=p["ticker"], ret=rpos["ret"], bret=rpos["bret"],
                                  failed=[k for k, (r, _) in p["criteria"].items() if r == "fail"]))
@@ -828,7 +863,7 @@ def make_stats(picks, evs, res):
                 sectors=dict(sorted(sectors.items(), key=lambda x: -(x[1]["pass"] + x[1]["fail"]))),
                 overrides=len(override_list), with_ai=sum(1 for d in decisions if ai_basis(evs, d["id"], d)), decisions=len(decisions),
                 agreement={k: round(a[0] / a[1], 3) for k, a in agree.items() if a[1]},
-                mistakes=sorted(mistakes, key=lambda m: m["date"], reverse=True), got_away=got_away)
+                mistakes=sorted(mistakes, key=lambda m: m["date"], reverse=True), got_away=got_away, rejects=rejects)
 
 
 def chart_rows(rows):
@@ -1107,15 +1142,15 @@ def card_lines(ver):
         out[k] = _plain.reader_tidy(line)
     t7 = ver.get("test7") or {}
     if TEST_KEYS[6] not in out and t7.get("result") in ("pass", "fail") and t7.get("price") and t7.get("conservative_value_per_share"):
-        out[TEST_KEYS[6]] = (f"The share price, ${t7['price']:,.2f}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
-                             f"a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
+        out[TEST_KEYS[6]] = (f"The share price, {engine.usd(t7['price'])}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
+                             f"a conservative value of {engine.usd(t7['conservative_value_per_share'])} a share.")
     return out
 
 
 # What a company keeps in the main data file once its year is split off: enough for the calendar, the filters, the
 # search and the owner desk. The rest (the seven test lines, the full reasons, the record history, the draw receipt) is
 # in its year's file, which the page loads when that year's companies or one company's record are opened.
-PICK_HEAVY = ("override", "history", "seed", "timing", "dividends", "security", "criteria", "cik", "market_cap", "prices")
+PICK_HEAVY = ("override", "history", "seed", "timing", "dividends", "security", "criteria", "cik", "market_cap", "prices", "now")
 
 
 def split_years(site, as_of, before=None):
@@ -1142,6 +1177,8 @@ def split_years(site, as_of, before=None):
         if p.get("owner"):
             short["owner"] = {k: p["owner"][k] for k in ("decision", "date") if k in p["owner"]}
         short["randomReviews"] = [{k: r[k] for k in ("date", "result", "price") if k in r} for r in p.get("randomReviews") or []]
+        if p.get("redraws"):   # the calendar shows every draw; the proofs come with the year's file
+            short["redraws"] = [{k: r[k] for k in ("date", "ticker", "decision", "entry")} for r in p["redraws"]]
         short["stub"] = True
         site["picks"][i] = short
     for k, pf in site["portfolios"].items():
@@ -1240,14 +1277,14 @@ def cmd_build(args):
     write_download_names(out)
     # RSS feed of record entries (newest 50)
     from xml.sax.saxutils import escape
-    items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"]) for pk in site["picks"] for h in pk.get("history", [])), reverse=True)[:50]
+    items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"], pk.get("page") or "") for pk in site["picks"] for h in pk.get("history", [])), reverse=True)[:50]
     when = lambda d: dt.datetime.fromisoformat(d).strftime('%a, %d %b %Y 21:00:00 +0000')
     rss = ['<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>The Random Investor</title>',
            f'<link>{base}/</link><atom:link href="{base}/feed.xml" rel="self" type="application/rss+xml"/>',
            '<description>Every draw, decision, review and exit, as recorded.</description><language>en</language>',
            f'<lastBuildDate>{when(items[0][0]) if items else when(dt.date.today().isoformat())}</lastBuildDate>']
-    for d, t, e, cid in items:
-        link = f"{base}/#co/{urllib.parse.quote(cid)}"
+    for d, t, e, cid, page in items:
+        link = f"{base}/company/{page}" if page else f"{base}/#co/{urllib.parse.quote(cid)}"
         rss.append(f"<item><title>{escape(t + ': ' + e)}</title><link>{escape(link)}</link><description>{escape(e)}</description>"
                    f"<guid isPermaLink=\"false\">{escape(cid + '|' + d + '|' + e)}</guid><pubDate>{when(d)}</pubDate></item>")
     open(os.path.join(ROOT, "site", "feed.xml"), "w", encoding="utf-8").write("".join(rss) + "</channel></rss>\n")
@@ -1297,7 +1334,7 @@ def tidy_test_run(root=None):
     for f in glob.glob(os.path.join(root, "data", "prices", "*.csv")):
         if os.path.basename(f) not in ("SPY.csv", "RSP.csv"):
             rm(f)
-    for pat in ("research/CIK*", "data/universe/*.txt", "site/data/universe/*.txt", "site/data/research/*.js",
+    for pat in ("research/CIK*", "data/universe/*.txt", "data/universe/sources/*", "site/data/universe/*.txt", "site/data/universe/sources/*", "site/data/research/*.js",
                 "proofs/test-run", "site/data/proofs/*", "site/archive/TRI-website-v2.html"):
         for f in glob.glob(os.path.join(root, pat)):
             rm(f)
