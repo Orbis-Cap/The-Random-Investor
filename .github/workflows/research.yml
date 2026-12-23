@@ -13,7 +13,9 @@ on:
       models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x,openrouter:y (blank = best free models automatically)", required: false }
       research_model: { description: "Optional, set by the desk's Retry now: the one AI the three research bots use, e.g. gemini:x (blank = automatic)", required: false, default: "" }
       review_model: { description: "Optional, set by the desk's Retry now: the one AI the Review Bot uses; must differ from the research AI (blank = automatic)", required: false, default: "" }
+      fresh: { description: "Start again with new evidence and drop the parts kept from an earlier try (yes/no)", required: false, default: "no" }
 permissions: { contents: write, actions: write, issues: write }
+concurrency: { group: "research-${{ inputs.id }}-${{ inputs.kind }}", cancel-in-progress: false }   # two runs for one company would overwrite each other's kept parts
 jobs:
   research:
     runs-on: ubuntu-latest
@@ -29,7 +31,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
-      TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}   # failed reviews keep their runs privately (pending-runs/ in TRI-private); the desk's edited prompts are read from there
+      TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}   # unfinished research is kept privately (pending-runs/ in TRI-private, jobs/outside.py); the prompts are read from there
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       TRI_MODELS: ${{ inputs.models || vars.TRI_MODELS }}
       TRI_RESEARCH_MODEL: ${{ inputs.research_model }}   # read from the environment (never pasted into a shell line)
@@ -61,9 +63,9 @@ jobs:
       - name: Research (3 runs, 2+ free models); the verdict goes to inbox/
         if: inputs.pack_only != 'yes'
         env: { TRI_INBOX: "1", TRI_RERUN_REASON: "${{ inputs.rerun_reason }}", TRI_STOP_FILE: "/tmp/stop-reason.txt" }
-        run: python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}"
+        run: python3 jobs/research.py "${{ inputs.id }}" --kind "${{ inputs.kind }}" --price "${{ inputs.price }}" ${{ inputs.fresh == 'yes' && '--fresh' || '' }}
       - name: Keep the website documents read in the PRIVATE repo (copyrighted reports; the record keeps only their hashes, links and the excerpts used)
-        if: success()
+        if: always()   # a run that stops half way keeps its evidence for the next try, so the documents behind it are kept too
         env: { PRIV: "${{ secrets.TRI_PRIVATE_TOKEN }}" }
         run: |
           shopt -s nullglob; dirs=(research/*/web)
@@ -151,3 +153,6 @@ jobs:
             echo "main moved; retrying ($try)"; sleep $((try * 5))
           done
           exit 1
+      - name: The verdict is on the record, so the privately kept copy of the unfinished research goes
+        env: { TRI_PRIVATE_TOKEN: "${{ secrets.TRI_PRIVATE_TOKEN }}", CID: "${{ inputs.id }}", KIND: "${{ inputs.kind }}" }
+        run: python3 jobs/outside.py --finished "$CID" "$KIND"

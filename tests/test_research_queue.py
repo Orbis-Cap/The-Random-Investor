@@ -60,3 +60,20 @@ def test_button_press_one_try_even_past_the_limit_but_not_while_running():
 def test_nothing_waiting():
     start, _, q = rq.plan({}, [], [], "2026-12-23")
     assert start == [] and q["waiting"] == []
+
+
+def test_an_uploaded_answer_starts_its_own_company_or_waits_for_the_run_going(monkeypatch, tmp_path):
+    """The desk's upload (requests/research/<id>-own-<kind>.json) starts that company's research, a review too; while it is
+    already running the request stays for the next look, and it never uses up an automatic try."""
+    import json
+    cid, runs, sent = "CIK0009999999", [], []
+    monkeypatch.setattr(rq, "events", lambda: []); monkeypatch.setattr(rq, "research_runs", lambda: list(runs))
+    monkeypatch.setattr(rq, "github", lambda path, method="GET", body=None: sent.append(body["inputs"]))
+    monkeypatch.setattr(rq, "ROOT", str(tmp_path)); monkeypatch.setattr(rq, "REQUESTS", str(tmp_path / "req")); monkeypatch.setattr(rq, "QUEUE", str(tmp_path / "data" / "q.json"))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    f = tmp_path / "req" / f"{cid}-own-review.json"
+    f.parent.mkdir(); f.write_text(json.dumps(dict(id=cid, at="2026-12-23T00:00:00Z", own="review")))
+    runs.append(("in_progress", "2026-12-23", f"Research {cid} (review)")); rq.main()
+    assert sent == [] and f.exists()
+    runs.clear(); rq.main()
+    assert sent == [{"id": cid, "kind": "review"}] and not f.exists()
