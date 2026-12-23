@@ -574,7 +574,7 @@ def asked_writeups():
             cid = str(json.load(open(f)).get("id"))
         except (OSError, ValueError, AttributeError):
             cid = ""
-        if re.fullmatch(r"CIK\d{10}", cid):
+        if re.fullmatch(r"CIK\d{10}(-[A-Z.]{1,8})?", cid):
             ids.add(cid)
         os.remove(f)
     return ids
@@ -748,7 +748,7 @@ def restore_web(cid, pack, outdir):
 
 if __name__ == "__main__":
     import sys
-    if len(sys.argv) == 4 and sys.argv[1] == "--finished" and re.fullmatch(r"CIK\d{10}", sys.argv[2]) and sys.argv[3] in KINDS:
+    if len(sys.argv) == 4 and sys.argv[1] == "--finished" and re.fullmatch(r"CIK\d{10}(-[A-Z.]{1,8})?", sys.argv[2]) and sys.argv[3] in KINDS:
         finished(sys.argv[2], sys.argv[3])   # research.yml, once the verdict is on the record
     else:
         sys.exit("usage: python3 jobs/outside.py --finished <company id> entry|review")
