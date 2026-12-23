@@ -1173,6 +1173,16 @@ def claim_problems(text, facts=None):
     return errs
 
 
+def without_wrong_sentences(text, facts):
+    """A short write-up with only the sentences a rule proves wrong taken out. "" when nothing true is left after the verdict."""
+    sents = [x for x in re.split(r"(?<=[.?!])\s+", str(text or "").strip()) if x]
+    if not sents:
+        return ""
+    head = sents[0] if re.match(r"^\W*(pass|fail)\W*$", sents[0], re.I) else ""
+    keep = [x for x in (sents[1:] if head else sents) if not claim_problems(x, facts)]
+    return " ".join(([head] if head else []) + keep) if keep else ""
+
+
 def facts_text(f):
     """The figures sheet the fact checker reads: each yearly figure, each worked-out measure, and the business description."""
     if not f:
