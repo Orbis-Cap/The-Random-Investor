@@ -542,8 +542,12 @@ function renderPortfolios() {
   const R = perf("random"), WC = perf("wc");
   const sub = P => P.pos.length || olderCount(P) ? `${P.pos.filter(x => !x.exit).length} held · ${pctFmt(P.ret)}, S&P 500 ${pctFmt(P.bret)}` : "Nothing bought yet";
   $("#pfSubRandom").textContent = sub(R);
-  const jvc = WC.ret != null && R.ret != null ? WC.ret - R.ret : null;
-  $("#jvc").innerHTML = jvc == null ? "" : `<b>Judgment vs Chance: ${ppFmt(jvc)}</b> · Warren–Charlie ${pctFmt(WC.ret)} against Random ${pctFmt(R.ret)}. ${jvc >= 0 ? "So far, reading the annual report beats throwing the dart." : "So far, the dart is winning. It happens."}`;
+  // Both from the same day: the later of the two first purchases, so neither gets credit for days the other wasn't invested
+  const invested = P => (P.rows || []).filter(r => r.dep > 0 && r.u > 0);
+  const common = [R, WC].every(P => invested(P).length) ? [R, WC].map(P => invested(P)[0].d).sort().pop() : null;
+  const since = P => { const h = invested(P), s = common && h.find(r => r.d >= common); return P.ret == null || !s ? null : (1 + P.ret) * h[0].u / s.u - 1; };
+  const rJ = since(R), wJ = since(WC), jvc = rJ != null && wJ != null ? wJ - rJ : null;
+  $("#jvc").innerHTML = jvc == null ? "" : `<b>Judgment vs Chance: ${ppFmt(jvc)}</b> · since ${esc(shortDate(common))}, when both were invested: Warren–Charlie ${pctFmt(wJ)} against Random ${pctFmt(rJ)}. ${jvc >= 0 ? "So far, reading the annual report beats throwing the dart." : "So far, the dart is winning. It happens."}`;
   $("#pfSubWc").textContent = sub(WC);
   heroNow(R, WC);
   $$(".pf-switch [role=tab]").forEach(b => { const on = b.dataset.pf === pfSel; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });

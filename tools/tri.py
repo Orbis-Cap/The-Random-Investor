@@ -557,7 +557,7 @@ def hold_back(tests, path):
     return summary
 
 
-RAW_WORDS = re.compile(r"\b[a-z]+_[a-z0-9_]+\b|CIK\d{10}|\.json\b|\.js\b")   # data names and file names: never for readers
+RAW_WORDS = re.compile(r"\b[a-z]+_[a-z0-9_]+\b|CIK\d{10}(-[A-Z.]{1,8})?|\.json\b|\.js\b")   # data names and file names: never for readers
 LEFT_LABEL = [(r"\b(?:Peer|Competitor) \d+\b", "a competitor"), (r"\bInsider \d+\b", "an insider"),
               (r"\bLarge holder \d+\b", "a large holder")]
 
@@ -1373,7 +1373,7 @@ def tidy_test_run(root=None):
     for f in glob.glob(os.path.join(root, "data", "prices", "*.csv")):
         if os.path.basename(f) not in ("SPY.csv", "RSP.csv"):
             rm(f)
-    for pat in ("research/CIK*", "data/universe/*.txt", "site/data/universe/*.txt", "site/data/research/*.js",
+    for pat in ("research/CIK*", "data/universe/*.txt", "data/universe/sources/*", "site/data/universe/*.txt", "site/data/universe/sources/*", "site/data/research/*.js",
                 "proofs/test-run", "site/data/proofs/*", "site/archive/TRI-website-v2.html"):
         for f in glob.glob(os.path.join(root, pat)):
             rm(f)

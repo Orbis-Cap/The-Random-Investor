@@ -71,7 +71,7 @@ jobs:
         if: inputs.step != 'check'
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          rm -rf data/universe/sources
+          # data/universe/sources stays: the exchange's original files are the proof behind each draw's list
           if ! tools/push.sh "Weekly job [skip ci]" events data site/data site/feed.xml proofs research/models-in-use.json; then
             # Another entry (a desk decision, prices) reached the record while this draw ran, so the log clashed.
             # The draw is fixed by its request (same list, same drand round, same pick): redo it on the latest

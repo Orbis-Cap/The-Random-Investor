@@ -457,6 +457,29 @@ def own_label_capex(cik, asof, cur):
     return out
 
 
+def class_ratio(ticker, kinds, date, per_share):
+    """(price of this kind of share / price of the kind the reported share count is in, where it comes from).
+    A company with two kinds of listed share reports one share count: Berkshire counts Class A equivalents, so a BRK.B
+    share is about 1/1,500 of one. The reported kind is the one whose price is a plausible multiple of the earnings per
+    reported share (nearest to 20 times); kinds within 5% of each other in price count as one (GOOGL and GOOG)."""
+    ticker = (ticker or "").replace("-", ".")
+    others = sorted({k.replace("-", ".") for k in kinds or [] if k} - {ticker})
+    others = [k for k in others if listed_name(k)]
+    if not ticker or not others or not per_share or per_share <= 0:
+        return 1.0, None
+    prices = {k: close_price(k, date) for k in [ticker] + others}
+    prices = {k: v for k, v in prices.items() if v}
+    if ticker not in prices or len(prices) < 2:
+        return 1.0, None
+    ref = min(prices, key=lambda k: abs(math.log(prices[k] / per_share / 20)))
+    r = prices[ticker] / prices[ref]
+    if ref == ticker:
+        return 1.0, f"{ticker} is the kind its reported share count is in ({', '.join(sorted(prices))} listed)"
+    if abs(math.log(r)) < math.log(1.05):
+        return 1.0, f"kinds of share priced alike ({', '.join(sorted(prices))})"
+    return r, f"{ticker} priced against {ref}, the kind its reported share count is in ({', '.join(sorted(prices))} listed)"
+
+
 def fiscal_label(end):
     """Fiscal year label from the period end (a year ending Jan 2016 is fiscal 2015)."""
     return (dt.date.fromisoformat(end) - dt.timedelta(days=92)).year
@@ -1283,7 +1306,7 @@ def split_multiplier(ticker, after, upto):
     return f
 
 
-def own_history_multiples(ticker, h, m, date, cik=None):
+def own_history_multiples(ticker, h, m, date, cik=None, kind_ratio=1.0):
     """Section 1c fallback for Test 7 step 3 when fewer than 5 peers have prices: the company's
     own price multiple at each past fiscal year end (price on the as-of share basis, using Tiingo's
     split factors, divided by that year's owner earnings per share)."""
@@ -1309,7 +1332,7 @@ def own_history_multiples(ticker, h, m, date, cik=None):
         ratio = receipt_ratio(h, ticker, h["diluted_shares_filed"].get(y), cik)[0]
         if not ratio:
             continue
-        oeps = h["owner_earnings"][y] / (sh_asof / ratio)
+        oeps = h["owner_earnings"][y] / (sh_asof / ratio / kind_ratio)
         if px and oeps > 0:
             out.append(px / oeps)
     return out
@@ -1326,9 +1349,9 @@ def value_per_share(base_oe, growth, rate, shares):
     return total / shares
 
 
-def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None):
+def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None, kinds=None):
     """Section 2, Test 7, exactly as written. The price never reaches the model."""
-    out = dict(_ticker=ticker, rule="Pass if price <= conservative value per share AND price multiple <= peer 25th percentile")
+    out = dict(_ticker=ticker, as_of=date, rule="Pass if price <= conservative value per share AND price multiple <= peer 25th percentile")
     shares = h["diluted_shares"].get(m["years"][-1]) if m["years"] else None
     filed = h["diluted_shares_filed"].get(m["years"][-1]) if m["years"] else None
     if shares and ticker:   # a split after the last annual report would otherwise mismatch the price
@@ -1337,6 +1360,12 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None):
     if shares:   # the price is per listed share: a receipt standing for several shares is counted as one
         shares = shares / ratio if ratio else None
     out.update(currency=h.get("currency", "USD"), shares_per_listed_share=ratio, shares_per_listed_share_basis=ratio_basis)
+    cr = 1.0
+    if shares and m["owner_earnings_5y_avg"]:
+        cr, cr_basis = class_ratio(ticker, kinds, date, m["owner_earnings_5y_avg"] / shares)
+        if cr_basis:
+            shares = shares / cr
+            out.update(kind_of_share_ratio=round(cr, 6), kind_of_share_basis=cr_basis)
     base = m["owner_earnings_5y_avg"]
     own_g = m["owner_earnings_growth_10y"]
     peer_g = [pm["owner_earnings_growth_10y"] for _, pm in peer_mets.values() if pm["owner_earnings_growth_10y"] is not None]
@@ -1371,7 +1400,7 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None):
     p25, p25_basis = (pct(peer_mult, .25), "peer") if len(peer_mult) >= 5 else (None, None)
     own = []
     if p25 is None:
-        own = own_history_multiples(out.get("_ticker"), h, m, date, cik)
+        own = own_history_multiples(out.get("_ticker"), h, m, date, cik, cr)
         if len(own) >= 5:
             p25, p25_basis = pct(own, .25), "judgement: the company's own price multiples at its past 5-10 fiscal year ends (section 1c), because fewer than 5 peers have price data"
     below_value = (price <= vps) if price and vps else None
@@ -1394,11 +1423,16 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None):
     return out
 
 
-def retest7(t7, price):
+def retest7(t7, price, split=1.0):
     """Test 7 re-run at a new price (protocol 3.14: the decision-day close), from the stored
-    value per share, owner earnings, shares and comparison multiple. Nothing else changes."""
+    value per share, owner earnings, shares and comparison multiple. Nothing else changes, except that a split since
+    the research (split = new shares per old share) is applied to the stored per-share value and share count, so a
+    price halved by a 2-for-1 split is never mistaken for a bargain."""
     vps, base, shares, p25 = (t7 or {}).get("conservative_value_per_share"), (t7 or {}).get("base_owner_earnings"), \
         (t7 or {}).get("diluted_shares"), (t7 or {}).get("peer_multiple_p25")
+    split = split or 1.0
+    vps = round(vps / split, 2) if vps else vps
+    shares = shares * split if shares else shares
     oeps = base / shares if base and shares else None
     multiple = price / oeps if price and oeps and oeps > 0 else None
     below = bool(price and vps and price <= vps)
@@ -1726,6 +1760,15 @@ def build(cik, date, price=None, ticker=None):
     m = metrics(h)
     yrs = m["years"]
     last = yrs[-1] if yrs else int(date[:4]) - 1
+    stale = None   # the newest annual report filed by the judging date is newer than the newest year of figures
+    try:
+        newest = next(f for f in all_filings(cik, sub) if f["form"] in ANNUAL and f["filingDate"] <= date and f.get("reportDate"))
+        if yrs and fiscal_label(newest["reportDate"]) > yrs[-1]:
+            stale = (f"The newest annual report ({newest['form']} for the year ended {newest['reportDate']}, filed {newest['filingDate']}) "
+                     f"could not be read for figures, so the figures run only to fiscal {yrs[-1]}: they are a year or more old. "
+                     "Weigh the latest year's results with that in mind.")
+    except StopIteration:
+        pass
     rev = h["revenue"].get(last)
     members, level, peer_mets = peer_set(cik, sub.get("sic"), rev, last, date)
     try:
@@ -1759,7 +1802,7 @@ def build(cik, date, price=None, ticker=None):
     opinc_med_negative = any(
         pct([pm["operating_income_by_year"].get(y) for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None], .5) < 0
         for y in yrs if len([1 for _, pm in peer_mets.values() if pm["operating_income_by_year"].get(y) is not None]) >= 5)
-    t7 = test7(m, h, price, date, peer_mets, members, ticker, cik)
+    t7 = test7(m, h, price, date, peer_mets, members, ticker, cik, kinds=sub.get("tickers"))
 
     def row(test, metric, value, rule, met, peer=None, basis="peer", calc=""):
         r = dict(test=test, metric=metric, value=(round(value, 4) if isinstance(value, float) and not math.isinf(value) else
@@ -1966,6 +2009,7 @@ def build(cik, date, price=None, ticker=None):
                      tickers=sub.get("tickers"), sic=sic, sic_description=sub.get("sicDescription"), bank_or_insurer=bank),
         price=price, years_of_history=m["years_of_history"],
         reporting_currency=h["currency"],
+        **({"figures_out_of_date": stale} if stale else {}),
         **({"reports_read_from_their_own_xbrl": added_reports} if added_reports else {}),
         **({"currency_note": f"The company reports in {h['currency']}. Every amount here is in U.S. dollars: amounts over a year at that "
                              "year's average daily exchange rate, amounts on a date at that date's rate (Yahoo Finance daily rates). "
