@@ -83,10 +83,11 @@ async function runsOf(gh, repo, file) {
   return ((await r.json()).workflow_runs || []).map(brief);
 }
 export async function jobList(gh, repo, live, now = new Date()) {
-  const states = await gh(`/repos/${repo}/actions/workflows?per_page=100`).then(async r => r.ok ? Object.fromEntries(((await r.json()).workflows || []).map(w => [w.path.split("/").pop(), w.state])) : {}).catch(() => ({}));
+  // null when GitHub didn't say: a schedule that may be switched off must never pass for one that is on
+  const states = await gh(`/repos/${repo}/actions/workflows?per_page=100`).then(async r => r.ok ? Object.fromEntries(((await r.json()).workflows || []).map(w => [w.path.split("/").pop(), w.state])) : null).catch(() => null);
   return Promise.all(JOBS.map(async j => {
     const { run, file, crons, liveLabel, liveAsk, testNote, ...show } = j;
-    const out = { ...show, note: live ? "" : testNote || "", next: nextRun(crons, now), off: Boolean(states[file]) && states[file] !== "active", can: Boolean(run),
+    const out = { ...show, note: live ? "" : testNote || "", next: nextRun(crons, now), off: Boolean(states?.[file]) && states[file] !== "active", unsure: !states?.[file], can: Boolean(run),
       label: run ? (live && liveLabel) || j.label || "Run now" : "", ask: live && liveLabel ? liveAsk || "" : j.ask || "" };
     try {
       const runs = (await runsOf(gh, repo, file)).filter(r => r.state !== "skipped");
