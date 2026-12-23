@@ -90,3 +90,24 @@ def test_an_ai_reads_foreign_filings_first_and_the_word_list_stands_in(monkeypat
     assert edgar.read_sixk("John Doe, Chief Executive Officer, will step down in March.", "Acme")[:2] == ("event", ["CEO/CFO change"])
     assert edgar.sixk("Half-year results. We recorded no impairment of goodwill.") == ("quarterly", [])
     assert edgar.sixk("Beta to acquire Acme for $40 per share in cash.") == ("event", ["takeover or merger"])
+
+
+def test_heavy_share_issuing_is_never_taken_for_a_split(monkeypatch):
+    h = evidence.history({}, "2026-12-18")
+    h["diluted_shares"] = {2022: 100.0, 2023: 120.0, 2024: 160.0, 2025: 200.0}
+    h["diluted_shares_filed"] = {2022: "2023-02-01", 2023: "2024-02-01", 2024: "2025-02-01", 2025: "2026-02-01"}
+    seen = []
+    monkeypatch.setattr(evidence, "tiingo_rows", lambda t, a, b: [{"date": "2026-01-01"}])
+    monkeypatch.setattr(evidence, "split_multiplier", lambda t, a, b: seen.append((a, b)) or 1.0)
+    assert evidence.metrics(h, "ACME")["diluted_share_change_3y"] == 1.0          # doubled by issuing: shown
+    assert seen == [("2023-02-01", "2026-02-01")]
+    monkeypatch.setattr(evidence, "split_multiplier", lambda t, a, b: 2.0)       # a real 2-for-1 split between the filings
+    m = evidence.metrics(h, "ACME")
+    assert m["diluted_share_change_3y"] == 0.0 and "split records" in m["diluted_share_change_note"]
+    monkeypatch.setattr(evidence, "tiingo_rows", lambda t, a, b: [])             # no price history: can't tell, so said
+    m = evidence.metrics(h)
+    assert m["diluted_share_change_3y"] is None and "not shown" in m["diluted_share_change_note"]
+    h["diluted_shares"][2025] = 145.0                                             # 45% issued, with split records: shown
+    monkeypatch.setattr(evidence, "tiingo_rows", lambda t, a, b: [{"date": "2026-01-01"}])
+    monkeypatch.setattr(evidence, "split_multiplier", lambda t, a, b: 1.0)
+    assert abs(evidence.metrics(h, "ACME")["diluted_share_change_3y"] - 0.45) < 1e-9
