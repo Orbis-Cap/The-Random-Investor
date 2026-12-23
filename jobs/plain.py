@@ -994,6 +994,21 @@ def lay_format(text):
     return _lay_points(parts)
 
 
+# Ratios that are multiples, not shares of a whole: 0.875 debt to equity is 0.875, never "87.5%".
+RATIO_NAMES = (r"\b(?:debt[- ]to[- ]equity|debt[- ]to[- ](?:capital|assets|EBITDA|earnings)|debt/equity|D/E|leverage|gearing|"
+               r"current ratio|quick ratio|acid[- ]test|beta|turnover|price[- ]to[- ]\w+|P/E|P/B|EV/\w+|interest cover(?:age)?|times)\b")
+
+
+def share_pct(x):
+    """A share written as a decimal (0.049) as a percentage figure: one decimal, or two significant figures when it is
+    under 0.1%, so a tiny share never shows as 0% (0.0004 -> 0.04)."""
+    v = float(x) * 100
+    if v and abs(v) < 0.1:
+        out = f"{v:.2g}"
+        return out if "e" not in out else f"{v:.6f}".rstrip("0")
+    return f"{v:.1f}".replace(".0", "") if f"{v:.1f}".endswith(".0") else f"{v:.1f}"
+
+
 def lay_words(text):
     """The machinery words of a text swapped for plain ones (see lay_format); used for short lines too, such as the gaps."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
@@ -1035,13 +1050,14 @@ def lay_words(text):
     t = re.sub(r"\b(?:XBRL|SIC|CIK)\b ?", "", t)
     t = re.sub(r"\b([a-z]+)_([a-z_]+)\b", lambda m: (m.group(1) + " " + m.group(2)).replace("_", " "), t)
     def pct(m):
-        x = float(m.group(0))
-        return f"{x * 100:.1f}%".replace(".0%", "%")
+        return share_pct(m.group(0)) + "%"
     # A bare decimal becomes a percentage only when it is a share of something: never a multiple ("0.423 times"), an amount
     # per share or in money ("a loss of 0.375 per share", "$0.375"), or a rate already written with its own unit.
     t = re.sub(r"(?<![\d.$,])(?<!\$)-?0\.\d{3,}(?![\d%])(?!\s*(?:times|x\b|per\b|a share|an? (?:ADS|unit)|dollars?|cents?|million|billion|years?|months?|days?))",
                lambda m: m.group(0) if re.search(r"\b(?:loss|earnings|profit|income|dividend|EPS|price|paid|cost|value|cover(?:age)?|ratio|multiple)\s+(?:of\s+|was\s+|is\s+)?$",
-                                                 t[max(0, m.start() - 30):m.start()], re.I) else pct(m), t)
+                                                 t[max(0, m.start() - 30):m.start()], re.I)
+               or re.search(RATIO_NAMES + r"[^.;:\d]{0,25}$", t[max(0, m.start() - 50):m.start()], re.I)
+               or re.match(r"\s*" + RATIO_NAMES, t[m.end():m.end() + 40], re.I) else pct(m), t)
     t = re.sub(r"(?<![\d.])(\d+\.\d{2,})(?=\s?%)", lambda m: round_pct(m.group(1), t, m.start()), t)
     t = re.sub(r"(?<![\d.$,])(\d+\.\d{3,})(?![\d%])(?!\s*(?:per\b|a share|an? ADS))", lambda m: f"{float(m.group(1)):.2f}", t)
     t = re.sub(r"\b[Tt]he (?:visible |provided |full )?(the (?:risk|business|legal|controls|shareholder) section|the financial statements|management's discussion|the figures|the annual report)",
@@ -1088,6 +1104,8 @@ def round_pct(num, text, pos):
     after = text[pos + len(num):pos + len(num) + 60]
     if RATE_WORDS.match(after):
         return num
+    if 0 < abs(float(num)) < 0.01:
+        return num   # a tiny share (0.004%) keeps its digits: two decimals would make it 0.00%
     if abs(float(num)) < 10:
         return num if len(num.split(".")[1]) <= 2 else str(Decimal(num).quantize(Decimal("0.01"), ROUND_HALF_UP))
     return str(Decimal(num).quantize(Decimal("0.1"), ROUND_HALF_UP))
@@ -1114,7 +1132,7 @@ def reader_tidy(text):
     t = re.sub(r"(?<![\d.$,])(\d{1,3}(?:,\d{3}){2,})(?![\d,]*\s*(?:million|billion|trillion))(?!,\d)",
                lambda m: _money(float(m.group(1).replace(",", "")), unit=""), t)
     t = re.sub(r"(?<![\d.])0\.(\d{2,4}) of (?=(?:the |its |all )?(?:diluted |outstanding |total )?(?:shares|stock|sales|revenue|assets|profit|earnings))",
-               lambda m: f"{float('0.' + m.group(1)) * 100:.1f}".rstrip("0").rstrip(".") + "% of ", t)
+               lambda m: share_pct("0." + m.group(1)) + "% of ", t)
     t = re.sub(r"(?<![\d.])(\d+\.\d{2,})(?=\s?%)", lambda m: round_pct(m.group(1), t, m.start()), t)
     t = re.sub(r"\b(down|fell|falls|fall|fallen|dropped|drops|declined|declines|decreased|lower|shrank|slipped)( by)? [\u2212\u2013-]\s?(?=\$?\d)", r"\1\2 ", t)
     t = re.sub(r"\b(up|rose|rises|grew|grows|increased|higher|gained)( by)? \+\s?(?=\$?\d)", r"\1\2 ", t)
