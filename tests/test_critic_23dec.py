@@ -39,3 +39,15 @@ def test_waiting_message_gives_the_real_reason():   # 86
     assert tri.stop_cause({"why": "The Review Bot's chosen AI wrote some of the research, and a model can't check its own work."}) == "setup"
     assert tri.stop_cause(None) is None
     assert "website documents" in tri.stop_words("stopped before a verdict", {"why": "The company's website documents couldn't be read back."})
+
+
+def test_ratios_stay_ratios_and_tiny_shares_never_show_as_zero():
+    import plain
+    for t in ("debt to equity of 0.875", "0.875 debt to equity", "a debt-to-equity figure of 0.875", "leverage of 0.875",
+              "a current ratio of 0.875"):
+        assert "%" not in plain.lay_words(t) and "%" not in plain.reader_tidy(t), t
+    assert "0.04% of shares" in plain.lay_words("Insiders hold 0.0004 of shares.")
+    assert "0.04% of shares" in plain.reader_tidy("Insiders hold 0.0004 of shares.")
+    assert "0.004%" in plain.lay_words("held 0.00004 of the stock")
+    assert "21.5%" in plain.lay_words("margin was 0.215")
+    assert "4.9% of diluted shares" in plain.reader_tidy("Insiders own 0.049 of diluted shares")
