@@ -10,6 +10,9 @@ on:
       sources_only: { description: "Only refresh filing links and page numbers (yes/no)", required: false, default: "no" }
   schedule:
     - cron: "0 23 * * *"   # 23:00 UTC: after the day's research (Gemini resets 08:00 UTC), before OpenRouter's free allowance resets at 00:00 UTC, so a morning research run starts with both fresh
+  push:   # the desk writes requests/plain/<id>.json when an answer from the owner's own AI is uploaded (jobs/outside.py)
+    branches: [main]
+    paths: ["requests/plain/**"]
 permissions: { contents: write }
 concurrency: { group: plain, cancel-in-progress: false }
 jobs:
@@ -27,15 +30,17 @@ jobs:
       TRI_PLAIN_MINUTES: ${{ github.event_name == 'schedule' && '50' || '' }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # main as it is now: a queued run sees the newest uploads and write-ups
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Write plain words
         run: |
           R=""; [ "${{ inputs.redo }}" = "yes" ] && R="--redo"; [ "${{ inputs.sources_only }}" = "yes" ] && R="$R --sources-only"
-          if [ -n "${{ inputs.id }}" ]; then python3 jobs/plain.py --missing $R --id "${{ inputs.id }}"; else python3 jobs/plain.py --missing $R; fi
+          if [ "$GITHUB_EVENT_NAME" = push ]; then python3 jobs/plain.py --missing --asked
+          elif [ -n "${{ inputs.id }}" ]; then python3 jobs/plain.py --missing $R --id "${{ inputs.id }}"; else python3 jobs/plain.py --missing $R; fi
       - name: Save and rebuild the site
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          if [ -z "$(git status --porcelain research)" ]; then echo "nothing new"; exit 0; fi
+          if [ -z "$(git status --porcelain research requests)" ]; then echo "nothing new"; exit 0; fi
           python3 tools/tri.py build >/dev/null
-          tools/push.sh "Plain words for AI verdicts [skip ci]" research site/data site/feed.xml
+          tools/push.sh "Plain words for AI verdicts [skip ci]" research requests site/data site/feed.xml

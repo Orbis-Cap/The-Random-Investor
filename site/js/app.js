@@ -919,13 +919,16 @@ function openCompany(id, as_is = false) {
    Warren Bot, Munger Bot, Abacus Bot and Review Bot side by side. Advice only. */
 /* A company I decided before any AI verdict existed: the bots' later review IS its AI side, shown once, in the
    verdict section, and not a second time below it. */
+const andList = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l.at(-1) : l[0] || "";
+// Which AI did each part, the same way for every AI (protocol 4e): "Warren Bot (Nemotron 3 Ultra), Munger Bot (...)"
+const doneNote = list => list?.length ? ` The AI behind each part: ${esc(list.map(x => `${x.part} (${andList([...new Set((x.by || []).map(TRI_ENTRY.model))])})`).join(", "))}.` : "";
 const mergedAi = p => p.ai || (p.owner && p.ai_review ? {...p.ai_review, kind: "review"} : null);
 function botReviewBlock(p) {
   const V = p.ai_review; if (!V || mergedAi(p) === V || !p.ai) return "";
   const rows = CRITERIA.filter(([k]) => k !== "valuation").map(([k, t]) =>
     `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs"><p class="note">Loading…</p></div></article>`).join("");
   return `<section class="verdict bot-review"><h4 class="sub-h">The bots' latest review</h4>
-    <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${chip(V.result)}. It is advice; my decisions are the ones that count.${V.calibrated === false ? " The bots are still being tested on past companies." : ""}</p>
+    <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${chip(V.result)}. It is advice; my decisions are the ones that count.${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
     <div class="vs">${rows}</div></section>`;
 }
 function fillBotReview(r) {
@@ -940,7 +943,7 @@ function fillBotReview(r) {
 function verdictBlock(p) {
   const O = p.owner, A = mergedAi(p);
   const TN0 = Object.fromEntries(CRITERIA), ST = p.stalemates || [];
-  const stalemateHtml = ST.length ? `<p class="note">${ST.map(s => `On ${esc(shortDate(s.date))} the two AIs couldn't agree on ${(s.disputed || []).map(k => esc(TN0[k] || k)).join(", ")}, even after ${s.rounds === 1 ? "one round" : s.rounds === 2 ? "two rounds" : s.rounds + " rounds"} of questions, so no AI verdict was posted.${s.set_aside ? ` An earlier AI verdict of ${esc(shortDate(s.set_aside.date))} (${s.set_aside.result === "pass" ? "Pass" : "Fail"}) was set aside${s.rerun_reason ? ` when the research was run again, because ${esc(s.rerun_reason.replace(/^[A-Z]/, c => c.toLowerCase()).replace(/\.$/, ""))}` : ""}.` : ""}`).join(" ")}</p>` : "";
+  const stalemateHtml = ST.length ? `<p class="note">${ST.map(s => `On ${esc(shortDate(s.date))} the two AIs couldn't agree on ${(s.disputed || []).map(k => esc(TN0[k] || k)).join(", ")}, even after ${s.rounds === 1 ? "one round" : s.rounds === 2 ? "two rounds" : s.rounds + " rounds"} of questions, so no AI verdict was posted.${s.set_aside ? ` An earlier AI verdict of ${esc(shortDate(s.set_aside.date))} (${s.set_aside.result === "pass" ? "Pass" : "Fail"}) was set aside${s.rerun_reason ? ` when the research was run again, because ${esc(s.rerun_reason.replace(/^[A-Z]/, c => c.toLowerCase()).replace(/\.$/, ""))}` : ""}.` : ""}${doneNote(s.done_by)}`).join(" ")}</p>` : "";
   const Q = (LEDGER.research_queue || []).find(q => q.id === p.id);   // its research stopped before a verdict, and is waiting for another try
   const waiting = Q && /still running/.test(Q.why || "") ? "The AI research has started and is still running. The verdict will appear here once it is done." : !Q ? "No research yet. When it comes, the AI's verdict and mine will sit here side by side."
     : `The AI research was started but couldn't be finished${Q.stopped ? `${(Q.tries || []).length ? `, even after ${Q.tries.length} more tries` : ""}. I will start it again myself.` : `, because the free AI services had reached their limit for the day. ${Q.next_try ? `It will be tried again on ${shortDate(Q.next_try.slice(0, 10))}.` : "Another try has started today."}`} The verdict will appear here once it is done.`;
@@ -972,9 +975,9 @@ function verdictBlock(p) {
     <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
     <p class="note">${A && !RV ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}${!A || RV ? ", before any AI verdict was made" : ""}. ` : "Nothing is bought until I decide. "}${RV ? `The four bots reviewed it on ${esc(shortDate(RV.date))} with its newest filings; their calls and full review are below. It is advice; my decision is the one that counts. ` : ""}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
   const runs = String(A?.model || "").split(",").filter(Boolean).length, still = A?.calibrated === false ? ", still being tested on past companies" : "";
-  const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">${models.length > 1
-    ? `Judged by ${esc(models.slice(0, -1).join(", ") + " and " + models.at(-1))}, free AI models${still}.`
-    : `${runs > 1 ? `All ${["", "", "two", "three"][runs] || runs} answers came from one free AI model, ${esc(models[0])}${still}. Two different models are preferred, when more than one is free to answer.` : `Judged by ${esc(models[0])}, a free AI model${still}.`}`}</p>` : "";
+  const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">${A.done_by?.length ? `${doneNote(A.done_by)}${still ? ` ${models.length > 1 ? "These models are" : "This model is"} still being tested on past companies.` : ""}` : models.length > 1
+    ? `Judged by ${esc(andList(models))}${still}.`
+    : runs > 1 ? `All ${["", "", "two", "three"][runs] || runs} answers came from one AI model, ${esc(models[0])}${still}.` : `Judged by ${esc(models[0])}${still}.`}</p>` : "";
   // A verdict I asked for by hand says so, with every answer I got, so a favourable one can't be picked quietly
   const ord = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
   const ak = A?.asked, times = n => ["once", "twice", "three times"][n - 1] || n + " times";
