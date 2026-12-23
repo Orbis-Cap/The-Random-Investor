@@ -525,8 +525,10 @@ function heroNow(R, WC) {
   const el = $("#heroNow"), p = PICKS.reduce((a, x) => !a || x.date >= a.date ? x : a, null);
   el.hidden = !p; if (!p) return;
   const result = p.decision === "pending" ? "waiting for my decision" : p.decision === "pass" ? "Pass" : "Fail";
-  const now = [["Random", R], ["Warren–Charlie", WC]].filter(([, x]) => x.ret != null).map(([n, x]) => `${n} <b>${pctFmt(x.ret)}</b>`).join(", ");
-  el.innerHTML = `${LEDGER.meta?.mode === "staging" ? "Test run. " : ""}Latest pick: <button type="button" class="linkish" data-open="${esc(p.id)}">${esc(p.name.length > 26 ? p.ticker : p.name)}</button>, ${result}.${now ? ` <span>Returns so far: ${now}.</span>` : ""}`;
+  // Each portfolio is set against the S&P 500 from its own first purchase, the same figures as on Portfolios
+  const now = [["Random", R], ["Warren–Charlie", WC]].filter(([, x]) => x.ret != null && x.bret != null && x.rows.length)
+    .map(([n, x]) => `<br>${n} since ${esc(shortDate(x.rows[0].d))}: <b>${pctFmt(x.ret)}</b>, S&amp;P 500 ${pctFmt(x.bret)}`).join("");
+  el.innerHTML = `${LEDGER.meta?.mode === "staging" ? "Test run. " : ""}Latest pick: <button type="button" class="linkish" data-open="${esc(p.id)}">${esc(p.name.length > 26 ? p.ticker : p.name)}</button>, ${result}.${now}`;
   fitHero();
 }
 function renderPortfolios() {
