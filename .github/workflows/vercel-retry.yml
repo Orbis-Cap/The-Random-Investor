@@ -1,0 +1,20 @@
+name: Upload retry
+# Vercel's free plan refuses uploads past 100 a day and forgets them. This sends the newest main again every five
+# minutes until the live site has it.
+on:
+  status:   # Vercel reports a refused upload on its commit
+  schedule:
+    - cron: "41 * * * *"   # in case a refusal wasn't reported, or a run reached its time limit
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  upload:
+    if: github.event_name != 'status' || (github.event.context == 'Vercel' && github.event.state == 'failure')
+    runs-on: ubuntu-latest
+    concurrency: { group: vercel-retry, cancel-in-progress: false }   # one at a time: the one running already sends the newest main
+    timeout-minutes: 350
+    env: { VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}", SITE_URL: "${{ vars.SITE_URL }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - run: python3 -u jobs/vercel_upload.py
