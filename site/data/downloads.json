@@ -1,23 +1,23 @@
 {
  "ledger.jsonl": {
-  "sha256": "b6dea67e8fd1a13830f4d3dcd9b14a1f4739830aae314fdcce6f91d9ad487271",
-  "made": "2026-12-23T15:02Z"
+  "sha256": "03bdd7cbda1de24c475ffb65629f830a4eace1a7ec4033160e81e41d64744d3e",
+  "made": "2026-12-23T15:08Z"
  },
  "ledger/2026.jsonl": {
-  "sha256": "b6dea67e8fd1a13830f4d3dcd9b14a1f4739830aae314fdcce6f91d9ad487271",
-  "made": "2026-12-23T15:02Z"
+  "sha256": "03bdd7cbda1de24c475ffb65629f830a4eace1a7ec4033160e81e41d64744d3e",
+  "made": "2026-12-23T15:08Z"
  },
  "ledger/index.json": {
-  "sha256": "26cc37e5a732c5cecb83665320bd8e674226193a524c721bdddb763cfabc8c46",
-  "made": "2026-12-23T15:02Z"
+  "sha256": "212fd4b82fcdd705cb57f7e7f192c1bd930cbf4de3e92f43831c970493af3b4d",
+  "made": "2026-12-23T15:08Z"
  },
  "ledger/tri-record.html": {
-  "sha256": "70c6b6109c70f149c09244d88906ce760f5b92ee4abdfca2410e20654494ff06",
-  "made": "2026-12-23T15:02Z"
+  "sha256": "8c4d9eb1051edd8729e6ebf23b1660235488a24812965e294c80def41af31905",
+  "made": "2026-12-23T15:08Z"
  },
  "site.json": {
-  "sha256": "75faa41ae99615a04d6256f0b1b7c97633ebd8b3bf20733b6ee2d907020bd89d",
-  "made": "2026-12-23T15:02Z"
+  "sha256": "17640b1a5c82309c289b1d9cf59ba4487377ebb2a555873b7495af2098826d1b",
+  "made": "2026-12-23T15:08Z"
  },
  "trades-random.csv": {
   "sha256": "cf418ca835cde5a19070cc47cd43cf62153927ac5a7f4ac170e8a6de97a21328",
