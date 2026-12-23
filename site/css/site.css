@@ -572,6 +572,8 @@ main{position:absolute;inset:0}
 .scroller:focus-visible,.table-wrap:focus-visible{outline:2px solid var(--gold-soft);outline-offset:2px}
 .cash-row td{background:rgba(15,74,64,.06);font-style:italic}
 .total-row td{border-top:2px solid rgba(15,74,64,.35)}
+.px-now{display:inline-block;text-align:right;min-width:0}
+.px-now .note{white-space:normal;line-height:1.25}
 .live-dot{font:900 9px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#c0392b;border-radius:8px;padding:1px 5px;vertical-align:middle}
 .portrait .dock .op input{width:60px}
 .portrait .glass.focused{inset:calc(var(--nav-h) + 6px) 6px 6px 6px}

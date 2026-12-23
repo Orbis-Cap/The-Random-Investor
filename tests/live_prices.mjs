@@ -1,7 +1,7 @@
 // Live quotes and the desk's price look-up: Tiingo in one request, Finnhub for what is missing. Run: node tests/live_prices.mjs
 import assert from "node:assert/strict";
 import { quotesFor, lookup, usable } from "../api/_prices.js";
-import live, { marketOpen } from "../api/live.js";
+import live from "../api/live.js";
 import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -34,11 +34,7 @@ r = await quotesFor(names, { get: net, cfg });
 assert.equal(Object.keys(r.quotes).length, 50); assert.equal(asked.filter(u => u.includes("finnhub")).length, 50);
 refuse = false; unknown = new Set();
 
-// market hours, in both halves of the year
-assert.ok(marketOpen(new Date("2026-12-22T14:30:00Z")) && !marketOpen(new Date("2026-12-22T14:29:00Z")) && !marketOpen(new Date("2026-12-22T21:00:00Z")));
-assert.ok(marketOpen(new Date("2026-07-07T13:30:00Z")) && !marketOpen(new Date("2026-07-05T15:00:00Z")));
-
-// the endpoint: kept for 5 minutes; only tickers the site shows; closed market asks nothing
+// the endpoint: kept for 5 minutes, longer while the market is closed; only tickers the site shows
 const RealDate = Date; let clock;
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } };
 globalThis.fetch = net;
@@ -54,8 +50,11 @@ assert.ok(Object.keys(a.body.quotes).length > 50, "past the old limit of 50"); a
 clock += 150e3; a = await call(); assert.equal(asked.length, first); assert.match(a.h["Cache-Control"], /s-maxage=150,/);
 clock += 151e3; await call(); assert.equal(asked.length, 2 * first);
 a = await call({ symbols: "SPY,ZZZZQ" }); assert.deepEqual(Object.keys(a.body.quotes), ["SPY"]);
-clock = RealDate.parse("2026-12-22T22:00:00Z"); asked.length = 0;
-a = await call(); assert.equal(asked.length, 0); assert.deepEqual(a.body.quotes, {});
+const tiingo = () => asked.filter(u => u.includes("tiingo")).length;
+clock = RealDate.parse("2026-12-27T22:00:00Z"); asked.length = 0;      // a Sunday: the last trades, kept for 15 minutes
+a = await call(); assert.ok(Object.keys(a.body.quotes).length); assert.match(a.h["Cache-Control"], /s-maxage=900,/);
+const once = asked.length; clock += 600e3; await call(); assert.equal(asked.length, once);
+assert.ok(tiingo() <= 1);
 a = await call({ symbols: "SPY" }); assert.ok(a.body.quotes.SPY.p);         // the by-hand check answers at any hour
 globalThis.Date = RealDate; process.chdir(home);
 
@@ -102,6 +101,23 @@ off = new Set(["tiingo"]); r = await chain();
 assert.equal(r.quotes.THIN.p, PRICE.finnhub, "a week-old trade isn't a live price"); assert.equal(r.source, "Alpaca, Finnhub");
 delayed = true; r = await chain(); delayed = false;
 assert.equal(r.source, "Alpaca", "what one exchange lacks is read from Alpaca's 15-minute whole-market feed");
+// outside the main session the newest trade among the sources that carry those hours wins; the rest only fill gaps
+{
+  const night = +new Date("2026-12-23T03:00:00Z") / 1000, T = { iex: 5000, delayed_sip: 1000, overnight: 3000 }, want = [];   // seconds ago
+  const at = async url => {
+    const u = new URL(url); want.push(u.host);
+    if (u.host === HOST.alpaca) return res(200, { trades: { KO: { p: { iex: 11, delayed_sip: 12, overnight: 13 }[u.searchParams.get("feed")], t: new Date((night - T[u.searchParams.get("feed")]) * 1000).toISOString() } } });
+    if (u.host === HOST.yahoo) return res(200, { spark: { result: [{ symbol: "KO", response: [{ meta: { regularMarketPrice: 10, regularMarketTime: night - 18000 }, timestamp: [night - 2000, night - 60], indicators: { quote: [{ close: [21, null] }] } }] },
+      { symbol: "THIN", response: [{ meta: { regularMarketPrice: 9, regularMarketTime: night - 18000 } }] }] } });
+    if (u.host === HOST.tiingo) return res(200, [{ ticker: "brk-b", tngoLast: 7, timestamp: new Date((night - 18000) * 1000).toISOString() }]);
+    return res(503, {});
+  };
+  const q = async () => (await quotesFor(["KO", "THIN", "BRK.B"], { get: at, cfg: all, now: night * 1000 }));
+  let g = await q();
+  assert.deepEqual(g.quotes, { KO: { p: 12, t: night - 1000 }, THIN: { p: 9, t: night - 18000 }, "BRK.B": { p: 7, t: night - 18000 } });
+  assert.equal(g.source, "Alpaca, Yahoo Finance, Tiingo");
+  T.delayed_sip = 9000; T.overnight = 9000; T.iex = 9000; g = await q(); assert.deepEqual(g.quotes.KO, { p: 21, t: night - 2000 });
+}
 // not signed off: passed over in public, used on the desk
 r = await chain({ cfg: { ...all, signed_off: ["tiingo", "finnhub"] } }); assert.equal(r.source, "Finnhub");
 r = await chain({ cfg: { ...all, signed_off: ["tiingo", "finnhub"] }, forOwner: true }); assert.equal(r.quotes.KO.p, PRICE.alpaca);

@@ -3,6 +3,8 @@
 // still missing. The order, and which sources the owner has permission to show in public, are in
 // config/price-sources.json. A source without its key, or not signed off, is passed over on the public site; the desk's
 // look-up is only for the owner's own eyes, so there every source with a key is used.
+// Outside the main session (9:30 to 16:00 New York time) Tiingo, Finnhub and Twelve Data only repeat the official close.
+// Alpaca and Yahoo carry the early, late and overnight trades, each with gaps, so both are asked and the newest trade wins.
 // Free plans: Tiingo 50 requests an hour, 1,000 a day, 500 different tickers a month, any number of tickers a request.
 //   Alpaca 200 a minute, 100 tickers a request here. Yahoo publishes no limit and isn't an official service.
 //   Finnhub 60 a minute, one ticker each. Twelve Data 8 tickers a minute, 800 a day.
@@ -11,6 +13,7 @@
 //   ALPACA_SECRET_KEY, FINNHUB_API_KEY, TWELVE_DATA_API_KEY, MASSIVE_API_KEY (past dates only).
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import "../site/js/hours.js";   // sets TRI_HOURS, the market's hours, for this file and the page alike
 
 const OLD_NAME = { TIINGO_API_KEY: "PRICE_API_KEY" };
 const env = k => (process.env[k] || process.env[OLD_NAME[k]] || "").trim();
@@ -43,27 +46,37 @@ async function tiingoLive(tickers, out, get) {
     }
   });
 }
-async function alpacaLive(tickers, out, get, now) {
+async function alpacaLive(tickers, out, get, now, main) {
   const head = { "APCA-API-KEY-ID": env("ALPACA_KEY_ID"), "APCA-API-SECRET-KEY": env("ALPACA_SECRET_KEY") };
   // Free in real time: one exchange (IEX), where a small company may not have traded today. Its last trade there can be
   // days old, which counts as no answer. What is missing is then read from the whole market, 15 minutes late.
   const feed = (name, want) => each(chunks(want, 100), async part => {
     const { trades = {} } = await ask(get, `https://data.alpaca.markets/v2/stocks/trades/latest?feed=${name}&symbols=` + part.map(encodeURIComponent).join(","), head);
-    for (const t of part) { const at = Date.parse(trades[t]?.t); if (trades[t]?.p > 0 && at && nyDay(at) === nyDay(now)) out[t] = { p: trades[t].p, t: Math.floor(at / 1000) }; }
+    for (const t of part) { const at = Date.parse(trades[t]?.t); if (trades[t]?.p > 0 && at && (main ? nyDay(at) === nyDay(now) : at / 1000 > (out[t]?.t || 0))) out[t] = { p: trades[t].p, t: Math.floor(at / 1000) }; }
   });
+  if (!main) {   // overnight: their own night market; delayed_sip: every exchange, 15 minutes late; iex: one exchange, in real time
+    let down = 0;
+    for (const name of ["iex", "delayed_sip", "overnight"]) try { await feed(name, tickers); } catch (e) { if (++down === 3) throw e; }
+    return;
+  }
   let failed;
   try { await feed("iex", tickers); } catch (e) { failed = e; }
   const left = tickers.filter(t => !out[t]);
   if (left.length) try { await feed("delayed_sip", left); } catch (e) { throw failed || e; }
 }
 const BROWSER = { "User-Agent": "Mozilla/5.0" };
-async function yahooLive(tickers, out, get) {
+async function yahooLive(tickers, out, get, now, main) {
   await each(chunks(tickers, 20), async part => {
     const name = new Map(part.map(t => [dash(t), t]));
-    const j = await ask(get, "https://query1.finance.yahoo.com/v7/finance/spark?range=1d&interval=1d&symbols=" + part.map(t => encodeURIComponent(dash(t))).join(","), BROWSER);
+    const j = await ask(get, "https://query1.finance.yahoo.com/v7/finance/spark?" + (main ? "range=1d&interval=1d" : "range=2d&interval=1m&includePrePost=true") + "&symbols=" + part.map(t => encodeURIComponent(dash(t))).join(","), BROWSER);
     for (const r of j?.spark?.result || []) {
-      const t = name.get(String(r.symbol || "").toUpperCase()), m = r.response?.[0]?.meta;
+      const t = name.get(String(r.symbol || "").toUpperCase()), x = r.response?.[0], m = x?.meta;
       if (t && m?.regularMarketPrice > 0 && m.regularMarketTime) out[t] = { p: m.regularMarketPrice, t: m.regularMarketTime };
+      if (main || !t) continue;
+      const c = x?.indicators?.quote?.[0]?.close || [], at = x?.timestamp || [];
+      let i = c.length - 1;
+      while (i >= 0 && !(c[i] > 0)) i--;
+      if (i >= 0 && at[i] > (out[t]?.t || 0)) out[t] = { p: c[i], t: at[i] };
     }
   });
 }
@@ -81,8 +94,8 @@ async function twelveLive(tickers, out, get) {
 
 const LIVE = {
   tiingo: { label: "Tiingo", keys: ["TIINGO_API_KEY"], run: tiingoLive },
-  alpaca: { label: "Alpaca", keys: ["ALPACA_KEY_ID", "ALPACA_SECRET_KEY"], run: alpacaLive },
-  yahoo: { label: "Yahoo Finance", keys: [], run: yahooLive },
+  alpaca: { label: "Alpaca", extended: true, keys: ["ALPACA_KEY_ID", "ALPACA_SECRET_KEY"], run: alpacaLive },
+  yahoo: { label: "Yahoo Finance", extended: true, keys: [], run: yahooLive },
   finnhub: { label: "Finnhub", keys: ["FINNHUB_API_KEY"], run: finnhubLive },
   twelvedata: { label: "Twelve Data", keys: ["TWELVE_DATA_API_KEY"], run: twelveLive }
 };
@@ -96,14 +109,25 @@ export function usable(cfg, forOwner = false) {
   return (cfg.live || []).filter(n => LIVE[n] && LIVE[n].keys.every(env) && (forOwner || (cfg.signed_off || []).includes(n)));
 }
 
-/** {quotes: {ticker: {p, t}}, source} from the chain. */
-export async function quotesFor(tickers, { get = fetch, cfg, forOwner = false, now = Date.now() } = {}) {
-  const quotes = {}, used = [];
-  for (const n of usable(cfg || await config(), forOwner)) {
+/** {quotes: {ticker: {p, t}}, source} from the chain. main: is the main session on? If not, the newest trade among the
+ *  sources that carry the other hours comes first, and the rest of the chain only fills what they lack. */
+export async function quotesFor(tickers, { get = fetch, cfg, forOwner = false, now = Date.now(), main = globalThis.TRI_HOURS.session(+now).main } = {}) {
+  const quotes = {}, used = [], chain = usable(cfg || await config(), forOwner);
+  const wide = main ? [] : chain.filter(n => LIVE[n].extended);
+  const got = await Promise.all(wide.map(async n => {
+    const out = {};
+    try { await LIVE[n].run(tickers, out, get, now, false); }
+    catch (e) { console.error(`live prices: ${LIVE[n].label} has no answer (${e.status || e.name})`); }
+    return [n, out];
+  }));
+  for (const [n, out] of got) for (const t of Object.keys(out)) if (!(quotes[t]?.t >= out[t].t)) quotes[t] = { ...out[t], from: n };
+  for (const n of wide) if (Object.values(quotes).some(q => q.from === n)) used.push(LIVE[n].label);
+  for (const q of Object.values(quotes)) delete q.from;
+  for (const n of chain.filter(n => !wide.includes(n))) {
     const missing = tickers.filter(t => !quotes[t]);
     if (!missing.length) break;
     const before = tickers.length - missing.length;
-    try { await LIVE[n].run(missing, quotes, get, now); }
+    try { await LIVE[n].run(missing, quotes, get, now, true); }
     catch (e) { console.error(`live prices: ${LIVE[n].label} has no answer (${e.status || e.name})`); }   // never the address: it can hold a key
     if (tickers.filter(t => quotes[t]).length > before) used.push(LIVE[n].label);
   }
