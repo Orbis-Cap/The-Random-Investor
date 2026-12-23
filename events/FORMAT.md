@@ -77,7 +77,7 @@ print(n, "entries check out. Newest fingerprint:", prev)
 - **Bitcoin stamps.** Every night, and after each entry the owner adds, the newest `hash` is stamped into the Bitcoin blockchain with OpenTimestamps, a free public service. Each stamp is two files with the same name: a small text file holding the `hash`, and a proof ending in `.ots`. Because each entry includes the fingerprint before it, one stamp vouches for the whole record up to that entry.
 - **Checking a stamp.** On opentimestamps.org the proof (`.ots`) goes in first, then the text file. The answer gives the Bitcoin block and its date. The code in the text file must be the `hash` of the entry it names.
 - **Closed years.** At the start of January a `seal` entry records the last fingerprint of the year before. Nothing can be added to a sealed year.
-- **Monthly copies.** On the first of every month the whole site and the record are packed into one offline copy, kept as a release on GitHub. The record is also kept on the site as one page, `archive/tri-record-YYYY-MM.html`. An `archive` entry holds the SHA-256 of both, as `sha256` and `record_sha256`, so a copy swapped later would no longer match.
+- **Monthly copies.** On the first of every month the whole site and the record are packed into one offline copy, without visitors' comments, kept as a release on GitHub. The record is also kept on the site as one page, `archive/tri-record-YYYY-MM.html`. An `archive` entry holds the SHA-256 of both, as `sha256` and `record_sha256`, so a copy swapped later would no longer match.
 
 ### The kinds of entry
 
