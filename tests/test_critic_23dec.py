@@ -1,3 +1,4 @@
+import os
 """Critic faults 69, 72, 86, 87 and 88 (23 Dec 2026)."""
 import json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -93,3 +94,30 @@ def test_page_says_when_older_rules_were_used():
     import tri
     assert tri.old_rules("2.5") == {"version": "2.5", "now": __import__("common").PROTOCOL_VERSION}
     assert tri.old_rules("3.2") is None and tri.old_rules("5.1") is None and tri.old_rules(None) is None
+
+
+def test_only_the_newest_entry_and_review_are_written_again(tmp_path, monkeypatch):
+    import plain
+    d = tmp_path / "research" / "CIK0000000001"
+    d.mkdir(parents=True)
+    for n in ("2026-12-18-entry.json", "2026-12-19-review.json", "2026-12-19-review-2.json", "2026-12-23-review.json",
+              "2026-12-23-pack.json", "2026-12-19-review-2-plain.json"):
+        (d / n).write_text("{}")
+    monkeypatch.setattr(plain, "ROOT", str(tmp_path))
+    for fn in ("incomplete", "bots_incomplete", "format_incomplete", "check_needed", "stuck"):
+        monkeypatch.setattr(plain, fn, lambda f: True)
+    assert sorted(os.path.basename(p) for p in plain.missing()) == ["2026-12-18-entry.json", "2026-12-23-review.json"]
+
+
+def test_triple_flag_lines_read_plainly():
+    import plain
+    assert plain.reader_tidy("but no insider trading reports trades are shown.") == "but no insider trades are shown."
+    assert "deferred share awards" in plain.reader_tidy("via DSUs and options")
+    assert plain.claim_problems("Owner cash was positive in only four of five years, while peers managed nine profitable years.", {"span": 5})
+    assert not plain.claim_problems("Four of five years showed positive operating income, an 80% rate, but peers show 100%.", {"span": 5})
+
+
+def test_company_page_says_older_rules_were_used():
+    import company_pages
+    assert "earlier version of my research rules (2.5" in company_pages.old_rules_note({"old_rules": {"version": "2.5", "now": "6.0"}})
+    assert company_pages.old_rules_note({}) == ""

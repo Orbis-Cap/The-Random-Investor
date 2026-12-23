@@ -209,10 +209,18 @@ def to_site(res, evs, sample, as_of, head, data):
         for pos in res["portfolios"]["wc"]["positions"]:
             tick.setdefault(pos["id"], pos.get("ticker"))
         reviews_due = [dict(d, ticker=tick.get(d["id"]) or d["id"]) for d in _common.reviews_still_due(evs, json.load(open(rd_f)))]
+    starts = {v["rows"][0]["d"] for v in res["portfolios"].values() if v["rows"]}
     return dict(stats=stats, letters=letters, research_queue=research_queue, reviews_due=reviews_due, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), benchClose=bench_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                           events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
-                picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"]), "positions": [{**x, "name": display_name(x["name"])} for x in v["positions"]]} for k, v in res["portfolios"].items()})
+                picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"], starts), "positions": [{**x, "name": display_name(x["name"])} for x in v["positions"]]} for k, v in res["portfolios"].items()})
+
+
+def day_rows(rows, sessions):
+    """The daily values download: one row per trading day, dated by the close it uses. The record's other days (an entry
+    made on a weekend, or today before the close) have no close of their own. sessions: SPY's days; None keeps every row."""
+    days = None if sessions is None else {str(d) for d in sessions}
+    return [r for r in rows if days is None or r["d"] in days]
 
 
 def draw_buys(draws, trades):
@@ -913,9 +921,10 @@ def make_stats(picks, evs, res):
                 mistakes=sorted(mistakes, key=lambda m: m["date"], reverse=True), got_away=got_away, rejects=rejects)
 
 
-def chart_rows(rows):
+def chart_rows(rows, starts=()):
     """The chart doesn't need every recorded day across decades: the last 120 days in full, then Fridays and days new
-    money came in back to two years, then one row per month. The values CSV keeps every row."""
+    money came in back to two years, then one row per month. The values CSV keeps every row. starts: the day each
+    portfolio began, kept in both, so the page can compare them from the same day."""
     if len(rows) < 400:
         return rows
     end = dt.date.fromisoformat(rows[-1]["d"])
@@ -924,7 +933,7 @@ def chart_rows(rows):
         d = dt.date.fromisoformat(r["d"])
         age = (end - d).days
         month_end = i + 1 == len(rows) or rows[i + 1]["d"][:7] != r["d"][:7]
-        keep = (i == 0 or age <= 120 or month_end
+        keep = (i == 0 or r["d"] in starts or age <= 120 or month_end
                 or (age <= 730 and (d.weekday() == 4 or r["dep"] != prev_dep)))
         if keep:
             out.append(r)
@@ -1298,7 +1307,7 @@ def cmd_build(args):
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(["date", "value", "cash", "capital_in", "spy_same_dollars", "rsp_same_dollars", "value_per_unit", "spy_per_unit", "rsp_per_unit"])
-        for r in pf["rows"]:
+        for r in day_rows(pf["rows"], None if sample else data["SPY"].d):
             w.writerow([r["d"], r["v"], r["cash"], r["dep"], r["b"], r["r"], r.get("u"), r.get("ub"), r.get("ur")])
         open(os.path.join(out, f"values-{k}.csv"), "w").write(buf.getvalue())
     # The AI's reasoning, one small script per verdict, loaded when a company record opens (works on file:// too)

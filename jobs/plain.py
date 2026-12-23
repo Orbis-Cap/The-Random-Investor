@@ -1092,7 +1092,9 @@ PLAIN_TERMS = [(r"\ban (?=ROE|ROIC|ROA|RSU|MD&A|EBITDA|EPS)", "a "),
                (r"\brestated (?:its accounts )?(?:under|in|per|via|through|with) (?:an? |its )?(?:8-K )?Item 4\.02(?: (?:notice|filing|report|disclosure))?", "restated its accounts"),
                (r"\b(?:8-K )?Item 4\.02(?: (?:restatement|non-reliance))?(?: (?:notice|filing|report|disclosure)s?)?\b", "restatement notice"), (r"\bItem 1A\b(?: \(?(?:risk factors|risk section)\)?)?", "the risk section"), (r"\bItem 7A?\b(?: \(?(?:MD&A|management's discussion(?: and analysis)?)\)?)?", "management's discussion"),
                (r"\bItem 9A\b(?: \(?controls(?: and procedures)?(?: section)?\)?)?", "the controls section"), (r"\bItem 8\b(?: \(?financial statements\)?)?", "the financial statements"), (r"\bItem 1\b(?!\.\d)(?: \(?business(?: section)?\)?)?", "the business section"),
-               (r"\bItem 3\b(?: \(?legal proceedings\)?)?", "the legal section"), (r"\bForm 4s? (?:reports?|shows?|lists?|records?) insider (trading|sales|buying|purchases)\b", r"insider trading reports show \1"),
+               (r"\bItem 3\b(?: \(?legal proceedings\)?)?", "the legal section"), (r"\bForm 4s? (trades|transactions|sales|purchases|buys)\b", r"insider \1"), (r"\bDSUs\b", "deferred share awards"),
+               (r"\bDSU\b", "deferred share award"),
+               (r"\bForm 4s? (?:reports?|shows?|lists?|records?) insider (trading|sales|buying|purchases)\b", r"insider trading reports show \1"),
                (r"\bForm 4s?\b(?: insider(?: trading| sales| buying)?)?(?: (?:filings?|reports?|forms?)\b(?! insider))?", "insider trading reports"), (r"\bDEF 14A\b(?: \(?proxy(?: statement)?\)?)?", "the proxy statement"),
                (r"\b10b5-1\b", "pre-set trading"), (r"\bGAAP\b", "standard accounting"), (r"\bIFRS\b", "international accounting standards")]
 
@@ -1156,6 +1158,7 @@ def no_repeats(t):
     for n in (4, 3, 2):
         t = re.sub(rf"\b((?:[A-Za-z][\w'&-]*\s+){{{n - 1}}}[A-Za-z][\w'&-]*)(\s+\1\b)+", r"\1", t, flags=re.I)
     t = re.sub(r"(?i)\b(insider trading reports?) (?:show |list |record )?insider trading\b", r"\1", t)
+    t = re.sub(r"\b([Ii])nsider trading reports? (trades|transactions|sales|purchases|buys)\b", r"\1nsider \2", t)
     # one word twice: only longer words, so "had had" and "that that" stay as written
     t = re.sub(r"\b(?!(?:that|had)\b)([A-Za-z][\w'&-]{3,})(\s+\1\b)+", r"\1", t, flags=re.I)
     t = re.sub(r"\b([Aa])n (?=(?:restatement|risk|standard|share|performance|pre-set|profit|yearly|web|comparable|depreciation|"
@@ -1297,7 +1300,7 @@ def claim_problems(text, facts=None):
                                                        r"|\bno interest (?:cost|expense|bill|payments?)\b|\bpays no interest\b|\bzero interest\b", t, re.I):
         errs.append(f"calls interest cover infinite or says there is no interest cost, but the figures give interest cover of "
                     f"{f['interest_cover']:.1f} times")
-    errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f)
+    errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f) + _unequal_windows(t)
     return errs
 
 
@@ -1344,6 +1347,26 @@ def _share_year_cause(t, f):
         if top != y and ch[y] < ups[top] / 3:
             errs.append(f"puts the rise in the share count down to {y}, but the figures show the share count changed "
                         f"{ch[y] * 100:+.1f}% in {y} and {ups[top] * 100:+.1f}% in {top}, where most of the rise came")
+    return errs
+
+
+def _unequal_windows(t):
+    """A count of good years set against peers' count over a different number of years ("four of five years, while peers
+    managed nine"), which reads as a like-for-like comparison but isn't. A share of years (80% against 100%) is fine."""
+    errs = []
+    for sent in re.split(r"(?<=[.?!])\s+", t):
+        own = re.search(rf"\b{_N} (?:out )?of (?:the |its )?{_N} (?:known |reported |full )?years\b", sent, re.I)
+        if not own or not re.search(r"\b(?:peers?|competitors?|rivals?|comparable companies)\b", sent[own.end():], re.I):
+            continue
+        rest = sent[own.end():]
+        other = re.search(rf"\b{_N} (?:out )?of (?:the |their )?{_N}\b", rest, re.I)
+        if other:
+            if _n(other.group(2)) != _n(own.group(2)):
+                errs.append(f"compares {own.group(0)} with peers' {other.group(0)}: different numbers of years, so say both as a share of years")
+            continue
+        bare = re.search(rf"\b(?:managed|had|showed|show|posted|reached|with) {_N} (?:profitable |positive |good |straight )?years\b", rest, re.I)
+        if bare and _n(bare.group(1)) > _n(own.group(2)):
+            errs.append(f"compares {own.group(0)} with peers' {bare.group(1)} years: different numbers of years, so say both as a share of years")
     return errs
 
 
@@ -1828,10 +1851,19 @@ def format_pass(path, name=None, keep=True):
 
 def missing(redo=False):
     """Research files of recorded verdicts whose plain-words file is missing or incomplete."""
-    out = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-*.json"))):
+    out, newest = [], {}
+    for f in glob.glob(os.path.join(ROOT, "research", "CIK*", "*-*.json")):
         if re.search(r"-(pack|pack-blinded|plain|plain-[\w-]+)\.json$", f):
             continue
+        m = re.match(r"(\d{4}-\d{2}-\d{2})-(entry|review)(?:-(\d+))?\.json$", os.path.basename(f))
+        if not m:
+            continue
+        key, rank = (os.path.dirname(f), m.group(2)), (m.group(1), int(m.group(3) or 1))
+        if key not in newest or rank > newest[key][0]:
+            newest[key] = (rank, f)
+    # Only the newest entry and the newest review of each company are on the page; an older one, replaced since, is never
+    # written again (a run once spent its whole time on a replaced review and never reached the new one).
+    for f in sorted(f for _, f in newest.values()):
         if redo or incomplete(f) or bots_incomplete(f) or format_incomplete(f) or check_needed(f) or stuck(f):   # a partial file (a busy day for the models) is filled in, never left half done
             out.append(f)
     return out
