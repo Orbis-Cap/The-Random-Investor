@@ -318,8 +318,9 @@ def waiting_buys(evs):
     return draws, passes
 
 
-def wc_entry(evs, dcs, row, source="Tiingo"):
-    """The Warren–Charlie entry for a Pass decision at this close: the buy, or a note saying why there is none."""
+def wc_entry(evs, dcs, row, source="Tiingo", new=()):
+    """The Warren–Charlie entry for a Pass decision at this close: the buy, or a note saying why there is none.
+    new: entries this pass is adding (a split found in the same run counts too)."""
     import evidence
     cid, d7, close = dcs["id"], row["date"][:10], row["close"]
     av = [e for e in evs if e["type"] == "ai_verdict" and e["id"] == cid and e["date"] <= dcs["date"]]
@@ -327,7 +328,14 @@ def wc_entry(evs, dcs, row, source="Tiingo"):
     note = dict(type="note", date=d7, id=cid, topic="test7_recheck")
     if not (stored and stored.get("conservative_value_per_share")):
         return dict(note, text="No Warren–Charlie buy: there are no stored Test 7 figures from the script's evidence pack to re-run at the decision-day close. Run the research workflow (or its pack-only step) first.")
-    t7 = evidence.retest7(stored, close)
+    since = stored.get("as_of") or av[-1]["date"]
+    split, seen = 1.0, set()
+    for e in list(evs) + list(new):
+        x = ledger.ex_date(e, "split") if e.get("id") == cid else None
+        if x and since < x <= d7 and (x, e.get("ratio")) not in seen:
+            seen.add((x, e.get("ratio")))
+            split *= e.get("ratio") or 1.0
+    t7 = evidence.retest7(stored, close, split)
     if t7["result"] == "pass":
         return dict(type="buy", date=d7, portfolio="wc", id=cid, price=close, kind="entry", test7="pass",
                     margin_of_safety=t7["margin_of_safety"], source=f"{source} close, the first close after the decision; Test 7 re-run at that price")
@@ -369,7 +377,7 @@ def read_company(evs, cid, start0, draws, passes, rows=None, source="Tiingo"):
     for e in passes:
         row = first_close(buy_session(e) if e.get("decided_at") else e["date"]) if e["id"] == cid else None
         if row:
-            new.append(wc_entry(evs, e, row, source))
+            new.append(wc_entry(evs, e, row, source, new))
     return new
 
 

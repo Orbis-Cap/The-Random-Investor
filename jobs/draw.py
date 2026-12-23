@@ -218,7 +218,11 @@ def main():
     # SEC CIK is the permanent id; tickers change, CIKs don't.
     tickers = get("https://www.sec.gov/files/company_tickers.json")
     cik = next((str(v["cik_str"]).zfill(10) for v in tickers.values() if v["ticker"].upper() == ticker.replace(".", "-")), None)
-    cid = f"CIK{cik}" if cik else f"TICKER-{ticker}"
+    # A company with two or more kinds of listed share (Berkshire's BRK.A and BRK.B, Alphabet's GOOGL and GOOG) gets one
+    # id per kind, so each keeps its own price, lots and value per share.
+    listed = {s[0] for s in symbols}
+    kinds = [v["ticker"] for v in tickers.values() if cik and str(v["cik_str"]).zfill(10) == cik and v["ticker"].replace("-", ".") in listed]
+    cid = (f"CIK{cik}-{ticker}" if len(set(kinds)) > 1 else f"CIK{cik}") if cik else f"TICKER-{ticker}"
     prof = {}
     if os.environ.get("FINNHUB_API_KEY"):
         try:

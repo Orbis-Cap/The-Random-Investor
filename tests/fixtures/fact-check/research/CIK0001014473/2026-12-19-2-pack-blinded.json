@@ -1,0 +1,1407 @@
+{
+ "pack_version": "2.0",
+ "protocol_version": "3.2",
+ "as_of": "2026-12-19",
+ "company": {
+  "label": "the Company",
+  "sic": "7371",
+  "sic_description": "Services-Computer Programming Services",
+  "bank_or_insurer": false
+ },
+ "years_of_history": 10,
+ "history": {
+  "revenue": {
+   "2016": 1142167000,
+   "2017": 1165095000,
+   "2018": 1214969000,
+   "2019": 1231661000,
+   "2020": 1265100000,
+   "2021": 1327600000,
+   "2022": 1424900000,
+   "2023": 1493100000,
+   "2024": 1557400000,
+   "2025": 1656600000
+  },
+  "gross_profit_calc": {
+   "2016": 943925000,
+   "2017": 971769000,
+   "2018": 1022835000,
+   "2019": 1051194000,
+   "2020": 1084900000,
+   "2021": 1135700000,
+   "2022": 1224200000,
+   "2023": 1295800000,
+   "2024": 1366000000,
+   "2025": 1460300000
+  },
+  "operating_income": {
+   "2016": 686572000,
+   "2017": 707722000,
+   "2018": 767392000,
+   "2019": 806127000,
+   "2020": 824200000,
+   "2021": 866800000,
+   "2022": 943100000,
+   "2023": 1000600000,
+   "2024": 1058200000,
+   "2025": 1121000000
+  },
+  "net_income": {
+   "2016": 440645000,
+   "2017": 457248000,
+   "2018": 582489000,
+   "2019": 612299000,
+   "2020": 814900000,
+   "2021": 784800000,
+   "2022": 673800000,
+   "2023": 817600000,
+   "2024": 785700000,
+   "2025": 825700000
+  },
+  "da": {
+   "2016": 58167000,
+   "2017": 49878000,
+   "2018": 48367000,
+   "2019": 46330000,
+   "2020": 46400000,
+   "2021": 47900000,
+   "2022": 46900000,
+   "2023": 44100000,
+   "2024": 36900000,
+   "2025": 31200000
+  },
+  "capex": {
+   "2016": 26574000,
+   "2017": 49499000,
+   "2018": 37007000,
+   "2019": 40316000,
+   "2020": 43400000,
+   "2021": 53000000,
+   "2022": 27400000,
+   "2023": 45800000,
+   "2024": 28100000,
+   "2025": 22800000
+  },
+  "owner_earnings": {
+   "2016": 472238000,
+   "2017": 457627000,
+   "2018": 593849000,
+   "2019": 618313000,
+   "2020": 817900000,
+   "2021": 779700000,
+   "2022": 693300000,
+   "2023": 815900000,
+   "2024": 794500000,
+   "2025": 834100000
+  },
+  "op_cash": {
+   "2016": 693007000,
+   "2017": 702761000,
+   "2018": 697767000,
+   "2019": 753892000,
+   "2020": 730200000,
+   "2021": 807200000,
+   "2022": 831100000,
+   "2023": 853800000,
+   "2024": 902600000,
+   "2025": 1091100000
+  },
+  "equity": {
+   "2016": -1200595000,
+   "2017": -1260271000,
+   "2018": -1385474000,
+   "2019": -1490100000,
+   "2020": -1390198000,
+   "2021": -1260500000,
+   "2022": -1562200000,
+   "2023": -1581000000,
+   "2024": -1957900000,
+   "2025": -2154200000
+  },
+  "assets": {
+   "2016": 2334572000,
+   "2017": 2941188000,
+   "2018": 1914504000,
+   "2019": 1854009000,
+   "2020": 1766910000,
+   "2021": 1983800000,
+   "2022": 1733400000,
+   "2023": 1749000000,
+   "2024": 1406500000,
+   "2025": 1325900000
+  },
+  "cash_total": {
+   "2016": 1797907000,
+   "2017": 2414751000,
+   "2018": 1269669000,
+   "2019": 1218059000,
+   "2020": 1166907000,
+   "2021": 1205800000,
+   "2022": 980400000,
+   "2023": 926400000,
+   "2024": 599900000,
+   "2025": 580500000
+  },
+  "debt": {
+   "2016": 1237189000,
+   "2017": 1782529000,
+   "2018": 1785047000,
+   "2019": 1787565000,
+   "2020": 1790083000,
+   "2021": 1785700000,
+   "2022": 1787900000,
+   "2023": 1790200000,
+   "2024": 1792300000,
+   "2025": 1788200000
+  },
+  "interest": {
+   "2016": 115564000,
+   "2017": 136336000,
+   "2018": 114845000,
+   "2019": 90611000,
+   "2020": 90200000,
+   "2021": 83300000,
+   "2022": 75300000,
+   "2023": 75300000,
+   "2024": 75300000,
+   "2025": 77000000
+  },
+  "income_tax": {
+   "2016": 140528000,
+   "2017": 141764000,
+   "2018": 147027000,
+   "2019": 146477000,
+   "2020": -64700000,
+   "2021": -2600000,
+   "2022": 206400000,
+   "2023": 158900000,
+   "2024": 236200000,
+   "2025": 242800000
+  },
+  "pretax": {
+   "2016": 581173000,
+   "2017": 599012000,
+   "2018": 729516000,
+   "2019": 758776000,
+   "2020": 750200000,
+   "2021": 782200000,
+   "2022": 880200000,
+   "2023": 976500000,
+   "2024": 1021900000,
+   "2025": 1068500000
+  },
+  "sbc": {
+   "2016": 50044000,
+   "2017": 52907000,
+   "2018": 52504000,
+   "2019": 50626000,
+   "2020": 48200000,
+   "2021": 53400000,
+   "2022": 58600000,
+   "2023": 59700000,
+   "2024": 61100000,
+   "2025": 69700000
+  },
+  "diluted_shares": {
+   "2016": 128833000,
+   "2017": 124180000,
+   "2018": 122661000,
+   "2019": 118968000,
+   "2020": 115300000,
+   "2021": 112200000,
+   "2022": 108000000,
+   "2023": 103500000,
+   "2024": 98200000,
+   "2025": 93800000
+  },
+  "buybacks": {
+   "2016": 662491000,
+   "2017": 621173000,
+   "2018": 638152000,
+   "2019": 782583000,
+   "2020": 777500000,
+   "2021": 722600000,
+   "2022": 1048100000,
+   "2023": 901400000,
+   "2024": 1225600000,
+   "2025": 881600000
+  },
+  "dividends": {
+   "2010": 518217000,
+   "2011": 463498000,
+   "2012": 0,
+   "2013": 0,
+   "2023": 0,
+   "2024": 0,
+   "2025": 215200000
+  },
+  "acquisitions": {
+   "2008": 15679000
+  },
+  "goodwill_impairment": {
+   "2007": 182151000,
+   "2008": 123412000,
+   "2009": 0
+  },
+  "goodwill": {
+   "2016": 52527000,
+   "2017": 52527000,
+   "2018": 52527000,
+   "2019": 52527000,
+   "2020": 52527000,
+   "2021": 52500000,
+   "2022": 52500000,
+   "2023": 52500000,
+   "2024": 52500000,
+   "2025": 52500000
+  },
+  "intangibles": {
+   "2008": 35312000,
+   "2009": 22420000,
+   "2010": 2619000,
+   "2011": 1321000,
+   "2012": 0
+  }
+ },
+ "history_notes": {
+  "owner_earnings": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)",
+  "debt_basis": {
+   "2016": "reported",
+   "2017": "reported",
+   "2018": "reported",
+   "2019": "reported",
+   "2020": "reported",
+   "2021": "reported",
+   "2022": "reported",
+   "2023": "reported",
+   "2024": "reported",
+   "2025": "reported"
+  },
+  "backfill": [],
+  "sources_other_than_xbrl": {},
+  "restated": "each figure is the latest value (restated where restated) in an annual report filed on or before as_of; nothing filed later is used"
+ },
+ "metrics": {
+  "roic_10y_median": null,
+  "customer_funded_years": 10,
+  "invested_capital_years_known": 10,
+  "roa_10y_avg": 0.3873074200173836,
+  "equity_negative_years": 10,
+  "equity_years_known": 10,
+  "roe_meaningful": false,
+  "cash_conversion_5y": 1.0077,
+  "payouts_5y": 4994500000,
+  "owner_earnings_5y_sum": 3917500000,
+  "debt_rise_5y": -1883000,
+  "payouts_share_funded_by_debt": 0.0,
+  "losses_last5": 0,
+  "bad_result_years": [],
+  "stock_pay_share_of_owner_earnings_5y": 0.0772,
+  "operating_income_trend": 0.471,
+  "revenue_growth_10y": 0.0422,
+  "stressed_owner_earnings": 391750000.0,
+  "stressed_interest_cover": 7.28,
+  "stressed_cash_covers_2y_debt": true,
+  "survives_severe_recession": true,
+  "years_of_history": 10,
+  "roe_10y_avg": null,
+  "rote_10y_avg": null,
+  "gross_margin_10y_avg": 0.8554467711755797,
+  "gross_margin_fall": -0.026057514711176344,
+  "operating_margin_10y_avg": 0.6487239919001988,
+  "operating_margin_fall": -0.02796319873121489,
+  "owner_earnings_positive_years": 10,
+  "owner_earnings_years_known": 10,
+  "owner_earnings_last5_known": 5,
+  "owner_earnings_gap": false,
+  "owner_earnings_positive_share": 1.0,
+  "owner_earnings_5y_avg": 783500000,
+  "owner_earnings_growth_10y": 0.0652481752138514,
+  "operating_income_positive_years": 10,
+  "operating_income_years_known": 10,
+  "operating_income_profitable_share": 1.0,
+  "worst_revenue_fall": 0.0,
+  "turnaround": false,
+  "net_debt": 1207700000,
+  "net_debt_in_years_of_owner_earnings": 1.5414167198468411,
+  "net_cash": false,
+  "interest_cover": 14.558441558441558,
+  "debt_due_2y": 0,
+  "cash_plus_1y_oe_covers_2y_debt": true,
+  "diluted_share_change_3y": -0.13148148148148153,
+  "acquisitions_5y": 0,
+  "goodwill_impairment_5y_max": 0,
+  "acquisition_written_down": false
+ },
+ "peer_set": {
+  "rule": "1b",
+  "sic_level": 3,
+  "sic_code": "7371",
+  "revenue_band": [
+   414150000.0,
+   6626400000
+  ],
+  "members": [
+   {
+    "label": "Peer 1",
+    "revenue": 1663000000
+   },
+   {
+    "label": "Peer 2",
+    "revenue": 1640018000
+   },
+   {
+    "label": "Peer 3",
+    "revenue": 1618635000
+   },
+   {
+    "label": "Peer 4",
+    "revenue": 1610572000
+   },
+   {
+    "label": "Peer 5",
+    "revenue": 1595221000
+   },
+   {
+    "label": "Peer 6",
+    "revenue": 1739331000
+   },
+   {
+    "label": "Peer 7",
+    "revenue": 1574389000
+   },
+   {
+    "label": "Peer 8",
+    "revenue": 1745812000
+   },
+   {
+    "label": "Peer 9",
+    "revenue": 1759782000
+   },
+   {
+    "label": "Peer 10",
+    "revenue": 1760000000
+   },
+   {
+    "label": "Peer 11",
+    "revenue": 1501779000
+   },
+   {
+    "label": "Peer 12",
+    "revenue": 1835000000
+   },
+   {
+    "label": "Peer 13",
+    "revenue": 1849648000
+   },
+   {
+    "label": "Peer 14",
+    "revenue": 1482475000
+   },
+   {
+    "label": "Peer 15",
+    "revenue": 1462570000
+   },
+   {
+    "label": "Peer 16",
+    "revenue": 1891000000
+   },
+   {
+    "label": "Peer 17",
+    "revenue": 1894000000
+   },
+   {
+    "label": "Peer 18",
+    "revenue": 1912040000
+   },
+   {
+    "label": "Peer 19",
+    "revenue": 1950100000
+   },
+   {
+    "label": "Peer 20",
+    "revenue": 1993044000
+   }
+  ],
+  "enough_peers": true,
+  "sic_note": "SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"
+ },
+ "figures": [
+  {
+   "test": 2,
+   "metric": "gross_margin_10y_avg",
+   "value": 0.8554,
+   "rule": "value >= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "gross profit / revenue, average of up to 10 years",
+   "peer_median": 0.7128,
+   "peer_p25": 0.495,
+   "peer_p75": 0.772,
+   "company_percentile": 89,
+   "peer_n": 19,
+   "enough_peers": true
+  },
+  {
+   "test": 2,
+   "metric": "gross_margin_fall_from_10y_avg",
+   "value": -0.0261,
+   "rule": "value <= peer_median (fell no more than peers)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "10-year average gross margin minus latest year (positive = fallen)",
+   "peer_median": -0.0182,
+   "peer_p25": -0.034,
+   "peer_p75": 0.0065,
+   "company_percentile": 37,
+   "peer_n": 19,
+   "enough_peers": true
+  },
+  {
+   "test": 2,
+   "metric": "operating_margin_10y_avg (context; use under section 1c if gross margin is not reported)",
+   "value": 0.6487,
+   "rule": "context only",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": -0.0019,
+   "peer_p25": -0.2705,
+   "peer_p75": 0.0738,
+   "company_percentile": 100,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "roe_10y_avg",
+   "value": null,
+   "rule": "NOT MEANINGFUL: equity was zero or negative in most years, so return on equity says nothing; step 1 is judged on the other return measures (protocol 3.2), and the negative equity itself is no Fail",
+   "met": null,
+   "basis": "peer",
+   "calculation": "net income / year-end equity; years with negative equity excluded; equity negative in 10 of 10 years",
+   "peer_median": -0.0522,
+   "peer_p25": -0.228,
+   "peer_p75": 0.0523,
+   "company_percentile": null,
+   "peer_n": 19,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "roic_10y_median (return on invested capital)",
+   "value": null,
+   "rule": "value >= peer_p75 (step 1 passes on any one of the four return measures)",
+   "met": null,
+   "basis": "peer",
+   "calculation": "median year of operating income x (1 - tax rate) / (debt + equity - cash); effective tax rate when 0-50%, else the statutory rate (35% before 2018, 21% after); years with no invested capital excluded. In 10 of 10 years debt + equity - cash was below zero while operating income was positive: customers' prepayments fund the business, so it earns its profit on no capital of its own (no ratio; a strength, not a gap)",
+   "peer_median": 0.0009,
+   "peer_p25": -0.2182,
+   "peer_p75": 0.0891,
+   "company_percentile": null,
+   "peer_n": 18,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "roa_10y_avg (return on assets; never breaks, since assets are always positive; the measure for banks and insurers)",
+   "value": 0.3873,
+   "rule": "value >= peer_p75 (step 1 passes on any one of the four return measures)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "net income / year-end total assets, average of up to 10 years",
+   "peer_median": -0.0086,
+   "peer_p25": -0.0599,
+   "peer_p75": 0.0155,
+   "company_percentile": 100,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "rote_10y_median (return on tangible equity)",
+   "value": null,
+   "rule": "value >= peer_p75 (step 1 passes on any one of the four return measures)",
+   "met": null,
+   "basis": "peer",
+   "calculation": "median year of net income / (year-end equity - goodwill - other intangibles); years with no tangible equity excluded; shown only when the company carries goodwill or intangibles; peers without them are compared on ROE",
+   "peer_median": -0.0133,
+   "peer_p25": -0.1433,
+   "peer_p75": 0.1416,
+   "company_percentile": null,
+   "peer_n": 19,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "years_below_peer_median (return on assets, the measure step 1 uses)",
+   "value": 0,
+   "rule": "value <= 2 (2 in 10 of the 10 years compared, rounded)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "",
+   "years_compared": 10,
+   "measure": "return on assets"
+  },
+  {
+   "test": 3,
+   "metric": "cash_conversion_5y (owner earnings / net income, latest 5 years)",
+   "value": 1.0077,
+   "rule": "step 5: Fail only if value < 0.5 AND below peer_p25 (profits that do not turn into cash)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": 1.4726,
+   "peer_p25": 1.1401,
+   "peer_p75": 1.6677,
+   "company_percentile": 17,
+   "peer_n": 6,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "stock_pay_share_of_owner_earnings_5y (stock-based pay, a real cost to owners)",
+   "value": 0.0772,
+   "rule": "context for steps 3 and 5 and the software lens",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": 0.5798,
+   "peer_p25": 0.2396,
+   "peer_p75": 2.2336,
+   "company_percentile": 0,
+   "peer_n": 8,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "losses_in_latest_5_years",
+   "value": 0,
+   "rule": "step 5: equity shrinking through losses (2 or more loss years) is a Fail",
+   "met": true,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 3,
+   "metric": "payouts_share_funded_by_debt (buybacks + dividends, latest 5 years)",
+   "value": 0.0,
+   "rule": "context for step 5: buybacks and dividends paid from owner earnings never fail; debt-funded payouts count only through Test 5 (step 4)",
+   "met": null,
+   "basis": "fact",
+   "calculation": "share of the payouts not covered by owner earnings and matched by a rise in debt",
+   "payouts_5y": 4994500000,
+   "owner_earnings_5y": 3917500000,
+   "debt_rise_5y": -1883000
+  },
+  {
+   "test": 3,
+   "metric": "owner_earnings_positive_share",
+   "value": 1.0,
+   "rule": "value >= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL); positive in 10 of 10 years with a figure",
+   "peer_median": 0.2857,
+   "peer_p25": 0.1548,
+   "peer_p75": 0.8667,
+   "company_percentile": 100,
+   "peer_n": 19,
+   "enough_peers": true
+  },
+  {
+   "test": 4,
+   "metric": "acquisition_over_10pct_assets_written_down_25pct",
+   "value": false,
+   "rule": "value == false",
+   "met": true,
+   "basis": "fact",
+   "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+  },
+  {
+   "test": 4,
+   "metric": "ceo_pay_rose_while_returns_fell_by_a_quarter (step 5)",
+   "value": [],
+   "rule": "value == [] (no such year)",
+   "met": true,
+   "basis": "fact",
+   "calculation": "CEO total pay (proxy pay-versus-performance table, XBRL) against return on assets; pay that fell or held is never a concern",
+   "ceo_total_pay_by_year": {
+    "2021": 10118565,
+    "2022": 11279094,
+    "2023": 12245901,
+    "2024": 14055378,
+    "2025": 15536674
+   },
+   "compensation_actually_paid_by_year": {
+    "2021": 13339664,
+    "2022": 6638117,
+    "2023": 10211950,
+    "2024": 11771627,
+    "2025": 24214787
+   }
+  },
+  {
+   "test": 4,
+   "metric": "bad_result_years (step 9 and Method C2)",
+   "value": [],
+   "rule": "if empty, there was no bad result to explain and step 9 and C2 pass; otherwise management must name the cause of the worst one",
+   "met": null,
+   "basis": "fact",
+   "calculation": "revenue down more than 5%, operating income down more than 10%, a net loss, or a goodwill write-down over 2% of assets"
+  },
+  {
+   "test": 4,
+   "metric": "insider_selling_while_company_buys_back (Method C5)",
+   "value": true,
+   "rule": "value == false: heavy selling = officers and directors together sold over 1% of the shares on the open market in 24 months while the company bought back stock",
+   "met": false,
+   "basis": "fact",
+   "calculation": "from the Form 4 filings in documents.insider_trades_24m",
+   "insider_sold_share_of_diluted_shares": 0.04863,
+   "insider_bought_shares": 92,
+   "buybacks_latest_2y": 2107200000
+  },
+  {
+   "test": 5,
+   "metric": "net_debt_in_years_of_owner_earnings",
+   "value": 1.5414,
+   "rule": "net cash, or value <= peer_median, or survives_severe_recession == true",
+   "met": true,
+   "basis": "peer",
+   "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash",
+   "peer_median": 0.0,
+   "peer_p25": 0.0,
+   "peer_p75": 1.1577,
+   "company_percentile": 73,
+   "peer_n": 15,
+   "enough_peers": true
+  },
+  {
+   "test": 5,
+   "metric": "survives_severe_recession",
+   "value": true,
+   "rule": "true if net debt <= 3 years of owner earnings AND interest is covered 3 times with operating income halved AND cash plus 2 years of stressed owner earnings repays all debt due within 2 years",
+   "met": true,
+   "basis": "fact",
+   "calculation": "stressed owner earnings = the worst year of the window or half the 5-year average, whichever is lower",
+   "stressed_owner_earnings": 391750000.0,
+   "stressed_interest_cover": 7.28,
+   "stressed_cash_covers_2y_debt": true
+  },
+  {
+   "test": 5,
+   "metric": "interest_cover",
+   "value": 14.5584,
+   "rule": "value >= peer_median, or net cash (TRI working rule)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)",
+   "peer_median": 2.9666,
+   "peer_p25": 0.834,
+   "peer_p75": 7.896,
+   "company_percentile": 79,
+   "peer_n": 14,
+   "enough_peers": true
+  },
+  {
+   "test": 5,
+   "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+   "value": true,
+   "rule": "value == true",
+   "met": true,
+   "basis": "fact",
+   "calculation": "",
+   "debt_due_2y": 0
+  },
+  {
+   "test": 5,
+   "metric": "diluted_shares_change_3y",
+   "value": -0.1315,
+   "rule": "value <= 0.10 unless an acquisition explains it",
+   "met": true,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "operating_income_profitable_share",
+   "value": 1.0,
+   "rule": "value >= peer_p75; needs an operating income figure for at least 3 years (owner's rule)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "years with positive operating income / years with a figure, in the 10-year window; 10 of 10 known years were profitable",
+   "peer_median": 0.5834,
+   "peer_p25": 0.1072,
+   "peer_p75": 0.925,
+   "company_percentile": 100,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 6,
+   "metric": "worst_revenue_fall_from_peak",
+   "value": 0.0,
+   "rule": "value <= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": 0.0,
+   "peer_p25": 0.0,
+   "peer_p75": 0.2243,
+   "company_percentile": 55,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 6,
+   "metric": "turnaround",
+   "value": false,
+   "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+   "met": true,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "peer_median_operating_income_negative_in_any_year",
+   "value": true,
+   "rule": "context for step 4 rubric",
+   "met": null,
+   "basis": "peer",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "operating_income_trend (latest 3 years' average against the first 3 years' average)",
+   "value": 0.471,
+   "rule": "step 5: value >= 0, or value >= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": 0.9886,
+   "peer_p25": -0.3135,
+   "peer_p75": 1.9282,
+   "company_percentile": 36,
+   "peer_n": 11,
+   "enough_peers": true
+  },
+  {
+   "test": 6,
+   "metric": "revenue_growth_10y (yearly rate over the window)",
+   "value": 0.0422,
+   "rule": "context",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": 0.1278,
+   "peer_p25": 0.0597,
+   "peer_p75": 0.2424,
+   "company_percentile": 20,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 2,
+   "metric": "roic_years_at_or_above_peer_median (returns held above competitors: measurable moat evidence for step 2)",
+   "value": 0,
+   "rule": "context; above the peer median in at least 8 of every 10 years compared counts as measurable evidence",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "years_compared": 10
+  }
+ ],
+ "test7": {
+  "rule": "Pass if price <= conservative value per share AND price multiple <= peer 25th percentile",
+  "result": "fail",
+  "price_at_or_below_value": false,
+  "multiple_at_or_below_peer_p25": false,
+  "missing": [],
+  "growth_used": 0.0652481752138514,
+  "growth_note": "lower of the company's and the peer median growth",
+  "discount_rate": 0.0499,
+  "peer_multiples_n": 6,
+  "note": "Decided by the script from the price; the price and every price-based number are withheld."
+ },
+ "documents": {
+  "annual_report": {
+   "doc": "10-K",
+   "filed": "2026-02-05",
+   "period": "2025-12-31",
+   "length": 245037,
+   "labels": null,
+   "sections": {
+    "item_1": "ITEM 1. BUSINESS \nOverview \nWe are a global provider of critical internet infrastructure and domain name registry services, enabling internet navigation for many of the world\u2019s most recognized domain names. We help enable the security, stability, and resiliency of the Domain Name System (\u201cName O\u201d) and the internet by providing Root Zone Maintainer services, operating two of the thirteen global internet root servers, and providing registration services and authoritative resolution for the .com and .net top-level domains (\u201cName E\u201d), which support the majority of global e-commerce. \nWe were incorporated in Delaware on April 12, 1995. Our principal executive offices are located at 12061 Bluemont Way, Reston, Virginia 20190. Our telephone number at that address is (703) 948-3200. Our common stock is traded on the Nasdaq Global Select Market under the ticker symbol the Company. the Company, the the Company logo, and certain other product or service names are registered or unregistered trademarks in the U.S. and other countries. Other names used in this Form 10-K may be trademarks of their respective owners. Our primary website is https://www.the Company.com. The information available on, or accessible through, this website is not incorporated in this Form 10-K by reference.\nOur Annual Reports on Form 10-K, Quarterly Reports on Form 10-Q, Current Reports on Form 8-K, and amendments to those reports filed or furnished pursuant to Section 13(a) or 15(d) of the Securities Exchange Act of 1934, as amended (the \u201cExchange Act\u201d), are available, free of charge, on the Investor Relations section of our website as soon as is reasonably practicable after filing such reports with the Securities and Exchange Commission (the \u201cSEC\u201d). The SEC maintains an internet site that contains reports, proxy and information statements, and other information regarding issuers that file electronically with the SEC at https://www.sec.gov.\nPursuant to our agreements with the Internet Corporation for Assigned Names and Numbers (\u201cName D\u201d), we make available files containing all active domain names registered in the .com and .net registries. Further, we also make available a summary of the active zone count registered in the .com and .net registries and the number of .com and .net domain name registrations in the domain name base. The zone counts and information on how to obtain access to the zone files can be found at https://www.the Company.com/resources/zone-file/. The domain name base is the active zone plus the number of domain names that are registered but not configured for use in the respective top-level domain zone file plus the number of domain names that are in a client or server hold status. The domain name base may also reflect compensated or uncompensated judicial or administrative actions to keep in or remove from the active zone an immaterial number of domain names. These files and the related summary data are updated at least once per day. The update times may vary each day. The number of domain names provided in this Form 10-K are as of midnight of the date reported. \nWe announce material financial information to our investors using our investor relations website https://investor.the Company.com, SEC filings, investor events, news and earnings releases, public conference calls and webcasts. We use these channels as well as social media to communicate with our investors and the public about our company, our products and services, and other issues. It is possible that the information we post on social media could be deemed to be material information. Therefore, we encourage investors, the media, and others interested in our company to review the information we post on the social media channels and websites listed below. This list may be updated from time to time on our investor relations website.\nhttps://the Company.com\nhttps://blog.the Company.com\nhttps://facebook.com/the Company\nhttps://x.com/the Company\nhttps://linkedin.com/company/the Company\nhttps://youtube.com/user/the Company\nhttps://dnib.com\nhttps://x.com/dnibrief\nThe contents of these websites are not intended to be incorporated by reference into this Form 10-K or in any other report or document we file.\nServices \nWe operate the authoritative directory, for all .com, .net, and .name domain names (generic top-level domains, \u201cgTLDs\u201d), as well as for certain transliterations of .com and .net in a number of different native languages and scripts (internationalized \n3\nTable of Contents\ngeneric top-level domains, \u201cIDN gTLDs\u201d). We also operate the authoritative directory for all .cc domain names (country code top-level domain, or \u201cccTLD\u201d) and operate the technical or back-end systems for the .edu top-level domain. As the registry or service provider for these top-level domains, our services allow individuals and organizations to establish their online identities, while providing the secure, always-on access they need to communicate and transact reliably with online audiences. \nWe operate the .com, .net, and .name gTLDs and the IDN gTLDs under registry agreements with Name D and also, with respect to the .com gTLD, a Cooperative Agreement with the U.S. Department of Commerce (\u201cName M\u201d). We operate the .cc ccTLD under an agreement with Cocos (Keeling) Islands. Under a separate agreement, we provide back-end services for the .edu top-level domain.\nWe also perform the Root Zone Maintainer function under an agreement with Name D for the core of the internet\u2019s Name O and operate two of the thirteen root zone servers that contain authoritative data for the top of the Name O hierarchy.\nOur global constellation of Name O servers provides internet protocol (\u201cName Q\u201d) address information in response to queries, enabling the use of browsers, email systems, and other systems on the internet. In addition, we own and maintain our shared registration system that allows registrars to enter new second-level domain names into the Company-operated central directories and to submit modifications, transfers, re-registrations, and deletions for existing second-level domain names (\u201cName B\u201d). \nDomain names in the registries we operate can be registered for between one and 10 years. Unlike other gTLDs, the prices we charge for .com, .net and .name domain name registrations are subject to restrictions in our agreements with Name D and our prices may be increased only according to those restrictions. Retail pricing for these domain name registrations is established by registrars. For .com domain name registrations, we pay Name D on a quarterly basis $0.2575 for each annual domain name registration. For .name domain name registrations, we pay Name D on a quarterly basis $0.25 for each annual domain name registration. For .net domain name registrations, we remit to Name D a $0.75 fee per annual domain name registration that is collected from registrars. \nRevenues for .cc domain names and our IDN gTLDs are based on prices that are not subject to the same pricing restrictions as those for the .com, .net and .name gTLDs. The fee for our performance of back-end services for the .edu top-level domain is based on the terms of our agreement. \nOperations Infrastructure \nOur main operations infrastructure consists of secure data centers in Dulles, Virginia; Ashburn, Virginia; and New Castle, Delaware; as well as more than 200 other points of presence around the world. Our domain name servers refer requestors to the associated authoritative name servers for second level domains in the registries we operate or support, thus enabling Name O resolution for .com and .net domain names and for domain names in the other registries that we operate, or for which we provide technical or back-end services. Our servers process hundreds of billions of transactions daily. Our operations infrastructure operates continuously, supporting the security, integrity and availability of our services, which are critical for our business and internet users. The performance and availability of our infrastructure are critical for our business. Key features of our operations infrastructure include: \n\u2022Distributed Servers: We operate a large number of high-speed servers globally to support localized transaction processing and performance demands. In conjunction with our proprietary software, processes and procedures, this purpose-built global constellation of servers offers rapid failover, global and local load balancing, and threshold monitoring on critical servers. \n\u2022Networking: We deploy and maintain a redundant and diverse global network, maintain high-speed, redundant connections to numerous internet service providers, and maintain hundreds of network interconnection relationships globally to ensure that our critical services are readily accessible to end users. \n\u2022Security and Availability: We incorporate architectural concepts such as protected domains, restricted nodes, and distributed access control in our system architecture. In addition, we employ firewalls and intrusion detection software, endpoint and network detection and response systems as well as proprietary security mechanisms at many points across our infrastructure. We perform continuous internal vulnerability testing and periodic controls, audits, and also contract with third-party security organizations to perform periodic penetration tests and security risk assessments on our systems. Software undergoes application security testing prior to deployment and our responsible disclosure program provides an opportunity for external security researchers to be compensated for submitting vulnerabilities to our Information Security team. We have engineered resiliency and diversity across our set of interconnected sites to reduce the risk of unknown vendor defects and zero-day security vulnerabilities. For our critical services, our change management and core rollout processes include testing and validation in multiple test environments, along with a careful phased rollout to the production environment.\n4\nTable of Contents\n\u2022Data Integrity: We use several proprietary systemic integrity checks and validations to ensure data correctness when updating and publishing the Name O records for the registries we operate. These steps include multiple stages of DNSSEC validation to ensure correctness, all of which exist to ensure that the zone can be validated cryptographically so that any changes would be rejected in the event of an error or corruption. \nWe continuously seek to enhance our infrastructure and capabilities to support both normal and peak system load plus attack volumes based on historical experience, as well as to address reported and projected internet attack trends.\nCall Centers and Service Desk: We provide customer support services over the phone, by email, by chat, and through web-based self-help systems. Our support teams are staffed with trained technical customer support personnel. Support is available for customers 24 hours a day. \nOperations Support and Monitoring: Through our network operations center, we have an extensive monitoring capability that enables us to track the status and performance of our critical systems, network and services. Our network operations center monitors our systems continuously. We subscribe to an industry leading Managed Detection and Response (MDR) service providing increased security monitoring 24/7/365, in addition to our own internal the Companyident Response Team.\nDisaster Recovery Plans: We have disaster recovery and business continuity capabilities that are designed to deal with the loss of entire data centers and other facilities. We maintain data centers with mirrored services that allow failover with no data loss and no loss of function or capacity. Our critical data services (including domain name registration) use advanced storage systems and techniques such as synchronous mirroring and remote replication to our global resolution sites to provide data protection. We periodically operate services at alternate data centers during maintenance windows to ensure the availability of our data centers for disaster recovery. Air-gapped backup solutions are regularly maintained along with local and remote disk backups. We also conduct multiple simulations/exercises a year around disaster recovery, large-scale Name G events, systems failure, ransomware attacks, and many more to broaden and deepen our learnings beyond the normal events we encounter on a day-to-day basis. \nMarketing and Distribution \nWe seek to expand our business through focused marketing campaigns and programs that target growth in .com, .net and .cc domain names, both domestically and internationally through our registrars. We provide tools to be used by both registrars and end users to enable them to find relevant domain names. We have marketing and account management employees in several countries around the world.\nResearch and Development \nWe believe that timely development of new and enhanced capabilities for our Name O registration and resolution infrastructure and of new and enhanced ways to ensure the security, stability, and resiliency of our services, are vital to protect our business in an ever-increasing cyberthreat environment, to adapt to evolving internet protocols and standards, and to remain competitive in the marketplace. We also invest in R&D that benefits the Name O and internet community in which we operate more broadly. \nOur future success will depend, in large part, on our ability to continue to maintain and enhance our current technologies and services and to develop new ones. We actively investigate and incubate new concepts and evaluate new business ideas through our innovation pipeline. We expect that most of the future enhancements to our existing services and our new services will be the result of internal development efforts in collaboration with suppliers, other vendors, customers, and the technology community. Under certain circumstances, we may also acquire or license technology from third parties. \nCompetition\nWe face competition in the domain name registry space from other gTLD and ccTLD registries that are competing for the business of entities and individuals that are seeking to obtain a domain name registration. In addition to the registries we operate or for which we provide technical or back-end services, there are numerous other operational gTLD registries, ASCII ccTLD registries, IDN ccTLD registries, and IDN gTLD registries. Under our agreements with Name D, we are subject to certain restrictions in the operation of .com, .net and .name on pricing, bundling, marketing, methods of distribution, introduction of new registry services, and use of registrars, that do not apply to ccTLDs and other gTLDs and therefore may create a competitive disadvantage. Among our competitors operating gTLD and ccTLD registries are CentralNic, China Internet Network, DENIC eG, GoDaddy, Google, Identity Digital, Information Center (CNNIC), Nominet, Public Interest Registry (PIR), Radix, and .xyz. \nDemand for domain names could be negatively impacted to the extent end-users establish their online identities using social media (such as Facebook, Instagram or TikTok) or transact business on e-commerce platforms (such as Amazon, Etsy \n5\nTable of Contents\nand Taobao) instead of registering domain names. Furthermore, demand for domain names could also be negatively impacted by the activities of providers of web and mobile applications that allow end-users to locate and access content.\nAlternative namespaces, new technologies and the expansion of existing technologies, including Artificial Intelligence (\u201cName P\u201d), may increase competitive pressure. Our industry is characterized by collaborative relationships involving our competitors. In the past, certain of our competitors have consolidated or vertically integrated. Our ability to participate and benefit from such collaborative arrangements or consolidations may be limited and such collaborative arrangements and consolidations could harm our competitive position and adversely impact our business.\nIndustry Regulation \nThe Name O is governed under a multi-stakeholder model comprised of civil society, the private sector, including for-profit and not-for-profit organizations such as Name D, governments, including the U.S. government, academia, non-governmental organizations, and international organizations. Name D plays a central coordination role in this bottom-up multi-stakeholder system. Name D is mandated through its bylaws to uphold a private sector-led multi-stakeholder approach to internet governance for the public benefit. Name D\u2019s multi-stakeholder policy development processes have created, and will continue to create, policies, programs, and standards that directly or indirectly impact our business. Certain policies can be adopted as Consensus or Temporary Policies, which we are obligated to follow under our agreements with Name D.\nWe are also subject to country-level laws and regulations in the United States and in international locations. In China, we are required to maintain licenses for .com, .net, and .cc under regulations issued by the Ministry of Industry and Information Technology. Additionally, in many jurisdictions in which we operate, including California, the European Union, the United Kingdom, China and elsewhere, strict data security and data privacy regulations have been, or are being, adopted. Because we do not possess extensive personal registrant information, we have not yet experienced significant impacts from these regulations. However, compliance costs and other business impacts could become significant if we begin to receive personal registrant information in our .com and .net gTLDs. Other regulations, or changes to regulations, including those related to cybersecurity, may also significantly impact our business operations.\n .com Generic Top-Level Domain\nOur operation of the .com gTLD is subject to the terms of a registry agreement with Name D (as amended, the \u201c.com Registry Agreement\u201d). The current term of [\u2026cut at 18,000 characters of 35,808]",
+    "item_1a": "ITEM 1A. RISK FACTORS \nPlease carefully consider the following discussion of significant factors, events and uncertainties that make an investment in our securities risky. In addition to other information in this Form 10-K, the following risk factors should be carefully considered in evaluating us and our business. When the factors, events and contingencies described below or elsewhere in this Form 10-K materialize, our business, operating results, financial condition, reputation, cash flows or prospects can be materially adversely affected. In such cases, the trading price of our common stock could decline and you could lose part or all of your investment. Additional risks and uncertainties not currently known to us or that we currently deem immaterial may also materially adversely affect our business, operating results, financial condition, reputation, cash flows and prospects. Actual results could differ materially from those projected in the forward-looking statements contained in this Form 10-K as a result of the risk factors discussed below and elsewhere in this Form 10-K and in other filings we make with the SEC. \nCybersecurity and Technology Risk Factors\nAttempted security breaches, including from the exploitation of vulnerabilities, cyber-attacks and Distributed Denial of Service (\u201cName G\u201d) attacks against our systems and services increase our costs, expose us to potentially material liability, and could materially harm our business and reputation.\nAs an operator of critical internet infrastructure, we experience a high rate of cyber-attacks and attempted security breaches targeting our systems and services, including the most sophisticated forms of attacks, such as advanced persistent threat attacks, exploitation of zero-day vulnerabilities, ransomware attacks, and social engineering attacks. The forms of these attacks are constantly evolving and may involve methods, tools, and strategies that may not have been previously identified and may not have been observed until the moment of launch, or until sometime after, making these attacks virtually impossible to anticipate and difficult to defend against. For example, recent advances in Name P-based tools have made, and will continue to make, cyber-attacks more sophisticated, harder to defend, and easier and faster to launch. These tools allow for rapid exploitation of vulnerabilities, which hinders our ability to defend against such exploitation. In addition to external threats, our systems and services are subject to insider threat risks, including physical or electronic break-ins, sabotage, and risks from suppliers, such as consultants and advisors, SaaS providers, hardware, software, and network systems manufacturers, regional internet registries, and other vendors, or from current or former contractors or employees. These threats and any resulting security breaches can arise from intentional or unintentional actions. Our continued exposure to these threats and the potential that they could lead to material liability claims against us requires us to expend significant financial and other resources. We have developed policies, standards, and procedures to identify, protect, detect, respond, and recover from threats posed by cybersecurity risks, and failure to comply with these policies, standards, and procedures by our employees or suppliers could limit our ability to effectively manage threats from these cybersecurity risks. Furthermore, we must ensure that our employees stay focused on protecting the Company against cybersecurity threats especially in our hybrid work environment, or our ability to effectively manage cybersecurity risks could be impacted. Our failure to effectively manage these security risks, including external and insider threats, could result in material harm to our business, including loss of or delay in revenues, failure to meet service level agreements, material liability claims, failure to maintain market acceptance, injury to our reputation, and increased costs, and could call into question our ability to preserve the security and stability of the internet.\nSecurity vulnerabilities in our systems and our vendors\u2019 systems, including vulnerabilities in third party software and hardware, pose a material risk to our operations. We use externally-developed technology, systems, and services, including both hardware and software, for a variety of purposes, including compute, storage, encryption and authentication, back-office support, and other functions. We have developed policies, standards, and procedures to reduce the impact of security vulnerabilities in system components, as well as at any vendors where our data is stored or processed. However, such measures cannot provide absolute security. Vulnerabilities could be exploited before a vulnerability has been disclosed or before our remediation is effective and if so, could cause systems and service interruptions, data loss and other damages. Our failure to identify, remediate and mitigate security vulnerabilities, including any potential failure to timely replace and upgrade hardware, software, or other technology assets, could result in material harm to our business, including loss of or delay in revenues, failure to meet service level agreements, material liability claims, failure to maintain market acceptance, injury to our reputation, increased costs, and call into question our ability to preserve the security and stability of the internet. \nOur networks have been, and likely will continue to be, subject to Name G attacks. Recent industry experience has demonstrated that Name G attacks continue to grow in size and sophistication, due in part to advances in Name P-based tools, and have the ability to widely disrupt internet services. We have successfully mitigated Name G attacks to date; however, there can be no assurance that we will be able to defend against every attack, especially as the attacks increase in size and sophistication. Any attack, even if only partially successful, could disrupt our networks, increase response time, negatively impact our ability to meet our service level agreements, and generally impede our ability to provide reliable service to our customers and the broader internet community. We have historically incurred, and will continue to incur, significant costs to enable our infrastructure to process levels of attack traffic that can be substantially larger than our normal transaction volume. We are employing new technologies and new and different services and capabilities to help mitigate Name G attacks. If these new technologies, services \n10\nTable of Contents\nand capabilities are not effective, our infrastructure could be disrupted, our response times could increase, our ability to meet our service level agreements could be negatively impacted, and our ability to provide reliable service to our customers and the broader internet community could be impeded.\nWe are subject to social engineering attacks including phishing, spear phishing, whaling, vishing, smishing, and domain spoofing, which are designed to entice people to divulge sensitive information or take actions that, if successful, could pose a material risk to our operations. The number of such attacks is increasing. Recent advances in Name P have automated and increased the velocity and sophistication of these types of attacks as attackers are better able to rapidly create more personalized and targeted communications at scale using information derived from people\u2019s relationships, online behavior and preferences. Social engineering attacks have occurred in concert with ransomware attacks. The various measures we take to mitigate cyber-attacks, including our deployment of advanced tools and implementation of redundant architecture and multiple recovery solutions, as well as conducting continuous security awareness training to address social engineering attacks and periodic exercises to mitigate the threat of ransomware cannot provide absolute security. We still may be subject to successful cyber-attacks despite our efforts. Our failure to prevent such attacks, including any successful social engineering attack, could result in our inability to meet our service level agreements and could otherwise materially harm our business, including from legal claims, governmental investigations and scrutiny, injury to our reputation, and increased costs. \nWe do not maintain specific reserves for security breaches, cyber-attacks and Name G attacks against our systems and the amount of insurance coverage we maintain may be inadequate to cover claims or liabilities relating to such attacks.\nWe may introduce undetected or unknown defects into our systems or services, which could materially harm our business and harm our vendors or our customers.\nDespite testing, services as complex as those we offer or develop could contain undetected defects or errors, which could result in service outages or disruptions, compromised customer data, including Name O data, diversion of development resources, injury to our reputation, legal claims, increased insurance costs or increased service costs. Performance of our services, whether or not defective, could have unforeseen or unknown adverse effects on the networks over which they are delivered, on internet users and consumers, and on third-party applications and services that use our services, any of which could result in legal claims against us. While we strive to prevent, detect and remediate defects or errors, they can and do occur and they could result in our inability to meet customer expectations in a timely manner, failure to meet our service level agreements, injury to our reputation, and increased costs. \nOur infrastructure and services are subject to vulnerabilities in the global routing system for the internet, as well as risks arising from internet services providers\u2019 increasing adoption of the Resource Public Key Infrastructure system.\nRouting on the internet depends on the Border Gateway Protocol (\u201cName N\u201d), which is a protocol that relies on networks within the internet infrastructure acting in a trustworthy manner when sharing information about destinations for connectivity and the routing of internet traffic. As a trust-based protocol, Name N has a number of vulnerabilities that may lead to outages or disrupt our services, including as a result of \u201croute hijacks\u201d that involve accidental or malicious rerouting of internet traffic, or \u201croute leaks\u201d that involve the malicious or unintentional propagation of routing information beyond the intended scope of the originator, receiver, and/or one of the networks along the route\u2019s path. Both route hijacks and route leaks can result in partial or full rerouting of internet traffic for the impacted destinations. These types of events, which are generally beyond our control, could enable an array of attack conditions or service disruptions, and could result in adverse publicity and adversely affect the public\u2019s perception of the security of commerce and communications over the internet, as well as of the security or reliability of our services.\nTo address internet routing system vulnerabilities, regional internet registries (\u201cName I\u201d) have adopted internet reachability policies based on a system known as the Resource Public Key Infrastructure (\u201cName F\u201d). The Name I allocate internet number resources, such as internet protocol addresses, to enterprises and network operators. We and other registries as well as internet service providers have also adopted or have begun to adopt Name F. We have limited visibility into the maturity of and investment in the Name I\u2019 operational and security controls, which are outside of our control. When the availability, integrity, or confidentiality of any of the information in the Name F system, or systems used to maintain and administer Name F data and systems, are impacted or otherwise compromised in any of the Name I, or any network operator that is a relying party of the Name F system, or the operations or ingestion of data from the Name F system are otherwise impacted by a known or unknown vulnerability, our services may be negatively impacted. Such impacts may include degraded or full loss of reachability of service addresses in the global internet routing system, resulting in degradation or complete loss of availability of our registration and resolution services. A compromise of the Name F system and related services, or unintentional or unauthorized manipulation of data therein, may also result in other denial of service attack conditions for our infrastructure and services. The systemic dependencies introduced by the Name F system and by the relying parties of the Name F system, including internet service providers, are outside of our control, and systems that depend upon the Name F may be only as secure as the weakest elements of the Name F system. Contracting with Name I for the provision of and access to Name F services carries material operational risks, as described above, as well as material contractual risks, which may expose us to service disruptions and material liability.\n11\nTable of Contents\nWe could encounter system interruptions or system failures resulting from activities beyond our direct control that could materially harm our business. \nWe depend on the uninterrupted operation of our various systems, secure data centers, points of presence around the world and other computer and communication networks. Our systems and operations are vulnerable to damage or interruption from power loss, war, transmission cable cuts and other telecommunications failures, damage or interruption caused by fire, earthquake, and other natural disasters, intentional acts of vandalism, terrorist attacks, unintentional mistakes, or errors. Our systems and operations also face risks inherent in, or arising from, the terms and conditions of our agreements with service providers to operate our networks and data centers. We are also subject to the risk of state suppression of internet operations. Any of these scenarios could create potential liability and exposure, including from a failure to meet our service level agreements, and could decrease customer satisfaction, materially harming our business, or resulting in adverse publicity and damage to our reputation or call into question our ability to preserve the security and stability of the internet.\nOur data centers, our data center systems, including the Shared Registration Systems located at our data centers, and our resolution systems are vulnerable to damage or interruption, which could impede our ability to provide our services, expose us to material liability, and materially harm our reputation.\nMost of the computing infrastructure for our Name B is located at, and most of our customer information is stored in, data centers we own or lease. These data centers, which are concentrated in the same geographic region, are vulnerable to damage or interruption, including from natural disasters, such as fires, earthquakes, hurricanes, and floods, power loss, hardware or system failures, physical or electronic break-ins, human error or interference. We are also regularly updating and enhancing our network architecture in our data centers and globally distributed resolution systems. If our data center facilities or the updated network architectures, hardware or software upgrades, or security controls do not operate as expected, including the ability to quickly manage services across sites, we could experience service interruptions or outages. A failure in the operation of our Name B could result in the inability of one or more registrars to register or manage domain names for a period of time. If such a registrar has not implemented robust services in a manner that preserves transactions until processed by the registry, then the failure in the operation of our Name B could result in permanent loss of transactions at the [\u2026cut at 16,000 characters of 60,707]",
+    "item_3": "ITEM 3. LEGAL PROCEEDINGS \nAs previously disclosed, Name C Domains No. 3 Limited (now called Altanovo Domains Limited ) (\u201cName C\u201d), a competitor and losing bidder in the .web auction, filed a form of arbitration proceeding against Name D, an Independent Review Process (\u201cName K\u201d) under Name D\u2019s bylaws, on November 14, 2018. Name C alleged that the agreement between the Company and Nu Dotco, LLC (\u201cName L\u201d) pertaining to .web violated Name D\u2019s policies. Name D paused the processing of Name L\u2019s .web application during the Name K proceeding. On May 20, 2021, the Name K panel dismissed Name C\u2019 claims pertaining to the invalidation of the .web auction and it recommended that Name D\u2019s Board of Directors review the objections about the .web auction and thereafter make a decision on the delegation of .web. Further, the Name K panel rejected a subsequent application for reconsideration filed by Name C, imposing monetary sanctions and concluding that the application was frivolous. \nThereafter, Name D\u2019s Board considered the objections raised pertaining to the .web auction pursuant to a lengthy and detailed process. On April 30, 2023, the Board concluded without objection that the Company and Name L did not violate any Name D\u2019s policies and it directed that the processing of Name L\u2019s .web application be resumed. \nBefore .web could be awarded to Name L, Name C filed another Name K on July 14, 2023, and as a result, Name D\u2019s processing of Name L\u2019s .web application remains paused. Similar to the first Name K, Name C again seeks to invalidate the .web auction and have .web awarded to Name C. On April 11, 2024, the Company and Name L submitted a written request to participate in the Name K. In November 2025, the Name K Panel held a hearing on Name C\u2019 claim. Post-hearing briefings are expected to be filed in the first half of 2026.\nIn view of the outcome of the first Name K, the prior imposition of sanctions on Name C, and the Name D Board\u2019s decision of April 30, 2023 we believe that Name C\u2019 continued attempts to obtain the rights to .web are improper and without merit and undertaken for the purpose of delaying the delegation of .web to Name L and its eventual assignment to the Company.\n21\nTable of Contents\nWe are also involved in various investigations, claims and lawsuits arising in the normal conduct of our business, none of which, in our opinion, will have a material adverse effect on our financial condition, results of operations, or cash flows. We cannot assure you that we will prevail in any litigation. Regardless of the outcome, any litigation may require us to incur significant litigation expense and may result in significant diversion of management attention.",
+    "item_7": "ITEM 7. MANAGEMENT\u2019S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS\nFORWARD-LOOKING STATEMENTS \nThis Form 10-K contains forward-looking statements within the meaning of Section 27A of the Securities Act and Section 21E of the Exchange Act. These forward-looking statements are based on current expectations and assumptions and involve risks, uncertainties, and other important factors, including, among other things, statements regarding the Company\u2019s quarterly dividend and our expectations about the sufficiency of our existing cash, cash equivalents and marketable securities, and funds generated from operations, together with our borrowing capacity under the unsecured revolving credit facility. In some cases, you can identify forward-looking statements by terms such as \u201cassumes,\u201d \u201ccould,\u201d \u201cestimates,\u201d \u201cforecasts,\u201d \u201cmay,\u201d \u201cplans,\u201d \u201cpotential,\u201d \u201cpredicts,\u201d \u201cprojects,\u201d \u201cshould,\u201d \u201ctargets,\u201d \u201cwill,\u201d \u201cwould,\u201d \u201cseeks,\u201d \u201cexpects,\u201d \u201canticipates,\u201d \u201cintends,\u201d \u201cbelieves\u201d and similar language intended to identify forward-looking statements. Our actual results may differ significantly from those projected in the forward-looking statements. Factors that might cause or contribute to such differences include, but are not limited to, those discussed in the section titled \u201cRisk Factors\u201d in Part I, Item 1A of this Form 10-K. You should also carefully review the risks described in other documents we file from time to time with the SEC, including the Quarterly Reports on Form 10-Q or Current Reports on Form 8-K that we file in 2026. You are cautioned not to place undue reliance on the forward-looking statements, which speak only as of the date of this Form 10-K. We undertake no obligation to update publicly or revise such statements, whether as a result of new information, future events, or otherwise, except as required by law.\nThis section of this Form 10-K generally discusses 2025 and 2024 items and year-to-year comparisons between 2025 and 2024. Discussions of 2023 items and year-to-year comparisons between 2024 and 2023 that are not included in this Form 10-K can be found in \u201cManagement\u2019s Discussion and Analysis of Financial Condition and Results of Operations\u201d in Part II, Item 7 of our Annual Report on Form 10-K for the fiscal year ended December 31, 2024.\nOverview\nWe are a global provider of critical internet infrastructure and domain name registry services, enabling internet navigation for many of the world\u2019s most recognized domain names. We help enable the security, stability, and resiliency of the Name O and the internet by providing Root Zone Maintainer Services, operating two of the thirteen global internet root servers, and providing registration services and authoritative resolution for the .com and .net Name E, which support the majority of global e-commerce. \nAs of December 31, 2025, we had 173.5 million .com and .net registrations in the domain name base. The number of domain names registered is largely driven by continued growth in online advertising, e-commerce, and the number of internet users, which is partially driven by greater availability of internet access, as well as marketing activities carried out by us and our registrars. The number of domain name registrations under our management may be negatively impacted by certain factors, including overall economic conditions, competition from ccTLDs, other gTLDs, services that offer alternatives for an online presence, and ongoing changes in the internet practices and behaviors of consumers and businesses. Factors such as the evolving practices and preferences of internet users, and how they navigate the internet, as well as the motivation of domain name registrants and how they will manage their investment in domain names, can negatively impact our business and the demand for new domain name registrations and renewals.\n2025 Business Highlights and Trends\n\u2022We recorded revenues of $1,656.6 million in 2025, which represents an increase of 6% as compared to 2024.\n\u2022We recorded operating income of $1,121.0 million during 2025, which represents an increase of 6% as compared to 2024. \n\u2022We finished 2025 with 173.5 million .com and .net registrations in the domain name base, which represents a 2.6% increase from December 31, 2024.\n\u2022During 2025, we processed 41.7 million new domain name registrations for .com and .net compared to 37.4 million in 2024.\n\u2022The final .com and .net renewal rate for the third quarter of 2025 was 75.4% compared to 72.2% for the same quarter of 2024. Renewal rates are not fully measurable until 45 days after the end of the quarter.\n\u2022We repurchased 3.4 million shares of our common stock for an aggregate cost of $858.6 million in 2025. As of December 31, 2025, there was $1.08 billion remaining for future share repurchases under the share repurchase program.\n25\nTable of Contents\n\u2022We generated cash flows from operating activities of $1,091.1 million in 2025, which represents an increase of 21% as compared to 2024.\n\u2022On February 3, 2026, our Board of Directors approved a 5.2% increase in the quarterly cash dividend to $0.81 per share of the Company\u2019s outstanding common stock to stockholders of record as of the close of business on February 19, 2026, payable on February 27, 2026.\nCritical Accounting Estimates \nThe discussion and analysis of our financial condition and results of operations are based upon our Consolidated Financial Statements, which have been prepared in accordance with U.S. generally accepted accounting principles. The preparation of these financial statements requires management to make estimates and judgments that affect the reported amounts of assets, liabilities, revenues and expenses, and related disclosures of contingent assets and liabilities. On an ongoing basis, management evaluates those estimates. Management bases its estimates on historical experience and on various assumptions that are believed to be reasonable under the circumstances, the results of which form the basis for making judgments about the carrying values of assets and liabilities that are not readily available from other sources. Actual results may differ from these estimates under different assumptions or conditions.\nCritical accounting estimates are those estimates made in accordance with generally accepted accounting principles that involve a significant level of estimation uncertainty and have had or are reasonably likely to have a material impact on the financial condition or results of operations of the registrant. We believe the following critical accounting estimates and policies have the most significant impact on our consolidated financial statements: \n Income taxes\nWe operate in multiple tax jurisdictions in the United States and internationally. Tax laws and regulations in these jurisdictions are complex, interrelated, and periodically changing. Significant judgment or interpretation of these laws and regulations is often required in determining our worldwide provision for income taxes, including, for example, the calculations of taxable income in each jurisdiction, deferred taxes, and the availability and amount of deductions and tax credits. We have recognized $233.2 million of deferred tax assets, net as of December 31, 2025. Our income tax expense was $242.8 million for the year ended December 31, 2025. The final taxes payable are also dependent upon many factors, including negotiations with taxing authorities in various jurisdictions and resolution of disputes arising from various tax examinations. See Note 11, \u201cIncome Taxes\u201d of our Notes to Consolidated Financial Statements in Item 8 of this Form 10-K for additional information.\nResults of Operations\nThe following table presents information regarding our results of operations as a percentage of revenues:\n | | | | | | | | | | | | | | | | | | \n | | | | \n | Year Ended December 31, | \n | 2025 | | 2024 | | 2023 | \nRevenues | 100.0 | % | | 100.0 | % | | 100.0 | % | \nCosts and expenses: | | | | | | \nCost of revenues | 11.8 | | | 12.3 | | | 13.2 | | \nResearch and development | 6.3 | | | 6.2 | | | 6.1 | | \nSelling, general and administrative | 14.2 | | | 13.6 | | | 13.7 | | \nTotal costs and expenses | 32.3 | | | 32.1 | | | 33.0 | | \nOperating income | 67.7 | | | 67.9 | | | 67.0 | | \nInterest expense | (4.6) | | | (4.8) | | | (5.0) | | \nNon-operating income, net | 1.4 | | | 2.5 | | | 3.4 | | \nIncome before income taxes | 64.5 | | | 65.6 | | | 65.4 | | \nIncome tax expense | (14.7) | | | (15.2) | | | (10.6) | | \nNet income | 49.8 | % | | 50.4 | % | | 54.8 | % | \n | | | | | | \n | | | | | | \nRevenues\nOur revenues are primarily derived from registrations for domain names in the .com and .net domain name registries. We also derive revenues from operating domain name registries and technical systems for several other gTLDs and one ccTLD, all of which are not significant in relation to our consolidated revenues. For domain names registered in the .com and .net registries, we receive a fee from registrars per annual registration that is determined pursuant to our agreements with Name D. Individual customers, called registrants, contract directly with registrars or their resellers, and the registrars, who are our direct customers, in \n26\nTable of Contents\nturn register the domain names with the Company. Changes in revenues are driven largely by changes in the number of new domain name registrations and the renewal rate for existing registrations as well as the impact of new and prior price increases, to the extent permitted by Name D and the Name M. New registrations and the renewal rate for existing registrations are impacted by continued growth in online advertising, e-commerce, and the number of internet users, as well as marketing activities carried out by us and our registrars. We also offer promotional incentive-based discount programs to registrars based upon market conditions and the business environment in which the registrars operate.\nIn November 2024, we renewed the .com Registry Agreement with Name D, pursuant to which we will remain the sole registry operator for the .com registry through November 30, 2030. Under the .com Registry Agreement, we are permitted to increase the price of a .com domain name registration by up to 7% in each of the final four years of each six-year period. The current such six-year period began on October 26, 2024. We increased the annual registry-level wholesale fee for each new and renewal .com domain name registration from $9.59 to $10.26 effective September 1, 2024. Under the .net Registry Agreement, we are permitted to increase the price of .net domain name registrations by up to 10% each year during the term of our agreement with Name D, through June 30, 2029. We increased the annual registry-level wholesale fee for each new and renewal .net domain name registration from $9.92 to $10.91 effective February 1, 2024. All fees paid to us for .com and .net registrations are in U.S. dollars.\nA comparison of revenues is presented below:\n | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | \n | Year Ended December 31, | \n | | 2025 | | %\nChange | | 2024 | | %\nChange | | 2023 | \n | | (Dollars in millions) | \nRevenues | | $ | 1,656.6 | | | 6 | % | | $ | 1,557.4 | | | 4 | % | | $ | 1,493.1 | | \nThe following table compares the .com and .net domain name registrations in the domain name base: \n | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | \n | As of December 31, | \n | | 2025 | | %\nChange | | 2024 | | %\nChange | | 2023 | \n.com and .net domain name registrations in the domain name base\n | | 173.5 million | | 3 | % | | 169.0 million | | (2) | % | | 172.7 million | \nRevenues increased in 2025 compared to 2024, primarily due to the .com and .net price increases and an increase in the domain name base.\nDemand for .com and .net domain names has been primarily driven by continued internet growth and marketing activities carried out by us and our registrars. However, the demand for .com and .net domain names may be limited by competitive pressure from other Name E and alternatives for an online presence. Additionally, changes in internet practices, consumer behavior, and global economic conditions, as well as the motivation of existing domain name registrants managing their investment in domain names, such as for resale at increased prices or for revenue generation through website advertising, may impact demand for .com and .net domain names. Our domain name base increased during 2025 compared to 2024, with higher new registrations and renewal rates, as business conditions improved following a period of decline during 2024 and as registrars focus more on customer acquisition and have continued to engage with our marketing programs.\nGeographic revenues\nWe generate revenues in the U.S.; Europe, the Middle East and Africa (\u201cName J\u201d); Australia, China, Japan, Singapore, and other Asia Pacific countries (\u201cName H\u201d); and certain other countries, including Canada and Latin American countries. \nThe following table presents a comparison of the Company\u2019s geographic revenues: \n | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | \n | Year Ended December 31, | \n | 2025 | | %\nChange | | 2024 | | %\nChange | | 2023 | \n | (Dollars in millions) | \nU.S | $ | 1,093.1 | | | 6 | % | | $ | 1,035.5 | | | 4 | % | | $ | 994.7 | | \nName J | 279.4 | | | 12 | % | | 249.6 | | | 9 | % | | 228.2 | | \nName H\n | 184.6 | | | 5 | % | | 175.7 | | | 1 | % | | 174.8 | | \nOther | 99.5 | | | 3 | % | | 96.6 | | | 1 | % | | 95.4 | | \nTotal revenues | $ | 1,656.6 | | | 6 | % | | $ | 1,557.4 | | | 4 | % | | $ | 1,493.1 | | \n27\nTable of Contents\nRevenues in the table above are attributed to the country of domicile and the respective regions in which our registrars are located; however, this may differ from the regions where the registrars operate or where registrants are located. Revenue growth for each region may be impacted by registrars reincorporating, relocating, or from acquisitions or changes in affiliations of resellers. Revenue growth for each region may also be impacted by registrars domiciled in one region, registering domain names in another region. While revenues increased in all regions during 2025 compared to 2024, the majority of our revenue growth was generated from registrars based in the U.S. and Name J.\nCost of revenues\nCost of revenues consists primarily of salaries and employee benefits expenses for our personnel who manage the operational systems, depreciation expenses, operational costs associated with the delivery of our services, fees paid to Name D, customer support and training, costs of facilities and computer equipment used in these activities, telecommunications expense and allocations of indirect costs such as corporate overhead.\nA comparison of cost of revenues is presented below:\n | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | \n | Year Ended December 31, | \n | 2025 | | %\nChange | | 2024 | | %\nChange | | 2023 | \n | (Dollars in millions) | \nCost of revenues | $ | 196.3 | | | 3 | % | | $ | 191.4 | | | (3) | % | | $ | 197.3 | | \nCost of revenues increased in 2025 compared to 2024 primarily due to increases in compensation and benefits expenses and a combination of other individually insignificant factors, partially offset by a decrease in depreciation expenses. Compensation and benefits expenses increased by $5.0 million primarily due to annual salary increases, an increase in bonus expenses, and an increase in average headcount. Depreciation expenses decreased by $4.4 million due to a decrease in capital expenditures in recent periods.\nResearch and development\nResearch and development expenses consist primarily of costs related to research and development personnel, including salaries and other personnel-related expenses, consulting fees, facilities costs, computer and communications equipment, support services used in our service and technology development, and allocations of indirect costs such as corporate overhead.\nA comparison of research and development expenses is presented below:\n | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | \n | Year Ended December 31, | \n | 2025 | | %\nChange | | 2024 | | %\nChange | | 2023 | \n | (Dollars in millions) | \nResearch and development | $ | 103.6 | | | 7 | % | | $ | 96.7 | | | 6 | % | | $ | 91.0 | | \nResearch and development expenses increased in 2025 compared to 2024 primarily due to an increase in compensation and benefit expenses and a combination of several other individually insignificant factors. Compensation and benefits expenses increased by $5.1 million primarily due to annual salary increases and an increase in bonus expenses.\nSelling, general and administrative\nSelling, general and administrative expenses consist primarily of salaries and other personnel-related expenses for our executive, administrative, legal, finance, information technology, human resources, sales, and marketing personnel, travel and related expenses, trade shows, costs of computer and communications equipment and support services, consulting and professional service fees, costs of marketing programs, costs of facilities, management information systems, support services, and certain tax and license fees, offset by allocations of indirect costs such as facilities and shared services expenses to other cost types.\nA comparison of selling, general and administrative expenses is presented below:\n | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | \n | Year Ended December 31, | \n | 2025 | | %\nChange | | 2024 | | %\nChange | | 2023 | \n | (Dollars in millions) | \nSelling, general and administrative | $ | 235.7 | | | 12 | % | | $ | 211.1 | | | 3 | % | | $ | 204.2 | | \n28\nTable of Contents\nSelling, general and administrative expenses increased in 2025 compared to 2024 primarily due to increases in compensation and benefits expenses, stock-based compensation expenses, equipment and software expenses, and legal expenses. Compensation and benefits expenses increased by $9.7 million primarily due to an increase in bonus expenses, higher expenses for certain employee health-insurance related benefits, annual salary increases, and an increase in average headcount. Stock-based compensation expense increased by $7.2 million primarily due to an increase in the total projected achievement levels on certain performance-based RSU grants and an increase in the value of RSU grants awarded in 2025. Equipment and software expenses increased by $4.5 million primarily due to increases in expenses related to network security and other software services. Legal expenses increased by $4.2 million due to an increase in litigation expenses and other external legal costs.\nInterest expense\nInterest expense increased slightly during 2025 compared to 2024 primarily due to the period of overlap between the issuance of $500.0 million of senior unsecured notes due June 2032 (\u201c2032 Notes\u201d) and repayment of $500.0 million aggregate principal amount of outstanding senior unsecured notes due April 2025 (\u201c2025 Notes\u201d). \nNon-operating income, net\nThe following table presents the components of non-operating income, net: \n | | | | | | | | | | | | | | | | | | \n | Year Ended December 31, | \n | 2025 | | 2024 | | 2023 | \n | (In millions) | \nInterest income | $ | 26.5 | | | $ | 37.4 | | | $ | 46.1 | | \nOther, net | (2.0) | | | 1.6 | | | 5.1 | | \nTotal non-operating income, net | $ | 24.5 | | | $ | 39.0 | | | $ | 51.2 | | \nInterest income is earned primarily from the Company\u2019s surplus cash balances and marketable securities. The decrease in interest income in 2025 primarily reflects the lower amounts invested in debt securities in 2025 and slightly lower interest rates on our investments in debt securities compared to 2024. Other, net, reflects net gains and losses from the Company\u2019s foreign currency exposure and related hedges. \nIncome tax expense\n | | | | | | | | | | | | | | | | | | \n | Year Ended December 31, | \n2025 | | 2024 | | 2023 | \n | (Dollars in millions) | \nIncome tax expense\n | $ | 242.8 | | | $ | 236.2 | | | $ | 158.9 | | \nEffective tax rate | 22.7 | % | | 23.1 | % | | 16.3 | % | \nThe effective tax rate for each of the periods in the table above differed from the statutory federal rate of 21%, due to state income taxes and U.S. taxes on foreign earnings, net of foreign tax credits, offset by a lower foreign effective tax rate. \nHouse Resolution 1, commonly referred to as the One Big Beautiful Bill Act, was enacted into law on July 4, 2025 (the \u201cAct\u201d). The tax regulations included in the Act did not have a material impact on our effective tax rate for 2025 and we do not expect it to have a material impact in future years. \nAs of December 31, 2025, we had deferred tax assets arising from deductible temporary differences, tax losses, and tax credits of $234.2 million, net of valuation allowances, but before the offset of certain deferred tax liabilities. With the exception of a portion of deferred tax assets related to intellectual property, certain state and foreign net operating loss and foreign tax credit carryforwards, we believe it is more likely than not that the tax effects of the deferred tax liabilities, together with future taxable income, will be sufficient to fully recover the remaining deferred tax assets.\n29\nTable of Contents\nLiquidity and Capital Resources\nThe following table presents our principal sources of liquidity:\n | | | | | | | | | | | | \n | As of December 31, | \n | 2025 | | 2024 | \n | (In millions) | \nCash and cash equivalents | $ | 307.9 | | | $ | 206.7 | | \nMarketable securities | 272.6 | | | 393.2 | | \nTotal | $ | 580.5 | | | $ | 599.9 | | \n The marketable securities primarily consist of debt securities issued by the U.S. Treasury meeting the criteria of our investment policy, which is focused on the preservation of our capital through investment in investment grade securities. The cash equivalents consist of amounts invested in money market funds, time deposits and U.S. Treasury bills purchased with original maturities of three months or less. As of December 31, 2025, all of our debt securities have contractual maturities of less than one year. Our cash and cash equivalents are readily accessible. For additional information on our investment portfolio, see Note 2, \u201cFinancial Instruments,\u201d of our Notes to Consolidated Financial Statements in Item 8 of this Form 10-K.\nEffective July 24, 2025, our Board of Directors authorized the repurchase of our common stock in the amount of $913.1 million, in addition to the $586.9 million that remained available for repurchases under the share repurchase program, for a total repurchase authorization of up to $1.50 billion under the program. In 2025, we repurchased 3.4 million shares of our common stock at an average stock price of $252.42 for an aggregate cost of $858.6 million under our share repurchase program. In 2024, we repurchased 6.6 million shares of our common stock at an average stock price of $183.84 for an aggregate cost of $1.21 billion. As of December 31, 2025, there was approximately $1.08 billion remaining available for future share repurchases under the share repurchase program.\nIn April 2025, we initiated a quarterly cash dividend. In 2025, we paid dividends of $215.2 million. On February 3, 2026, our Board of Directors declared a cash dividend of $0.81 per share of the Company\u2019s outstanding common stock to stockholders of record as of the close of business on February 19, 2026, payable on February 27, 2026. We intend to continue to pay a cash dividend on a quarterly basis, subject to market conditions and approval by the Board of Directors.\nOn March 11, 2025, we issued $500.0 million of the 2032 Notes. On March 31, 2025, we used the net proceeds from the 2032 Notes, along with cash on hand, to fund the repayment of all of our $500.0 million aggregate principal amount of outstanding 2025 Notes. As of December 31, 2025, we also had $750.0 million principal amount outstanding of 2.70% senior unsecured notes due 2031 and $550.0 million principal amount outstanding of 4.75% senior unsecured notes due 2027. As of December 31, 2025, we had no outstanding borrowings and $200.0 million in borrowing capacity under our credit facility which matures in 2028.\nWe believe existing cash, cash equivalents and marketable securities, and funds generated from operations, together with our ability to arrange for additional financing should be sufficient to meet our working capital, capital expenditure requirements, fund our quarterly dividend, and to service our debt for the next 12 months and beyond. We regularly assess our cash management approach and activities in view of our current and potential future needs. Our most significant future cash requirements include interest and principal payments on the senior notes issuances described above, income tax payments, purchase obligations and registry fees related to the operation of certain top-level domains. These items are detailed in Note 12, \u201cCommitments and Contingencies\u201d of our Notes to Consolidated Financial Statements in Item 8 of this Form 10-K.\n30\nTable of Contents\nIn summary, our cash flows were as follows:\n | | | | | | | | | | | | | | | | | | \n | Year Ended December 31, | \n | 2025 | | 2024 | | 2023 | \n | (In millions) | \nNet cash provided by operating activities | $ | 1,091.1 | | | $ | 902.6 | | | $ | 853.8 | | \nNet cash provided by (used in) investing activities | 109.1 | | | 286.3 | | | (97.4) | | \nNet cash used in financing activities | (1,102.8) | | | (1,221.5) | | | (889.8) | | \nEffect of exchange rate changes on cash, cash equivalents and restricted cash | \u2014 | | | (0.8) | | | (0.1) | | \nNet increase (decrease) in cash, cash equivalents and restricted cash | $ | 97.4 | | | $ | (33.4) | | | $ | (133.5) | | \nCash flows from operating activities \nOur largest source of operating cash flows is cash collections from our customers. Our primary uses of cash from operating activities are for personnel-related expenditures and other [\u2026cut at 26,000 characters of 28,833]",
+    "item_9a": "ITEM 9A. CONTROLS AND PROCEDURES \na. Evaluation of Disclosure Controls and Procedures \nBased on our management\u2019s evaluation, with the participation of our Chief Executive Officer (our principal executive officer) and our Chief Financial Officer (our principal financial officer), as of December 31, 2025, our principal executive officer and principal financial officer have concluded that our disclosure controls and procedures (as defined in Rules 13a-15(e) and 15d-15(e) under the Exchange Act) are effective to ensure that information required to be disclosed by us in reports that we file or submit under the Exchange Act is recorded, processed, summarized and reported within the time periods specified in SEC rules and forms and is accumulated and communicated to our management, including our principal executive officer and principal financial officer, as appropriate to allow timely decisions regarding required disclosure. \nb. Management\u2019s Report on Internal Control over Financial Reporting \nOur management is responsible for establishing and maintaining adequate internal control over financial reporting as defined in Rules 13a-15(f) and 15d-15(f) under the Exchange Act. Under the supervision and with the participation of our management, including our Chief Executive Officer and Chief Financial Officer, we conducted an evaluation of the effectiveness of our internal control over financial reporting as of December 31, 2025 using the criteria established in Internal Control-Integrated Framework (2013 Framework) issued by the Committee of Sponsoring Organizations of the Treadway Commission (\u201cCOSO\u201d). \nBased on our evaluation under the COSO framework, management has concluded that our internal control over financial reporting is effective to provide reasonable assurance regarding the reliability of financial reporting and the preparation of financial statements for external purposes in accordance with generally accepted accounting principles. \nKPMG LLP, an independent registered public accounting firm, has issued a report concerning the effectiveness of our internal control over financial reporting as of December 31, 2025. See \u201cReport of Independent Registered Public Accounting Firm\u201d in Item 8 of this Form 10-K. \nc. Changes in Internal Control over Financial Reporting \nThere was no change in our internal control over financial reporting (as such term is defined in Rules 13a-15(f) and 15d-15(f) under the Exchange Act) during the three months ended December 31, 2025 that has materially affected, or is reasonably likely to materially affect, the Company\u2019s internal control over financial reporting. \nd. Inherent Limitations of Disclosure Controls and Internal Control over Financial Reporting \nBecause of their inherent limitations, our disclosure controls and procedures and our internal control over financial reporting may not prevent material errors or fraud. A control system, no matter how well conceived and operated, can provide only reasonable, not absolute, assurance that the objectives of the control system are met. The effectiveness of our disclosure controls and procedures and our internal control over financial reporting is subject to risks, including that the controls may become inadequate because of changes in conditions or that the degree of compliance with our policies or procedures may deteriorate. \n57"
+   },
+   "segment_note": "Note 7. Segment Information\nThe Company has one reportable segment that includes all the operations of the business. The segment\u2019s chief operating decision maker is the Executive Chairman, President, and Chief Executive Officer. The chief operating decision maker assesses performance and decides how to allocate resources based on revenues, operating income and net income as reported on the Consolidated Statement of Comprehensive Income.\nRevenues, operating income and net income are used to evaluate budget versus actual results and the overall return generated by the segment assets. The analysis of these financial results, among other metrics, is used to assess performance and drives employee incentive compensation, as well as executive compensation.\n49\nTable of Contents\nthe Company, INC.\nNOTES TO CONSOLIDATED FINANCIAL STATEMENTS - (Continued)\nDECEMBER 31, 2025, 2024 AND 2023\nThe following table presents information about segment revenues, significant expenses and profits:\n | | | | | | | | | | | | | | | | | | \n | Year Ended December 31, | \n | 2025 | | 2024 | | 2023 | \n | (In millions) | \nRevenues | $ | 1,656.6 | | | $ | 1,557.4 | | | $ | 1,493.1 | | \nCosts and expenses: | | | | | | \nCompensation and benefits expenses | 244.6 | | | 224.7 | | | 214.5 | | \nStock-based compensation expenses | 69.7 | | | 61.1 | | | 59.7 | | \nEquipment and software expenses | 50.2 | | | 45.6 | | | 42.1 | | \nRegistry fee expenses | 47.8 | | | 45.3 | | | 44.1 | | \nDepreciation expenses | 31.2 | | | 36.9 | | | 44.1 | | \nOther segment items | 92.1 | | | 85.6 | | | 88.0 | | \nTotal costs and expenses | 535.6 | | | 499.2 | | | 492.5 | | \nOperating income | 1,121.0 | | | 1,058.2 | | | 1,000.6 | | \nInterest expense | (77.0) | | | (75.3) | | | (75.3) | | \nNon-operating income, net | 24.5 | | | 39.0 | | | 51.2 | | \nIncome tax expense | (242.8) | | | (236.2) | | | (158.9) | | \nNet income | $ | 825.7 | | | $ | 785.7 | | | $ | 817.6 | | \nOther segment items that are a part of the Company\u2019s segment net income include professional services expenses, legal expenses, telecommunication expenses, marketing expenses, occupancy expenses, and travel expenses.\nNote 8. Revenues \nThe Company generates revenues in the U.S.; Europe, the Middle East and Africa (\u201cName J\u201d); Australia, China, Japan, Singapore, and other Asia Pacific countries (\u201cName H\u201d); and certain other countries, including Canada and Latin American countries. \nThe following table presents the Company\u2019s revenues disaggregated by geography, based on the billing addresses of our customers:\n | | | | | | | | | | | | | | | | | | \n | Year Ended December 31, | \n | 2025 | | 2024 | | 2023 | \n | (In millions) | \nU.S | $ | 1,093.1 | | | $ | 1,035.5 | | | $ | 994.7 | | \nName J | 279.4 | | | 249.6 | | | 228.2 | | \nName H\n | 184.6 | | | 175.7 | | | 174.8 | | \nOther | 99.5 | | | 96.6 | | | 95.4 | | \nTotal revenues | $ | 1,656.6 | | | $ | 1,557.4 | | | $ | 1,493.1 | | \nRevenues in the table above are attributed to the country of domicile and the respective regions in which registrars are located; however, this may differ from the regions where the registrars operate or where registrants are located. Revenues for each region may be impacted by registrars reincorporating, relocating, or from acquisitions or changes in affiliations of resellers. Revenues for each region may also be impacted by registrars domiciled in one region, registering domain names in another region. \nMajor Customers \nThe Company\u2019s largest customer accounted for approximately 31% of revenues in 2025, and approximately 32% of revenues in 2024 and 2023. The Company does not believe that the loss of this customer would have a material adverse effect on the Company\u2019s business because, in that event, end-users of this customer would transfer to the Company\u2019s other existing customers. \n50\nTable of Contents\nthe Company, INC.\nNOTES TO CONSOLIDATED FINANCIAL STATEMENTS - (Continued)\nDECEMBER 31, 2025, 2024 AND 2023\nDeferred Revenues\nAs payment for domain name registrations and renewals are due in advance of the Company\u2019s performance, the Company records these amounts as deferred revenues. The increase in the deferred revenues balance in 2025 was primarily driven by amounts billed in 2025 for domain name registrations and renewals to be recognized as revenues in future periods, offset by refunds for domain name renewals deleted during the 45-day grace period, and $934.7 million of revenues recognized that were included in the deferred revenues balance at December 31, 2024. The balance of deferred revenues as of December 31, 2025 represents the Company\u2019s aggregate remaining performance obligations. Amounts included in current deferred revenues are all expected to be recognized in revenues within 12 months, except for a portion of deferred revenues that relates to domain name renewals that are deleted in the 45-day grace period following the transaction. The long-term deferred revenues amounts will be recognized in revenues over several years, and in some cases, up to ten years. \nNote 9. Employee Benefits and Stock-based Compensation\n401(k) Plan \nThe Company maintains a defined contribution 401(k) plan (the \u201c401(k) Plan\u201d) for substantially all of its U.S. employees. Under the 401(k) Plan, eligible employees may contribute up to 50% of their pre-tax salary, subject to the Internal Revenue Service (\u201cIRS\u201d) annual contribution limits. The Company matches 50% of up to the first 8% of the employee\u2019s annual salary contributed to the plan. The Company contributed $6.4 million in 2025, $6.0 million in 2024, and $5.8 million in 2023 under the 401(k) Plan. The Company can terminate matching contributions at its discretion at any time. \nEquity Incentive Plan\nThe majority of the Company\u2019s stock-based compensation relates to RSUs granted under the 2006 Equity Incentive Plan (the \u201c2006 Plan\u201d). As of December 31, 2025, a total of 7.0 million shares of common stock remain reserved for issuance upon the vesting of RSUs and for the future grant of equity awards. The [\u2026cut at 6,000 characters of 6,999]",
+   "fact_flags": {
+    "going_concern": [],
+    "covenant_breach_or_waiver": [],
+    "customer_concentration": [
+     "regions where the registrars operate or where registrants are located. Revenues for each region may be impacted by registrars reincorporating, relocating, or from acquisitions or changes in affiliations of resellers. Revenues for each region may also be impacted by registrars domiciled in one region, registering domain names in another region. Major Customers The Company\u2019s largest customer accounted for approximately 31% of revenues in 2025, and approximately 32% of revenues in 2024 and 2023. The Company does not believe that the loss of this customer would have a material adverse effect on the Company\u2019s business because, in that event, end-users of this customer would transfer to the Company\u2019s other existing customers. 50 Table of Contents the Company, INC. NOTES TO CONSOLIDATED FINANCIAL STATEMENTS - (Continued) DECEMBER"
+    ],
+    "material_weakness": [],
+    "non_gaap_adjusted": []
+   },
+   "found": {
+    "1": true,
+    "1a": true,
+    "3": true,
+    "7": true,
+    "9a": true
+   }
+  },
+  "proxy": {
+   "doc": "DEF 14A",
+   "filed": "2026-04-10",
+   "related_party": "Transactions with Related Persons\nPolicies and Procedures with Respect to Transactions with Related Persons\nOur Audit Committee has approved a written Policy for Entering into Transactions with Related Persons (the \u201cName A\u201d), which sets forth the requirements for review, approval, or ratification of transactions between our Company and \u201crelated persons,\u201d as such term is defined under Item 404 of Regulation S-K.\nThe Name A requires the Audit Committee to review, approve, or ratify the terms of any transaction, arrangement, or relationship or series of similar transactions, arrangements, or relationships (including any indebtedness or guarantee of indebtedness) in which (i) the Company was or is to be a participant, (ii) the amount involved exceeds $120,000, and (iii) a related person has or will have a direct or indirect material interest (\u201cName A\u201d), except for those transactions, arrangements, or relationships specifically listed in the Name A as not requiring approval or ratification by the Audit Committee. In determining whether to approve or ratify a Name A, the Audit Committee is required to take into account, among other factors it deems appropriate, whether the Name A terms are no more favorable to the related person than terms generally available to an unaffiliated third-party under the same or similar circumstances and the materiality of the related person\u2019s direct or indirect interest in the transaction. A related person who has a relationship with a company that engages in a transaction with the Company is not deemed to have an indirect material interest in that transaction where the person\u2019s only relationship is as a director or beneficial owner of less than 10% of that company\u2019s equity interests.\nThe Name A requires prior approval of the Audit Committee for the following Name A Transactions:\n\u2022Any Name A to which a related person is a named party to the underlying agreement or arrangement, provided that certain agreements or arrangements between the Company and a related person concerning employment and any compensation solely resulting from employment or concerning compensation as a member of the Board that have, in each case, been entered into or approved in accordance with policies of the Company is not subject to prior approval of the Audit Committee;\n\u2022Any Name A involving an indirect material interest of a related person where the terms of the agreement or arrangement are not negotiated on an arm\u2019s length basis or where the Name A is not a transaction in the ordinary course of business; and\n\u2022Any Name A where the total transaction value exceeds $1,000,000.\nOn a quarterly basis, the Audit Committee is required to review and, if determined by the Audit Committee to be appropriate, ratify any Name A Transactions not requiring prior approval of the Audit Committee under the Name A.\nIn the event that the Company proposes to enter into a transaction with a related person who is a member of the Audit Committee or an immediate family member of a member of the Audit Committee, prior approval by a majority of the disinterested members of the Board is required. No Audit Committee member nor his or her immediate family member, who is a party to a proposed transaction, may participate in any discussion or approval of such transaction, except to provide all material information concerning the Name A.\n | | | | | | | | | \n | \n2026 Proxy Statement\n | \n21\n | \nTable of Contents\nCorporate Governance\nThe following Name A Transactions do not require approval or ratification by the Audit Committee:\n\u2022Payment of compensation to executive officers in connection with their employment with the Company, provided that the compensation has been approved in accordance with policies of the Company.\n\u2022Remuneration to directors in connection with their service on the Board, provided that the remuneration has been approved in accordance with policies of the Company.\n\u2022Reimbursement of expenses incurred in exercising duties as an officer or director of the Company, provided that the reimbursement has been approved in accordance with policies of the Company.\n\u2022Any transaction with a related person involving services as a bank depository of funds, transfer agent, registrar, trustee under a trust indenture, or similar services.\n\u2022Any transaction involving a related person where the rates or charges involved are determined by competitive bids, or the transaction involves the rendering of services as a common or contract carrier, or public utility, at rates or charges fixed in conformity with law or governmental authority.\n\u2022Any transaction where the related person\u2019s interest arises solely from the ownership of the Company\u2019s common stock and all holders of the Company\u2019s common stock received the same benefit on a pro rata basis (e.g., dividends).\nThere were no transactions required to be reported under Item 404(a) of Regulation S-K where the Name A did not require review, approval or ratification, or where the Name A was not followed, since January 1, 2025.\nCertain Relationships and Related Transactions\nSince January 1, 2025, there has not been, nor is there currently proposed, any transaction or series of similar transactions to which we or any of our subsidiaries are or were to be a party in which the amount involved exceeded or will exceed $120,000 and in which any director, executive officer or beneficial holder of more than 5% of the common stock of the Company or any member of the immediate family of any of the foregoing persons had or will have a direct or indirect material interest.\nCommunicating with the Board\nAny stockholder who desires to contact the Board, or a particular directo",
+   "summary_compensation": "Summary Compensation Table\nThe following table sets forth certain summary information concerning the compensation of our NEOs for 2025, 2024, and 2023.\n | | | \n | \n | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | \nNAMED EXECUTIVE OFFICER\nAND PRINCIPAL POSITION | | YEAR | | \nSALARY\n($)(1)\n | | \nSTOCK\nAWARDS\n($)(2)\n | | \nNON-EQUITY\nINCENTIVE PLAN\nCOMPENSATION\n($)(3)\n | | \nALL OTHER\nCOMPENSATION\n($)(4)(5)\n | | TOTAL\n($) | \nD. James Bidzos | | \n2025\n | | 950,000 | | 12,999,929 | | 1,586,025 | | 720 | | 15,536,674 | \nExecutive Chairman, President and\n | | 2024 | | 950,000 | | 11,732,383 | | 1,372,275 | | 720 | | 14,055,378 | \nChief Executive Officer | | 2023 | | 950,000 | | 9,999,781 | | 1,265,400 | | 30,720 | | 12,245,901 | \nJohn D. Calys\n | | \n2025\n | | 450,760 | | 2,499,488 | | 434,933 | | | 12,405 | | 3,397,586 | \nExecutive Vice President,\n | | | | | | | | | | | | | \nChief Financial Officer\n | | | | | | | | | | | | | \nGeorge E. Kilguss, III (6)\n | | \n2025\n | | 325,649 | | 3,501,613 | | \u2014 | | | 112,050 | | 3,939,312 | \nFormer Executive Vice President,\n | | 2024 | | 555,000 | | 3,501,619 | | 534,465 | | 12,220 | | 4,603,304 | \nChief Financial Officer | | 2023 | | 554,231 | | 3,199,862 | | 492,840 | | 11,970 | | 4,258,903 | \nDanny R. McPherson | | \n2025\n | | 571,437 | | 4,399,438 | | 639,335 | | 12,470 | | 5,622,680 | \nExecutive Vice President, | | 2024 | | 555,000 | | 3,501,619 | | 534,465 | | 12,220 | | 4,603,304 | \nTechnology and Chief Security Officer\n | | 2023 | | 554,231 | | 3,199,862 | | 492,840 | | 11,970 | | 4,258,903 | \nThomas C. Indelicarto | | \n2025\n | | 571,437 | | 3,699,852 | | 639,335 | | 720 | | 4,911,344 | \nExecutive Vice President, | | 2024 | | 555,000 | | 3,501,619 | | 534,465 | | 720 | | 4,591,804 | \nGeneral Counsel and Secretary | | 2023 | | 548,846 | | 3,199,862 | | 492,840 | | 720 | | 4,242,268 | \n(1)Includes, where applicable, amounts electively contributed by each NEO to our 401(k) Plan. The amounts reported represent base salaries paid to each of the NEOs for the applicable fiscal year. Annual base salary for U.S. salaried employees is paid on a bi-weekly schedule over 26 pay periods. \n(2)Amounts shown represent the aggregate grant date fair value, which is based on the closing share price on the date of the grant. Amounts for PSUs, which are subject to performance and market conditions, are based upon the probable outcome of the performance conditions as of the grant date of the award (i.e., the CAGR of operating income for the performance period). Amounts shown for 2025 include the following for PSUs: Mr. Bidzos, $7,799,957; Mr. Calys, $1,249,744; Mr. Kilguss, $1,750,807; Mr. McPherson $2,199,719; and Mr. Indelicarto, $1,849,926. The value for PSUs granted in 2025, at the maximum achievement level (i.e., 150% payout) would be the following: Mr. Bidzos, $11,699,936; Mr. Calys $1,874,616; Mr. Kilguss, $2,626,210; Mr. McPherson $3,299,578; and Mr. Indelicarto, $2,774,889. Amounts reported here may differ from the sum of amounts reported elsewhere in this document due to rounding.\n(3)Amounts shown are for non-equity incentive plan compensation earned during the year indicated but paid in the following year, which for 2025 reflects the annual incentive bonuses earned under the 2025 VPP.\n(4)Amounts in \u201cAll Other Compensation\u201d for 2025 include, where applicable, matching contributions made by the Company to the the Company, Inc. 401(k) Plan, life insurance payments and accidental death and dismemberment insurance payments. Includes $100,000 of consulting fees paid to Mr. Kilguss pursuant to a consulting agreement following his retirement. \n(5)The Compensation Committee approved a fee payment of $30,000 in 2023 on behalf of Mr. Bidzos in connection with a pre-acquisition notification filing under the Hart-Scott-Rodino Act.\n(6)Mr. Kilguss retired from the company in May 2025, and as such, he did not receive a bonus under the 2025 VPP. His unvested stock awards were forfeited upon his retirement.\n | | | | | | | | | \n | \n2026 Proxy Statement\n | \n33\n | \nTable of Contents\nExecutive Compensation Tables\nGrants of Plan-Based Awards in 2025 \nThe following table shows all plan-based awards granted to our NEOs for 2025 under annual and long-term plans.\n | | | \n | \n | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | \n | | | | \nESTIMATED FUTURE PAYOUTS UNDER\nNON-EQUITY\nINCENTIVE PLAN AWARDS(1)\n | | \nESTIMATED FUTURE PAYOUTS\nUNDER EQUITY INCENTIVE\nPLAN AWARDS(2)\n | | \nALL OTHER\nSTOCK\nAWARDS:\nNUMBER OF\nSHARES OF\nSTOCK OR\nUNITS\n(#)(3)\n | | \nGRANT\nDATE FAIR\nVALUE OF\nSTOCK AND\nOPTION\nAWARDS\n($)(4)\n | \nNAMED EXECUTIVE\nOFFICER | | \nGRANT DATE\n | | THRESHOLD\n($) | | TARGET\n($) | | MAXIMUM\n($) | | \nTHRESHOLD\n(#)\n | | \nTARGET\n(#)\n | | \nMAXIMUM\n(#)\n | | | \nD. James Bidzos | | N/A | | 356,250 | | 1,425,000 | | 2,493,750 | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | \n | | \n2/10/2025\n | | \u2014 | | | \u2014 | | | \u2014 | | | 26,323 | | 35,097 | | 52,646 | | \u2014 | | | 7,799,957 | \n | | \n2/10/2025\n | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | 23,398 | | 5,199,972 | \nJohn D. Calys(5)\n | | N/A | | 97,694 | | | 390,775 | | | 683,856 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | \n | | \n2/10/2025\n | | \u2014 | | | \u2014 | | | \u2014 | | | 1,856 | | 2,474 | | 3,711 | | \u2014 | | | 549,822 | \n | | \n2/10/2025\n | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | 2,474 | | 549,822 | \n | | \n6/2/2025\n | | \u2014 | | | \u2014 | | | \u2014 | | | 1,905 | | 2,540 | | 3,810 | | \u2014 | | | 699,922 | \n | | \n6/2/2025\n | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | \u2014 | | \u2014 | | 2,540 | | 699,922 | \nGeorge E. Kilguss, III | | N/A | | 143,606 | | | 574,425 | | | 1,005,244 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | \n | | \n2/10/2025\n | | \u2014 | | | \u2014 | | | \u2014 | | | 5,909 | | 7,878 | | 11,817 | | \u2014 | | | 1,750,807 | \n | | \n2/10/2025\n | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | \u2014 | | | 7,878 | | 1,750,807 | \nDanny R. McPherson | | N/A | | 143,606 | | | 574,425 | | | 1,005,244 | | | \u2014 | | | \u2014 | | | \u2014 | |",
+   "ownership": "Security Ownership of Certain Beneficial Owners and Management\nThe following table sets forth certain information with respect to the beneficial ownership of our common stock as of April 1, 2026, except as otherwise indicated, by:\n\u2022each current stockholder who is known by us to own beneficially more than 5% of our common stock;\n\u2022each current director and director nominee;\n\u2022each of our Named Executive Officers listed in the Summary Compensation Table in \u201cExecutive Compensation\u201d elsewhere in this Proxy Statement; and\n\u2022all current directors and Executive Officers as a group.\nShares of common stock that are issuable upon vesting of RSUs within 60 days of April 1, 2026 are deemed outstanding for the purpose of computing the percentage ownership of the person holding such RSUs but are not deemed outstanding for computing the percentage ownership of any other person. Unless otherwise indicated in the footnotes following the table, the persons and entities named in the table have sole voting and sole investment power with respect to all shares beneficially owned, subject to community property laws where applicable.\n | | | \n | \nBENEFICIAL OWNERSHIP TABLE | \n | | | | | | | | | | | | | | | \n | | \nSHARES\nBENEFICIALLY OWNED\n | \nNAME AND ADDRESS OF BENEFICIAL OWNER | | \nNUMBER(1)\n | | \nPERCENT(1)\n | \nGreater Than 5% Stockholders | | | | | \nWarren Buffett (2)\n | | 8,989,880 | | | 9.87 | % | \nBerkshire Hathaway, Inc. | | | | | \n3555 Farnam Street | | | | | \nOmaha, NE 68131 | | | | | \nBlackRock, Inc. (3)\n | | 7,246,599 | | | 7.95 | % | \n50 Hudson Yards\n | | | | | \nNew York, NY 10001\n | | | | | \nNinety One UK Ltd. (4)\n | | 5,234,855 | | | 5.75 | % | \n55 Gresham Street\n | | | | | \nLondon, UK EC2V 7EL\n | | | | | \nDirector Nominees and Named Executive Officers\n | | | | | \nD. James Bidzos (5)\n | | 389,602 | | | * | \nCourtney D. Armstrong (6)\n | | 6,086 | | | * | \nYehuda Ari Buchalter | | 4,614 | | | * | \nKathleen A. Cote | | 28,225 | | | * | \nMatthew J. Desch\n | | 728 | | | \n*\n | \nJamie S. Gorelick | | 22,254 | | | * | \nDebra W. McCann | | 1,880 | | | * | \nJohn D. Calys (7)\n | | 19,479 | | | \n*\n | \nGeorge E. Kilguss III\n | | \u2014 | | \u2014 | \nDanny R. McPherson (8)\n | | 17,350 | | | * | \nThomas C. Indelicarto (9)\n | | 19,177 | | | * | \nAll current directors and Executive Officers as a group (11 persons) (10)\n | | 509,395 | | | * | \n*Less than 1% of the Company\u2019s outstanding common stock.\n(1)The percentages are calculated using 91,115,706 outstanding shares of common stock on April 1, 2026, as adjusted pursuant to Rule 13d-3(d)(1)(i) of the Exchange Act. Pursuant to Rule 13d-3(d)(1), beneficial ownership information for each person also includes any shares of common stock that are issuable to such person upon vesting of RSUs within 60 days of April 1, 2026.\n(2)Based on a Schedule 13G/A filed with the SEC on November 14, 2025, by Warren E. Buffett, Berkshire Hathaway, Inc. and certain other reporting persons with respect to the beneficial ownership of 8,989,880 shares, as of Sept"
+  },
+  "eight_k_items_10y": [
+   {
+    "date": "2026-10-22",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2026-08-27",
+    "items": "8.01"
+   },
+   {
+    "date": "2026-07-23",
+    "items": "2.02,8.01,9.01"
+   },
+   {
+    "date": "2026-06-26",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-06-26",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2026-05-21",
+    "items": "5.02,5.07,9.01"
+   },
+   {
+    "date": "2026-04-23",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2026-02-05",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2025-11-25",
+    "items": "5.02"
+   },
+   {
+    "date": "2025-10-24",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-10-23",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2025-10-08",
+    "items": "5.02"
+   },
+   {
+    "date": "2025-07-30",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2025-07-24",
+    "items": "2.02,8.01,9.01"
+   },
+   {
+    "date": "2025-06-12",
+    "items": "5.02"
+   },
+   {
+    "date": "2025-06-02",
+    "items": "5.02,9.01"
+   },
+   {
+    "date": "2025-05-22",
+    "items": "3.03,5.03,5.07,9.01"
+   },
+   {
+    "date": "2025-04-24",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2025-03-11",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2025-03-11",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2025-02-13",
+    "items": "5.02,9.01"
+   },
+   {
+    "date": "2025-02-06",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2024-11-27",
+    "items": "1.01,8.01,9.01"
+   },
+   {
+    "date": "2024-10-24",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2024-08-05",
+    "items": "7.01"
+   },
+   {
+    "date": "2024-07-25",
+    "items": "2.02,8.01,9.01"
+   },
+   {
+    "date": "2024-06-28",
+    "items": "7.01"
+   },
+   {
+    "date": "2024-05-23",
+    "items": "5.07"
+   },
+   {
+    "date": "2024-04-25",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2024-02-15",
+    "items": "5.02"
+   },
+   {
+    "date": "2024-02-08",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2023-12-08",
+    "items": "1.01,1.02,2.03,9.01"
+   },
+   {
+    "date": "2023-10-26",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2023-07-27",
+    "items": "2.02,8.01,9.01"
+   },
+   {
+    "date": "2023-06-30",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2023-05-25",
+    "items": "5.07"
+   },
+   {
+    "date": "2023-05-16",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2023-05-03",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2023-04-27",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2023-02-09",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2022-10-27",
+    "items": "2.02,8.01,9.01"
+   },
+   {
+    "date": "2022-07-28",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2022-05-26",
+    "items": "5.07"
+   },
+   {
+    "date": "2022-04-28",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2022-02-10",
+    "items": "2.02,8.01,9.01"
+   },
+   {
+    "date": "2022-01-11",
+    "items": "7.01"
+   },
+   {
+    "date": "2021-10-28",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2021-07-22",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2021-06-22",
+    "items": "5.02"
+   },
+   {
+    "date": "2021-06-08",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2021-06-08",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2021-05-27",
+    "items": "5.07"
+   },
+   {
+    "date": "2021-04-22",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2021-02-11",
+    "items": "2.02,8.01,9.01"
+   },
+   {
+    "date": "2020-10-22",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2020-07-23",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2020-05-21",
+    "items": "5.07"
+   },
+   {
+    "date": "2020-04-23",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2020-03-27",
+    "items": "1.01,8.01,9.01"
+   },
+   {
+    "date": "2020-03-25",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2020-02-06",
+    "items": "2.02,8.01,9.01"
+   },
+   {
+    "date": "2019-12-13",
+    "items": "1.01,1.02,2.03,9.01"
+   },
+   {
+    "date": "2019-10-24",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2019-07-25",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2019-07-19",
+    "items": "5.02"
+   },
+   {
+    "date": "2019-05-23",
+    "items": "5.07"
+   },
+   {
+    "date": "2019-04-25",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2019-02-07",
+    "items": "2.02,8.01,9.01"
+   },
+   {
+    "date": "2018-11-01",
+    "items": "1.01,7.01,9.01"
+   },
+   {
+    "date": "2018-10-25",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2018-07-26",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2018-05-24",
+    "items": "5.07"
+   },
+   {
+    "date": "2018-05-02",
+    "items": "3.02,8.01"
+   },
+   {
+    "date": "2018-04-26",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2018-02-15",
+    "items": "8.01"
+   },
+   {
+    "date": "2018-02-08",
+    "items": "2.02,8.01,9.01"
+   },
+   {
+    "date": "2018-01-10",
+    "items": "7.01"
+   },
+   {
+    "date": "2017-10-26",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2017-07-27",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2017-07-05",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2017-06-28",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2017-05-25",
+    "items": "5.07"
+   },
+   {
+    "date": "2017-04-27",
+    "items": "2.02,9.01"
+   },
+   {
+    "date": "2017-02-09",
+    "items": "2.02,8.01,9.01"
+   }
+  ],
+  "item_4_02_restatements_10y": [],
+  "item_4_02_restatements_5y": [],
+  "ten_qs_since_annual": [
+   {
+    "date": "2026-10-22",
+    "period": "2026-09-30"
+   },
+   {
+    "date": "2026-07-23",
+    "period": "2026-06-30"
+   },
+   {
+    "date": "2026-04-23",
+    "period": "2026-03-31"
+   }
+  ],
+  "form_10_registration": null,
+  "spin_off_within_5y": false,
+  "insider_trades_24m": {
+   "window_from": "2024-12-19",
+   "window_to": "2026-12-19",
+   "form4_filings": 150,
+   "read": 150,
+   "unreadable": 0,
+   "capped": true,
+   "open_market_bought_shares": 92,
+   "open_market_sold_shares": 4561154,
+   "by_person": [
+    {
+     "label": "Insider 1",
+     "title": "EVP - Technology &amp; CSO",
+     "bought_shares": 0,
+     "sold_shares": 10756,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 31573,
+     "filings": 18
+    },
+    {
+     "label": "Insider 2",
+     "title": "EVP, Chief Financial Officer",
+     "bought_shares": 0,
+     "sold_shares": 1501,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 25713,
+     "filings": 13
+    },
+    {
+     "label": "Insider 3",
+     "title": "Exec. Chairman, Pres, &amp; CEO",
+     "bought_shares": 0,
+     "sold_shares": 230700,
+     "sales_under_10b5_1_plan": 319,
+     "shares_held_after_last": 540772,
+     "filings": 53
+    },
+    {
+     "label": "Insider 4",
+     "title": "EVP, Gen Counsel &amp; Secretary",
+     "bought_shares": 0,
+     "sold_shares": 17497,
+     "sales_under_10b5_1_plan": 42,
+     "shares_held_after_last": 38771,
+     "filings": 46
+    },
+    {
+     "label": "Insider 5",
+     "title": "Director",
+     "bought_shares": 92,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 6048,
+     "filings": 7
+    },
+    {
+     "label": "Insider 6",
+     "title": "Director",
+     "bought_shares": 0,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 1880,
+     "filings": 2
+    },
+    {
+     "label": "Insider 7",
+     "title": "Director",
+     "bought_shares": 0,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 728,
+     "filings": 2
+    },
+    {
+     "label": "Insider 8",
+     "title": "Director",
+     "bought_shares": 0,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 22254,
+     "filings": 2
+    },
+    {
+     "label": "Insider 9",
+     "title": "Director",
+     "bought_shares": 0,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 28225,
+     "filings": 2
+    },
+    {
+     "label": "Insider 10",
+     "title": "Director",
+     "bought_shares": 0,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 4614,
+     "filings": 2
+    },
+    {
+     "label": "Insider 11",
+     "title": "Director",
+     "bought_shares": 0,
+     "sold_shares": 700,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 15984,
+     "filings": 2
+    },
+    {
+     "label": "Insider 12",
+     "title": "",
+     "bought_shares": 0,
+     "sold_shares": 4300000,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 8989880,
+     "filings": 1
+    }
+   ],
+   "note": "Form 4 open-market trades only (code P bought, S sold). Grants, option exercises and shares withheld for tax are not trades. Sales under a 10b5-1 plan were set in advance. Values are the prices on the forms."
+  },
+  "not_collected": [
+   "SEC litigation releases (read Item 3 Legal Proceedings; an action disclosed there counts)"
+  ],
+  "company_website": {
+   "source": "company website (not filed with the SEC)",
+   "why": [
+    "letters to shareholders (EDGAR holds them only inside an annual report)"
+   ],
+   "note": "Documents from the company's own website, not filed with the SEC. They fill what EDGAR lacked (listed under why). Cite them by id (W1, W2...) with the page shown as [p. N]. Where an SEC filing covers the same ground, the filing is the source of record.",
+   "documents": [
+    {
+     "id": "W1",
+     "type": "circular",
+     "year": 2026,
+     "published": "2026-04-09",
+     "pages": 144
+    },
+    {
+     "id": "W2",
+     "type": "annual_report",
+     "year": 2025,
+     "published": "2026-02-05",
+     "pages": 63
+    }
+   ]
+  }
+ },
+ "market_share": {
+  "sic_code": "7371",
+  "year": 2025,
+  "companies_counted": 46,
+  "share": 0.0412,
+  "rank": 5,
+  "share_5y_earlier": 0.0392,
+  "largest_competitors": [
+   {
+    "label": "Competitor 1",
+    "revenue": 21108000000,
+    "share": 0.5244
+   },
+   {
+    "label": "Competitor 2",
+    "revenue": 5457056000,
+    "share": 0.1356
+   },
+   {
+    "label": "Competitor 3",
+    "revenue": 4532913000,
+    "share": 0.1126
+   },
+   {
+    "label": "Competitor 4",
+    "revenue": 2673115000,
+    "share": 0.0664
+   },
+   {
+    "label": "Competitor 5",
+    "revenue": 1127482000,
+    "share": 0.028
+   }
+  ],
+  "note": "Share of revenue among SEC filers with the same 4-digit SIC code (XBRL revenue frames). Foreign and private competitors are not counted, so read it as a floor, together with the filings' own market-share statements."
+ },
+ "note": "All figures computed by the script from SEC filings filed on or before as_of. The model judges; it does not recalculate."
+}
