@@ -4,15 +4,28 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
 import evidence, edgar
 
 
-def test_each_kind_of_share_is_valued_at_its_own_price(monkeypatch):
-    prices = {"BRK.A": 750000.0, "BRK.B": 500.0, "GOOGL": 300.0, "GOOG": 302.0}
+def test_each_kind_of_share_is_counted_from_the_filing(monkeypatch):
     monkeypatch.setattr(evidence, "listed_name", lambda t: "listed")
-    monkeypatch.setattr(evidence, "close_price", lambda t, d: prices.get(t))
-    r, basis = evidence.class_ratio("BRK.B", ["BRK-A", "BRK-B"], "2026-12-18", 38000)   # earnings per Class A share
-    assert abs(r - 500 / 750000) < 1e-12 and "BRK.A" in basis
-    assert evidence.class_ratio("BRK.A", ["BRK-A", "BRK-B"], "2026-12-18", 38000)[0] == 1.0
-    assert evidence.class_ratio("GOOG", ["GOOGL", "GOOG"], "2026-12-18", 10)[0] == 1.0       # priced alike: one kind
-    assert evidence.class_ratio("AAPL", ["AAPL"], "2026-12-18", 6) == (1.0, None)
+    brk = dict(cover="2026-01-31", report="10-K filed 2026-03-02", kinds={
+        "us-gaap:CommonClassAMember": dict(ticker="BRK.A", shares=511820.0, eps=46563.0),
+        "us-gaap:CommonClassBMember": dict(ticker="BRK.B", shares=1389605139.0, eps=31.04)})
+    hei = dict(cover="2026-12-14", report="10-K filed 2026-12-17", eps=6.52, weighted=141166000.0, kinds={
+        "hei:HeicoCommonStockMember": dict(ticker="HEI", shares=55309782.0), "us-gaap:CommonClassAMember": dict(ticker="HEI.A", shares=84548178.0)})
+    tap = dict(cover="2026-02-01", report="10-K filed 2026-02-18", kinds={
+        "us-gaap:CommonClassAMember": dict(ticker="TAP.A", shares=2.5e6), "us-gaap:CommonClassBMember": dict(ticker="TAP", shares=1.75e8)})
+    andina = dict(cover=None, report="20-F filed 2026-04-01", kinds={})
+    files = {"B": brk, "H": hei, "T": tap, "A": andina}
+    monkeypatch.setattr(evidence, "share_classes", lambda cik, asof: files[cik])
+    a = evidence.class_shares("B", "BRK.A", ["BRK-A", "BRK-B"], "2026-12-18")[0]
+    b = evidence.class_shares("B", "BRK.B", ["BRK-A", "BRK-B"], "2026-12-18")[0]
+    assert abs(a - (511820 + 1389605139 * 31.04 / 46563)) < 1 and abs(b / a - 46563 / 31.04) < 1e-6
+    assert evidence.class_shares("H", "HEI", ["HEI", "HEI-A"], "2026-12-18")[0] is True      # one figure for both: equal claims
+    n, why, _ = evidence.class_shares("T", "TAP", ["TAP", "TAP-A"], "2026-12-18")               # nothing in the filing settles it
+    assert n is None and "does not say" in why
+    assert evidence.class_shares("A", "AKO.B", ["AKO-A", "AKO-B"], "2026-12-18")[0] is None
+    assert evidence.class_shares("B", "AAPL", ["AAPL"], "2026-12-18") is None                   # one kind: nothing to do
+    monkeypatch.setattr(evidence, "listed_name", lambda t: None if t == "DDT" else "listed")
+    assert evidence.class_shares("B", "BRK.B", ["BRK.B", "DDT"], "2026-12-18") is None         # the other line is not a share
 
 
 def test_a_split_after_the_research_never_makes_a_bargain():
@@ -30,3 +43,9 @@ def test_foreign_filings_are_sorted_by_what_they_say():
     assert edgar.sixk("Interim Report January-June 2026")[0] == "quarterly"
     assert edgar.sixk("The company has entered into a merger agreement with Acme") == ("event", ["takeover or merger"])
     assert edgar.sixk("announced the resignation of its Chief Executive Officer") == ("event", ["CEO/CFO change"])
+    # risks a results report lists are not news; a sentence saying it happened is
+    assert edgar.sixk("Third Quarter 2026 Results. Risk factors include the insolvency of customers or bankruptcy of suppliers, "
+                      "which could hurt results.") == ("quarterly", [])
+    assert edgar.sixk("Second Quarter Financial Results. We may face delisting if the price stays low.") == ("quarterly", [])
+    assert edgar.sixk("The Company has filed a voluntary petition under Chapter 11.") == ("event", ["bankruptcy or insolvency"])
+    assert edgar.sixk("On 3 May 2026 the company entered into a merger agreement with Acme.") == ("event", ["takeover or merger"])
