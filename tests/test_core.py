@@ -168,7 +168,7 @@ class Jobs(unittest.TestCase):
         import universe
         n = "Symbol|Security Name|Market Category|Test Issue|Financial Status|Round Lot Size|ETF|NextShares\nAAPL|Apple Inc. - Common Stock|Q|N|N|100|N|N\nQQQ|Invesco QQQ Trust|G|N|N|100|Y|N\nABCDW|ABC Corp - Warrants|G|N|N|100|N|N\nZZZT|Test|G|Y|N|100|N|N\nFile Creation Time: x"
         o = "ACT Symbol|Security Name|Exchange|CQS Symbol|ETF|Round Lot Size|Test Issue|NASDAQ Symbol\nKO|Coca-Cola Company (The) Common Stock|N|KO|N|100|N|KO\nBABA|Alibaba Group American Depositary Shares|N|BABA|N|100|N|BABA"
-        self.assertEqual(list(universe.parse(n, o)), ["AAPL", "KO"])
+        self.assertEqual(list(universe.parse(n, o)), ["AAPL", "BABA", "KO"])   # an ADR is a listed share
 
 
 class Blinding(unittest.TestCase):
