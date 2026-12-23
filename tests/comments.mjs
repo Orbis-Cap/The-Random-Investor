@@ -198,6 +198,15 @@ console.log("comments: all checks passed");
   const desk = async (method, action, body) => { let code = 0, out = null; const res = { status: c => { code = c; return res; }, json: o => { out = o; return res; }, setHeader: () => {} };
     await admin({ method, query: { action }, headers: { host: "h", origin: "https://h", cookie: "tri_admin=" + token(Date.now() + 60000) }, body }, res); return { code, out }; };
   const act = (comment, decision) => desk("POST", "moderate", { thread: "general", comment, decision });
+  {   // a company with two kinds of share has a dot in its id: its comments are read and approved like any other
+    const thread = "CIK0001067983-BRK.B", c = { id: "dot111aaa", thread, name: "Dot", body: "Held on a B share.", at: "2026-12-12T12:00:00Z" };
+    files.set(`comments/held/${thread}.jsonl`, { text: JSON.stringify(c) + "\n" + JSON.stringify({ ...c, id: "dot222bbb" }) + "\n", sha: "sd" });
+    assert.ok((await desk("GET", "held")).out.comments.some(x => x.thread === thread));
+    assert.equal((await desk("POST", "moderate", { thread, comment: c.id, decision: "approve" })).out.result, "approved");
+    assert.match(files.get(`comments/${thread}.jsonl`).text, /Held on a B share/);
+    for (const bad of ["../desk", "..", "a/b"]) assert.notEqual((await desk("POST", "moderate", { thread: bad, comment: c.id, decision: "approve" })).code, 200);
+    files.delete(`comments/held/${thread}.jsonl`); files.delete(`comments/${thread}.jsonl`);
+  }
   const rep = (id, ip, thread = "general") => call("POST", { body: { action: "report", thread, id }, ip });
   const reported = async () => (await desk("GET", "held")).out.comments.filter(c => c.reported);
   const reports = () => JSON.parse(files.get("comments/reports.json").text);

@@ -1223,7 +1223,8 @@ $("#kMake").onclick = () => {
     if (a === "stock_merger" || a === "spinoff") {
       if (!tk || !(ratio > 0)) return err("Give the new ticker and how many new shares came for each old share.");
       if (!cik) return err("Give the new company's SEC number (CIK), from sec.gov. Without it I'd get no alerts about its filings.");
-      Object.assign(ev, {new_id: "CIK" + cik.padStart(10, "0"), new_cik: cik.padStart(10, "0"), new_ticker: tk, new_name: $("#kNm").value.trim() || tk, ratio});
+      const ten = "CIK" + cik.padStart(10, "0"), drawn = [...D.picks, ...allHeld].find(p => p.ticker === tk && p.id.startsWith(ten + "-"));   // one kind of share out of several has its own id
+      Object.assign(ev, {new_id: drawn ? drawn.id : ten, new_cik: cik.padStart(10, "0"), new_ticker: tk, new_name: $("#kNm").value.trim() || tk, ratio});
       if (a === "spinoff") { const cs = +$("#kCs").value / 100; if (!(cs > 0 && cs < 1)) return err("Give the share of the original cost that moved to the new company, between 0% and 100%."); ev.cost_share = cs; }
       if (a === "stock_merger" && +$("#kCash").value > 0) { if (!(+$("#kNewPx").value > 0)) return err("When part of the deal was cash, I also need the buyer's closing price that day."); ev.cash_per_share = +$("#kCash").value; ev.new_price = +$("#kNewPx").value; }
     }
@@ -1740,7 +1741,10 @@ function jShow() {
   $("#jList").innerHTML = [["record", "The record"], ["ai", "The AIs"], ["checks", "Checks and backups"]].map(([k, name]) => {
     const js = jobs.filter(j => j.group === k), bad = js.filter(j => jobBad(j) || (j.last && j.last.state === "failed")).length, on = js.filter(j => j.last && !j.last.ended).length, un = js.filter(jobUnread).length;
     const pills = [bad ? ["fail", some(bad, "needs", "need") + " a look"] : null, jStale ? ["flag", "Unknown now"] : un ? ["flag", un === js.length ? "Unknown" : `${un} unknown`] : null].filter(Boolean);
-    if (!pills.length) pills.push(["pass", "All fine"]);
+    const rest = js.filter(j => !jobUnread(j) && !jobBad(j)), fresh = rest.filter(j => !j.last).length, cut = rest.filter(j => j.last && j.last.state === "cancelled").length;
+    if (fresh) pills.push(["flag", `${fresh} not run yet`]);
+    if (cut) pills.push(["flag", `${cut} cancelled`]);
+    if (!pills.length && rest.every(j => j.last.state === "ok" || j.good)) pills.push(["pass", "All fine"]);   // said only when each one has worked
     return `<details class="fold2" data-k="${k}"${was[k] ?? (bad > 0 || un > 0 || k === "record") ? " open" : ""}><summary>${name} ${pills.map(([c, t]) => `<span class="pill ${c}">${t}</span>`).join(" ")}${on ? `<span class="pill wait">${on} running</span>` : ""}</summary><div class="in">${js.map(j => {
       const L = j.last, [cls, word] = j.off ? ["fail", "Switched off"] : j.error ? ["flag", "Unknown"] : L ? J_PILL[L.state] : ["flag", "Never run yet"];
       const lines = [j.does + (j.note ? " " + j.note : ""), `${j.times}.${j.next && !j.off ? ` Next: ${when(j.next)}.` : ""}`,
