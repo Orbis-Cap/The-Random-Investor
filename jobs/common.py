@@ -6,7 +6,7 @@ Maintenance notes
 - Write to the record only with add() or add_all(). Both date a late entry so it can't stop the record.
 - Tell the owner something with issue_once(). It never raises and never opens the same issue twice."""
 import csv, hashlib, json, os, sys, time, urllib.error, urllib.request, datetime as dt
-PROTOCOL_VERSION = "6.0"   # research/PROTOCOL.md; a changed rule is a new major version (section 5)
+PROTOCOL_VERSION = "6.1"   # research/PROTOCOL.md; a changed rule is a new major version (section 5)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import ledger  # noqa: E402

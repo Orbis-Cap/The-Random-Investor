@@ -72,6 +72,12 @@
    "sha256": "b0ebbfea7d2fd8c459429fad41c41a0847cd69e285be8e4455ce143358fcc74f",
    "from": "2026-12-23",
    "note": "Companies with more than one kind of listed share: Test 7 per kind from cover-page counts and each kind's earnings per share; unsettled = missing evidence; peers the same; split applied before the purchase re-run; out-of-date figures flagged."
+  },
+  {
+   "version": "6.1",
+   "sha256": "2b41de0571fd63794c379b14b8ded718901b72a13e9072e2100bf7b478b5991f",
+   "from": "2026-12-23",
+   "note": "Wording only: 6-K reports read by a free AI to decide whether a review is due; foreign currency figures translated (since 5.0). No test, step or threshold changed."
   }
  ]
 }
