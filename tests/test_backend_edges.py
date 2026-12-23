@@ -453,3 +453,19 @@ def test_a_dividend_cut_asks_for_a_review(repo, monkeypatch):
     start(repo, dict(type="dividend", date="2026-12-10", id="A", amount=0.2))
     cut = deadlines.dividend_cuts(log(repo), "2026-12-22")
     assert [(c["id"], c["date"], c["amount"]) for c in cut] == [("A", "2026-12-10", 0.2)]
+
+
+def test_the_watchdog_sees_a_live_site_left_behind(tmp_path, monkeypatch):
+    import datetime as dt, json, os, sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
+    import watchdog
+    os.makedirs(tmp_path / "site" / "data")
+    json.dump({"meta": {"built": "2027-01-04T22:00Z", "head": "new", "events": 10}}, open(tmp_path / "site" / "data" / "site.json", "w"))
+    monkeypatch.setattr(watchdog, "ROOT", str(tmp_path))
+    opened = []
+    monkeypatch.setattr(watchdog, "issue_once", lambda title, **k: opened.append(title))
+    now = dt.datetime(2027, 1, 5, 3, 0, tzinfo=dt.timezone.utc)
+    assert watchdog.live_site_behind(now, lambda u: {"meta": {"head": "new"}}) is True
+    assert watchdog.live_site_behind(now, lambda u: {"meta": {"head": "old", "built": "2027-01-03T22:00Z", "events": 9}}) is False
+    assert opened and opened[0].startswith("The live site is behind the record")
+    assert watchdog.live_site_behind(dt.datetime(2027, 1, 4, 23, 0, tzinfo=dt.timezone.utc), lambda u: 1 / 0) is None   # still deploying

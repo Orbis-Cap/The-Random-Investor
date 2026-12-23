@@ -60,6 +60,9 @@ jobs:
         continue-on-error: true
         env: { BUTTONDOWN_API_KEY: "${{ secrets.BUTTONDOWN_API_KEY }}", SITE_URL: "${{ vars.SITE_URL }}" }
         run: python3 jobs/notify.py
+      - name: What each listed stock is, by its SEC filings (blank-check shells and funds stay out of the draw)
+        continue-on-error: true   # the draw looks up anything still missing itself, and keeps a stock in when it can't
+        run: python3 jobs/universe.py kinds 5000   # the first run reads every stock (about 20 minutes); later ones only those due again
       - name: Best free AI model changed? Say so (calibration is started deliberately, in parts, not automatically)
         continue-on-error: true
         env:

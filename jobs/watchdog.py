@@ -10,8 +10,8 @@
 Issues carry the label "watchdog", so an issue that was closed is not opened again.
 When a workflow's schedule (its cron) changes, change WATCHED with it: tests/test_backend_edges.py compares the two.
 """
-import datetime as dt, sys, urllib.parse
-from common import github, issue_once
+import datetime as dt, json, os, sys, urllib.parse
+from common import ROOT, get, github, issue_once
 
 GRACE = dt.timedelta(hours=3)
 START = dt.datetime(2026, 12, 11, 12, 0, tzinfo=dt.timezone.utc)   # slots before the watchdog existed are not checked
@@ -63,6 +63,33 @@ def failed(name, url, conclusion):
     issue_once(title, body, "watchdog")
 
 
+def live_site_behind(now=None, fetch=None):
+    """A deploy that Vercel refused (its daily limit) or that failed leaves the live site on an older record while
+    every job looks green. The site's data names the record head it was built from; if the live one differs from
+    main's for more than the grace time, open one issue."""
+    now, fetch = now or dt.datetime.now(dt.timezone.utc), fetch or get
+    try:
+        ours = json.load(open(os.path.join(ROOT, "site", "data", "site.json")))["meta"]
+    except (OSError, ValueError, KeyError):
+        return None
+    built = dt.datetime.fromisoformat(ours["built"].replace("Z", "+00:00"))
+    if now - built < GRACE:
+        return None                       # main's newest build may still be deploying
+    url = (os.environ.get("SITE_URL") or "https://the-random-investor.vercel.app").rstrip("/") + "/data/site.json?watchdog=" + now.strftime("%Y%m%d%H%M")
+    try:
+        live = fetch(url)["meta"]
+    except Exception as e:
+        issue_once("The live site couldn't be reached", label="watchdog", body=f"{url} answered: {str(e)[:300]}")
+        return False
+    if live.get("head") == ours.get("head"):
+        print("ok: the live site shows the record as on main"); return True
+    issue_once(f"The live site is behind the record ({live.get('built', '?')[:10]})", label="watchdog",
+               body=f"The live site was built {live.get('built')} from record entry {live.get('events')}; main was built {ours['built']} from "
+                    f"entry {ours.get('events')}. Most likely Vercel refused or failed the deploy (the free plan allows 100 deploys a day; "
+                    "every push to a branch counts). See the Vercel dashboard's Deployments; a Redeploy of the newest main commit puts it right.")
+    return False
+
+
 def missed(now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     for wf, (name, slots) in WATCHED.items():
@@ -82,3 +109,4 @@ if __name__ == "__main__":
         failed(*sys.argv[2:5])
     else:
         missed()
+        live_site_behind()
