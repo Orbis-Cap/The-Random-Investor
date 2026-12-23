@@ -1,5 +1,6 @@
-"""The draw list holds common stocks only: the exchanges' files also carry ADRs (spelt two ways), preferreds
-(a "$" in the symbol), closed-end funds sold as "Common Stock", bonds, ETNs, structured products and SPACs."""
+"""The draw list holds every listed share and nothing else: the exchanges' files also carry ADRs (spelt two ways),
+preferreds (a "$" in the symbol), bonds, ETNs and structured products, which are left out. Closed-end funds, shells
+(SPACs) and trusts whose shares are "of beneficial interest" are listed shares, so they stay in."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
 import universe
@@ -15,20 +16,11 @@ OUT = {
     "PAC": "Grupo Aeroportuario Del Pacifico, S.A. de C.V. (each representing 10 Series B shares)",
     "MS$F": "Morgan Stanley Dep Shs Rpstg 1/1000th Int Prd Ser F Fxd to Flag",
     "SCE$L": "SCE TRUST VI",
-    "BHV": "BlackRock Virginia Municipal Bond Trust",
-    "EVN": "Eaton Vance Municipal Income Trust Common Stock",
-    "GAB": "Gabelli Equity Trust, Inc. (The) Common Stock",
-    "GAM": "General American Investors, Inc. Common Stock",
-    "SOR": "Source Capital, Inc. Cmn Shs of BI",
     "FNGD": "MicroSectors FANG  Index -3X Inverse Leveraged ETNs due January 8, 2038",
     "ELC": "Entergy Louisiana, Inc. Collateral Trust Mortgage Bonds, 4.875 % Series due September 1, 2066",
     "GJR": "Synthetic Fixed-Income Securities, Inc. STRATS Trust for Procter&Gamble Securities, Series 2006-1",
     "CCZ": "Comcast Holdings ZONES",
     "DDT": "Dillard's Capital Trust I",
-    "LEGO": "Legato Merger Corp. IV Ordinary Shares",
-    "XSLL": "Xsolla SPAC 1 - Class A Ordinary Shares",
-    "CXII": "Churchill Capital Corp XII - Class A Ordinary Shares",
-    "TLNC": "Talon Capital Corp. - Class A Ordinary Shares",
 }
 IN = {
     "TFPM": "Triple Flag Precious Metals Corp. Common Shares",
@@ -43,6 +35,13 @@ IN = {
     "BRK.B": "Berkshire Hathaway Inc. Class B Common Stock",
     "AVD": "American Vanguard Corporation Common Stock ($0.10 Par Value)",
     "OBAI": "Our Bond, Inc. - Common Stock",
+    "BHV": "BlackRock Virginia Municipal Bond Trust",                  # closed-end funds
+    "GAB": "Gabelli Equity Trust, Inc. (The) Common Stock",
+    "SOR": "Source Capital, Inc. Cmn Shs of BI",
+    "LEGO": "Legato Merger Corp. IV Ordinary Shares",                   # blank-check shells
+    "CXII": "Churchill Capital Corp XII - Class A Ordinary Shares",
+    "AMH": "American Homes 4 Rent Common Shares of Beneficial Interest",  # a REIT the old fund filter dropped
+    "PEB": "Pebblebrook Hotel Trust Common Shares of Beneficial Interest",
 }
 
 
