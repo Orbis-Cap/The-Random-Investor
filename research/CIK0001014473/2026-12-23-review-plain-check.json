@@ -1,10 +1,10 @@
 {
  "source": "research/CIK0001014473/2026-12-23-review.json",
- "written": "2026-12-23T16:21Z",
+ "written": "2026-12-23T23:32Z",
  "checked_by": null,
- "statements": 71,
+ "statements": 76,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
  "flagged": {},
  "tries": 0,
- "statements_sha": "cd0b3d7d05790e28"
+ "statements_sha": "b627c8450b8eb669"
 }

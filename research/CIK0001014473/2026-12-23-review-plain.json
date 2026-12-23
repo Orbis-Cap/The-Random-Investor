@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001014473/2026-12-23-review.json",
  "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-23T15:03Z",
+ "written": "2026-12-23T23:31Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
@@ -9,7 +9,8 @@
   "economics": "Pass. VeriSign turns minimal assets into strong yearly cash with almost no reinvestment needed. Its decade-long return on assets, profit per dollar of assets, averaged 38.7%, while typical peers lost 0.9%. It harvests bumper crops every season without ever needing fresh acreage or a new tractor.",
   "management": "Pass. Management keeps clean books, skips splashy acquisitions, and sends surplus cash back to owners. It bought back $2.1 billion of shares over two years and started a dividend, without making a single buyout in five years. Quiet stewards who resist buying shiny toys are scarce in technology.",
   "balance": "Pass. VeriSign carries manageable debt with ample cash on hand and survives a sharp downturn easily. Net debt equals 1.5 years of owner earnings, cash owners could take out yearly, and profit covers interest 14.6 times. Like a cautious homeowner with a modest mortgage and a jar of Treasury bills, it needs no favors from bankers.",
-  "predict": "Pass. Revenue and operating profit rose every year for a decade, never slipping even in pandemic. Registry contracts to 2029 and 2030 carry presumptive renewal rights. An electric meter ticking through calm weather and storms alike."
+  "predict": "Pass. Revenue and operating profit rose every year for a decade, never slipping even in pandemic. Registry contracts to 2029 and 2030 carry presumptive renewal rights. An electric meter ticking through calm weather and storms alike.",
+  "understand": "Pass. VeriSign runs one simple internet address directory where middlemen pay annual fees to keep .com and .net websites listed. Revenue depends on new addresses, renewals, and regulated price steps, with costs of just 32.3% of sales. It reads like a city phone book where every shop must renew its listing to stay open."
  },
  "tags": {
   "moat": "A prepaid toll bridge.",
@@ -17,7 +18,7 @@
   "management": "Cash back, no empire.",
   "balance": "Debt on a leash.",
   "predict": "Steady climb, no slips.",
-  "understand": "Easy to explain"
+  "understand": "One plain phone book."
  },
  "summary": {},
  "long": {
@@ -126,12 +127,27 @@
     "point": "Fewer slices to share",
     "detail": "Over three years, shares, counting employee awards, shrank 13.2% without lender scares, leaving more of a sturdy roof over fewer owners."
    }
+  ],
+  "predict": [
+   {
+    "point": "Unbroken revenue climb",
+    "detail": "Revenue climbed every year from $1,142.2 million in 2016 to $1,656.6 million in 2025 without a single down year."
+   },
+   {
+    "point": "Profitable every single year",
+    "detail": "Operating profit stayed positive in all ten years, rising even during the 2020 pandemic and later interest rate increases."
+   },
+   {
+    "point": "Capped but steady growth",
+    "detail": "Annual revenue growth averaged 4.2% over ten years, traded for contractual price caps that keep shocks small on either side."
+   },
+   {
+    "point": "Boring beats breathtaking",
+    "detail": "A toll road that climbs smoothly by single digits rarely makes headlines, yet it lets patient owners sleep soundly."
+   }
   ]
  },
  "gaps": {},
- "tags_fallback": [
-  "understand"
- ],
  "sources": {
   "understand": [
    {
