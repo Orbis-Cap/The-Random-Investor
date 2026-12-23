@@ -1,5 +1,6 @@
 name: Old site versions
-# Vercel keeps every version of the site it was ever sent. After each upload this keeps the newest six and deletes the rest.
+# Vercel keeps every version of the site it was ever sent. After each upload this keeps
+# the live one and one backup, and deletes the rest.
 on:
   status:   # Vercel reports each upload on its commit
   workflow_dispatch:
