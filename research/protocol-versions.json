@@ -66,6 +66,12 @@
    "sha256": "4e464489b5bc1bdb6737ec9139bc4b9ffaf29efe1a72578b28611a73f4a0b0c3",
    "from": "2026-12-23",
    "note": "Wording only: 5.0 in force, judging date = day the research runs, uncalibrated verdicts marked, 250-word reasoning. No test, step or threshold changed."
+  },
+  {
+   "version": "6.0",
+   "sha256": "b0ebbfea7d2fd8c459429fad41c41a0847cd69e285be8e4455ce143358fcc74f",
+   "from": "2026-12-23",
+   "note": "Companies with more than one kind of listed share: Test 7 per kind from cover-page counts and each kind's earnings per share; unsettled = missing evidence; peers the same; split applied before the purchase re-run; out-of-date figures flagged."
   }
  ]
 }

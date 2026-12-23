@@ -150,7 +150,7 @@ def to_site(res, evs, sample, as_of, head, data):
                                                entry=dict(price=b["price"], asOf=b["date"] + " close", source="sample price" if sample else price_source(evs, cid, b)) if b else None)
                                           for (x, b), said in zip(lots[1:], told[1:])]} if len(lots) > 1 else {}),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
-                          ai=dict(model=base.get("model"), protocol=base.get("protocol"), result=base.get("result"), date=base["date"],
+                          ai=dict(model=base.get("model"), protocol=base.get("protocol"), old_rules=old_rules(base.get("protocol")), result=base.get("result"), date=base["date"],
                                   calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
                                   rerun_reason=plain_reason(base.get("rerun_reason")), review=base.get("review"), done_by=base.get("done_by"),
                                   revised={k: v["revised_from"] for k, v in base["tests"].items() if isinstance(v, dict) and v.get("revised_from")},
@@ -245,12 +245,32 @@ def ai_basis(evs, cid, dec):
     return current_ai(evs, cid, dec["date"])
 
 
+def old_rules(protocol):
+    """A verdict made under an earlier major version of the research rules, whose rules have since changed (protocol
+    section 5): the version it used and the one in force now, so the page can say so. None when it used today's rules."""
+    from common import PROTOCOL_VERSION as now
+    try:
+        v = tuple(int(x) for x in str(protocol).split(".")[:2])
+    except ValueError:
+        return None
+    if not protocol or v >= RULES_FOR_ALL:
+        return None
+    return dict(version=str(protocol), now=now)
+
+
+# The oldest research rules whose tests and steps are still today's for every company (protocol section 5b). 3.2 made every
+# heading's checks what they are now; later major versions changed only things that touch some companies (4.0 the owner's
+# override, 5.0 foreign filers and receipts, 6.0 companies with more than one kind of share), so a verdict from 3.2 on
+# isn't flagged for them. Raise this whenever a new major version changes a test for every company.
+RULES_FOR_ALL = (3, 2)
+
+
 def latest_review(evs, cid, name=None):
     """The newest AI review of a company already decided (protocol section 3), with each bot's calls."""
     v = next((e for e in reversed(evs) if e["type"] == "ai_verdict" and e["id"] == cid and e.get("kind") == "review"), None)
     if not v:
         return None
-    return dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), calibrated=v.get("calibrated"),
+    return dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), old_rules=old_rules(v.get("protocol")), calibrated=v.get("calibrated"),
                 tests=ai_results(v), review=v.get("review"), done_by=v.get("done_by"), research=research_detail(cid, v, name))
 
 

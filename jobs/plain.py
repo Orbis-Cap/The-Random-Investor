@@ -1015,9 +1015,12 @@ def lay_words(text):
     if not t:
         return t
     t = t.replace("**", "").replace("__", "").replace("`", "")
-    t = re.sub(r"\b(?:8-K )?Item 4\.02(?: restatement)?\b", "restatement notice", t)
+    t = re.sub(r"\brestated (?:its accounts )?(?:under|in|per|via|through|with) (?:an? |its )?(?:8-K )?Item 4\.02(?: (?:notice|filing|report|disclosure))?",
+               "restated its accounts", t)
+    t = re.sub(r"\b(?:8-K )?Item 4\.02(?: (?:restatement|non-reliance))?(?: (?:notice|filing|report|disclosure)s?)?\b", "restatement notice", t)
     t = re.sub(r"\bstep-\d+ ", "", t)
-    t = re.sub(r"\bItem (\d+[A-Ca-c]?)(?:\.\d+)?\b", lambda m: ITEM_WORDS.get(m.group(1).lower(), "the annual report"), t)
+    t = re.sub(r"\bItem (\d+[A-Ca-c]?)(?:\.\d+)?\b(?: \(?(?:risk factors|MD&A|management's discussion(?: and analysis)?|financial statements|"
+               r"controls(?: and procedures)?|legal proceedings|business)\)?)?", lambda m: ITEM_WORDS.get(m.group(1).lower(), "the annual report"), t)
     t = re.sub(r"\b([A-C])([1-9])\b", lambda m: "the " + ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"][int(m.group(2)) - 1] + " answer", t)
     t = re.sub(r"\bTest (\d)\b", lambda m: f"the {NAMES[int(m.group(1)) - 1].lower()} heading" if 1 <= int(m.group(1)) <= 7 else "this heading", t)
     t = re.sub(r"\b[Ss]tep \d+'s\b", "The", t)
@@ -1071,7 +1074,7 @@ def lay_words(text):
     t = re.sub(r"(^|[.?!]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
     t = re.sub(r"\bthe Pass\b", "the pass", t)
     t = re.sub(r"\bthe Fail\b", "the fail", t)
-    return t
+    return no_repeats(t)
 
 
 # Plain words for the few terms of art a write-up may still carry: said in full, the way a reader would say it.
@@ -1085,10 +1088,12 @@ PLAIN_TERMS = [(r"\ban (?=ROE|ROIC|ROA|RSU|MD&A|EBITDA|EPS)", "a "),
                (r"\bdrand\b", "the public random-number service"), (r"\bRW[1-4]\b", "the rule"), (r"\bbps\b", "hundredths of a percentage point"),
                (r"\bYoY\b", "from a year earlier"), (r"\bQoQ\b", "from the quarter before"), (r"\bD&A\b", "depreciation"),
                (r"\bcapex\b", "capital spending"), (r"\bcomps\b", "comparable companies"),
-               (r"\bPSU\b", "performance share award"), (r"\b(?:inline )?XBRL\b", "SEC-tagged"),
-               (r"\b(?:8-K )?Item 4\.02\b", "restatement"), (r"\bItem 1A\b", "the risk section"), (r"\bItem 7A?\b", "management's discussion"),
-               (r"\bItem 9A\b", "the controls section"), (r"\bItem 8\b", "the financial statements"), (r"\bItem 1\b(?!\.\d)", "the business section"),
-               (r"\bItem 3\b", "the legal section"), (r"\bForm 4s?\b", "insider trading reports"), (r"\bDEF 14A\b", "the proxy statement"),
+               (r"\bPSU\b", "performance share award"), (r"\b(?:inline )?XBRL(?:[- ]tagged)?\b", "SEC-tagged"),
+               (r"\brestated (?:its accounts )?(?:under|in|per|via|through|with) (?:an? |its )?(?:8-K )?Item 4\.02(?: (?:notice|filing|report|disclosure))?", "restated its accounts"),
+               (r"\b(?:8-K )?Item 4\.02(?: (?:restatement|non-reliance))?(?: (?:notice|filing|report|disclosure)s?)?\b", "restatement notice"), (r"\bItem 1A\b(?: \(?(?:risk factors|risk section)\)?)?", "the risk section"), (r"\bItem 7A?\b(?: \(?(?:MD&A|management's discussion(?: and analysis)?)\)?)?", "management's discussion"),
+               (r"\bItem 9A\b(?: \(?controls(?: and procedures)?(?: section)?\)?)?", "the controls section"), (r"\bItem 8\b(?: \(?financial statements\)?)?", "the financial statements"), (r"\bItem 1\b(?!\.\d)(?: \(?business(?: section)?\)?)?", "the business section"),
+               (r"\bItem 3\b(?: \(?legal proceedings\)?)?", "the legal section"), (r"\bForm 4s? (?:reports?|shows?|lists?|records?) insider (trading|sales|buying|purchases)\b", r"insider trading reports show \1"),
+               (r"\bForm 4s?\b(?: insider(?: trading| sales| buying)?)?(?: (?:filings?|reports?|forms?)\b(?! insider))?", "insider trading reports"), (r"\bDEF 14A\b(?: \(?proxy(?: statement)?\)?)?", "the proxy statement"),
                (r"\b10b5-1\b", "pre-set trading"), (r"\bGAAP\b", "standard accounting"), (r"\bIFRS\b", "international accounting standards")]
 
 
@@ -1139,9 +1144,23 @@ def reader_tidy(text):
     for pat, w in PLAIN_TERMS:
         t = re.sub(pat, w, t)
     t = re.sub(r"\b([Tt]he) the\b", r"\1", t)
-    t = re.sub(r"\b([Aa])n (?=restatement|SEC-tagged)", r"\1 ", t)
+    t = no_repeats(t)
     t = re.sub(r"((?:^|(?<!e\.g)(?<!i\.e)[.?!]\s+))(performance share|share award|return on|management's|restatement|the risk|the business|the legal|the controls|the financial|insider trading|pre-set)",
                lambda m: m.group(1) + m.group(2)[0].upper() + m.group(2)[1:], t)
+    return t
+
+
+def no_repeats(t):
+    """The words a swap of jargon can leave twice taken out ("restatement notice notice", "reports reports"), and a or an
+    put right before the plain words ("an restatement" -> "a restatement", "a SEC-tagged" -> "an SEC-tagged")."""
+    for n in (4, 3, 2):
+        t = re.sub(rf"\b((?:[A-Za-z][\w'&-]*\s+){{{n - 1}}}[A-Za-z][\w'&-]*)(\s+\1\b)+", r"\1", t, flags=re.I)
+    t = re.sub(r"(?i)\b(insider trading reports?) (?:show |list |record )?insider trading\b", r"\1", t)
+    # one word twice: only longer words, so "had had" and "that that" stay as written
+    t = re.sub(r"\b(?!(?:that|had)\b)([A-Za-z][\w'&-]{3,})(\s+\1\b)+", r"\1", t, flags=re.I)
+    t = re.sub(r"\b([Aa])n (?=(?:restatement|risk|standard|share|performance|pre-set|profit|yearly|web|comparable|depreciation|"
+               r"capital|free|overhead|management|the|legal|controls|business|proxy)\b)", r"\1 ", t)
+    t = re.sub(r"\b([Aa]) (?=(?:SEC|insider|international|earnings|annual|overhead|item)\b)", r"\1n ", t)
     return t
 
 
@@ -1215,7 +1234,36 @@ def facts_for(path):
     desc = str(secs.get("item_1") or next((v for v in secs.values() if v), "") or "")
     return dict(span=span, sales_years=len(yrs("revenue")), first=(yrs(longest) or [None])[0], last=(yrs(longest) or [None])[-1],
                 interest_cover=ic if isinstance(ic, (int, float)) else None, history=h, metrics=m, description=desc,
-                name=(pack.get("company") or {}).get("name"))
+                name=(pack.get("company") or {}).get("name"), notes=pack.get("history_notes") or {})
+
+
+def _ratio_by_year(h, top, bottom):
+    """A yearly ratio from two yearly figures, {year: share}, only where both are there and the bottom isn't zero."""
+    a, b = h.get(top) or {}, h.get(bottom) or {}
+    return {y: a[y] / b[y] for y in sorted(set(a) & set(b)) if isinstance(a[y], (int, float)) and isinstance(b[y], (int, float)) and b[y]}
+
+
+def _margins(f):
+    """Each margin the figures give: name -> (by year, average in the pack or None)."""
+    h, m = f.get("history") or {}, f.get("metrics") or {}
+    gp = "gross_profit" if h.get("gross_profit") else "gross_profit_calc"
+    return {"gross": (_ratio_by_year(h, gp, "revenue"), m.get("gross_margin_10y_avg")),
+            "operating": (_ratio_by_year(h, "operating_income", "revenue"), m.get("operating_margin_10y_avg"))}
+
+
+def _share_changes(f):
+    """The share count's change in each year against the year before, {year: share}."""
+    sh = {y: v for y, v in sorted(((f.get("history") or {}).get("diluted_shares") or {}).items()) if isinstance(v, (int, float)) and v}
+    ys = list(sh)
+    return {ys[i]: sh[ys[i]] / sh[ys[i - 1]] - 1 for i in range(1, len(ys))}
+
+
+def _cash_owner_earnings(f):
+    note = (f.get("notes") or {}).get("owner_earnings") or ""
+    return bool(re.match(r"\s*operating cash flow", str(note), re.I))
+
+
+AVERAGE_WORDS = r"\b(?:average|averag|avg|mean|median|typical|typically|over (?:the )?(?:last|past|\w+) |across|\d+-year|\w+-year|years? of)"
 
 
 def claim_problems(text, facts=None):
@@ -1249,7 +1297,67 @@ def claim_problems(text, facts=None):
                                                        r"|\bno interest (?:cost|expense|bill|payments?)\b|\bpays no interest\b|\bzero interest\b", t, re.I):
         errs.append(f"calls interest cover infinite or says there is no interest cost, but the figures give interest cover of "
                     f"{f['interest_cover']:.1f} times")
+    errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f)
     return errs
+
+
+def _average_as_latest(t, f):
+    """A margin given without saying it is an average, when the figure is the average and the latest year differs."""
+    errs = []
+    for name, (by_year, avg) in _margins(f).items():
+        if not by_year or not isinstance(avg, (int, float)):
+            continue
+        last_y = max(by_year)
+        latest, avg_p = by_year[last_y] * 100, avg * 100
+        for m in re.finditer(rf"\b{name} margins?\b(?:[^.;%]|\.(?=\d)){{0,60}}?(-?\d+(?:\.\d+)?)\s?%|(-?\d+(?:\.\d+)?)\s?%\s+{name} margins?\b", t, re.I):
+            x = float(m.group(1) or m.group(2))
+            around = t[max(0, m.start() - 40):m.end() + 15]
+            if abs(x - avg_p) <= 0.15 and abs(x - latest) > 1 and not re.search(AVERAGE_WORDS, around, re.I):
+                errs.append(f"gives the {name} margin as {x:g}% without saying it is the average of the years of figures; "
+                            f"the latest year, {last_y}, was {latest:.1f}%")
+    return errs
+
+
+def _share_year_cause(t, f):
+    """A rise in the share count put down to one year, when the figures show most of it came in another."""
+    ch = _share_changes(f)
+    if len(ch) < 2:
+        return []
+    three = (f.get("metrics") or {}).get("diluted_share_change_3y")
+    errs = []
+    for sent in re.split(r"(?<=[.?!])\s+", t):
+        pcts = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s?%", sent)]
+        about_shares = re.search(r"\b(?:share count|shares? outstanding|number of shares|diluted shares|dilution|new shares|more shares|"
+                                 r"shares? (?:rose|grew|increased|went up|jumped))\b", sent, re.I) and not re.search(r"\bshare price\b", sent, re.I)
+        matches_three = isinstance(three, (int, float)) and any(abs(x - three * 100) <= 0.15 for x in pcts)
+        if not (about_shares or matches_three) or not re.search(r"\b(?:ris(?:e|es|ing)|rose|increase|grew|growth|jump|came from|stems? from|"
+                                                                r"due to|because of|caused by|driven by|from an?|after)\b", sent, re.I):
+            continue
+        yrs = sorted(set(re.findall(r"\b(20\d\d|19\d\d)\b", sent)))
+        if len(yrs) != 1 or re.search(r"\b(?:since|between|from \d{4}|to \d{4}|through|until|by \d{4})\b", sent, re.I):
+            continue
+        y = yrs[0]
+        ups = {k: v for k, v in ch.items() if v > 0}
+        if not ups or y not in ch:
+            continue
+        top = max(ups, key=ups.get)
+        if top != y and ch[y] < ups[top] / 3:
+            errs.append(f"puts the rise in the share count down to {y}, but the figures show the share count changed "
+                        f"{ch[y] * 100:+.1f}% in {y} and {ups[top] * 100:+.1f}% in {top}, where most of the rise came")
+    return errs
+
+
+def _owner_earnings_writedown(t, f):
+    """Owner earnings said to include a write-down, when they are worked out from cash, which a write-down doesn't touch."""
+    if not _cash_owner_earnings(f):
+        return []
+    w = r"(?:write-?downs?|write-?offs?|impairments?)"
+    c = r"(?:[^.;]|\.(?=\d))"   # any character within the sentence, a decimal point included
+    if re.search(rf"\bowner earnings\b{c}{{0,90}}\b(?:includ\w*|after|reflect\w*|hit by|reduced by|dragged|weighed|lowered|cut)\b{c}{{0,50}}\b{w}"
+                 rf"|\b{w}\b{c}{{0,60}}\b(?:in|from|lowered|cut|reduced|dragged down|hit)\b{c}{{0,30}}\bowner earnings\b", t, re.I):
+        return ["says owner earnings include a write-down, but here they are worked out from cash (operating cash flow minus "
+                "capital spending), which a write-down doesn't change"]
+    return []
 
 
 def without_wrong_sentences(text, facts):
@@ -1271,10 +1379,27 @@ def facts_text(f):
         if v:
             lines.append(f"{FIGURE_NAMES.get(k, k.replace('_', ' '))} by year: " + ", ".join(f"{y}: {_money(x, '') if isinstance(x, (int, float)) and abs(x) >= 1e6 else x}"
                                                                                        for y, x in sorted(v.items())))
+    for name, (by_year, avg) in _margins(f).items():
+        if by_year:
+            lines.append(f"{name} margin by year (worked out): " + ", ".join(f"{y}: {v * 100:.1f}%" for y, v in by_year.items())
+                         + (f"; average of these years {avg * 100:.1f}% (an average, not the latest year)" if isinstance(avg, (int, float)) else ""))
+    ch = _share_changes(f)
+    if ch:
+        lines.append("share count change against the year before: " + ", ".join(f"{y}: {v * 100:+.1f}%" for y, v in ch.items()))
+    note = (f.get("notes") or {}).get("owner_earnings")
+    if note:
+        lines.append("how owner earnings are worked out: " + str(note)
+                     + (" (cash figures, so write-downs and other non-cash charges are not in them)" if _cash_owner_earnings(f) else ""))
+    span = f.get("span") or 0
     for k, v in (f.get("metrics") or {}).items():
         if v is None or isinstance(v, (dict, list)):
             continue
-        lines.append(f"{k.replace('_', ' ')}: {round(v, 4) if isinstance(v, float) else v}")
+        label = k.replace("_", " ")
+        if span and re.search(r"_10y_", k):
+            label = label.replace("10y", f"over the {span} years of figures,") + " (not the latest year)"
+        elif re.search(r"_3y$", k):
+            label = label.replace(" 3y", ", over the last three years (not one year)")
+        lines.append(f"{label}: {round(v, 4) if isinstance(v, float) else v}")
     lines.append("Business description (the company's own words, the start of its annual report):\n" + re.sub(r"\s+", " ", f.get("description") or "(none)")[:6000])
     return "\n".join(lines)
 
