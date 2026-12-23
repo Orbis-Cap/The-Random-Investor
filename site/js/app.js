@@ -1033,7 +1033,8 @@ function srcItems(list) {
       out.push(j - i >= 2 ? `${n[i]} to ${n[j]}` : j > i ? `${n[i]}, ${n[j]}` : `${n[i]}`); i = j; }
     const other = [...s].filter(p => !Number.isFinite(Number(p)));
     return [...out, ...other].map(esc).join(", "); };
-  return [...docs.values()].map(d => `${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.label)}</a>` : esc(d.label)}`
+  // a document with a link first; "worked out by TRI" (no link, no place) last, as a plain line with nothing after it
+  return [...docs.values()].sort((a, b) => !a.url - !b.url).map(d => { for (const [w, e] of d.places) if (!w && !e.what.length && !e.pages.size) d.places.delete(w); return d; }).map(d => `${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.label)}</a>` : esc(d.label)}`
     + ([...d.places].length ? ": " + [...d.places].map(([w, e]) => (w ? esc(w) : "") + (e.what.length ? ` (${e.what.map(esc).join("; ")})` : "")
       + (e.pages.size ? `${w || e.what.length ? ", " : ""}p. ${pages(e.pages)}` : "")).filter(Boolean).join("; ") : ""));
 }

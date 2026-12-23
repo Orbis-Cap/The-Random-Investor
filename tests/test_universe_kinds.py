@@ -7,9 +7,11 @@ def test_shells_and_funds_are_known_by_their_sec_filings(tmp_path, monkeypatch):
     monkeypatch.setattr(universe.time, "sleep", lambda s: None)
     tick = {"0": dict(ticker="CEPO", cik_str=1), "1": dict(ticker="PDCC", cik_str=2), "2": dict(ticker="VRSN", cik_str=3),
             "3": dict(ticker="BRK-B", cik_str=4), "4": dict(ticker="ARCC", cik_str=5)}
-    subs = {1: dict(sic="6770", filings=dict(recent=dict(form=["10-K"]))), 2: dict(sic="", filings=dict(recent=dict(form=["N-CSR", "NPORT-P"]))),
-            3: dict(sic="7370", filings=dict(recent=dict(form=["10-K", "8-K"]))), 4: dict(sic="6331", filings=dict(recent=dict(form=["10-K"]))),
-            5: dict(sic="", filings=dict(recent=dict(form=["10-K", "N-2", "N-54A", "40-17G"])))}
+    def f(*forms):
+        return dict(recent=dict(form=list(forms), filingDate=["2026-11-30"] * len(forms)))
+    subs = {1: dict(sic="6770", filings=f("10-K")), 2: dict(sic="", filings=f("N-CSR", "NPORT-P")),
+            3: dict(sic="7370", filings=f("10-K", "8-K", "N-PX")), 4: dict(sic="6331", filings=f("10-K")),
+            5: dict(sic="", filings=f("10-K", "N-2", "N-54A", "40-17G"))}
     calls = []
     def fetch(url):
         calls.append(url)
@@ -44,3 +46,16 @@ def test_a_draw_never_uses_a_list_the_check_could_not_cover(tmp_path, monkeypatc
     import pytest
     with pytest.raises(RuntimeError, match="unchecked list"):
         universe.freeze(live=True)
+
+
+def test_an_institutional_manager_is_not_a_fund_and_old_entries_are_read_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(universe, "SEC_KINDS", str(tmp_path / "k.json"))
+    now = "2026-12-23"
+    assert universe.kind_from("5961", {"N-PX": "2026-08-30"}, now) == "company"       # Amazon files N-PX as a manager
+    assert universe.kind_from("6199", {"N-54A": "2001-01-01", "N-54C": "2019-01-01"}, now) == "company"   # a withdrawn BDC election
+    assert universe.kind_from("", {"N-CSR": "2026-09-01", "NPORT-P": "2026-11-29"}, now) == "fund"
+    assert universe.kind_from("6798", {"N-CSR": "2021-03-01", "N-2": "2020-01-01"}, now) == "company"   # a fund that became a REIT
+    json.dump({"AMZN": dict(cik="1", kind="fund", sic="5961", checked=now),
+               "SELF": dict(cik="3", kind="fund", sic="6798", forms=["N-CSR"], checked=now),
+               "PDCC": dict(cik="2", kind="fund", sic="", forms={"N-CSR": "2026-09-01"}, checked=now)}, open(universe.SEC_KINDS, "w"))
+    assert list(universe.load_kinds()) == ["PDCC"]            # entries without dated forms are read again

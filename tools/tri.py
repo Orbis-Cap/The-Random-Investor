@@ -397,6 +397,8 @@ def research_detail(cid, ver, name=None):
             for x in holder.get("sources") or []:
                 if isinstance(x, dict) and x.get("where"):
                     x["where"] = where(x["where"])
+                if isinstance(x, dict) and x.get("label"):   # dates as people write them: "filed February 5, 2026"
+                    x["label"] = re.sub(r"\b(\d{4})-(\d{2})-(\d{2})\b", lambda m: long_date(m.group(0)), str(x["label"]))
         for b in t.get("bots", []):
             if b.get("working"):
                 w = fmt(b.pop("working"))
@@ -424,6 +426,17 @@ def research_detail(cid, ver, name=None):
                     e["pending"] = True
     # Nothing that contradicts the figures, the company's own account or another bot reaches the page (plain.fact_check)
     summary_held = hold_back(tests, os.path.join(ROOT, f))
+    # The price test is worked out by the script, not the AI: its two numbers are said under the Valuation heading too
+    t7 = ver.get("test7") or pack.get("test7") or {}
+    if t7.get("price") and t7.get("conservative_value_per_share") and t7.get("result") in ("pass", "fail"):
+        line = (f"The share price, ${t7['price']:,.2f}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
+                f"a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
+        v = tests.get(TEST_KEYS[6])
+        if v is None:
+            tests[TEST_KEYS[6]] = dict(result=t7["result"], plain=f"{t7['result'].capitalize()}. {line}", from_rule=True)
+        elif v.get("plain") and f"{t7['price']:,.2f}" not in v["plain"]:
+            first, _, rest = v["plain"].partition(" ")
+            v["plain"] = f"{first} {line} {rest}".strip()
     # The researcher worked blind; a reader sees the real names, and no markdown
     readable = for_readers(dict(summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
                                 plain_summary=(not summary_held and plain.get("summary")) or summary_by_rule(tests, ver.get("result") or comb.get("overall"), ver.get("test7") or pack.get("test7")), review=r.get("review")), f, r, pack, name)
@@ -441,6 +454,15 @@ REASON_WORDS = [(r"\bthe 40-F reader and the company-website reader existed\b", 
                 (r"\bannual-report text\b", "annual report to read"), (r"\bno annual report text\b", "no annual report to read"),
                 (r"\b(?:evidence )?pack\b", "the figures"), (r"\bscripts?\b", "the calculations"), (r"\bprotocol\b", "rules"),
                 (r"\bOwner chose\b", "The owner chose")]
+
+
+def long_date(d):
+    import datetime as _dt
+    try:
+        x = _dt.date.fromisoformat(str(d)[:10])
+    except ValueError:
+        return str(d)
+    return f"{x.strftime('%B')} {x.day}, {x.year}"
 
 
 def plain_reason(t):
@@ -874,7 +896,8 @@ def price_source(evs, cid, rnd):
     return who or "not recorded"
 
 
-US_EXCHANGES = (("GLOBAL SELECT", "Nasdaq Global Select Market"), ("GLOBAL MARKET", "Nasdaq Global Market"), ("CAPITAL MARKET", "Nasdaq Capital Market"),
+# Nasdaq's tiers (Global Select, Global, Capital) are one exchange: the page names the exchange, not the tier
+US_EXCHANGES = (("GLOBAL SELECT", "Nasdaq"), ("GLOBAL MARKET", "Nasdaq"), ("CAPITAL MARKET", "Nasdaq"),
                 ("NYSE AMERICAN", "NYSE American"), ("NYSE MKT", "NYSE American"), ("NYSE ARCA", "NYSE Arca"), ("NASDAQ", "Nasdaq"),
                 ("NEW YORK STOCK EXCHANGE", "NYSE"), ("NYSE", "NYSE"), ("CBOE", "Cboe BZX"), ("BATS", "Cboe BZX"), ("IEX", "IEX"),
                 ("TXSE", "Texas Stock Exchange"), ("TEXAS STOCK EXCHANGE", "Texas Stock Exchange"))
@@ -1072,7 +1095,7 @@ def card_lines(ver):
     pf = os.path.join(ROOT, re.sub(r"\.json$", "-plain.json", ver.get("file") or "")) if ver.get("file") else ""
     tests = (json.load(open(pf, encoding="utf-8")).get("tests") or {}) if pf and os.path.exists(pf) else {}
     out = {}
-    held = {}
+    held = set()
     if pf and os.path.exists(pf):   # a line the fact check flagged, or a rule proves wrong, is not shown here either
         src = os.path.join(ROOT, ver["file"])
         try:
@@ -1087,8 +1110,8 @@ def card_lines(ver):
         txt = "" if f"plain.{k}.short" in held else (tests.get(k) or "")
         sents = re.split(r"(?<=[.?!])\s+", txt.strip())
         line = next((x for x in sents[1:] if x), "") if sents and re.match(r"^\W*(pass|fail)\b", sents[0], re.I) else (sents[0] if sents else "")
-        if pf and os.path.exists(pf) and _plain.claim_problems(line, facts):
-            line = ""
+        if pf and os.path.exists(pf) and _plain.claim_problems(txt, facts):   # proven wrong: no line, not even the one-liner
+            held.add(f"plain.{k}.short"); line = ""
         if not line and "unchecked" not in held and f"plain.{k}.short" not in held:
             raw = t.get("one_liner", "")
             line = "" if any(re.search(p, raw, re.I) for p in _plain.JARGON + _plain.INTERNALS) or (pf and os.path.exists(pf) and _plain.claim_problems(raw, facts)) else raw
