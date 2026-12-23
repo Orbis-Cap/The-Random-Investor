@@ -132,7 +132,7 @@ def main(on=None):
         if key not in sent and issue_once(title, body):
             sent[key] = on
     for p in pending(happened(), on):
-        ai = "The AI verdict is in; it needs the owner's Accept or Override." if p["has_ai"] else "No AI verdict yet: run the research job, or use the manual path on /admin."
+        ai = "The AI verdict is in; it needs the owner's Accept or Override." if p["has_ai"] else "No AI verdict yet: run the research job, or use the manual path on the owner desk."
         if p["left"] < 0:
             key, title = f"missed|{p['id']}|{p['drawn']}", f"Decision still open after {WINDOW} days: {p['ticker']} (drawn {p['drawn']})"
             body = f"{p['name']} has no owner decision yet; the {WINDOW} days ended on {p['closes']}.\n{ai}\nYou can still accept or override. The decision counts from the day you record it."
