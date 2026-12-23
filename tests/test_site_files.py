@@ -19,3 +19,9 @@ def test_page_list_for_search_engines():
     assert "" in pages
     for p in pages:
         assert (SITE / f"{p or 'index'}.html").is_file(), p
+
+
+def test_story_sheet_scrolls_on_phones():
+    """On phones every scroller inside a tab grows to its content, except the story sheet: it lies over the home page and scrolls by itself."""
+    css = (SITE / "css" / "site.css").read_text(encoding="utf-8")
+    assert ".portrait .panel .scroller:not(.table-wrap,.sheet-body)" in css
