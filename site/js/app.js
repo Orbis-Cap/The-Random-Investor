@@ -1008,7 +1008,7 @@ function botReviewBlock(p) {
   const rows = CRITERIA.filter(([k]) => k !== "valuation").map(([k, t]) =>
     `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs"><p class="note">Loading…</p></div></article>`).join("");
   return `<section class="verdict bot-review"><h4 class="sub-h">The bots' latest review</h4>
-    <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${chip(V.result)}. It is advice; my decisions are the ones that count.${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
+    <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${chip(V.result)}. It is advice; my decisions are the ones that count.${V.old_rules ? ` This review used an earlier version of my research rules (${esc(V.old_rules.version)}; today's is ${esc(V.old_rules.now)}), so a heading may rest on a rule that has since changed. It will be researched again under today's rules.` : ""}${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
     <div class="vs">${rows}</div></section>`;
 }
 function fillBotReview(r) {
@@ -1050,10 +1050,12 @@ function verdictBlock(p) {
   // "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free" -> "Nemotron 3 Ultra"
   const niceModel = TRI_ENTRY.model;
   const models = A ? [...new Set(String(A.model || "").split(",").map(niceModel).filter(Boolean))] : [];
+  // A verdict made under older research rules says so, since one of its headings may rest on a rule that has since changed
+  const oldRules = R => R?.old_rules ? ` This research used an earlier version of my research rules (${esc(R.old_rules.version)}; today's is ${esc(R.old_rules.now)}). Some rules have changed since, so a heading may rest on a rule that no longer applies. It will be researched again under today's rules.` : "";
   const head = `<div class="verdict-head">
     <div class="vh-calls">${mini(RV ? "AI's latest review" : "AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${RV ? "" : flag(p.agreement)}</div>
     <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
-    <p class="note">${A && !RV ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}${!A || RV ? ", before any AI verdict was made" : ""}. ` : "Nothing is bought until I decide. "}${RV ? `The four bots reviewed it on ${esc(shortDate(RV.date))} with its newest filings; their calls and full review are below. It is advice; my decision is the one that counts. ` : ""}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
+    <p class="note">${A && !RV ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}${!A || RV ? ", before any AI verdict was made" : ""}. ` : "Nothing is bought until I decide. "}${A && !RV ? oldRules(A) : ""}${RV ? `The four bots reviewed it on ${esc(shortDate(RV.date))} with its newest filings; their calls and full review are below. It is advice; my decision is the one that counts. ` : ""}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
   const runs = String(A?.model || "").split(",").filter(Boolean).length, still = A?.calibrated === false ? ", still being tested on past companies" : "";
   const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">${A.done_by?.length ? `${doneNote(A.done_by)}${still ? ` ${models.length > 1 ? "These models are" : "This model is"} still being tested on past companies.` : ""}` : models.length > 1
     ? `Judged by ${esc(andList(models))}${still}.`

@@ -30,7 +30,10 @@ def test_rule_leaves_true_and_forward_looking_statements_alone():
         assert plain.claim_problems(t, f) == [], t
     v = plain.facts_for(os.path.join(FIX, VRSN))
     assert v["span"] == 10
-    assert all(not plain.claim_problems(s["text"], v) for s in plain.statements(os.path.join(FIX, VRSN)))
+    flagged = {s["id"]: plain.claim_problems(s["text"], v) for s in plain.statements(os.path.join(FIX, VRSN))}
+    flagged = {k: e for k, e in flagged.items() if e}
+    # the one statement a rule proves wrong: the ten-year average gross margin given as if it were today's (critic 97)
+    assert list(flagged) == ["review.moat.long.4"] and "latest year, 2025, was 88.2%" in flagged["review.moat.long.4"][0]
 
 
 def test_reader_tidy_rounds_and_says_it_plainly():
@@ -72,9 +75,9 @@ def test_fact_check_flags_sends_back_and_the_page_holds_back(tmp_path, monkeypat
     monkeypatch.setattr(plain, "_ask", fake_ask)
     monkeypatch.setenv("TRI_PAUSE", "0")
     redo = plain.fact_check(p, "VeriSign")
-    assert list(redo) == [("buffett", "economics")] and len(asked) == 1
+    assert sorted(redo) == [("buffett", "economics"), ("review", "moat")] and len(asked) == 1   # review.moat: the rule (critic 97)
     saved = json.load(open(plain.check_file(p)))
-    assert list(saved["flagged"]) == [target["id"]] and saved["flagged"][target["id"]]["sha"]
+    assert sorted(saved["flagged"]) == sorted([target["id"], "review.moat.long.4"]) and saved["flagged"][target["id"]]["sha"]
     # sent back: the heading leaves the bot's file, and its next request carries the reason
     plain._FEEDBACK.update(redo)
     try:

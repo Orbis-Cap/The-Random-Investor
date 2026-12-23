@@ -51,3 +51,45 @@ def test_ratios_stay_ratios_and_tiny_shares_never_show_as_zero():
     assert "0.004%" in plain.lay_words("held 0.00004 of the stock")
     assert "21.5%" in plain.lay_words("margin was 0.215")
     assert "4.9% of diluted shares" in plain.reader_tidy("Insiders own 0.049 of diluted shares")
+
+
+def test_rewording_never_doubles_words():
+    import plain
+    cases = {"The company restated under Item 4.02.": "The company restated its accounts.",
+             "An Item 4.02 restatement was filed.": "A restatement notice was filed.",
+             "No 8-K Item 4.02 notice.": "No restatement notice.",
+             "Form 4 insider trading filings show sales.": "Insider trading reports show sales.",
+             "Insider trading reports insider trading.": "Insider trading reports.",
+             "XBRL tagged data": "SEC-tagged data",
+             "the Item 1A risk factors": "The risk section"}
+    for raw, want in cases.items():
+        assert plain.reader_tidy(raw) == want, (raw, plain.reader_tidy(raw))
+    assert plain.reader_tidy("He had had enough.") == "He had had enough."
+
+
+def test_rules_catch_wrong_years_causes_and_averages():
+    import plain
+    f = {"span": 5, "sales_years": 5, "first": "2021", "last": "2025",
+         "history": {"revenue": {"2021": 150, "2022": 152, "2023": 204, "2024": 269, "2025": 389},
+                     "gross_profit_calc": {"2021": 83, "2022": 87, "2023": 102, "2024": 155, "2025": 263},
+                     "diluted_shares": {"2021": 146.9, "2022": 156.0, "2023": 199.5, "2024": 201.3, "2025": 204.1}},
+         "metrics": {"gross_margin_10y_avg": 0.576, "diluted_share_change_3y": 0.309},
+         "notes": {"owner_earnings": "operating cash flow - capital spending for every year"}}
+    assert plain.claim_problems("The company's gross margin sits at 57.6%, under the peer median of 71.0%.", f)
+    assert not plain.claim_problems("The five-year average gross margin of 57.6% trails peers.", f)
+    assert not plain.claim_problems("Gross margin was 67.6% in 2025.", f)
+    assert plain.claim_problems("The 30.9% rise stems from a 2025 purchase.", f)
+    assert not plain.claim_problems("Most new shares came in 2023, with a purchase.", f)
+    assert not plain.claim_problems("The share count rose 30.9% from 2022 to 2025.", f)
+    assert plain.claim_problems("Average owner earnings of $69.7 million include a $148 million impairment.", f)
+    assert not plain.claim_problems("A $148.0 million impairment in 2024 turned a profit into a loss.", f)
+    f["notes"] = {"owner_earnings": "net income + depreciation - capital spending"}
+    assert not plain.claim_problems("Average owner earnings of $69.7 million include a $148 million impairment.", f)
+    text = plain.facts_text(f)
+    assert "gross margin by year" in text and "not the latest year" in text and "write-downs" not in text
+
+
+def test_page_says_when_older_rules_were_used():
+    import tri
+    assert tri.old_rules("2.5") == {"version": "2.5", "now": __import__("common").PROTOCOL_VERSION}
+    assert tri.old_rules("3.2") is None and tri.old_rules("5.1") is None and tri.old_rules(None) is None
