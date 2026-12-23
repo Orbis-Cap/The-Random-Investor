@@ -44,8 +44,11 @@ FILTER_VERSION = "2026-12-22"
 # marked "bdc" by its N-54A election and stays in the draw. What each listed company is, by its SEC filings, is kept here
 # and refreshed every night, so the draw only has to look up the few that listed since.
 SEC_KINDS = os.path.join(ROOT, "data", "universe", "sec-kinds.json")
-FUND_FORMS = {"N-CSR", "N-CSRS", "NPORT-P", "N-CEN", "N-30D", "N-PX"}
-BDC_FORMS = {"N-54A", "N-54C", "N-6F"}
+# N-PX is NOT a fund form: since 2024 every institutional manager files it (banks, insurers, Amazon, Nvidia), and N-54C
+# withdraws a BDC election. Each entry keeps the forms of these kinds it saw, so a change here re-sorts without a re-read.
+FUND_FORMS = {"N-CSR", "N-CSRS", "NPORT-P", "N-CEN", "N-30D"}
+BDC_FORMS = {"N-54A"}
+SEEN_FORMS = FUND_FORMS | BDC_FORMS | {"N-54C", "N-PX", "N-2"}
 UNCHECKED_MAX = 0.02   # a draw refuses a list with more than this share of stocks the SEC table couldn't vouch for
 SHELL_SIC = {"6770"}
 STALE_DAYS = 30      # a shell that found its company changes its industry code, so each entry is read again after this
@@ -53,10 +56,28 @@ STALE_DAYS = 30      # a shell that found its company changes its industry code,
 
 def kind_of(sub):
     """'shell', 'fund', 'bdc' (kept in) or 'company', from a company's SEC submissions record."""
-    if str(sub.get("sic") or "") in SHELL_SIC:
+    return kind_from(str(sub.get("sic") or ""), forms_of(sub))
+
+
+def forms_of(sub):
+    return sorted(set((sub.get("filings", {}).get("recent", {}) or {}).get("form") or []) & SEEN_FORMS)
+
+
+def kind_from(sic, forms):
+    forms = set(forms)
+    if sic in SHELL_SIC:
         return "shell"
-    forms = set((sub.get("filings", {}).get("recent", {}) or {}).get("form") or [])
-    return "fund" if forms & FUND_FORMS else "bdc" if forms & BDC_FORMS else "company"
+    return "fund" if forms & FUND_FORMS else "bdc" if forms & BDC_FORMS and "N-54C" not in forms else "company"
+
+
+def load_kinds():
+    """The saved table. An entry saved before entries kept their forms is read again (its kind may rest on a form that
+    no longer counts); one that has them is re-sorted under the current rules."""
+    try:
+        kinds = json.load(open(SEC_KINDS))
+    except (OSError, ValueError):
+        return {}
+    return {t: dict(v, kind=kind_from(v.get("sic", ""), v["forms"])) for t, v in kinds.items() if "forms" in v}
 
 
 def sec_ciks(fetch=None):
@@ -69,10 +90,7 @@ def refresh_kinds(tickers, limit, fetch=None, now=None, ciks=None):
     """Look up what each ticker is, newest listings and oldest lookups first, up to limit SEC requests (they allow ten a
     second; this keeps under eight). Saves and returns the table {ticker: {cik, kind, sic, checked}}."""
     fetch, now = fetch or get, now or dt.date.today().isoformat()
-    try:
-        kinds = json.load(open(SEC_KINDS))
-    except (OSError, ValueError):
-        kinds = {}
+    kinds = load_kinds()
     ciks = ciks or sec_ciks(fetch)
     old = (dt.date.fromisoformat(now) - dt.timedelta(days=STALE_DAYS)).isoformat()
     todo = sorted((t for t in tickers if t in ciks and (t not in kinds or kinds[t].get("cik") != ciks[t] or kinds[t]["checked"] < old)),
@@ -83,7 +101,7 @@ def refresh_kinds(tickers, limit, fetch=None, now=None, ciks=None):
         except Exception as e:
             print(f"{t}: SEC lookup failed ({e}); tried again next time")
             continue
-        kinds[t] = dict(cik=ciks[t], kind=kind_of(sub), sic=str(sub.get("sic") or ""), checked=now)
+        kinds[t] = dict(cik=ciks[t], kind=kind_of(sub), sic=str(sub.get("sic") or ""), forms=forms_of(sub), checked=now)
         time.sleep(0.13)
     for t in [t for t in kinds if t not in tickers]:
         del kinds[t]                       # no longer listed
@@ -102,10 +120,7 @@ def sec_filter(u, limit=400, fetch=None):
         ciks = sec_ciks(fetch)
         kinds = refresh_kinds(u, limit, fetch, ciks=ciks)
     except Exception as e:
-        try:
-            kinds = json.load(open(SEC_KINDS))
-        except (OSError, ValueError):
-            kinds = {}
+        kinds = load_kinds()
         print("SEC lookup failed:", e)
     out = {t: kinds[t]["kind"] for t in u if kinds.get(t, {}).get("kind") in ("shell", "fund")}
     kept = {t: n for t, n in u.items() if t not in out}
