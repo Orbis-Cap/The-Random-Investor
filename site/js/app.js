@@ -660,15 +660,16 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
   $("#cRules").innerHTML = $("#houseRules").innerHTML;   // on phones the side panel sits below every comment
   let opened = performance.now(), live = false, cur = "general", votes = {};
   const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "") ?? d; } catch { return d; } };
-  const mine = store("tri-votes", {});
-  const nameKept = () => { try { return localStorage.getItem("tri-name") || ""; } catch { return ""; } };   // which way this browser voted, so the button shows it
+  const mine = store("tri-votes", {});   // which way this browser voted, so the button shows it
+  const told = store("tri-reports", {});   // what this browser has reported
+  const nameKept = () => { try { return localStorage.getItem("tri-name") || ""; } catch { return ""; } };
   const thumb = up => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" ${up ? "" : 'style="transform:rotate(180deg)"'}><path fill="currentColor" d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10a2 2 0 0 0 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7.1c.1-.2.2-.5.2-.7v-2z"/></svg>`;
   const item = (c, kids = "") => {
     const t = votes[c.id] || {u: 0, d: 0}, my = mine[c.id] || 0;
     const btn = (v, n, lab) => live ? `<button type="button" class="c-vote" data-v="${v}" aria-pressed="${my === v}" aria-label="${lab}, ${n} so far">${thumb(v === 1)}<span>${n}</span></button>`
       : `<span class="c-vote off" aria-label="${lab}: ${n}">${thumb(v === 1)}<span>${n}</span></span>`;
     return `<article class="c-item${c.parent ? " c-reply" : ""}" data-cid="${esc(c.id)}"><div class="c-meta"><b>${esc(c.name)}</b> · ${esc(shortDate(String(c.at).slice(0, 10)))}</div><p>${esc(c.body)}</p>
-      <div class="c-acts">${btn(1, t.u, "Thumbs up")}${btn(-1, t.d, "Thumbs down")}${live && !c.parent ? `<button type="button" class="c-rbtn linkish" data-reply="${esc(c.id)}">Reply</button>` : ""}<span class="c-note" role="status"></span></div>${kids}</article>`;
+      <div class="c-acts">${btn(1, t.u, "Thumbs up")}${btn(-1, t.d, "Thumbs down")}${live && !c.parent ? `<button type="button" class="c-rbtn linkish" data-reply="${esc(c.id)}">Reply</button>` : ""}${live ? `<button type="button" class="c-rbtn linkish" data-report aria-label="Report the comment by ${esc(c.name)}"${told[c.id] ? " disabled>Reported" : ">Report"}</button>` : ""}<span class="c-note" role="status"></span></div>${kids}</article>`;
   };
   const draw = list => {
     // Unfinished replies survive a redraw
@@ -714,7 +715,7 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
   });
   // Thumbs up / down: one per comment per person; a second press on the same thumb takes it back
   $("#cList").addEventListener("click", async e => {
-    const b = e.target.closest(".c-vote[data-v]"), rb = e.target.closest("[data-reply]"), cancel = e.target.closest("[data-cancel]");
+    const b = e.target.closest(".c-vote[data-v]"), rb = e.target.closest("[data-reply]"), cancel = e.target.closest("[data-cancel]"), rp = e.target.closest("[data-report]");
     if (cancel) { cancel.closest("form").remove(); return; }
     if (rb) {
       const art = rb.closest(".c-item");
@@ -736,9 +737,23 @@ $("#threads").addEventListener("click", e => { const t = e.target.closest("[data
       });
       return;
     }
+    if (rp) {   // flags the comment for me; it stays on the page until I have read it
+      const id = rp.closest(".c-item").dataset.cid, say = (t, ok) => { const n = $(`#cList [data-cid="${CSS.escape(id)}"] > .c-acts .c-note`); if (n) { n.textContent = t; n.classList.toggle("ok", Boolean(ok)); } };
+      rp.disabled = true; say("");
+      try {
+        const r = await fetch("/api/comments", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "report", thread: cur, id})});
+        const j = await r.json().catch(() => ({}));
+        if (j.status === "reported") {
+          told[id] = 1; try { localStorage.setItem("tri-reports", JSON.stringify(told)); } catch {}
+          const now = $(`#cList [data-cid="${CSS.escape(id)}"] > .c-acts [data-report]`); if (now) { now.disabled = true; now.textContent = "Reported"; }
+          say(j.message || "", true);
+        } else { rp.disabled = false; say(j.error || "The report didn't go through."); }
+      } catch { rp.disabled = false; say("The report didn't go through. It usually clears in a minute."); }
+      return;
+    }
     if (!b) return;
     const art = b.closest(".c-item"), id = art.dataset.cid, val = Number(b.dataset.v), v = (mine[id] || 0) === val ? 0 : val;
-    const note = art.querySelector(":scope > .c-acts .c-note"); note.textContent = "";
+    const note = art.querySelector(":scope > .c-acts .c-note"); note.textContent = ""; note.classList.remove("ok");
     art.querySelectorAll(":scope > .c-acts .c-vote").forEach(x => x.disabled = true);
     try {
       const r = await fetch("/api/comments", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "vote", thread: cur, id, v})});
