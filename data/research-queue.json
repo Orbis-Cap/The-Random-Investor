@@ -2,19 +2,5 @@
  "updated": "2026-12-22",
  "retry_utc": "08:30",
  "max_auto_tries": 5,
- "waiting": [
-  {
-   "id": "CIK0001811210",
-   "ticker": "LCID",
-   "name": "Lucid Group, Inc. - Common Stock",
-   "drawn": "2026-12-18",
-   "tries": [],
-   "auto": 0,
-   "first_seen": "2026-12-22",
-   "asked_at": null,
-   "stopped": false,
-   "next_try": "2026-12-23T08:30:00Z",
-   "why": "The research after the draw stopped because the free AI services were out of allowance for the day. Any part the AIs finished is kept, so a later try picks up from there."
-  }
- ]
+ "waiting": []
 }

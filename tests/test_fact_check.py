@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import plain  # noqa: E402
 
 TFPM = "research/CIK0001829726/2026-12-18-entry.json"
-NIOCORP = "research/CIK0001512228/2026-12-11-entry.json"
+NO_SALES = dict(span=10, sales_years=0, first="2017", last="2026")   # a mine being built: ten years of figures, no sales yet
 VRSN = "research/CIK0001014473/2026-12-19-review-2.json"
 
 
@@ -17,9 +17,8 @@ def test_rule_catches_the_critics_examples():
     assert f["span"] == 5
     assert plain.claim_problems("The ten-year average gross margin of 57.6% trails peers.", f)
     assert plain.claim_problems("It has infinite interest cover.", f)
-    n = plain.facts_for(os.path.join(ROOT, NIOCORP))
-    assert plain.claim_problems("With fewer than 5 years of history, there is no earning power.", n)
-    assert not plain.claim_problems("It lost money in each of the last ten years.", n)
+    assert plain.claim_problems("With fewer than 5 years of history, there is no earning power.", NO_SALES)
+    assert not plain.claim_problems("It lost money in each of the last ten years.", NO_SALES)
 
 
 def test_rule_leaves_true_and_forward_looking_statements_alone():
