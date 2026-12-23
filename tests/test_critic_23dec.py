@@ -1,3 +1,4 @@
+import os
 """Critic faults 69, 72, 86, 87 and 88 (23 Dec 2026)."""
 import json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -93,3 +94,16 @@ def test_page_says_when_older_rules_were_used():
     import tri
     assert tri.old_rules("2.5") == {"version": "2.5", "now": __import__("common").PROTOCOL_VERSION}
     assert tri.old_rules("3.2") is None and tri.old_rules("5.1") is None and tri.old_rules(None) is None
+
+
+def test_only_the_newest_entry_and_review_are_written_again(tmp_path, monkeypatch):
+    import plain
+    d = tmp_path / "research" / "CIK0000000001"
+    d.mkdir(parents=True)
+    for n in ("2026-12-18-entry.json", "2026-12-19-review.json", "2026-12-19-review-2.json", "2026-12-23-review.json",
+              "2026-12-23-pack.json", "2026-12-19-review-2-plain.json"):
+        (d / n).write_text("{}")
+    monkeypatch.setattr(plain, "ROOT", str(tmp_path))
+    for fn in ("incomplete", "bots_incomplete", "format_incomplete", "check_needed", "stuck"):
+        monkeypatch.setattr(plain, fn, lambda f: True)
+    assert sorted(os.path.basename(p) for p in plain.missing()) == ["2026-12-18-entry.json", "2026-12-23-review.json"]
