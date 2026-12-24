@@ -1,0 +1,355 @@
+{
+ "source": "research/CIK0001840563/2026-12-23-entry.json",
+ "bot": "Warren Bot",
+ "role": "buffett",
+ "model": "gemini:gemini-4-helium, openrouter:recursive/flint-v1.1:free",
+ "written": "2026-12-24T12:31Z",
+ "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
+ "needs_check": true,
+ "tests": {
+  "understand": "Fail. Pmgc is a newly reinvented holding company whose future cannot be pictured with reasonable clarity. It owns four unrelated subsidiaries across packaging, precision machining, early biotech, and investments, yet discloses no profit figures for individual units. After shedding its skincare business in 2025, management plans acquisitions in any sector while facing doubts about staying funded. Like trying to appraise a crate whose contents keep changing before delivery, this belongs in the too-hard pile.",
+  "moat": "Fail. PMGC Holdings claims durable advantages, yet offers no measurable proof and saw gross margin fall 20.6 percentage points. Gross margin is sales kept after direct costs, and the filings omit market share, contract lengths, renewal rates, and price increases. Its 10-year gross margin of 52.0% beat peers, though continuing operations earned 31.4%. Saying a business has a moat does not dig the ditch.",
+  "economics": "Fail. The company does not meet the final test because going-concern doubt and ongoing dilutive share issuance are present. It also posted net losses in 4 of the last 4 reported years and negative owner earnings."
+ },
+ "long": {
+  "understand": [
+   {
+    "point": "Four unrelated operating subsidiaries",
+    "detail": "Formerly grouped with drug makers, PMGC Holdings Inc. owns Northstrive Biosciences in biotechnology, Pacific Sun Packaging in technology packaging, AGA Precision Systems in computer-guided machining, and Pmgc Capital in investments."
+   },
+   {
+    "point": "Different ways divisions earn",
+    "detail": "Pacific Sun Packaging and AGA Precision Systems make one-off shipment sales, while Northstrive Biosciences remains pre-revenue developing drugs and Pmgc Capital seeks investment returns."
+   },
+   {
+    "point": "Missing segment profit breakdown",
+    "detail": "The annual report omits operating profit for each division, even though packaging supplies 63.5% of revenue and machining supplies 36.5%, both over the 10% mark alongside biotech and investment units."
+   },
+   {
+    "point": "Unknown look in 10 years",
+    "detail": "After selling its skincare business in January 2025, management plans to pursue acquisitions \"regardless of sector\", spin off subsidiaries, or form SPACs, which are blank-check firms built to buy businesses."
+   },
+   {
+    "point": "Unapproved early biotech candidates",
+    "detail": "Its strategy depends heavily on EL-22 and EL-32, experimental drug candidates with no commercial products and no federal drug clearance yet to start human testing."
+   },
+   {
+    "point": "Outside funding and survival doubt",
+    "detail": "The company relies on unpredictable outside funding amid going-concern doubt, a warning that cash may not cover operations without fresh money."
+   },
+   {
+    "point": "Commercial sales from California plants",
+    "detail": "Its North American commercial operations brought in $374,874 from technology hardware packaging and $215,210 from computer-guided machine work in 2025."
+   },
+   {
+    "point": "Customers and specialized protections",
+    "detail": "More than 300 electronics and technology buyers, plus aerospace, defense, and industrial customers, pay for static-electricity protection, tight tolerances, and strict AS9100 aerospace quality and defense-export qualifications."
+   },
+   {
+    "point": "Heavy overhead against modest sales",
+    "detail": "Cost of revenue was $404,770, dwarfed by $7,067,262 in operating expenses led by office and administration at $2,238,660, consulting fees at $1,769,505, and professional fees at $1,423,021."
+   },
+   {
+    "point": "Key earnings drivers and drags",
+    "detail": "Results hinge on sales and gross margin, profit left after direct costs, from July 2025 packaging and machining deals, offset by overhead, $871,600 in executive consulting bonuses, research, and repairs."
+   },
+   {
+    "point": "No peer yardstick applied",
+    "detail": "No competitor figures were available to compare this conglomerate against similar businesses, leaving an owner solely with its sparse disclosures and shifting plans."
+   },
+   {
+    "point": "A crate with changing contents",
+    "detail": "Trying to appraise PMGC Holdings Inc. is like buying a shipping crate whose contents keep changing before delivery, so it belongs squarely in the too-hard pile."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Claimed niche advantages",
+    "detail": "The business section claims custom engineering and switching costs at Pacific Sun, AS9100 aerospace quality and ITAR defense export credentials at AGA, and an oral myostatin, or muscle-limiting protein, approach at Northstrive Biosciences."
+   },
+   {
+    "point": "No measurable moat proof",
+    "detail": "None of those claims is backed by measurable proof in the filings, which omit market share figures, contract lengths, customer renewal or retention rates, and disclosed price increases."
+   },
+   {
+    "point": "Missing share and return data",
+    "detail": "Market share figures could not be worked out, return on invested capital (profit earned on total business capital) shows zero compared years against peers, and customer-funded years stand at zero."
+   },
+   {
+    "point": "Four-year average gross margin",
+    "detail": "From 2022 to 2025, its 4-year average gross margin (sales left after direct costs) was 52.0%, above the 31.5% median across 12 peers (quarters at -152.8% and 52.2%, 75th percentile)."
+   },
+   {
+    "point": "Impact of divested skincare unit",
+    "detail": "That 4-year average reflects the divested skincare unit in 2022 and 2023, whereas continuing operations earned a much lower 31.4% gross margin in 2025."
+   },
+   {
+    "point": "Sharp margin drop against peers",
+    "detail": "Gross margin fell 20.6 percentage points from its 4-year average, the worst decline among 12 peers, while the peer median improved by 40.0 percentage points (25th percentile improved 120.0 points, 75th percentile improved 18.0 points)."
+   },
+   {
+    "point": "Operating margin data missing",
+    "detail": "Operating margin (sales left after day-to-day running costs) could not be worked out because operating income was missing from reported figures, compared with a -46.2 median across 20 peers (quarters at -68.5 and -19.1)."
+   },
+   {
+    "point": "Heavy customer concentration",
+    "detail": "Four customers accounted for 45% of 2025 revenue, with the single largest customer at 12% ($69,028) and three other customers at 11% each."
+   },
+   {
+    "point": "Single customer loss risk",
+    "detail": "No single customer exceeds 12% of sales, so losing one account would not erase most profits, though losing all four top customers together would cut revenue by 45%."
+   },
+   {
+    "point": "License and patent dependence",
+    "detail": "Biotech candidates EL-22 and EL-32 depend on a patent license from MOA, Northstrive Biosciences holds no approved patents on commercialized drugs, and AGA discloses no order backlog."
+   },
+   {
+    "point": "Current revenue and obsolescence risk",
+    "detail": "All 100% of current revenue comes from packaging and computer-controlled CNC machining, where the risk section cites no active technology replacing them, though it warns biotech candidates could be displaced by rivals."
+   },
+   {
+    "point": "Unmet secondary durability checks",
+    "detail": "All five alternative checks of lasting competitive strength came up short, leaving the claimed advantage unsupported by hard business results."
+   },
+   {
+    "point": "Digging the real ditch",
+    "detail": "Declaring a wide moat is free, yet a business whose gross margin fell 20.6 percentage points and relies on four customers for 45% of sales still has its ditch to dig."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Four straight years of losses",
+    "detail": "Net losses hit all four reported years, rising from $1.8 million in 2022 to $4.3 million in 2023, $6.3 million in 2024, and $7.8 million in 2025, exceeding a two-loss-year limit and lifting the accumulated deficit to $21.0 million."
+   },
+   {
+    "point": "Going-concern and dilution pressure",
+    "detail": "A patient buyer demands self-sufficiency first, yet PMGC Holdings Inc. faces going-concern doubt and keeps issuing new shares that dilute existing owners, outweighing any comparison against struggling neighbors."
+   },
+   {
+    "point": "Negative owner earnings every year",
+    "detail": "Owner earnings, the cash owners could actually take out, were negative in all three known years, losing $4.3 million in 2023, $6.3 million in 2024, and $8.1 million in 2025 for a $18.6 million cumulative drain."
+   },
+   {
+    "point": "Peer comparison on owner earnings",
+    "detail": "With 0.0% of its three known years producing positive owner earnings, the company matched the 0.0% median and bottom quarter of 20 peers, landing at the 75th percentile only because the top quarter reached just 2.5%."
+   },
+   {
+    "point": "Return on equity versus peers",
+    "detail": "Return on equity (profit over net worth) averaged -116.0% with no negative-equity years or one-off gain, beating the -197.2% median in all four years (76th percentile of 17 peers; bottom quarter -374.8%, top quarter -156.6%)."
+   },
+   {
+    "point": "Return on assets versus peers",
+    "detail": "Return on assets, measuring profit against everything the company owns, averaged -76.9%, ahead of the -131.4% median, -397.9% bottom quarter, and -82.2% top quarter across 20 peers, ranking at the 75th percentile."
+   },
+   {
+    "point": "Tangible equity returns lag leaders",
+    "detail": "Median return on tangible equity, excluding goodwill and other intangible items, stood at -160.5%, ahead of the -169.2% peer median and -285.2% bottom quarter but behind the -126.3% top quarter across 17 peers at the 53rd percentile."
+   },
+   {
+    "point": "Missing invested capital return measure",
+    "detail": "Return on invested capital could not be worked out because the financial data lacked operating income, and customer-funded years were zero, while 12 peers posted a -170.5% median, -367.7% bottom quarter, and -51.7% top quarter."
+   },
+   {
+    "point": "Cash burn exceeds accounting losses",
+    "detail": "Cash conversion could not be worked out with zero peers because five-year owner earnings (-$18.6 million) and net income were both negative, while 2025 capital spending of $442,255 exceeded depreciation (wear-and-tear charges) of $96,145."
+   },
+   {
+    "point": "Stock-based pay costs over time",
+    "detail": "Stock-based pay as a share of owner earnings could not be worked out with only one peer available, though this real owner cost ran $171,869 in 2022, $487,738 in 2023, $97,167 in 2024, and -$19,160 in 2025."
+   },
+   {
+    "point": "Payouts and share repurchase note",
+    "detail": "Debt-funded payouts could not be worked out because five-year payouts were $0, owner earnings totaled -$18.6 million, and five-year debt growth was missing, though cash flow statements note $179 of share repurchases in 2025."
+   },
+   {
+    "point": "No profits across business units",
+    "detail": "Neither the biotech business nor the newly acquired packaging and machining units have produced consolidated profits through the cycle, leaving the company without a proven earning engine."
+   },
+   {
+    "point": "Equity propped up by investors",
+    "detail": "Shareholders' equity grew only because outside investors supplied $16.9 million through stock and warrant issuances (warrants give buyers rights to acquire new shares) across 2024 and 2025 rather than from internal business profits."
+   },
+   {
+    "point": "A leaky bucket needing refills",
+    "detail": "Taking comfort in beating worse-losing neighbors misses the point for a long-term owner, because PMGC Holdings Inc. remains a leaky bucket that stays full only while outside cash keeps arriving."
+   }
+  ]
+ },
+ "gaps": {
+  "understand": [
+   "Operating profit by major segment"
+  ],
+  "moat": [
+   "Market share figures",
+   "Capital returns versus peers"
+  ],
+  "predict": [
+   "Operating_income"
+  ],
+  "valuation": [
+   "Growth",
+   "Diluted shares",
+   "Price-multiple comparison"
+  ]
+ },
+ "sources": {
+  "understand": [],
+  "moat": [
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: sales for 2025; cost of sales for 2025; gross profit for 2025",
+    "page": 4,
+    "pages": [
+     4
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-03-29",
+    "where": "Financial statements: sales for 2022 and 2023; cost of sales for 2022 and 2023; gross profit for 2022 and 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390024027576/ea0202347-10k_elevai.htm"
+   }
+  ],
+  "economics": [
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: profit or loss for 2024 and 2025; owners' equity for 2023 to 2025; depreciation for 2024 and 2025; spending on property and equipment for 2024 and 2025",
+    "page": 3,
+    "pages": [
+     3,
+     4,
+     6
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-03-28",
+    "where": "Financial statements: profit or loss for 2023; owners' equity for 2022; depreciation for 2023; spending on property and equipment for 2023",
+    "page": 59,
+    "pages": [
+     59
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000101376225003553/ea0234665-10k_pmgchold.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-03-29",
+    "where": "Financial statements: profit or loss for 2022; owners' equity for 2021; depreciation for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390024027576/ea0202347-10k_elevai.htm"
+   }
+  ],
+  "management": [
+   {
+    "label": "Proxy statement filed 2026-05-15",
+    "where": "Certain Relationships and Related Transactions, p. 38",
+    "page": 38,
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026056964/ea0290873-def14a_pmgchold.htm"
+   },
+   {
+    "label": "Proxy statement filed 2026-05-15",
+    "where": "Certain Relationships and Related Transactions, p. 39",
+    "page": 5,
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026056964/ea0290873-def14a_pmgchold.htm"
+   },
+   {
+    "label": "Proxy statement filed 2026-05-15",
+    "where": "Certain Relationships and Related Transactions, p. 39",
+    "page": 38,
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026056964/ea0290873-def14a_pmgchold.htm"
+   },
+   {
+    "label": "Proxy statement filed 2026-05-15",
+    "where": "Security Ownership, p. 36",
+    "page": 36,
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026056964/ea0290873-def14a_pmgchold.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: money spent buying businesses for 2025",
+    "page": 6,
+    "pages": [
+     6
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   }
+  ],
+  "balance": [
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: debt for 2025; cash for 2025; short-term investments for 2025; interest paid for 2024 and 2025; profit or loss for 2024 and 2025; depreciation for 2024 and 2025; spending on property and equipment for 2024 and 2025",
+    "page": 3,
+    "pages": [
+     3,
+     4,
+     6
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-03-28",
+    "where": "Financial statements: cash for 2022 to 2024; profit or loss for 2023; depreciation for 2023; spending on property and equipment for 2023",
+    "page": 59,
+    "pages": [
+     59
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000101376225003553/ea0234665-10k_pmgchold.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-03-29",
+    "where": "Financial statements: cash for 2021; interest paid for 2022 and 2023; profit or loss for 2022; depreciation for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390024027576/ea0202347-10k_elevai.htm"
+   }
+  ],
+  "predict": [
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: sales for 2025",
+    "page": 4,
+    "pages": [
+     4
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-03-29",
+    "where": "Financial statements: sales for 2022 and 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390024027576/ea0202347-10k_elevai.htm"
+   }
+  ],
+  "valuation": [
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: profit or loss for 2024 and 2025; depreciation for 2024 and 2025; spending on property and equipment for 2024 and 2025",
+    "page": 4,
+    "pages": [
+     4,
+     6
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-03-28",
+    "where": "Financial statements: profit or loss for 2023; depreciation for 2023; spending on property and equipment for 2023",
+    "page": 59,
+    "pages": [
+     59
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000101376225003553/ea0234665-10k_pmgchold.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-03-29",
+    "where": "Financial statements: profit or loss for 2022; depreciation for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390024027576/ea0202347-10k_elevai.htm"
+   }
+  ]
+ }
+}

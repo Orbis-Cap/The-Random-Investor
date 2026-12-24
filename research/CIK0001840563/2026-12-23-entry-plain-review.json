@@ -1,0 +1,166 @@
+{
+ "source": "research/CIK0001840563/2026-12-23-entry.json",
+ "bot": "Review Bot",
+ "role": "review",
+ "model": "",
+ "written": "2026-12-24T12:32Z",
+ "note": "Plain-words retelling of Review Bot's own working (house style). The calls are the research file's.",
+ "needs_check": true,
+ "tests": {},
+ "long": {},
+ "gaps": {},
+ "sources": {
+  "understand": [],
+  "moat": [
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: sales for 2025; cost of sales for 2025; gross profit for 2025",
+    "page": 4,
+    "pages": [
+     4
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-03-29",
+    "where": "Financial statements: sales for 2022 and 2023; cost of sales for 2022 and 2023; gross profit for 2022 and 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390024027576/ea0202347-10k_elevai.htm"
+   }
+  ],
+  "economics": [
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: profit or loss for 2024 and 2025; owners' equity for 2023 to 2025; depreciation for 2024 and 2025; spending on property and equipment for 2024 and 2025",
+    "page": 3,
+    "pages": [
+     3,
+     4,
+     6
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-03-28",
+    "where": "Financial statements: profit or loss for 2023; owners' equity for 2022; depreciation for 2023; spending on property and equipment for 2023",
+    "page": 59,
+    "pages": [
+     59
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000101376225003553/ea0234665-10k_pmgchold.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-03-29",
+    "where": "Financial statements: profit or loss for 2022; owners' equity for 2021; depreciation for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390024027576/ea0202347-10k_elevai.htm"
+   }
+  ],
+  "management": [
+   {
+    "label": "Proxy statement filed 2026-05-15",
+    "where": "Related Party Transactions, p. 38",
+    "page": 38,
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026056964/ea0290873-def14a_pmgchold.htm"
+   },
+   {
+    "label": "Proxy statement filed 2026-05-15",
+    "where": "Related Party Transactions, p. 39",
+    "page": 38,
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026056964/ea0290873-def14a_pmgchold.htm"
+   },
+   {
+    "label": "Proxy statement filed 2026-05-15",
+    "where": "Security Ownership, p. 36",
+    "page": 36,
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026056964/ea0290873-def14a_pmgchold.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: money spent buying businesses for 2025",
+    "page": 6,
+    "pages": [
+     6
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   }
+  ],
+  "balance": [
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: debt for 2025; cash for 2025; short-term investments for 2025; interest paid for 2024 and 2025; profit or loss for 2024 and 2025; depreciation for 2024 and 2025; spending on property and equipment for 2024 and 2025",
+    "page": 3,
+    "pages": [
+     3,
+     4,
+     6
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-03-28",
+    "where": "Financial statements: cash for 2022 to 2024; profit or loss for 2023; depreciation for 2023; spending on property and equipment for 2023",
+    "page": 59,
+    "pages": [
+     59
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000101376225003553/ea0234665-10k_pmgchold.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-03-29",
+    "where": "Financial statements: cash for 2021; interest paid for 2022 and 2023; profit or loss for 2022; depreciation for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390024027576/ea0202347-10k_elevai.htm"
+   }
+  ],
+  "predict": [
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: sales for 2025",
+    "page": 4,
+    "pages": [
+     4
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-03-29",
+    "where": "Financial statements: sales for 2022 and 2023",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390024027576/ea0202347-10k_elevai.htm"
+   }
+  ],
+  "valuation": [
+   {
+    "label": "Annual report (10-K) filed 2026-03-30",
+    "where": "Financial statements: profit or loss for 2024 and 2025; depreciation for 2024 and 2025; spending on property and equipment for 2024 and 2025",
+    "page": 4,
+    "pages": [
+     4,
+     6
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390026035937/ea0282650-10k_pmgc.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-03-28",
+    "where": "Financial statements: profit or loss for 2023; depreciation for 2023; spending on property and equipment for 2023",
+    "page": 59,
+    "pages": [
+     59
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000101376225003553/ea0234665-10k_pmgchold.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-03-29",
+    "where": "Financial statements: profit or loss for 2022; depreciation for 2022",
+    "page": null,
+    "pages": [],
+    "url": "https://www.sec.gov/Archives/edgar/data/1840563/000121390024027576/ea0202347-10k_elevai.htm"
+   }
+  ]
+ }
+}

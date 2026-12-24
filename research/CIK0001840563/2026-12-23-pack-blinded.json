@@ -1,0 +1,1237 @@
+{
+ "pack_version": "2.0",
+ "protocol_version": "6.1",
+ "as_of": "2026-12-23",
+ "company": {
+  "label": "the Company",
+  "sic": "2834",
+  "sic_description": "Pharmaceutical Preparations",
+  "bank_or_insurer": false
+ },
+ "years_of_history": 3,
+ "reporting_currency": "USD",
+ "history": {
+  "revenue": {
+   "2022": 766277,
+   "2023": 1712595,
+   "2025": 590084
+  },
+  "gross_profit_calc": {
+   "2022": 447309,
+   "2023": 1134580,
+   "2025": 185314
+  },
+  "operating_income": {},
+  "net_income": {
+   "2022": -1800268,
+   "2023": -4301517,
+   "2024": -6245737,
+   "2025": -7747813
+  },
+  "da": {
+   "2022": 6512,
+   "2023": 11649,
+   "2024": 546,
+   "2025": 96145
+  },
+  "capex": {
+   "2023": 11191,
+   "2024": 9160,
+   "2025": 442255
+  },
+  "owner_earnings": {
+   "2023": -4301059,
+   "2024": -6254351,
+   "2025": -8093923
+  },
+  "op_cash": {
+   "2022": -1585876,
+   "2023": -4556811,
+   "2024": -5486980,
+   "2025": -5933881
+  },
+  "equity": {
+   "2021": 450628,
+   "2022": 1131310,
+   "2023": 3827076,
+   "2024": 6659564,
+   "2025": 7837362
+  },
+  "assets": {
+   "2022": 1892183,
+   "2023": 5189918,
+   "2024": 8993165,
+   "2025": 12868473
+  },
+  "cash_total": {
+   "2021": 411858,
+   "2022": 1154901,
+   "2023": 3326851,
+   "2024": 3984453,
+   "2025": 5974387
+  },
+  "debt": {
+   "2025": 85000
+  },
+  "interest": {
+   "2022": 2629,
+   "2023": 19525,
+   "2024": 69026,
+   "2025": 103294
+  },
+  "income_tax": {
+   "2025": 30972
+  },
+  "pretax": {
+   "2024": -4016714,
+   "2025": -7749768
+  },
+  "sbc": {
+   "2022": 171869,
+   "2023": 487738,
+   "2024": 97167,
+   "2025": -19160
+  },
+  "diluted_shares": {
+   "2023": 10753792
+  },
+  "buybacks": {},
+  "dividends": {},
+  "acquisitions": {
+   "2025": 2162756
+  },
+  "goodwill_impairment": {},
+  "goodwill": {
+   "2025": 977774
+  },
+  "intangibles": {
+   "2024": 2801993,
+   "2025": 2892397
+  }
+ },
+ "history_notes": {
+  "owner_earnings": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL)",
+  "debt_basis": {
+   "2025": "reported"
+  },
+  "backfill": [
+   "backfill: no readable tables in the older 10-Ks",
+   "diluted shares 2022: implied 9,525,228 is more than 10% from the next year's count; not used",
+   "diluted shares implied as net income / diluted EPS for [2023] (share counts are tagged by class only)"
+  ],
+  "sources_other_than_xbrl": {},
+  "restated": "each figure is the latest value (restated where restated) in an annual report filed on or before as_of; nothing filed later is used"
+ },
+ "metrics": {
+  "roic_10y_median": null,
+  "customer_funded_years": 0,
+  "invested_capital_years_known": 1,
+  "roa_10y_avg": -0.769205228789758,
+  "equity_negative_years": 0,
+  "equity_years_known": 4,
+  "roe_meaningful": true,
+  "cash_conversion_5y": null,
+  "payouts_5y": 0,
+  "owner_earnings_5y_sum": -18649333,
+  "debt_rise_5y": null,
+  "payouts_share_funded_by_debt": null,
+  "losses_last5": 4,
+  "bad_result_years": [
+   {
+    "year": 2023,
+    "what": "net loss"
+   },
+   {
+    "year": 2024,
+    "what": "net loss"
+   },
+   {
+    "year": 2025,
+    "what": "net loss"
+   }
+  ],
+  "stock_pay_share_of_owner_earnings_5y": null,
+  "operating_income_trend": null,
+  "revenue_growth_10y": -0.0834,
+  "stressed_owner_earnings": -8093923,
+  "stressed_interest_cover": null,
+  "stressed_cash_covers_2y_debt": true,
+  "survives_severe_recession": null,
+  "years_of_history": 3,
+  "roe_10y_avg": -1.1604290349198765,
+  "rote_10y_avg": -1.6051990778101608,
+  "gross_margin_10y_avg": 0.5200939150118318,
+  "gross_margin_fall": 0.20604710133784637,
+  "operating_margin_10y_avg": null,
+  "operating_margin_fall": null,
+  "owner_earnings_positive_years": 0,
+  "owner_earnings_years_known": 3,
+  "owner_earnings_last5_known": 3,
+  "owner_earnings_gap": false,
+  "owner_earnings_positive_share": 0.0,
+  "owner_earnings_5y_avg": -6216444.333333333,
+  "owner_earnings_growth_10y": null,
+  "operating_income_positive_years": 0,
+  "operating_income_years_known": 0,
+  "operating_income_profitable_share": null,
+  "worst_revenue_fall": 0.6554,
+  "turnaround": false,
+  "net_debt": -5889387,
+  "net_debt_in_years_of_owner_earnings": 0,
+  "net_cash": true,
+  "interest_cover": null,
+  "debt_due_2y": 0,
+  "cash_plus_1y_oe_covers_2y_debt": true,
+  "diluted_share_change_3y": null,
+  "diluted_share_change_note": null,
+  "acquisitions_5y": 0,
+  "goodwill_impairment_5y_max": 0,
+  "acquisition_written_down": false
+ },
+ "peer_set": {
+  "rule": "1b",
+  "sic_level": 4,
+  "sic_code": "2834",
+  "revenue_band": [
+   147521.0,
+   2360336
+  ],
+  "members": [
+   {
+    "label": "Peer 1",
+    "revenue": 582000
+   },
+   {
+    "label": "Peer 2",
+    "revenue": 601000
+   },
+   {
+    "label": "Peer 3",
+    "revenue": 570000
+   },
+   {
+    "label": "Peer 4",
+    "revenue": 537080
+   },
+   {
+    "label": "Peer 5",
+    "revenue": 509589
+   },
+   {
+    "label": "Peer 6",
+    "revenue": 705923
+   },
+   {
+    "label": "Peer 7",
+    "revenue": 789000
+   },
+   {
+    "label": "Peer 8",
+    "revenue": 431609
+   },
+   {
+    "label": "Peer 9",
+    "revenue": 405000
+   },
+   {
+    "label": "Peer 10",
+    "revenue": 400000
+   },
+   {
+    "label": "Peer 11",
+    "revenue": 391743
+   },
+   {
+    "label": "Peer 12",
+    "revenue": 917000
+   },
+   {
+    "label": "Peer 13",
+    "revenue": 1000000
+   },
+   {
+    "label": "Peer 14",
+    "revenue": 1000000
+   },
+   {
+    "label": "Peer 15",
+    "revenue": 1030193
+   },
+   {
+    "label": "Peer 16",
+    "revenue": 1035000
+   },
+   {
+    "label": "Peer 17",
+    "revenue": 319714
+   },
+   {
+    "label": "Peer 18",
+    "revenue": 1117452
+   },
+   {
+    "label": "Peer 19",
+    "revenue": 308000
+   },
+   {
+    "label": "Peer 20",
+    "revenue": 1199000
+   }
+  ],
+  "enough_peers": true,
+  "sic_note": "SIC codes as EDGAR shows them today (EDGAR keeps no history of SIC changes)"
+ },
+ "figures": [
+  {
+   "test": 2,
+   "metric": "gross_margin_10y_avg",
+   "value": 0.5201,
+   "rule": "value >= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "gross profit / revenue, average of up to 10 years",
+   "peer_median": 0.315,
+   "peer_p25": -1.5281,
+   "peer_p75": 0.5219,
+   "company_percentile": 75,
+   "peer_n": 12,
+   "enough_peers": true
+  },
+  {
+   "test": 2,
+   "metric": "gross_margin_fall_from_10y_avg",
+   "value": 0.206,
+   "rule": "value <= peer_median (fell no more than peers)",
+   "met": false,
+   "basis": "peer",
+   "calculation": "10-year average gross margin minus latest year (positive = fallen)",
+   "peer_median": -0.4,
+   "peer_p25": -1.2216,
+   "peer_p75": -0.1792,
+   "company_percentile": 100,
+   "peer_n": 12,
+   "enough_peers": true
+  },
+  {
+   "test": 2,
+   "metric": "operating_margin_10y_avg (context; use under section 1c if gross margin is not reported)",
+   "value": null,
+   "rule": "context only",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": -46.1907,
+   "peer_p25": -68.4797,
+   "peer_p75": -19.0864,
+   "company_percentile": null,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "roe_10y_avg",
+   "value": -1.1604,
+   "rule": "value >= peer_p75 (step 1 passes on any one of the four return measures)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "net income / year-end equity; years with negative equity excluded; equity negative in 0 of 4 years",
+   "peer_median": -1.9723,
+   "peer_p25": -3.7475,
+   "peer_p75": -1.5658,
+   "company_percentile": 76,
+   "peer_n": 17,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "roic_10y_median (return on invested capital)",
+   "value": null,
+   "rule": "value >= peer_p75 (step 1 passes on any one of the four return measures)",
+   "met": null,
+   "basis": "peer",
+   "calculation": "median year of operating income x (1 - tax rate) / (debt + equity - cash); effective tax rate when 0-50%, else the statutory rate (35% before 2018, 21% after); years with no invested capital excluded. In 0 of 1 years debt + equity - cash was below zero while operating income was positive: customers' prepayments fund the business, so it earns its profit on no capital of its own (no ratio; a strength, not a gap)",
+   "peer_median": -1.7053,
+   "peer_p25": -3.6767,
+   "peer_p75": -0.5174,
+   "company_percentile": null,
+   "peer_n": 12,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "roa_10y_avg (return on assets; never breaks, since assets are always positive; the measure for banks and insurers)",
+   "value": -0.7692,
+   "rule": "value >= peer_p75 (step 1 passes on any one of the four return measures)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "net income / year-end total assets, average of up to 10 years",
+   "peer_median": -1.314,
+   "peer_p25": -3.9785,
+   "peer_p75": -0.822,
+   "company_percentile": 75,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "rote_10y_median (return on tangible equity)",
+   "value": -1.6052,
+   "rule": "value >= peer_p75 (step 1 passes on any one of the four return measures)",
+   "met": false,
+   "basis": "peer",
+   "calculation": "median year of net income / (year-end equity - goodwill - other intangibles); years with no tangible equity excluded; shown only when the company carries goodwill or intangibles; peers without them are compared on ROE",
+   "peer_median": -1.6924,
+   "peer_p25": -2.8519,
+   "peer_p75": -1.2633,
+   "company_percentile": 53,
+   "peer_n": 17,
+   "enough_peers": true
+  },
+  {
+   "test": 3,
+   "metric": "years_below_peer_median (return on equity, the measure step 1 uses)",
+   "value": 0,
+   "rule": "value <= 1 (2 in 10 of the 4 years compared, rounded)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "",
+   "years_compared": 4,
+   "measure": "return on equity"
+  },
+  {
+   "test": 3,
+   "metric": "cash_conversion_5y (owner earnings / net income, latest 5 years)",
+   "value": null,
+   "rule": "step 5: Fail only if value < 0.5 AND below peer_p25 (profits that do not turn into cash)",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 3,
+   "metric": "stock_pay_share_of_owner_earnings_5y (stock-based pay, a real cost to owners)",
+   "value": null,
+   "rule": "context for steps 3 and 5 and the software lens",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_n": 1,
+   "enough_peers": false
+  },
+  {
+   "test": 3,
+   "metric": "losses_in_latest_5_years",
+   "value": 4,
+   "rule": "step 5: equity shrinking through losses (2 or more loss years) is a Fail",
+   "met": false,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 3,
+   "metric": "payouts_share_funded_by_debt (buybacks + dividends, latest 5 years)",
+   "value": null,
+   "rule": "context for step 5: buybacks and dividends paid from owner earnings never fail; debt-funded payouts count only through Test 5 (step 4)",
+   "met": null,
+   "basis": "fact",
+   "calculation": "share of the payouts not covered by owner earnings and matched by a rise in debt",
+   "payouts_5y": 0,
+   "owner_earnings_5y": -18649333,
+   "debt_rise_5y": null
+  },
+  {
+   "test": 3,
+   "metric": "owner_earnings_positive_share",
+   "value": 0.0,
+   "rule": "value >= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "net income + depreciation and amortisation - total capital expenditure (maintenance capex is not reported in XBRL); positive in 0 of 3 years with a figure",
+   "peer_median": 0.0,
+   "peer_p25": 0.0,
+   "peer_p75": 0.025,
+   "company_percentile": 75,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 4,
+   "metric": "acquisition_over_10pct_assets_written_down_25pct",
+   "value": false,
+   "rule": "value == false",
+   "met": true,
+   "basis": "fact",
+   "calculation": "acquisitions paid in the 5 prior years > 10% of assets and largest goodwill impairment in 5 years > 25% of that spend"
+  },
+  {
+   "test": 4,
+   "metric": "ceo_pay_rose_while_returns_fell_by_a_quarter (step 5)",
+   "value": null,
+   "rule": "no pay-versus-performance figures filed by the judging date: read the proxy's summary compensation table",
+   "met": null,
+   "basis": "fact",
+   "calculation": "CEO total pay (proxy pay-versus-performance table, XBRL) against return on equity; pay that fell or held is never a concern",
+   "ceo_total_pay_by_year": {},
+   "compensation_actually_paid_by_year": {}
+  },
+  {
+   "test": 4,
+   "metric": "bad_result_years (step 9 and Method C2)",
+   "value": [
+    {
+     "year": 2023,
+     "what": "net loss"
+    },
+    {
+     "year": 2024,
+     "what": "net loss"
+    },
+    {
+     "year": 2025,
+     "what": "net loss"
+    }
+   ],
+   "rule": "if empty, there was no bad result to explain and step 9 and C2 pass; otherwise management must name the cause of the worst one",
+   "met": null,
+   "basis": "fact",
+   "calculation": "revenue down more than 5%, operating income down more than 10%, a net loss, or a goodwill write-down over 2% of assets"
+  },
+  {
+   "test": 4,
+   "metric": "insider_selling_while_company_buys_back (Method C5)",
+   "value": null,
+   "rule": "value == false: heavy selling = officers and directors together sold over 1% of the shares on the open market in 24 months while the company bought back stock",
+   "met": null,
+   "basis": "fact",
+   "calculation": "from the Form 4 filings in documents.insider_trades_24m",
+   "insider_sold_share_of_diluted_shares": null,
+   "insider_bought_shares": 0,
+   "buybacks_latest_2y": 0
+  },
+  {
+   "test": 5,
+   "metric": "net_debt_in_years_of_owner_earnings",
+   "value": 0,
+   "rule": "net cash, or value <= peer_median, or survives_severe_recession == true",
+   "met": true,
+   "basis": "peer",
+   "calculation": "(total debt - cash and short-term investments) / 5-year average owner earnings; 0 = net cash",
+   "peer_median": 0.0,
+   "peer_p25": 0.0,
+   "peer_p75": 0.0,
+   "company_percentile": 100,
+   "peer_n": 6,
+   "enough_peers": true
+  },
+  {
+   "test": 5,
+   "metric": "survives_severe_recession",
+   "value": null,
+   "rule": "true if net debt <= 3 years of owner earnings AND interest is covered 3 times with operating income halved AND cash plus 2 years of stressed owner earnings repays all debt due within 2 years",
+   "met": null,
+   "basis": "fact",
+   "calculation": "stressed owner earnings = the worst year of the window or half the 5-year average, whichever is lower",
+   "stressed_owner_earnings": -8093923,
+   "stressed_interest_cover": null,
+   "stressed_cash_covers_2y_debt": true
+  },
+  {
+   "test": 5,
+   "metric": "interest_cover",
+   "value": null,
+   "rule": "value >= peer_median, or net cash (TRI working rule)",
+   "met": true,
+   "basis": "peer",
+   "calculation": "operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)",
+   "peer_median": -488.0694,
+   "peer_p25": -5331.9787,
+   "peer_p75": -235.5775,
+   "company_percentile": null,
+   "peer_n": 7,
+   "enough_peers": true
+  },
+  {
+   "test": 5,
+   "metric": "cash_plus_1y_owner_earnings_covers_debt_due_2y",
+   "value": true,
+   "rule": "value == true",
+   "met": true,
+   "basis": "fact",
+   "calculation": "",
+   "debt_due_2y": 0
+  },
+  {
+   "test": 5,
+   "metric": "diluted_shares_change_3y",
+   "value": null,
+   "rule": "value <= 0.10 unless an acquisition explains it",
+   "met": null,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "operating_income_profitable_share",
+   "value": null,
+   "rule": "value >= peer_p75; needs an operating income figure for at least 3 years (owner's rule)",
+   "met": null,
+   "basis": "data gap",
+   "calculation": "years with positive operating income / years with a figure, in the 10-year window; 0 of 0 known years were profitable. DATA GAP, not losses: only 0 of 4 years have a figure, so this step cannot be judged; missing evidence counts as a Fail (P6)",
+   "peer_median": 0.0,
+   "peer_p25": 0.0,
+   "peer_p75": 0.025,
+   "company_percentile": null,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 6,
+   "metric": "worst_revenue_fall_from_peak",
+   "value": 0.6554,
+   "rule": "value <= peer_median",
+   "met": true,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": 0.9797,
+   "peer_p25": 0.889,
+   "peer_p75": 0.9997,
+   "company_percentile": 10,
+   "peer_n": 20,
+   "enough_peers": true
+  },
+  {
+   "test": 6,
+   "metric": "turnaround",
+   "value": false,
+   "rule": "value == false (losses in 2 of the 3 years before the latest profitable year)",
+   "met": true,
+   "basis": "fact",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "peer_median_operating_income_negative_in_any_year",
+   "value": true,
+   "rule": "context for step 4 rubric",
+   "met": null,
+   "basis": "peer",
+   "calculation": ""
+  },
+  {
+   "test": 6,
+   "metric": "operating_income_trend (latest 3 years' average against the first 3 years' average)",
+   "value": null,
+   "rule": "step 5: value >= 0, or value >= peer_median",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_n": 0,
+   "enough_peers": false
+  },
+  {
+   "test": 6,
+   "metric": "revenue_growth_10y (yearly rate over the window)",
+   "value": -0.0834,
+   "rule": "context",
+   "met": null,
+   "basis": "peer",
+   "calculation": "",
+   "peer_median": -0.126,
+   "peer_p25": -0.2572,
+   "peer_p75": 0.087,
+   "company_percentile": 61,
+   "peer_n": 18,
+   "enough_peers": true
+  },
+  {
+   "test": 2,
+   "metric": "roic_years_at_or_above_peer_median (returns held above competitors: measurable moat evidence for step 2)",
+   "value": null,
+   "rule": "context; above the peer median in at least 8 of every 10 years compared counts as measurable evidence",
+   "met": null,
+   "basis": "data gap",
+   "calculation": "can't be worked out: no year has both the company's return on invested capital and enough competitors' figures (it is undefined when invested capital is zero or negative)",
+   "years_compared": 0
+  }
+ ],
+ "test7": {
+  "rule": "Pass if price <= conservative value per share AND price multiple <= peer 25th percentile",
+  "result": "fail",
+  "price_at_or_below_value": null,
+  "multiple_at_or_below_peer_p25": null,
+  "missing": [
+   "growth",
+   "diluted shares",
+   "price-multiple comparison (5+ peers, or 5+ years of own history)"
+  ],
+  "growth_used": null,
+  "growth_note": "growth cannot be computed for the company or 5+ peers",
+  "discount_rate": 0.050199999999999995,
+  "peer_multiples_n": 0,
+  "note": "Decided by the script from the price; the price and every price-based number are withheld."
+ },
+ "documents": {
+  "annual_report": {
+   "doc": "Name R",
+   "filed": "2026-03-30",
+   "period": "2025-12-31",
+   "length": 571094,
+   "labels": null,
+   "sections": {
+    "item_1": "Item 1. Business\nOverview\nAs of December 31, 2025, we manage and operate a diverse\nportfolio of four (4) wholly owned subsidiaries across the medical aesthetics and biopharmaceutical sectors:\n | \u25cf | Name K\nInc. (\u201cName K\u201d) is a biopharmaceutical company focusing on the development and acquisition of cutting-edge\naesthetic medicines and therapeutic products. Our lead asset, EL-22, is leveraging a first-in-class engineered probiotic approach to\naddress obesity\u2019s pressing issue of preserving muscle while on weight loss treatments, including GLP-1 receptor agonists. | \n | \u25cf | the Company Capital LLC (\u201cthe Company\nCapital\u201d) is a multi-strategy investment firm focused on direct investments, strategic lending, and acquiring undervalued companies\nand assets across diverse markets. Our mission is to identify and seize high-potential opportunities, delivering sustainable growth and\nmaximizing returns on capital. | \n | \n \u25cf | \n Pacific Sun Packaging, Inc. (\u201cPacific Sun Packaging\u201d or \u201cPacific Sun\u201d) is a specialty packaging provider focused on high-precision, component-level packaging solutions for the electronics and information technology (\u201cIT\u201d) hardware industries. The company designs and supplies custom-engineered protective packaging for delicate components such as central processing units (\u201cCPUs\u201d), memory modules (Dual In-line Memory Modules (\u201cName U\u201d) and Small Outline Dual Inline Memory Modules (\u201cName T\u201d), solid state drives (\u201cName Y\u201d), hard disk drives (\u201cName V\u201d), and fiber-optic transceivers, serving customers across the semiconductor, data center, and networking equipment supply chains. | \n | \n \u25cf | \n AGA Precision Systems LLC (\u201cAGA Precision Systems\u201d or \u201cAGA\u201d) is a specialized computer numerical control (\u201cName Z\u201d) machine shop focused on high-tolerance milling, turning, mold manufacturing, and machining of complex metals including titanium and Inconel. The company serves customers across the aerospace, defense, and industrial sectors, delivering precision components to demanding technical specifications. | \nWe are dedicated to enhancing our portfolio through\nthe acquisition of operating companies and innovative biotechnology assets that align with our growth mission, while actively pursuing\nthe acquisition of operating companies.\nOn January 16, 2025, we completed the divestiture of the assets relating\nto our prior the Company Skincare Inc. business. the Company Skincare Inc., previously specializing in developing and commercializing physician-dispensed\nskincare products, is no longer part of our operations. The Skincare asset divestiture enabled us to dedicate more resources and time\nto advancing our initiatives and assets in larger markets with unmet needs, creating greater growth opportunities for the Company and\nits shareholders. Our efforts are now focused on the clinical development of biotechnology assets through NorthStrive Biosciences. Moreover,\nthis strategic shift has positioned us to actively explore and execute potential business acquisitions and high-value biotechnology assets,\nfurther strengthening our portfolio and driving long-term growth.\nBusiness Strategy\nthe Company is a diversified holding company\nfocused on acquiring and growing valuable assets and operating businesses across various industries. Our strategy is to identify and invest\nin compelling opportunities\u2014regardless of sector\u2014with strong fundamentals, growth potential, and scalable operations. We actively\nseek acquisitions that complement our existing portfolio and align with our long-term value creation objectives. \nName K Inc.\nName K Inc., a wholly owned subsidiary\nof the Company, is a biopharmaceutical company focusing on the development and acquisition of cutting-edge aesthetic medicines\nand therapeutic products. Currently, more than 40% of adults in the United States live with obesity - a figure predicted to rise to approximately\n50% by 2030. Obesity is a leading risk factor for the development of serious health conditions, including Type 2 diabetes and heart failure.\nGoldman Sachs predicts that this epidemic will create a $100 billion market for anti-obesity players.\n\u202f1\nOur lead asset, EL-22, is leveraging a\nfirst-in-class engineered probiotic approach to address obesity\u2019s pressing issue of preserving muscle while on weight loss\ntreatments, including GLP-1 receptor agonists. EL-22 has completed a Phase 1 clinical trial in South Korea, demonstrating it was\ngenerally well tolerated and safe in healthy volunteers. No subjects dropped out due to adverse events and no statistically\nsignificant difference was found between the intervention groups in the incidence of treatment emergent adverse events. The Company\nintends to evaluate EL-22 for efficacy and safety in combination with popular weight-loss therapeutics currently on the market, with\nthe goal of decreasing fat mass while preventing the muscle wasting that commonly occurs with weight-loss drugs. We are working\ntowards either submitting an Investigational New Drug application (\u201cName 28\u201d) with the FDA to test EL-22 in human subjects,\nassuming we have sufficient working capital, or collaborating with another company in order to facilitate completing and submitting\nan Name 28 more quickly. Our second asset, EL-32, is a preclinical engineered probiotic expressing dual myostatin & activin-A and\nalso being positioned for the muscle preservation space as a combination to weight loss treatments, including GLP-1 receptor\nagonists. In a preclinical healthy mouse model, EL-32 demonstrated a statistically significant increase in Activin-A and myostatin\nantibodies, confirming the efficacy using the ELISA test.\nName K Products\nName K leverages a first-in-class\nengineered probiotic approach to address obesity\u2019s pressing issue of preserving muscle while on weight loss treatments, including\nGLP-1 receptor agonists. Our lead asset, EL-22, has completed a Phase 1 clinical trial in South Korea, demonstrating it was generally\nwell tolerated and safe in healthy volunteers. No subjects dropped out due to adverse events and no statistically significant difference\nwas found between the intervention groups in the incidence of treatment emergent adverse events.\nPreclinical results of EL-22 from a 2022 study demonstrated physiological\n(serum creatine kinase level), physical (body weight change), and functional (rotarod test) improvements in the dystrophic features of\nmdx mice, a mouse model of Duchenne muscular dystrophy (\u201cName 26\u201d)1. the Company believes that EL-22 has the potential to treat obesity\nin combination with popular weight loss therapeutics, including GLP-1 receptor agonists, by preserving muscle mass while decreasing fat\nmass. We hope to either submit or partner with another biopharmaceutical company in 2026 to submit an Name 28 application in 2025 that utilizes\nthe licensed asset EL-22 for efficacy and safety in combination with popular weight-loss therapeutics currently on the market, with the\ngoal of decreasing fat mass while preventing the muscle wasting that commonly occurs with weight-loss drugs. Regulatory bodies might require\nus to conduct preclinical bridge studies in order to pivot EL-22 from Name 26 to obesity indications.\nOur second asset, EL-32, is a preclinical engineered\nprobiotic expressing dual myostatin & activin-A and also positioned for the muscle preservation space as a combination to weight loss\ntreatments, including GLP-1 receptor agonists.\nSeveral key companies are actively developing GLP-1\ndrugs for obesity and complementary treatments to address associated conditions such as muscle wasting. These companies include:\n | 1. | Novo Nordisk: Known for its\nGLP-1 drugs, Ozempic and Wegovy, Novo Nordisk remains a dominant player in the obesity drug market. They have shown significant efficacy\nin weight loss and improving cardiovascular health. | \n | 2. | Eli Lilly: Another major player\nwith its GLP-1 drug, Mounjaro (tirzepatide), which has shown promising results in weight loss. Eli Lilly also acquired Versanis Bio,\nwhich is developing bimagrumab, a drug that helps increase lean muscle mass while reducing fat. | \n | 3. | Pfizer: Developing danuglipron,\nan oral GLP-1 analog, aimed at carving out a niche in the obesity market with a more convenient dosing regimen. | \n | 4. | Biohaven: Biohaven\u2019t\ntaldefgrobep is an investigational fusion protein targeting myostatin to impact skeletal muscle growth relevant to individuals living\nwith overweight and obesity. | \n | 5. | Scholar Rock: Scholar Rock\u2019s\napitegromab is an inhibitor of the activation of latent myostatin, with the aim of improving patients\u2019 motor function. Scholar\nRock is assessing apitegromab\u2019s ability to preserve lean muscle mass in individuals on GLP-1 receptor agonist therapy for obesity. | \n | 6. | Veru: Veru\u2019s enobosarm\nis an androgen receptor modulator, also known as a SARM, to address the loss of muscle in patients undergoing weight loss therapy with\nGLP-1 drugs. | \n | 1. | Reference: Sung DK, Kim H, Park\nSE, Lee J, Kim JA, Park YC, Jeon HB, Chang JW, Lee J. A New Method of Myostatin Inhibition in Mice via Oral Administration of Lactobacillus\ncasei Expressing Modified Myostatin Protein, BLS-M22, Int. J. Mol. Sci. 2022, 23, 9059. https://doi.org/10.3390/ijms23169059 | \n\u202f2\nThese companies are at the forefront of developing\nboth GLP-1 drugs and complementary treatments to address the growing need for effective obesity management and the prevention of muscle\nwasting associated with weight loss.\nthe Company Capital LLC\nthe Company Capital LLC, a wholly owned subsidiary of the Company\nHoldings Inc., is a multi-strategy investment vehicle engaged in investing, lending and pursuing diversified investment opportunities.\nthe Company Capital LLC actively supports the growth and expansion of the Company\u2019s portfolio companies. The subsidiary\u2019s\ndynamic investment approach is designed to capitalize on high yield returns on capital and investing into and acquiring assets and companies\nthat are undervalued.\nPacific Sun Packaging, Inc.\nPacific Sun Packaging is a specialty provider\nof high-precision, component-level packaging solutions serving the electronics and IT hardware industries. Headquartered in San Clemente,\nCalifornia, Pacific Sun Packaging designs and supplies custom-engineered protective packaging for sensitive IT hardware components, including\nCPUs, memory modules (Name U and Name T), Name Y, Name V, and fiber-optic transceivers.\nPacific Sun Packaging\u2019s packaging solutions\nare engineered to meet demanding standards of durability, electrostatic discharge (Name 27) protection, and dimensional precision. Pacific\nSun Packaging serves customers across the semiconductor, data center, and networking equipment supply chains, ensuring the secure transport,\nhandling, and storage of delicate, high-value electronic components.\nProducts\nPacific Sun Packaging offers a portfolio of custom\nand standard packaging solutions designed for component-level IT hardware applications. Its product offerings include:\n | \u25cf | CPU Packaging \u2013 precision\ntrays and protective carriers designed to protect processors during handling and shipment. | \n | \u25cf | Memory Module Packaging \u2013\ncustom trays for Name U and Name T used in servers, workstations, and PCs. | \n | \u25cf | Storage Device Packaging \u2013\nprotective packaging for solid state drives (Name Y) and hard disk drives (Name V). | \n | \u25cf | Optical and Networking Packaging\n\u2013 solutions for fiber-optic transceivers and related networking hardware components. | \n | \u25cf | Custom Packaging Solutions\n\u2013 tailored designs engineered to meet specific customer and component requirements. | \nEach solution is engineered to deliver protection against electrostatic\ndischarge vibration, and mechanical damage, while enabling ease of handling, automated processing, and efficient integration into customer\nsupply chains.\nCustomers\nPacific Sun Packaging serves a diverse base of over\n300 commercial customers across North America. Its customers include:\n | \u25cf | Original equipment manufacturers\n(OEMs); | \n | \u25cf | Contract manufacturers; | \n | \u25cf | Global technology distributors; | \n | \u25cf | Data center operators; and | \n | \u25cf | IT asset disposition (\u201cName W\u201d)\nand lifecycle management firms. | \n\u202f3\nThese customers rely on Pacific Sun Packaging\u2019s\nspecialized solutions to protect valuable IT hardware during manufacturing, distribution, and resale.\nSales and Marketing\nPacific Sun Packaging markets its products primarily\nthrough a direct sales force. Pacific Sun Packaging maintains long-standing relationships with customers by focusing on reliability, speed\nof delivery, and the ability to provide tailored solutions.\nSales efforts emphasize:\n | \u25cf | Technical collaboration with\ncustomers during design and production stages; | \n | \u25cf | Responsiveness and speed to\nmarket for new product requirements; and | \n | \u25cf | Consistent product quality\nthat reduces returns and integration issues. | \nPacific Sun Packaging also participates in trade shows\nand industry events to strengthen brand visibility.\nCompetition\nThe packaging industry is highly competitive and includes\nlarge multinational packaging companies as well as smaller specialized providers. Pacific Sun Packaging differentiates itself through\nits:\n | \u25cf | Focus on component-level IT\nhardware packaging; | \n | \u25cf | Custom engineering capabilities\ntailored to customer needs; | \n | \u25cf | Technical expertise in Name 27\nprotection and precision molding; and | \n | \u25cf | Established reputation for\nreliability among IT hardware supply chain participants. | \nCompetitive Strengths\nPacific Sun Packaging\u2019s competitive position\nis supported by the following key strengths:\n | 1. | Specialization in High-Value\nIT Hardware Packaging \u2013 Unlike general packaging providers, Pacific Sun Packaging focuses exclusively on component-level electronics,\nenabling deep technical expertise and customer trust. | \n | 2. | Custom Engineering Capabilities\n\u2013 Pacific Sun Packaging\u2019s ability to collaborate directly with OEMs and IT service providers on tailored solutions creates\nhigh switching costs and long-term customer relationships. | \n | 3. | U.S.-Based Operations \u2013\nDomestic manufacturing and fulfillment provide shorter lead times, reduced logistics risk, and alignment with industry trends favoring\nonshoring of critical supply chains. | \n | 4. | Established Customer Base \u2013\nWith over 300 commercial customers, Pacific Sun Packaging benefits from a diversified client network across OEMs, distributors, and Name W\nfirms. | \n | 5. | Lean and Scalable Operations\n\u2013 Pacific Sun Packaging\u2019s disciplined cost structure and quality-focused processes provide a foundation for profitable growth\nand operational scalability. | \n\u202f4\nGrowth Strategy\nPacific Sun Packaging intends to expand its market\nposition by:\n | 1. | Broadening its Customer Base\n\u2013 targeting new OEMs, distributors, and Name W firms in growing sectors such as cloud computing and AI infrastructure. | \n | 2. | Expanding Product Offerings\n\u2013 developing additional packaging solutions for next-generation IT hardware components. | \n | 3. | Leveraging Industry Trends\n\u2013 capitalizing on increased demand for IT lifecycle management, resale, and refurbishment, where packaging plays a critical role\nin maintaining product value. | \n | 4. | Operational Scaling \u2013\ninvesting in expanded production capacity and efficiency improvements to meet growing demand. | \nAGA Precision Systems LLC\nAGA Precision Systems is a specialized computer numerical code Name Z\nmachine shop focused on high-tolerance milling, turning, mold manufacturing, and machining of complex metals including titanium and Inconel.\nHeadquartered in California, AGA Precision Systems serves customers across the aerospace, defense, and industrial sectors, delivering\nprecision components to demanding technical specifications.\nAGA Precision Systems has built its business over\nmore than a decade, growing primarily via referrals and repeat orders without a formal sales or marketing function. Its operations emphasize\nquality, precision, and reliability.\nPrecision Machining Industry Overview\nThe precision machining industry is a critical part\nof the advanced manufacturing supply chain, supporting sectors such as aerospace, defense, medical devices, energy, and industrial equipment.\nThe market is characterized by:\n | \u25cf | Increasing Demand for High-Precision\nComponents \u2013 Aerospace and defense programs, particularly those involving next-generation aircraft, spacecraft, and defense systems,\nrequire components manufactured to extremely tight tolerances. | \n | \u25cf | Specialized Metals Usage \u2013\nGrowth in the use of exotic materials such as titanium, Inconel, and other high-performance alloys reflects the need for strength, heat\nresistance, and lightweight performance in mission-critical applications. | \n | \u25cf | Reshoring and Supply Chain\nSecurity \u2013 U.S. government initiatives and defense priorities emphasize domestic production of critical parts to reduce reliance\non foreign suppliers, creating opportunity for U.S.-based Name Z machine shops. | \n | \u25cf | Industrial and Commercial Applications\n\u2013 Beyond aerospace and defense, precision machining is essential for industries such as energy infrastructure, automotive performance,\nand heavy machinery, all of which rely on exacting quality and reliability. | \nWithin this context, AGA Precision Systems is positioned\nas a niche provider specializing in high-tolerance machining of complex metals, enabling it to serve programs and customers with stringent\ntechnical requirements.\n\u202f5\nProducts & Services\nAGA Precision Systems offers a suite of high-precision\nmanufacturing services, including:\n | \u25cf | High-Tolerance Milling &\nTurning \u2013 machining of complex parts to tight tolerances from hard or exotic metals. | \n | \u25cf | Mold Manufacturing \u2013\ndesign and fabrication of molds used in industrial and aerospace processes. | \n | \u25cf | Specialty Metals Machining\n\u2013 handling of difficult materials (e.g., titanium, Inconel) that require specialized tooling, processes, and quality oversight. | \nComponents produced by AGA Precision Systems are often\nused in mission-critical applications where dimensional accuracy, material properties, and surface finish are essential.\nCustomers\nAGA Precision Systems serves a diversified group of\nclients primarily in:\n | \u25cf | Aerospace manufacturers and\nsuppliers; | \n | \u25cf | Defense contractors and programs;\nand | \n | \u25cf | Industrial equipment producers. | \nThese customers require precision machining of components\nwith high standards for performance, durability, and regulatory compliance. Long-standing relationships and repeat business are characteristic\nof AGA Precision Systems\u2019 customer base.\nSales & Marketing\nAGA Precision Systems has historically grown via referrals\nand repeat orders. The company has not maintained a formalized sales or marketing department but relies on:\n | \u25cf | Reputation for precision, quality,\nand reliability; | \n | \u25cf | Word-of-mouth, referrals, and\ncustomer networks; and | \n | \u25cf | Technical credibility and capability\nto meet or exceed customer specifications. | \nGoing forward, we believe there is opportunity to\naugment growth via more proactive business development, targeted outreach in aerospace/defense programs, and participation in trade or\nindustry events.\nManufacturing & Operations\nAGA Precision Systems operates from its manufacturing\nfacility in California. Key operational and technical features include:\n | \u25cf | Capabilities to machine exotic\nand high-performance metals such as titanium and Inconel, which require specialized processes and tooling; | \n | \u25cf | High-precision tolerances,\nstrict quality assurance, and inspection processes; | \n | \u25cf | Mold manufacturing capabilities\nthat complement standard Name Z machining; and | \n | \u25cf | Experienced management and\ntechnical staff with machine shop expertise. | \n\u202f6\nCompetition\nThe precision machining and specialty metals Name Z market\nis competitive and includes both small niche shops and larger, vertically integrated manufacturers. AGA Precision Systems differentiates\nitself via:\n | \u25cf | Specialized machining of hard\nand exotic metals to high tolerances; | \n | \u25cf | Reputation and proven reliability\nin aerospace, defense, and industrial segments; | \n | \u25cf | Existing customer relationships\nand repeat business without reliance on large marketing expenditures; | \n | \u25cf | Flexibility in managing small\nto medium-sized, highly technical orders. | \nCompetitive Strengths\nAGA Precision Systems\u2019 competitive advantages\ninclude:\n | 1. | Technical Specialization in Exotic Metals & Tight Tolerances\n\u2013 its expertise in machining titanium, Inconel, and other challenging metals required for aerospace and defense applications. | \n | 2. | Recognized Industry Certifications & Compliance \u2013\nAGA is International Traffic in Arms Regulations (\u201cName X\u201d) registered and maintains AS9100 certification, reinforcing its\ncredibility as a qualified manufacturing partner for aerospace and defense customers with strict quality and regulatory requirements. | \n | 3. | Mold Manufacturing Capability\n\u2013 its ability to design and fabricate molds provides value beyond standard machining services. | \n | 4. | Long-Standing Customer Relationships\n\u2013 its repeat business and referrals from established aerospace, defense, and industrial customers reflect trust and reliability. | \n | 5. | U.S.-Based Operations \u2013\ndomestic manufacturing reduces logistics risks, ensures regulatory compliance, and aligns with defense and aerospace reshoring priorities. | \nGrowth Strategy\nAGA Precision Systems intends to expand its market\npresence by:\n | 1. | Business Development &\nMarketing Enhancements \u2013 formalizing efforts to reach new customers in aerospace, defense, and industrial sectors. | \n | 2. | Expanding Capacity & Efficiency\n\u2013 investing in machinery, tooling, process improvements, and quality systems to improve throughput and reduce cost. | \n | 3. | Leveraging Strategic Support\n\u2013 using financial and operational resources provided under its parent company to scale operations and compete for larger contracts. | \n | \n 4. | \n Diversification of Customer & Program Exposure \u2013 pursuing opportunities in government defense programs, industrial supply chains, and emerging sectors beyond its core niches. | \n\u202f7\nOperational and Competitive Strengths\nWe face competition from both commercialized obesity\nmedications, as well as clinical candidates that are still in the development stage. We believe the primary competitive factors in our\nfavor for EL-22 & EL-32 are the following:\n | \u25cf | Our First-in-Class Approach\nand Early Results | \nName K is developing EL-22, an engineered\nprobiotic with myostatin antigens, to elicit an immune response that could help people achieve substantial fat loss while preserving muscle\nmass. Based on the generated preclinical data and the mechanism of the myostatin-activin signaling pathway effect on muscle wasting, we\nbelieve that EL-22 has the potential to treat obesity in combination with GLP-1 receptor agonists by preserving muscle mass while decreasing\nfat mass. In the preclinical studies1:\n | \u25cf | EL-22 showed a statistically\nsignificant increase in anti-myostatin IgG antibody concentration, where myostatin is a key negative regulator of muscle growth. | \n | \u25cf | EL-22 showed a statistically\nsignificant decrease in creatine kinase levels, which indicates a decrease of muscle destruction. | \n | \u25cf | EL-22 administered to mdx mice,\na mouse model of Duchenne muscular dystrophy, had improved physical activity and gross motor function, as demonstrated by a longer duration\nduring rotarod tests. | \nBased on the generated preclinical data and the mechanism of the myostatin-activin\nsignaling pathway effect on muscle wasting, we believe that EL-22 has the potential to treat obesity in combination with GLP-1 by preserving\nmuscle mass while decreasing fat mass. The Company aspires to either complete an Name 28 submission in 2026, assuming it has sufficient working\ncapital, or to enter into a collaboration with another company to do so. Our ability to proceed with human trials in the U.S. to evaluate\nthe myostatin approach in combination with one or more GLP-1 receptor agonists in obesity is contingent upon the FDA clearing the Name 28\nsubmission.\n | \u25cf | Our Candidates\u2019 Ease\nof Use and Convenient Oral Administration | \nWe believe our product candidates EL-22 and EL-32\nwould be the only oral myostatin formulations to date, making Name P Bioscience an early mover in the emerging GLP-1 combination\nspace for muscle preservation. Existing approaches targeting obesity with combinations to preserve muscle mass while on weight loss therapies\nare administered through injectable forms; either subcutaneously or intravenously. Although effective, many patients in general prefer\norally administered medications over injections due to factors like convenience, ease of administration, and fear of needles. Our product\ncandidates have been designed to be oral capsules to provide benefits without any needling.\nStrategy\nName K\u2019 strategy focuses primarily\non the clinical development and commercialization of novel medicines for the treatment of metabolic diseases, including obesity. We will\nneed substantial capital to support our drug development and any related commercialization efforts for our drug candidates. The key elements\nof our strategy are:\n | \u25cf | Develop EL-22 & EL-32 for\nobesity. | \nReference:\n | 1 | Sung DK, Kim H, Park SE, Lee J,\nKim JA, Park YC, Jeon HB, Chang JW, Lee J. A New Method of Myostatin Inhibition in Mice via Oral Administration of Lactobacillus casei\nExpressing Modified Myostatin Protein, BLS-M22, Int. J. Mol. Sci. 2022, 23, 9059. https://doi.org/10.3390/ijms23169059 | \nOur metabolic drug pipeline is focused on the clinical\ndevelopment of EL-22, a first-in-class engineered probiotic approach to address obesity\u2019s pressing issue of preserving muscle while\non weight loss treatments, including GLP-1 receptor agonists. Currently, more than 40% of adults in the United States live with obesity\n- a figure predicted to rise to approximately 50% by 2030.1 Obesity is a leading risk factor for the development of serious\nhealth conditions, including Type 2 diabetes and heart failure. Goldman Sachs predicts that this epidemic will create a $100 billion market\nfor anti-obesity players.2\n\u202f8\nApproved GLP-1 drugs used in weight loss, such as\nNovo Nordisk\u2019s Ozempic\u00ae (semaglutide) & Wegovy\u00ae(semaglutide) and Eli Lilly\u2019s Zepbound (tirzepatide), and Mounjaro\u00ae\n(tirzepatide) have transformed the obesity treatment landscape. However, past studies of these highly effective drugs show that up to\n20-50% of the weight loss is due to loss of lean muscle.3\nMuscle is necessary for metabolism, strength, and\nphysical function. As a result, we believe that one of the key unmet needs in the current obesity landscape is the avoidance of muscle\nloss while on weight loss treatments. Name K is developing EL-22, an engineered probiotic with myostatin antigens, to\nelicit an immune response that could help people achieve substantial fat loss while preserving muscle mass.\nOur second asset, EL-32, is a preclinical engineered\nprobiotic expressing dual myostatin & activin-A and also positioned for the muscle preservation space as a combination to weight loss\ntreatments, including GLP-1 receptor agonists.\nWe believe this urgent unmet medical need could be\naddressed by both EL-22 and EL-32, that may effectively prevent the loss of muscle mass and increase the fat loss experienced by older\npatients receiving GLP-1 drugs for the treatment of obesity.\nReferences:\n 1 | \n Ward ZJ, BleichSN, Cradock AL, Barrett JL, Giles CM, Flax CN, Long MW, GortmakerSL. Projected U.S. State-Level Prevalence of Adult Obesity and Severe Obesity. N Engl J Med 2019;381:2440-2450. https://www.nejm.org/doi/full/10.1056/NEJMsa1909301. | \n 2 | \n Why the anti-obesity drug market could grow to $100 billion by 2030. https://www.goldmansachs.com/insights/articles/anti-obesity-drug-market.html. | \n 3 | \n Sargeant JA, Henson J, King JA, Yates T, Khunti K, Davies MJ. A Review of the Effects of Glucagon-Like Peptide-1 Receptor Agonists and Sodium-Glucose Cotransporter 2 Inhibitors on Lean Body Mass in Humans. Endocrinol Metab (Seoul). 2019 Sep;34(3):247-262. doi: 10.3803/EnM.2019.34.3.247. PMID: 31565876; PMCID: PMC6769337. | \nCorporate History and Structure\nAs of December 31, 2025, the Company has four\n(4) wholly owned subsidiaries, Name K Inc., the Company Capital LLC, Pacific Sun Packaging, Inc., and AGA Precision Systems\nLLC.\nOur predecessor company, the Company, Inc., was\nincorporated in Delaware in June 2020, and completed its initial public offering of Common Stock on November 24, 2023. On December 20,\n2024, the Company re-domesticated to Nevada and changed its name to \u201cthe Company\u201d In January 2025, the Company completed\nits divestiture of the the Company Skincare business and another operating subsidiary, the Company Biosciences, Inc., changed its name to Name P\nBiosciences.\nIn July 2025, the Company acquired both AGA Precision Systems and\nPacific Sun Packaging, respectively.\nMarket, Industry and Other Research-Based Data\nOur Market and Industry\nWe have transitioned to a diversified holding\ncompany focused on acquiring and growing valuable assets and operating businesses across various industries. Our strategy is to identify\nand invest in compelling opportunities\u2014regardless of sector\u2014with strong fundamentals, growth potential, and scalable operations.\nWe actively seek acquisitions that complement our existing portfolio and align with our long-term value creation objectives. Our\nbusiness model consists of four (4) primary components:\n | 1. | the Company Capital LLC, our multi-strategy\ninvestment vehicle, which seeks to generate revenue through capital deployment in undervalued assets, structured financings,\nand public and private market investments. | \n | 2. | NorthStrive Biosciences Inc.,\nour biotechnology subsidiary focused on advancing clinical-stage assets toward regulatory approval and commercialization. | \n\u202f9\n | 3. | \nPacific Sun Packaging, Inc., our specialty packaging subsidiary focused\non high-precision, component-level packaging solutions for the electronics and IT hardware industries, including custom-engineered protective\npackaging for central processing units, memory modules, solid-state drives, hard disk drives, and fiber-optic transceivers across semiconductor,\ndata center, and networking supply chains.\n | \n | | | \n | 4. | \nAGA Precision Systems LLC, our precision manufacturing\nsubsidiary focused on high-tolerance Name Z milling and turning, mold manufacturing, and machining of complex metals such as titanium and\nInconel, serving aerospace, defense, and industrial customers, and operating with Name X registration and AS9100 certification to meet stringent\nregulatory and quality requirements.\n | \nAs part of this strategic shift, we no longer\noperate in the physician-dispensed cosmetics or medical aesthetics markets. The Company has transitioned to a diversified holding company\nstructure, operating through wholly owned subsidiaries across the biotechnology, advanced manufacturing, specialty packaging, and investment\nsectors. We believe this diversified structure provides the Company with the ability to pursue growth opportunities across multiple industries\nand reduces the risks associated with concentration in a single market or product line.\nIndustry Data\nThe following industry data is derived from third-party\nsources that we believe to be reliable but that we have not independently verified. Investors should not place undue reliance on these\nestimates, and there can be no assurance that our business will grow at rates comparable to the industry projections described below.\nSee \u201cRisk Factors \u2014 Certain market opportunity data and forecasts in this Annual Report were obtained from third-party sources\nand were not independently verified by us.\u201d\nBiotechnology and Anti-Obesity Therapeutics\nThe global biotechnology market continues to grow,\ndriven by advancements in gene therapies, regenerative medicine, and biologics. According to Grand View Research, the global biotechnology\nindustry was valued at approximately $1.37 trillion in 2022 and is expected to grow at a compound annual growth rate (\u201cCAGR\u201d)\nof 12.8% from 2023 to 2030.\u00b9 This expansion is fueled by rising research and development investments, regulatory approvals, and the\nincreasing adoption of biotechnology-based therapies.\nThe weight-loss drug market has emerged as a high-growth\nsector, with GLP-1 receptor agonists such as Novo Nordisk\u2019s Ozempic\u00ae and Eli Lilly\u2019s Mounjaro\u00ae driving significant demand. Goldman\nSachs projects the anti-obesity drug market could reach $100 billion by 2030.\u00b2 Currently, more than 40% of adults in the United States\nlive with obesity, a figure predicted to rise to approximately 50% by 2030.\u00b3 Obesity is a leading risk factor for the development\nof serious health conditions, including Type 2 diabetes and heart failure.\nHowever, research indicates that up to 40% of weight loss from GLP-1 drugs comes from loss\nof lean muscle mass, creating an unmet need for therapies that preserve muscle mass during treatment.\u2074 We believe this represents\na significant market opportunity for our lead asset, EL-22.\nPrecision Manufacturing and Aerospace &\nDefense\nThe precision machining industry is a critical\ncomponent of the advanced manufacturing supply chain, supporting sectors such as aerospace, defense, medical devices, energy, and industrial\nequipment. According to Grand View Research, the global precision machining market was valued at approximately $123 billion in 2025 and\nis expected to grow at a CAGR of approximately 8.1% from 2026 to 2033, driven by rising demand for high-precision components across advanced\nindustries and accelerated adoption of Name Z automation and smart manufacturing.\u2075\nThe aerospace and defense sector in\nparticular requires components manufactured to extremely tight tolerances from specialized materials such as titanium, Inconel, and\nother high-performance alloys. U.S. government initiatives and defense priorities continue to emphasize domestic production of\ncritical parts to reduce reliance on foreign suppliers, creating opportunity for U.S.-based precision manufacturers.\u2076 The\nglobal aerospace parts manufacturing market was valued at approximately $913 billion in 2023 and is expected to grow at a CAGR of\napproximately 4.2% from 2024 to 2030.\u2077\n\u202f10\nSpecialty IT Hardware Packaging\nThe global electronic packaging market serves\nthe semiconductor, data center, and networking equipment supply chains and is driven by increasing demand for IT infrastructure, cloud\ncomputing, and artificial intelligence applications. According to Grand View Research, the market was valued at approximately $62.5 billion\nin 2024 and is expected to reach $89.7 billion by 2030, growing at a CAGR of about 6.2%, supported by expanding data center construction,\ngrowth in semiconductor production, and increasing demand for IT asset lifecycle management, resale, and refurbishment, where packaging\nplays a critical role in maintaining product value.\u2078\nThe trend toward onshoring critical supply chains\nin the United States, combined with increasing data center capital expenditure, creates favorable demand dynamics for domestic specialty\npackaging providers focused on component-level IT hardware protection.\nName K Products\nName K leverages a first-in-class\nengineered probiotic approach to address the pressing issue of preserving muscle mass while on weight loss treatments, including GLP-1\nreceptor agonists.\nEL-22\nOur lead asset, EL-22, is an engineered probiotic\nexpressing myostatin antigens, designed to elicit an immune response that helps preserve muscle mass while promoting fat loss. EL-22 has\ncompleted a Phase 1 clinical trial in South Korea, demonstrating it was generally well tolerated and safe in healthy volunteers. No subjects\ndropped out due to adverse events and no statistically significant difference was found between the intervention groups in the incidence\nof treatment-emergent adverse events.\nPreclinical results of EL-22 from a 2022 study\ndemonstrated physiological (serum creatine kinase level), physical (body weight change), and functional (rotarod test) improvements in\nthe dystrophic features of mdx mice, a mouse model of Duchenne muscular dystrophy\n(\u201cName 26\u201d).\u2079\nBased on the generated preclinical data and the\nmechanism of the myostatin-activin signaling pathway effect on muscle wasting, we believe that EL-22 has the potential to treat obesity\nin combination with GLP-1 receptor agonists by preserving muscle mass while decreasing fat mass.\nIn the preclinical studies:\n | \u25cf | EL-22 showed a statistically significant increase in anti-myostatin IgG antibody concentration, where\nmyostatin is a key negative regulator of muscle growth. | \n | \u25cf | EL-22 showed a statistically significant decrease in creatine kinase levels, which indicates a decrease\nof muscle destruction. | \n | \u25cf | EL-22 administered to mdx mice had improved physical activity and gross motor function, as demonstrated\nby a longer duration during rotarod tests. | \nThe Company intends to complete an Name 28 submission\nin 2025 and to initiate clinical trials in the U.S. to evaluate the myostatin approach in combination with one or more GLP-1 receptor\nagonists in obesity. Our ability to proceed with human trials is contingent upon the FDA clearing the Name 28 submission.\n\u202f11\nRegulatory bodies might require us to conduct\npreclinical bridge studies in order to pivot EL-22 from Name 26 to obesity indications.\nEL-32\nOur second asset, EL-32, is a preclinical engineered\nprobiotic expressing dual myostatin & activin-A antigens and is also positioned for the muscle preservation space as a combination\nto weight loss treatments, including GLP-1 receptor agonists. In a preclinical healthy mouse model, EL-32 demonstrated a statistically\nsignificant increase in activin-A and myostatin antibodies, confirming the efficacy using the ELISA test.\nPacific Sun Packaging Products and Services\nPacific Sun Packaging offers a portfolio of custom\nand standard packaging solutions designed for component-level IT hardware applications, including CPU packaging, memory module packaging\n(Name U and Name T), storage device packaging (Name Y and Name V), optical and networking packaging (fiber-optic transceivers and related\nnetworking hardware), and custom packaging solutions tailored to specific customer and component requirements. Each solution is engineered\nto deliver protection against electrostatic discharge (\u201cName 27\u201d), vibration, and mechanical damage, while enabling ease of handling,\nautomated processing, and efficient integration into customer supply chains.\nAGA Precision Systems Products and Services\nAGA Precision Systems offers a suite of high-precision\nmanufacturing services, including high-tolerance milling and turning of complex parts from hard or exotic metals, mold manufacturing for\nindustrial and aerospace applications, and specialty metals machining of difficult materials such as titanium and Inconel that require\nspecialized tooling, processes, and quality oversight. Components produced by AGA Precision Systems are often used in mission-critical\napplications where dimensional accuracy, material properties, and surface finish are essential.\nCompetition\nWe face competition across each of our operating\nsegments.\nName K \u2014 Biotechnology\nThe obesity and muscle preservation therapeutic market is highly\ncompetitive. Several key companies are actively developing GLP-1 drugs for obesity and complementary treatments to address\nassociated conditions such as muscle wasting. These companies include:\n | 1. | Novo Nordisk \u2014 a leader in the GLP-1 drug market with its products Ozempic\u00ae (semaglutide)\nand Wegovy\u00ae (semaglutide), which have shown substantial efficacy in weight loss and improving cardiovascular health. | \n | 2. | Eli Lilly \u2014 developer of Mounjaro\u00ae (tirzepatide) and Zepbound\u00ae (tirzepatide) for\nobesity treatment. Eli Lilly also acquired Versanis Bio, which is developing bimagrumab, a drug designed to increase lean muscle mass\nwhile reducing fat. | \n | 3. | Pfizer \u2014 developing danuglipron, an oral GLP-1 analog aimed at offering a more convenient\ndosing regimen for obesity treatment. | \n | 4. | Biohaven \u2014 developing taldefgrobep, an investigational fusion protein targeting myostatin\nto impact skeletal muscle growth in individuals living with overweight and obesity. | \n\u202f12\n | 5. | Scholar Rock \u2014 developing apitegromab, an inhibitor of latent myostatin activation, and assessing\nits ability to preserve lean muscle mass in individuals on GLP-1 receptor agonist therapy for obesity. | \n | 6. | Veru \u2014 developing enobosarm, an androgen receptor modulator to address the loss of muscle\nin patients undergoing weight loss therapy with GLP-1 drugs. | \n | 7. | Altimmune \u2014 developing pemvidutide, a GLP-1 drug that has shown potential in weight loss\nand reduction of dyslipidemia. | \n | 8. | AstraZeneca, Bristol Myers Squibb, Novartis, and Amgen \u2014 in the early stages of developing\nobesity treatments, including various GLP-1 receptor agonists and other pharmacological approaches. | \nThese companies have significantly greater financial,\ntechnical, manufacturing, marketing, and human resources than we do. There can be no assurance that we will be able to compete effectively\nagainst these or other competitors.\nPacific Sun Packaging \u2014 Specialty Packaging\nThe packaging industry is highly competitive and\nincludes large multinational packaging companies as well as smaller specialized providers. Pacific Sun Packaging differentiates itself\nthrough its focus on component-level IT hardware packaging, custom engineering capabilities tailored to customer specifications, technical\nexpertise in Name 27 protection and precision molding, and established reputation for reliability among IT hardware supply chain participants.\nWe compete with both domestic and international packaging providers, some of which have substantially greater resources than we do.\nAGA Precision Systems \u2014 Precision Manufacturing\nThe precision machining and specialty metals Name Z\nmarket is competitive and includes both small niche machine shops and larger, vertically integrated manufacturers. AGA Precision Systems\ndifferentiates itself through specialized machining of hard and exotic metals to high tolerances, reputation and proven reliability in\naerospace, defense, and industrial segments, existing customer relationships and repeat business, Name X registration and AS9100 certification,\nmold manufacturing capabilities, and flexibility in managing small to medium-sized highly technical orders. We compete with other domestic\nName Z machine shops and larger manufacturers, some of which have substantially greater resources, broader capabilities, and more established\ncustomer relationships.\nOperational and Competitive Strengths\nWe believe our competitive position is supported\nby the following key strengths across our operating segments:\n | \u25cf | Diversified Holdings Across Multiple Industries. We operate wholly owned subsidiaries across the\nbiotechnology, advanced manufacturing, specialty packaging, and investment sectors. This diversified structure provides the Company with\nexposure to multiple end markets and reduces the risks associated with concentration in a single industry. | \n | \u25cf | Strategic Capital Deployment. Through the Company Capital LLC, we seek to deploy capital into undervalued\nassets and investment opportunities, with the objective of generating returns on capital while expanding our portfolio of operating businesses\nand investments. | \n | \u25cf | Advancement of High-Potential Biotechnology Assets. Our subsidiary, Name K Inc.,\nis advancing EL-22 and EL-32, product candidates targeting muscle preservation in combination with weight loss treatments, addressing\nwhat we believe to be a significant unmet medical need in the obesity treatment landscape. | \n | \u25cf | First-in-Class Oral Myostatin Approach. We believe our product candidates EL-22 and EL-32 would\nrepresent the only oral myostatin formulations currently in development, providing a potential competitive advantage over existing injectable\napproaches to muscle preservation. Existing approaches targeting muscle preservation in combination with weight loss therapies are administered\nthrough injectable forms, whereas our product candidates have been designed as oral capsules. | \n\u202f13\n | \u25cf | Specialized Precision Manufacturing Capabilities. AGA Precision Systems provides high-tolerance\nmachining of complex and exotic metals, including titanium and Inconel, for aerospace, defense, and industrial customers. AGA\u2019s Name X registration\nand AS9100 certification position it to serve customers with stringent regulatory and quality requirements, and its U.S.-based operations\nalign with industry trends favoring domestic production of critical [\u2026cut at 45,000 characters of 90,043]",
+    "item_1a": "Item 1A. Risk Factors.\nAn investment in our securities involves a high degree of risk. You\nshould carefully consider the risks and uncertainties described below, together with all of the other information contained in this Annual\nReport, including our consolidated financial statements and the related notes thereto, before deciding to invest in our securities. The\nrisks and uncertainties described below are not the only ones we face. Additional risks and uncertainties that we are unaware of, or that\nwe currently believe are not material, may also become important factors that adversely affect our business. If any of the following risks\nactually occur, our business, financial condition, results of operations and prospects could be materially and adversely affected. In\nthat event, the market price of our Common Stock could decline, and you could lose part or all of your investment.\nRISKS RELATED TO OUR FINANCIAL CONDITION AND CAPITAL STRUCTURE\nOur financial statements have been prepared\non a going-concern basis and our continued operations are in doubt.\nThe uncertainty about our ability to continue in operation\nis based on our continuing losses from operation, limited revenue and limited working capital, among other things which existed as of\nyear-end December 31, 2025 and December 31, 2025. As of December 31, 2025 and December 31, 2024, the Company had net working capital of\n$2,928,959 and $4,251,867, respectively, and has an accumulated deficit of $21,017,440 and $13,269,627, respectively. Included in the\naccumulated deficit are net losses of $7,747,813 for the year ended December 31, 2025 and $6,245,737 for the year ended December 31, 2024.\nGiven all of these facts, we are dependent on obtaining funding from operations and the sale of debt or equity to continue as a going\nconcern. The financial statements do not include any adjustments relating to the recoverability of assets and classification of liabilities\nthat might be necessary should we be unable to continue as a going concern.\nOur ability to continue as a going concern depends\non the success of any future offering and receipt of additional funds through debt or equity financing and our operations. In the event\nwe are unable to obtain such funding, we may have to delay, reduce or eliminate certain of our planned operations, including some of our\nresearch and development and/or clinical validation studies to demonstrate aesthetic improvement, reduce overall overhead expense, or\ndivest assets. This in turn may have an adverse effect on our ability to realize the value of our assets. If we are unable to continue\nas a going concern, you may lose all or part of your investment.\nWe have a history of net losses, and we may\nnot be able to achieve or maintain profitability in the future.\nWe have incurred net losses each year since our inception, and we may\nnot be able to achieve or maintain profitability in the future. We incurred net losses of $7,747,813 and $6,245,737 for the years ended\nDecember 31, 2025 and 2024, respectively. Our expenses will likely increase in the future and may be more costly than we expect and may\nnot result in increased revenue or growth in our business. These offerings may require significant capital investments and recurring costs,\nmaintenance, depreciation, asset life and asset replacement costs, and if we are not able to maintain sufficient levels of utilization\nof such assets or such offerings are otherwise not successful, our investments may not generate sufficient returns and our financial condition\nmay be adversely affected. Any failure to increase our revenue sufficiently to keep pace with our investments and other expenses could\nprevent us from achieving or maintaining profitability or positive cash flow on a consistent basis. If we are unable to successfully address\nthese risks and challenges as we encounter them, our business, financial condition, results of operations and prospects could be adversely\naffected. If we are unable to generate adequate revenue growth and manage our expenses, we may continue to incur significant losses in\nthe future and may not be able to achieve or maintain profitability.\nOur operating cash consumption significantly\nexceeds our revenue, and we may not be able to fund our operations without continued access to the capital markets.\nOur current level of operating cash consumption\nmaterially exceeds our revenue and is not sustainable without continued infusions of external capital. If we are unable to substantially\nincrease revenue from our operating subsidiaries, achieve returns on capital through the Company Capital, or continue to access debt and equity\nfinancing, we may be unable to fund our operations. There can be no assurance that we will be able to reduce our operating cash burn to\na level that can be sustained by our operating revenue within any particular timeframe, if at all.\n\u202f25\nWe will need additional capital to conduct\nour operations and develop our products and businesses, and our ability to obtain the necessary funding is uncertain.\nWe have used, and expect to continue to use, a significant amount of\ncash to finance our operations, and we need to obtain significant additional capital resources in order to develop our businesses and\nproducts going forward. We may not be successful in maintaining our normal operating cash flow and the timing of our capital expenditures\nmay not result in cash flows sufficient to sustain our operations through the next twelve months. If financing is not sufficient and additional\nfinancing is not available or available only on terms that are detrimental to our long-term survival, it could have a major adverse effect\non our ability to pursue our business strategy, clinical research and product development programs, and could ultimately affect our ability\nto continue to function. The timing and degree of any future capital requirements and our ability to meet such capital requirements in\na timely manner, on favorable terms or at all will depend on many factors, including:\n | \n \u25cf | \n the accuracy of the assumptions underlying our estimates for capital needs; | \n | \n | \n | \n | \n \u25cf | \n the success and growth of our acquired operating subsidiaries; | \n | \n | \n | \n | \n \u25cf | \n scientific progress in our research and development programs at Name K; | \n | \n | \n | \n | \n \u25cf | \n the magnitude and scope of our acquisition strategy and our ability to identify, negotiate, finance and integrate target companies; | \n | \n | \n | \n | \n \u25cf | \n the costs involved in preparing, filing, prosecuting, maintaining, defending and enforcing patent claims; | \n | \n | \n | \n | \n \u25cf | \n the performance of the Company Capital\u2019s investment portfolio; | \n | \n | \n | \n | \n \u25cf | \n the number and type of pipeline products that we pursue; and | \n | \n | \n | \n | \n \u25cf | \n the development of major widespread events, including the possibility of a recession in the U.S. and globally, market volatility, geopolitical conflict, tariffs, trade restrictions and other events which could impact us and third parties on which we depend. | \nAdditional financing through strategic\ncollaborations, public or private equity or debt financings or other financing sources may not be available on acceptable terms, or at\nall. Additional equity financing could result in significant dilution to our stockholders, and any debt financings will likely involve\ncovenants restricting our business activities. Further, if we obtain additional funds through arrangements with collaborative partners,\nthese arrangements may require us to relinquish rights to some of our technologies, products or pipeline assets that we might otherwise\nseek to develop and commercialize on our own. If sufficient capital is not available, we may be required to delay, reduce the scope of\nor eliminate one or more of our business initiatives, research or product development programs, or planned acquisitions, any of which\ncould have a material adverse effect on our financial condition or business prospects.\nOur existing equity purchase facility may result in substantial dilution\nto our existing stockholders and may place downward pressure on the price of our Common Stock.\nWe have entered into an equity purchase facility with Name M\nCapital, LLC (\u201cName M\u201d), as disclosed in previous SEC filings, pursuant to which we may consummate one or more secured\npre-paid purchases of our Common Stock, and we have consummated multiple pre-paid purchases thereunder. Under these arrangements, the\noutstanding principal and accrued interest is convertible at the option of the investor at a price that reflects a discount to the volume-weighted\naverage price of our Common Stock during a specified look-back period, subject to a floor price. We have issued, and expect to continue\nto issue, significant numbers of shares of Common Stock in settlement of amounts outstanding under these arrangements.\nThe conversion mechanics for the pre-paid purchases under the equity\npurchase facility, which allow conversion at a discount to market price, may create significant downward pressure on the trading price\nof our Common Stock. As the stock price declines, additional shares may be required to settle the same dollar amount of debt, potentially\ncreating a cycle of increasing dilution and declining stock price. These dynamics could materially and adversely affect the market price\nof our Common Stock, the ability of existing stockholders to sell their shares at favorable prices, and our ability to raise additional\ncapital on acceptable terms. The settlement and potential conversion of outstanding and future instruments under the equity line of credit\ninto shares of Common Stock will result in further dilution to our existing stockholders, and the magnitude of such dilution will depend\non market conditions at the time of conversion.\nOur equity interests in our key subsidiaries and the assets of those subsidiaries are pledged as collateral under\nour equity purchase facility with Name M,\nand a default on our obligations pursuant to such facility could result in the loss of our operating businesses.\nIn connection with our equity purchase facility with Name M,\nwe entered into a Security Agreement and a Pledge Agreement, pursuant to which we pledged, as collateral, (i) 100% of the equity interests\n(membership interests and stock, respectively) in our wholly-owned subsidiaries, AGA Precision Systems and Pacific Sun Packaging, and\n(ii) substantially all of the assets of these subsidiaries. Name M holds a first-position security interest in this collateral\n(subordinate only to certain permitted liens). If we default on our obligations under such agreements, Name M is entitled to seize\nthe pledged equity interests or the assets of the subsidiaries. This may result in the loss of one or more of our primary operating businesses,\nwhich would have a material adverse effect on our financial condition and ability to continue operations.\n\u202f26\nWe have conducted multiple reverse stock\nsplits in a short period of time, which may adversely affect the market price of our Common Stock and investor confidence.\nSince November 2024, we have completed multiple reverse stock splits\nof our Common Stock. Reverse stock splits may be viewed negatively by investors and analysts as an indication of financial difficulty\nor poor stock performance. There can be no assurance that the market price of our Common Stock following any reverse stock split will\nremain at a level proportional to the prices prior to the reverse stock split. The repeated use of reverse stock splits may diminish investor\nconfidence, reduce trading liquidity, and adversely affect our ability to attract and retain investors. If we are unable to maintain compliance\nwith the Nasdaq listing requirements, including the minimum bid price rule, we may be required to undertake further reverse stock splits\nin the future, which could result in additional negative market perception and further dilution on a per-share basis for investors who\nacquired shares prior to such splits.\nIf we fail to generate sufficient cash flow\nfrom our operations, we will be unable to continue to develop and commercialize our products and grow our businesses.\nWe expect capital outlays and operating expenditures\nto increase over the next several years as we expand our operations, pursue acquisitions, and conduct research and development and manufacturing\nactivities. However, our present and future funding requirements will depend on many factors, including, among other things:\n | \n \u25cf | \n the level of research and development investment required to maintain and improve our competitive position; | \n | \n | \n | \n | \n \u25cf | \n the success of product sales and service revenue at our operating subsidiaries and related collections; | \n | \n | \n | \n | \n \u25cf | \n the returns on capital deployed by the Company Capital; | \n | \n | \n | \n | \n \u25cf | \n our need or decision to acquire or license complementary businesses, products or technologies; | \n | \n | \n | \n | \n \u25cf | \n costs relating to the expansion of our workforce, management and operational support across multiple subsidiaries; | \n | \n | \n | \n | \n \u25cf | \n competing technological and market developments; and | \n | \n | \n | \n | \n \u25cf | \n costs relating to changes in regulatory policies or laws that affect our operations. | \nAs a result of these factors, we may need to raise\nadditional funds, and we cannot be certain that such funds will be available to us on acceptable terms when needed, if at all. If we cannot\nraise funds on acceptable terms, we may not be able to expand our operations, develop new products, take advantage of future opportunities\nor respond to competitive pressures or unanticipated business requirements.\nWe may need, but be unable, to obtain additional\nfunding on satisfactory terms, which could dilute our stockholders or impose burdensome financial restrictions on our business.\nWe have relied upon cash from financing activities. In the future,\nwe hope to rely on revenues generated from operations to fund the cash requirements of our activities. However, there can be no assurance\nthat we will be able to generate any significant cash from our operating activities in the future. Future financing may not be available\non a timely basis, in sufficient amounts or on terms acceptable to us, if at all. Any debt financing or other financing of securities\nsenior to the Common Stock will likely include financial and other covenants that will restrict our flexibility. Any failure to comply\nwith these covenants would have a material adverse effect on our business, prospects, financial condition and results of operations because\nwe could lose our existing sources of funding and impair our ability to secure new sources of funding.\nWe may be unable to realize the expected\nvalue from the divestiture of our the Company Skincare business, including earn-out payments.\nIn connection with the divestiture of our the Company\nSkincare business, the purchase consideration included potential earn-out payments contingent upon the buyer achieving certain revenue\nmilestones over specified periods following the closing. There can be no assurance that the buyer will achieve these milestones or that\nwe will receive any earn-out payments. If the buyer\u2019s business underperforms, experiences operational difficulties, or ceases operations,\nwe may receive little or no additional consideration beyond the amounts received at closing. Additionally, shares of the buyer\u2019s common\nstock received as consideration may have limited liquidity and their value may decline.\nChanges in tax laws or regulations could\nadversely affect our business and financial results.\nWe are subject to U.S. federal, state and local\ntax laws, which are complex and subject to change. Changes in tax laws, regulations, or interpretations thereof, including changes resulting\nfrom new legislation, could increase our tax obligations, reduce the value of our deferred tax assets, or otherwise adversely affect our\nfinancial condition and results of operations. In addition, tax authorities may disagree with our tax positions or the manner in which\nwe allocate income and deductions among our subsidiaries, which could result in additional tax liabilities, interest and penalties.\n\u202f27\nRISKS RELATED TO OUR HOLDING COMPANY STRUCTURE\nAND ACQUISITION STRATEGY\nOur diversified holding company structure\nmay make our business more complex and difficult to manage.\nWe operate as a diversified holding company with\nsubsidiaries across multiple industries, including biotechnology, precision manufacturing, specialty packaging, and investment activities.\nThis structure increases the complexity of our operations, financial reporting, internal controls, and management oversight. Each of our\nsubsidiaries operates in distinct markets with unique regulatory requirements, competitive dynamics, and capital needs.\nManaging multiple disparate businesses requires\nbroad management expertise, robust financial and operational reporting systems, and the ability to allocate capital and personnel effectively\nacross unrelated industries. Our management team is small, and the breadth of our operations may strain our resources. If we are unable\nto effectively manage this complexity, our business, financial condition, and results of operations could be adversely affected.\nOur results depend on our ability to allocate\ncapital effectively across our subsidiaries and investments.\nOur business model relies on deploying capital\nacross multiple subsidiaries and investment opportunities. Our ability to generate returns depends on management\u2019s judgment in allocating\ncapital among competing opportunities, including acquisitions, internal investments, strategic initiatives, and investments through the Company\nCapital.\nThere can be no assurance that our capital allocation\ndecisions will achieve desired returns. Capital deployed into underperforming subsidiaries or unsuccessful investments represents an opportunity\ncost and may result in impairment charges. Misallocation of capital could materially adversely affect our financial condition and long-term\nshareholder value.\nWe may not realize anticipated benefits\nfrom operating as a platform of multiple businesses.\nWe may not achieve expected operational, strategic,\nor financial benefits from managing multiple subsidiaries under a single corporate structure. Our subsidiaries may operate independently\nwith limited synergies, and the costs associated with maintaining a diversified platform\u2014including corporate overhead, compliance\ncosts, management attention and reporting requirements\u2014may outweigh the benefits. If the anticipated advantages of our holding company\nstructure do not materialize, our financial condition and results of operations could be adversely affected.\n\u202f28\nOur growth strategy depends on acquisitions,\nwhich involve significant risks and uncertainties.\nA core element of our business strategy is to\ngrow through the acquisition of operating companies and assets. We have completed multiple acquisitions and intend to continue pursuing\nadditional acquisitions. These transactions involve numerous risks, including:\n | \n \u25cf | \n difficulties in identifying suitable targets at reasonable valuations; | \n | \n | \n | \n | \n \u25cf | \n failure to accurately assess the value, prospects, strengths and weaknesses of acquisition candidates; | \n | \n | \n | \n | \n \u25cf | \n inability to negotiate favorable terms or obtain financing for acquisitions; | \n | \n | \n | \n | \n \u25cf | \n failure to complete transactions after expending significant time and resources on due diligence; | \n | \n | \n | \n | \n \u25cf | \n difficulties in integrating acquired businesses, operations, technologies, systems and personnel; | \n | \n | \n | \n | \n \u25cf | \n assumption of unknown or undisclosed liabilities, including potential legal, regulatory, tax, environmental or contractual obligations; | \n | \n | \n | \n | \n \u25cf | \n disruption to our existing business and diversion of management attention; | \n | \n | \n | \n | \n \u25cf | \n loss of key employees, customers or suppliers of acquired businesses; | \n | \n | \n | \n | \n \u25cf | \n potential impairment of acquired goodwill and intangible assets; | \n | \n | \n | \n | \n \u25cf | \n dilution to existing stockholders from equity issued as acquisition consideration or to finance acquisitions; and | \n | \n | \n | \n | \n \u25cf | \n increased debt and associated covenants and restrictions. | \nAcquired businesses may not perform as expected\nand may require significantly more capital than anticipated. Failure to successfully identify, execute, finance or integrate acquisitions\ncould materially adversely affect our business, financial condition, and results of operations.\nPotential business combinations could require\nsignificant management attention, prove difficult to integrate, and adversely affect our operating results.\nBusiness combinations generally involve a number\nof additional difficulties and risks to our business, including failure to integrate management information systems, personnel, research\nand development and marketing, operations, sales and support; disruption of our ongoing business and diversion of management\u2019s attention\nfrom other business matters; potential loss of the acquired company\u2019s customers; failure to further develop or integrate the acquired\ncompany\u2019s products or technology successfully; unanticipated costs and liabilities; and other accounting consequences.\nIn addition, we may not realize benefits from\nany business combination we may undertake in the future. If we fail to successfully integrate such businesses, or the products and technologies\nassociated with such business combinations into our Company, the revenue and operating results of the combined company could be adversely\naffected. Any integration process would require significant time and resources, and we may not be able to manage the process successfully.\nWe may not successfully evaluate, integrate or utilize the acquired technology and product lines or accurately forecast the financial\nimpact of a combination.\nThe purchase price allocations for our acquisitions\nmay be preliminary and subject to adjustment, which could materially affect our reported financial results.\nIn connection with our acquisitions, the initial\npurchase price allocations may be preliminary and subject to adjustment as we finalize our valuations of identifiable assets acquired\nand liabilities assumed. Adjustments to preliminary purchase price allocations during the measurement period could result in changes to\nthe carrying values of acquired assets and liabilities, including goodwill, intangible assets, property and equipment, and deferred tax\nliabilities. Such adjustments could materially affect our consolidated balance sheet, results of operations and financial condition in\nfuture periods.\n\u202f29\nWe have recorded goodwill on our consolidated\nbalance sheet that may be subject to impairment, which could adversely affect our financial results.\nWe have recorded goodwill arising from our acquisitions. Goodwill is\nnot amortized but is subject to annual impairment testing, or more frequently if events or changes in circumstances indicate that the\ncarrying value may not be recoverable. Factors that could trigger an impairment review include, among others, a significant decline in\nexpected future cash flows of an acquired business, deterioration of market conditions, loss of key customers, underperformance relative\nto projected financial results, and a sustained decline in the market price of our Common Stock. If any of our reporting units fail to\nachieve projected results or if market conditions deteriorate, we may be required to record a non-cash goodwill impairment charge, which\ncould have a material adverse effect on our reported financial results and the market price of our Common Stock.\nEarn-out and contingent consideration arrangements\nmay result in disputes or financial obligations that adversely affect our results.\nCertain of our acquisition agreements include\nearn-out or contingent consideration provisions that are payable based on the achievement of specified financial milestones by the acquired\nbusinesses. If acquired businesses achieve the applicable performance thresholds, we will be required to make additional payments that\nwill increase the overall cost of the acquisitions and reduce our available cash. Conversely, disagreements with sellers regarding the\nmeasurement or achievement of earn-out targets could result in disputes, litigation or strained relationships with key personnel who remain\ninvolved in the acquired businesses. Changes in fair value of contingent consideration are recognized in earnings and may cause volatility\nin our reported results of operations.\nWe depend on the founders and key employees\nof our acquired businesses, and their departure could adversely affect the performance of those businesses.\nOur recently acquired subsidiaries have historically\nbeen operated by their founders and small teams with deep customer relationships, specialized technical knowledge and institutional know-how.\nThe success of these businesses following acquisition depends in significant part on our ability to retain and motivate these individuals\nduring the transition period and beyond. If the former owners or other key employees of our acquired businesses depart or become disengaged,\nwe may experience disruptions to operations, loss of customer relationships, loss of critical technical expertise, and a decline in the\nperformance of these businesses, any of which could materially adversely affect our revenue and results of operations.\nRISKS RELATED TO OUR OPERATING SUBSIDIARIES\nRisks Related to Name K Inc.\n(Biotechnology)\nOur biotechnology subsidiary, Name K, is at an early\nstage of product development, and we may not develop products that can be successfully commercialized.\nName K is at an early stage of\nproduct development. As of the date of this Annual Report, we have not commercialized any therapeutic products. Our lead asset, EL-22,\nhas completed a Phase 1 clinical trial in South Korea but has not yet been tested in human subjects in the United States. Our second asset,\nEL-32, is in the preclinical stage. A key element of our growth strategy depends on our ability to develop and advance these product candidates\nthrough clinical trials, obtain regulatory approvals, and ultimately commercialize products, which may take many years and may never occur.\nWe may not be able to successfully commercialize or synthesize any of our product candidates at a scale that is profitable. Our product\ncandidates may prove to have undesirable and unintended side effects or other characteristics adversely affecting their safety, efficacy\nor cost effectiveness that could prevent or limit their use.\n\u202f30\nBecause our future commercial success with\nrespect to our Licensed Products (as defined below) depends on gaining regulatory approval, we cannot generate therapeutic revenue without\nobtaining such approvals.\nOur long-term success and generation of revenue\nwith respect to the Licensed Products will depend upon the successful development of these product candidates from our research and development\nactivities. Product development is very expensive and involves a high degree of risk. Only a small number of research and development\nprograms result in the commercialization of a product. The process for obtaining regulatory approval to market product candidates is expensive,\nusually takes many years, and can vary substantially based on the type, complexity, and novelty of the product candidates involved. Our\nability to generate revenue from the Licensed Products would be adversely affected if we are delayed or unable to successfully develop\nour products.\nWe cannot guarantee that any marketing application\nfor our product candidates will be approved. If we do not obtain regulatory approval of our products or we are significantly delayed or\nlimited in doing so, we cannot generate therapeutic revenue, and we may need to significantly curtail operations related to Name P\nBiosciences.\n(\u201cField\u201d means (a) all prophylactic\nand therapeutic uses in humans, including but not limited to the prevention and treatment of muscular (including, but not limited to,\nDuchenne muscular dystrophy and sarcopenia), obesity, metabolic, renal, cardiovascular, psychological, psychiatric, neurologic, and endocrine\nconditions in humans; and (b) all uses in animal health, including all applications as a feed additive.\n\u201cLicensed Products\u201d means any therapeutic product or course\nof treatment, in the Field comprising one or more Compound(s) including any Improvement(s) thereto. Capitalized terms in this definition\nnot defined herein have the meanings set forth in the License Agreement between the Company and Name 29 Life Plus Co., Ltd (\u201cName 29\u201d)\ndated April 30, 2024, as amended, and as assigned to Name K on February 28, 2025).\nThe development and acquisition of therapeutic\nproduct candidates could expose us to significant legal and regulatory risks.\nOur acquisition and development of innovative therapeutic product candidates,\nspecifically with our lead asset, EL-22, could expose us to significant legal and regulatory risks. The development and commercialization\nof therapeutic product candidates, including EL-22, are subject to extensive regulation by the FDA and other regulatory authorities. The\nregulations govern all aspects of product development, including pre-clinical studies, clinical trials, manufacturing and marketing. Any\nfailure to comply with the regulations might result in significant delays in product development, approval and commercialization or suspension\nor termination of clinical trials. Any non-compliance could lead to enforcement actions, including warning letters, fines, injunctions\nand withdrawal of marketing approvals.\nThe ability to proceed with human clinical trials for our product candidates\nis contingent upon receiving FDA clearance of our eventual Name 28 submission. If the FDA requires us to provide extensive additional data\nto demonstrate safety and efficacy, including without limitation generating additional preclinical data, conducting further toxicology\nor pharmacology studies or addressing unforeseen issues, we may face significant delays or be unable to proceed as planned. In addition,\nas one of the first companies pursuing an oral myostatin formulation combined with GLP-1 receptor agonists, we may encounter heightened\nregulatory scrutiny. Regulators may impose unexpected conditions, mandate more extensive trials or request additional safety and efficacy\ndata, all of which could increase our costs and delay timelines.\nIf we are unable to successfully complete\npreclinical testing and clinical trials of the Licensed Products or experience significant delays in doing so, our business will be materially\nharmed.\nWe expect to invest material efforts and financial\nresources in the development of the Licensed Products. Our ability to generate product revenues from our therapeutic candidates, which\nwe do not expect will occur for many years, if ever, will depend heavily on the successful development and eventual commercialization\nof the Licensed Products.\nThe commercial success of the Licensed Products\nwill depend on several factors, including successful completion of preclinical studies and clinical trials; receipt of marketing and pricing\napprovals from regulatory authorities; obtaining and maintaining patent and trade secret protection for the Licensed Products; establishing\nand maintaining manufacturing relationships with third parties or establishing our own manufacturing capability; and commercializing our\nproducts, if and when approved, whether alone or in collaboration with others.\n\u202f31\nIf we do not achieve one or more of these factors\nin a timely manner or at all, we could experience significant delays or an inability to successfully complete development of, or to successfully\ncommercialize, the Licensed Products, which would materially harm our business. Most pharmaceutical products that do overcome the long\nodds of drug development and achieve commercialization still do not recoup their cost of capital.\nThe Licensed Products may cause adverse\neffects or have other properties that could delay or prevent their regulatory approval or limit the scope of any approved label or market\nacceptance.\nAdverse events or serious adverse events that may be observed during\nclinical trials of the Licensed Products could cause us, other reviewing entities, clinical trial sites or regulatory authorities to interrupt,\ndelay or halt such trials and could cause denial of regulatory approval. Serious or unexpected side effects caused by an approved product\ncould result in significant negative consequences, including regulatory withdrawal of approval, mandatory labelling changes, additional\nclinical trials, removal from the marketplace, patient litigation, and reputational damage. These events could prevent us or our partners\nfrom achieving or maintaining market acceptance of the affected product and could substantially increase the costs of commercializing\nthe Licensed Products.\nWe license from a third party the rights to our therapeutic product\ncandidates and are therefore subject to the risk that we lose this license after investing substantial resources.\nUnder the License Agreement with Name 29, Name 29 granted Name K\nan exclusive license to commercialize under certain of Name 29\u2019s patent rights concerning two Licensed Products: (i) a clinical stage\nengineered probiotic expressing myostatin (EL-22) and (ii) a preclinical engineered probiotic expressing dual myostatin & activin-A\nantigens (EL-32). If Name 29 terminates the License Agreement under the terms thereunder, including, amongst other things, if we breach our\nobligations under the License Agreement, or the license expires before we can successfully commercialize a product candidate, our investment\nin research, development, and commercialization efforts for such product candidate(s) would be lost. Additionally, if we or Name 29 fail to\nadequately protect the related intellectual property rights relating to the Licensed Products, we may not realize the perceived or potential\nbenefits of the License Agreement.\nOur products under development could be\nrendered obsolete by technological or other medical advances.\nOur products under development may be rendered\nobsolete or uneconomical by our competitors\u2019 products or technological advances or those advances within other markets that may better\nor more inexpensively address the conditions that our products are designed to address. Biotechnology is rapidly developing and could\nundergo significant change in the future. Several key companies are actively developing GLP-1 drugs for obesity and complementary treatments\nto address associated conditions such as muscle wasting, and research and discoveries by other bioengineering, [\u2026cut at 35,000 characters of 88,680]",
+    "item_3": "Item 3. Legal Proceedings.\nAs of the date of this Annual Report, there are\nno active legal proceedings pending or threatened against the Company. However, from time to time, we may be subject to various legal\nclaims and proceedings that arise from the normal course of business activities, including, third party intellectual property infringement\nclaims against us in the form of letters and other forms of communication. Litigation or any other legal or administrative proceeding,\nregardless of the outcome, could result in substantial cost, diversion of our resources, including management\u2019s time and attention,\nand, depending on the nature of the claims, reputational harm. In addition, if any litigation results in an unfavorable outcome, there\nexists the possibility of a material adverse impact on our results of operations, prospects, cash flows, financial position and brand.",
+    "item_7": "Item 7. Management\u2019s Discussion and Analysis\nof Financial Condition and Results of Operation.\nThe information set forth in this section contains\ncertain \u201cforward-looking statements\u201d, including, among others (i) expected changes in our revenue and profitability, (ii)\nprospective business opportunities and (iii) our strategy for financing our business. Forward-looking statements are statements other\nthan historical information or statements of current condition. Some forward-looking statements may be identified by use of terms such\nas \u201cbelieves\u201d, \u201canticipates\u201d, \u201cintends\u201d or \u201cexpects\u201d. These forward-looking statements\nrelate to our plans, liquidity, ability to complete financing and purchase capital expenditures, growth of our business including entering\ninto future agreements with companies, and plans to successfully develop and obtain approval to market our product. We have based these\nforward-looking statements largely on our current expectations and projections about future events and financial trends that we believe\nmay affect our financial condition, results of operations, business strategy and financial needs.\n\u202f48\nAlthough we believe that our expectations with\nrespect to the forward-looking statements are based upon reasonable assumptions within the bounds of our knowledge of our business and\noperations, in light of the risks and uncertainties inherent in all future projections, the inclusion of forward-looking statements in\nthis Annual Report should not be regarded as a representation by us or any other person that our objectives or plans will be achieved.\nWe assume no obligation to update these forward-looking\nstatements to reflect actual results or changes in factors or assumptions affecting forward-looking statements.\nOur revenues and results of operations could\ndiffer materially from those projected in the forward-looking statements as a result of numerous factors, including, but not limited to,\nthe following: the risk of significant natural disaster, the inability of our company to insure against certain risks, inflationary and\ndeflationary conditions and cycles, currency exchange rates, and changing government regulations domestically and internationally affecting\nour products and businesses.\nYou should read the following discussion and\nanalysis in conjunction with the Financial Statements and Notes attached hereto, and the other financial data appearing elsewhere in this\nAnnual Report.\nUS Dollars are denoted herein by \u201cUSD\u201d,\n\u201c$\u201d and \u201cdollars\u201d.\nOrganization and Overview of Operations\nOn December 31, 2024, the Company entered into\nan asset purchase agreement (the \u201cName J\u201d) with an unrelated third party, pursuant to which the Company\nagreed to sell, and the unrelated third party agreed to purchase, the Company\u2019s skincare business. The sale of the skincare business\nwas consummated on January 16, 2025.\nPrior to entering into the Name J,\nthe Company\u2019s principal business was operating a skincare development company engaged in the design, manufacture, and marketing\nof skincare products in the skincare industry. After the sale of the skincare business, the Company changed its principal business. the Company\nHoldings Inc. is a diversified holding company that manages and grows its portfolio through strategic acquisitions, investments, and development\nacross various industries.\nAs part of its diversification and growth strategy,\nthe Company completed the following acquisitions during the third quarter of 2025:\n | \n \u25cf | \n On July 7, 2025, the Company completed the acquisition of Pacific Sun Packaging Inc., a California-based custom IT packaging company. | \n | \n \u25cf | \n On July 18, 2025, the Company acquired AGA Precision Systems LLC, a California-based Name Z machining company. | \n | \n \u25cf | \n On October 26, 2025, the Company, through its wholly owned subsidiary AGA Precision Systems LLC, acquired certain assets of Indarg Engineering, Inc., a California-based precision Name Z machining business. | \nThe Company manages and operates a diverse portfolio of wholly owned\nsubsidiaries, as of December 31, 2025:\n | \n \u25cf | \n NorthStrive BioSciences Inc. \u2013 Biosciences is a biopharmaceutical company focusing on the development and acquisition of cutting-edge aesthetic medicines and therapeutic products. This company\u2019s lead asset, EL-22, is leveraging a first-in-class engineered probiotic approach to address obesity\u2019s pressing issue of preserving muscle while on weight loss treatments, including GLP-1 receptor agonists. For more information, please visit www.northstrivebio.com. | \n | \n | \n | \n | \n \u25cf | \nthe Company Research Inc. \u2013 the Company Research was based in\nCanada and dedicated to medical scientific research and development efforts, utilizing Canadian research grants and partnering with leading\nCanadian Universities, with aims of pushing the boundaries of innovation. On November 12, 2025, the Company Research was dissolved.\n | \n | \n \u25cf | \n the Company Capital LLC \u2013 the Company\n Capital is a multi-strategy investment firm focused on direct investments, strategic lending, and acquiring undervalued companies\n and assets across diverse markets. This company\u2019s mission is to identify and seize high-potential opportunities, delivering\n sustainable growth and maximizing returns on capital. | \n | \n \u25cf | \n Pacific Sun Packaging Inc. \u2013 Pacific Sun is a California-based custom IT packaging company providing innovative, sustainable, and technology-driven packaging solutions to industrial and consumer markets. | \n | \n \u25cf | \n AGA Precision Systems LLC. \u2013 AGA is a California-based precision engineering and Name Z machining company specializing in the design and production of high-tolerance components for industrial and technology applications. In October 2025, AGA acquired substantially all the operating assets of Indarg Engineering, Inc. AGA expands the Company\u2019s advanced manufacturing footprint and enhances its capacity to deliver vertically integrated engineering and production solutions across multiple sectors. | \n\u202f49\nOutlook\nManagement\u2019s Plans\nOver the next twelve months, we intend to focus\non:\n | \n \u25cf | \n Increasing revenue by achieving successful returns on capital through the Company Capital LLC, our multi-strategy investment vehicle, by acquiring and managing undervalued assets, public and private investments, and structured financing opportunities. | \n | \n \u25cf | \n Establishing new wholly owned subsidiaries to develop and commercialize newly acquired or licensed assets across various industries. | \n | \n \u25cf | \n Utilizing clinical validation studies to strengthen the commercial potential and scientific credibility of our portfolio companies\u2019 technologies. | \n | \n \u25cf | \n Advancing clinical development to progress NorthStrive Biosciences, Inc.\u2019s clinical assets toward Investigational New Drug (Name 28) applications. | \n | \n \u25cf | \n Pursuing additional acquisitions of operating business-to-business companies with positive EBITDA. | \n | \n \u25cf | \n Evaluating potential opportunities such as out licensing our biotechnology applications, potential spin-offs, and creating new publicly traded companies, such as Special Purpose Acquisition Corporations (\u201cSPACs\u201d). | \nResults of Operations\nComparison of the Years Ended December 31,\n2025 and 2024.\nThe following table provides certain selected\nfinancial information for continuing operations for the periods presented:\n | | \n Year Ended\n December 31,\n 2025 | | | \n Year Ended\n December 31, 2024 | | | \n Change | | \n Revenue | | \n | 590,084 | | | \n | - | | | \n | 590,084 | | \n Cost of goods sold | | \n | 404,770 | | | \n | - | | | \n | 404,770 | | \n Gross profit | | \n | 185,314 | | | \n | - | | | \n | 185,314 | | \n Marketing and Promotion | | \n $ | 200,940 | | | \n | 292,522 | | | \n | (91,582 | ) | \n Consulting Fees | | \n $ | 1,769,505 | | | \n | 1,367,273 | | | \n | 402,232 | | \n Office and Administration | | \n $ | 2,238,660 | | | \n | 1,092,576 | | | \n | 1,146,084 | | \n Professional Fees | | \n $ | 1,423,021 | | | \n | 563,242 | | | \n | 859,779 | | \n Investor Relations | | \n $ | 253,333 | | | \n | 208,326 | | | \n | 45,007 | | \n Research and Development | | \n $ | 147,010 | | | \n | 104,654 | | | \n | 42,356 | | \n Repair and maintenance | | \n | 717,654 | | | \n | - | | | \n | 717,654 | | \n Total operating expenses | | \n $ | 7,067,262 | | | \n | 3,663,566 | | | \n | 3,403,696 | | \n Other income (expense)1 | | \n $ | (867,820 | ) | | \n | (353,148 | ) | | \n | (514,672 | ) | \n Net loss from continuing operations | | \n $ | (7,780,740 | ) | | \n | (4,016,714 | ) | | \n | (3,764,026 | ) | \n Basic and dilutive loss per common share \u2013 continuing operations | | \n $ | (382.301 | ) | | \n | (4,239.702 | ) | | \n | 3,857.401 | | \n Weighted average number of shares outstanding \u2013 basic and diluted | | \n | 20,352 | | | \n | 947 | | | \n | | | \n 1 | \n Other expenses relate to finance cost, interest income, interest expense,\ndividend income, unrealized fair value gain/loss on investment, realized loss on sale of investments, fair value change on derivative\nliabilities, gain on the termination of the intangible asset and fair value gain/loss on derivative liability, gain on extinguish of related\nparty debt, impairment on prepaid expense and loss on disposal of PP&E. | \n\u202f50\nRevenue\nRevenue for the year ended December 31, 2025, was\n$590,084 as compared to $nil for the year ended December 31, 2024, an increase of $590,084. Revenue was generated by the Company\u2019s\nnewly acquired subsidiaries.\nOur revenue by category is as follows:\n | | \n For the\n year Ended\n December 31,\n 2025 | | \n Pacific Sun \u2013 Sale of IT packaging | | \n $ | 374,874 | | \n AGA \u2013 Machine work | | \n | 215,210 | | \n Total Revenue | | \n $ | 590,084 | | \nCost of Revenue\nCost of revenue for the year ended December 31,\n2025, was $404,770 as compared to $nil for the year ended December 31, 2024.\nThe increase in cost of revenue is directly attributed\nto the increase in sales during the year ended December 31, 2025, compared to 2024. The following is a breakdown of the components of\nthe cost of revenue:\n For the year ended December 31, 2025 | | \n Pacific Sun \u2013 Sale of IT \n packaging | | | \n AGA \u2013 Machine work | | | \n Total | | \n Cost of inventory | | \n $ | 208,402 | | | \n $ | 109,347 | | | \n $ | 317,749 | | \n Sales commission | | \n | 6,875 | | | \n | - | | | \n | 6,875 | | \n Assembly and manufacturing expense | | \n | 1,088 | | | \n | 23,560 | | | \n | 24,648 | | \n Shipping and handling cost | | \n | 48,466 | | | \n | 6,149 | | | \n | 54,615 | | \n Inventory write down and wastage | | \n | 883 | | | \n | - | | | \n | 883 | | \n Total Cost of Revenue | | \n $ | 265,714 | | | \n $ | 139,056 | | | \n $ | 404,770 | | \nGross Profit\nGross profit for the year ended December 31, 2025,\nwas $185,314, as compared to $nil for the year ended December 31, 2024, an increase of $185,314. This represents an overall gross margin\npercentage of 31.4% for the year ended December 31, 2025, compared to $nil in 2024. The increase in gross profit and gross margin percentage\nwas primarily attributable to the inclusion of revenues generated from the newly acquired subsidiaries.\nThe following is a breakdown of gross profit percentage\nby category:\n | | \n For the\n year Ended\n December 31,\n 2025 | | \n Pacific Sun \u2013 Sale of IT packaging | | \n | 29.1 | % | \n AGA \u2013 Machine work | | \n | 35.4 | % | \n Overall Gross Profit Percentage | | \n | 31.4 | % | \nThe gross margin percentage on the sale of IT\npackaging is negatively impacted by the fair value adjustment to inventory recorded as part of the purchase price allocation. This adjustment\nis expensed to cost of revenue as inventory is sold. Normalizing for this adjustment, the gross margin percentage on the sale of IT packaging\nwould have been 49.2%.\n\u202f51\nResearch and Development Expenses\nResearch and development expenses for the year\nended December 31, 2025, were $147,010 compared to $104,654 for the year ended December 31, 2024, an increase of $42,356. Research and\ndevelopment related to the Company\u2019s spending on clinical validation studies. The increase in research and development was mainly\ndriven by the Company continuously working on its research project of EL-22 and the costs of its Type B pre-Investigational New Drug (\u201cpre-Name 28\u201d)\nmeeting with the U.S. Food and Drug Administration.\nMarketing and Promotion\nMarketing and promotion expenses for the year\nended December 31, 2025, were $200,940 compared to $292,522 for the year ended December 31, 2024, a decrease of $91,582. During the year\nended December 31, 2024, the Company engaged an investor relations agency under a $125,000 agreement signed on January 5, 2024, to support\nexternal communications and investor engagement efforts. No comparable agreement was entered into during the year ended December 31, 2025.\nOffice and Administrative Expenses\nOffice and administrative expenses for the year\nended December 31, 2025, were $2,238,660, compared to $1,092,576 for year ended December 31, 2024, an increase of $1,146,084. The increase\nwas driven by higher business activity levels, general price increases, and a shift in cost responsibilities following the disposition\nof the Company\u2019s skincare business. The newly acquired businesses contributed $508,291 to office and administrative expenses since\nthe acquisitions.\nConsulting Fees\nConsulting fees for the year ended December 31,\n2025, were $1,769,505, compared to $1,367,273 for the year ended December 31, 2024, an increase of $402,232. The Company\u2019s Chief\nExecutive Officer, Chief Financial Officer, and Chairman provide services in a consulting capacity. The increase was primarily driven\nby bonus-related consulting expenses of $871,600 (2024 \u2013 $350,000), representing contractual bonuses approved by the Board of Directors\nand the Compensation Committee. The increases were partially offset by a decrease in external consulting services.\nProfessional Fees\nProfessional fees for the year ended December\n31, 2025, was $1,423,021, compared to $563,242 for the year ended December 31, 2024, an increase of $859,779. Professional fees are comprised\nof legal, audit and accounting services. The increase during 2025, was primarily due to an increase in audit, legal\nand accounting services given the Company\u2019s corporate restructuring, business acquisition due diligence, and financing efforts conducted\nduring the year ended December 31, 2025.\nInvestor Relations\nInvestor relations expenses for the year ended\nDecember 31, 2025, were $253,333, compared to $208,326 for the year ended December 31, 2024, an increase of $45,007. The increase is primarily\nattributable to an increase in public relations and media coverage expenses during the year ended December 31, 2025 compared to the year\nended December 31, 2024.\n\u202f52\nRepairs and Maintenance\nRepairs and maintenance expenses for the year\nended December 31, 2025, were $717,654, with no comparable expense in the year ended December 31, 2024. Following the acquisition of AGA and certain assets of Indarg Engineering, the Company incurred cost on building maintenance, machine repair and recalibration\nof equipment. These costs were necessary to optimize operations and maintain the useful lives of equipment acquired in the acquisition.\nOther income (expense)\nOther income (expense) for the year ended December 31, 2025, amounted\nto a net loss of $ 867,820, compared to net loss of $353,148 for the year ended December 31, 2024, representing an unfavorable variance\nof $514,672. The variance was primarily attributable to $500,000 of impairment on prepaid expense, $179,479 of finance costs, $113,917\nof realized losses on investments, and $216,043 of unrealized losses on investments recognized during 2025, whereas no comparable amounts\nwere recorded in the prior year and a decrease in fair value gain on derivative liabilities from $369,158 in the prior year to $214,167\nin the current year. In addition, the Company recognized a $32,432 loss on the disposal of property and equipment during the year. These\nunfavorable items were partially offset by several favorable changes compared to the prior year, including a $490,563 decrease in interest\nexpense to $244,634 in 2025 from $735,197 in 2024, $107,190 higher interest income, $15,550 of dividend income, a $129,613 gain on the\ntermination of an intangible asset, a $31,261 gain on extinguishment of related-party debt, and a $31,028 increase in other income.\nLiquidity and Capital Resources\nThe accompanying consolidated financial statements\nhave been prepared on a going concern basis, which implies the Company will continue to realize its assets and discharge its liabilities\nin the normal course of business. The continuation of the Company as a going concern is dependent upon the continued financial support\nfrom its shareholders, the ability of the Company to obtain necessary equity financing to continue operations, and ultimately the attainment\nof profitable operations.\nAs of December 31, 2025 and 2024, the Company had a net working capital\nof $2,928,959 and $4,251,867, respectively, and has an accumulated deficit of $21,017,440 and $13,269,627, respectively. Furthermore,\nfor the years ended December 31, 2025 and 2024, the Company incurred a net loss of $7,747,813 and $6,245,737, respectively and used $5,933,881\nand $5,486,980, respectively of cash flows for operating activities. These factors raise substantial doubt regarding the Company\u2019s\nability to continue as a going concern. These consolidated financial statements do not include any adjustments to the recoverability and\nclassification of recorded asset amounts and classification of liabilities that might be necessary should the Company be unable to continue\nas a going concern.\nOur principal liquidity requirements are for working\ncapital, capital expenditure and research and development. We fund our liquidity requirements primarily through cash on hand and the issuance\nof common and preferred stock. As of December 31, 2025, we had cash of $5,402,333, with $3,984,453 as of December 31, 2024.\nThe Company expects an improvement in liquidity\nand capital resources, including cash obtained from any sale of investment securities it currently owns. Cash flows used in discontinued\noperating and investing activities and assets and liabilities held for sale has been excluded from our analysis. The Company may be paid\nadditional earn-out consideration in connection with the sale of its skincare business, consisting of potential payments for each year\nending on the anniversary of the closing date of the disposition during the five-year period following the closing equal to 5% of the\nsales generated during such year from the existing products as of the closing and a one-time payment of $500,000 if the buyer achieves\n$500,000 in revenue from sales of the existing hair and scalp products as of the closing on or before the 24-month anniversary of the\nclosing date of the disposition. The Company plans to use the cash obtained from any sale of investment securities or earnout payment\nfor working capital.\n\u202f53\nThe following table provides selected financial\ndata as of December 31, 2025, and December 31, 2024, respectively (excluding assets and liabilities held for sale).\n | | \n December 31, 2025 | | | \n December 31, 2024 | | | \n Change | | \n Current assets | | \n $ | 6,871,255 | | | \n $ | 4,858,193 | | | \n $ | 2,013,062 | | \n Current liabilities | | \n $ | 3,942,296 | | | \n $ | 1,250,218 | | | \n $ | 2,692,078 | | \n Working capital | | \n $ | 2,928,959 | | | \n $ | 3,607,975 | | | \n $ | (679,016 | ) | \nThe following table summarizes our cash flows\nfrom operating, investing and financing activities from continuing operations:\n | | \n Year Ended December 31, 2025 | | | \n Year Ended December 31, 2024 | | | \n Change | | \n Cash used in operating activities | | \n $ | (5,802,550 | ) | | \n $ | (2,800,601 | ) | | \n $ | (3,001,949 | ) | \n Cash used in investing activities | | \n $ | (2,765,154 | ) | | \n $ | (601,404 | ) | | \n $ | (2,163,750 | ) | \n Cash provided by financing activities | | \n $ | 10,116,738 | | | \n $ | 6,757,500 | | | \n $ | 3,359,238 | | \nCash Flow from Operating Activities\nFor the year ended December 31, 2025, net cash\nflows used in operating activities for continuing operations was $5,802,550 compared to $2,800,601 used during the year ended December\n31, 2024, respectively, primarily due to net loss and timing of settlement of assets and liabilities.\nCash Flows from Investing Activities\nDuring the year ended December 31, 2025, and 2024,\nwe used $2,765,154 and $601,404, respectively, in investing activities. The increase was primarily driven by business acquisition activity\nof $2,162,756, purchases of investments of $1,789,044, equipment purchases of $442,255, earnout payments of $114,969, and purchases of\nintangible assets of $6,000. These uses of cash were partially offset by $1,762,201 proceeds from the sale of investments and $127,300\nrelated to the issuance of a promissory note.\nCash Flows from Financing Activities\nDuring the year ended December 31, 2025, we\nhad net cash flow provided by financing activities of $10,116,738 compared to cash flow provided by financing activities of\n$6,757,500 in 2024. During 2025, the Company received $3,990,007 from the initial pre-paid purchase under its equity purchase\nfacility (ELOC), $1,672,103 from the issuance of common stock under its At-the-Market (\u201cATM\u201d) sales agreement, and $1,245,306 from\na registered direct offering of common stock and prefunded warrants. In addition, the Company received $1,698,058 from the exercise\nof Series A warrants and $1,511,443 from the exercise of replacement warrants issued on January 27, 2025. These inflows were\npartially offset by $179 used for the repurchase of shares.\nCritical Accounting Policies and Significant\nJudgments and Estimates\nThis discussion and analysis of our financial\ncondition and results of operations is based on our consolidated financial statements, which have been prepared in accordance with accounting\nprinciples generally accepted in the United States (\u201cU.S. GAAP\u201d). The preparation of the consolidated financial statements\nin conformity with U.S. GAAP requires management to make estimates and assumptions that affect the reported amounts of assets and liabilities\nand the disclosure of contingent assets and liabilities at the date of the financial statements and the reported amounts of revenues and\nexpenses during the reporting period. The Company regularly evaluates estimates and assumptions related to revenue recognition, the collectability\nof receivables, valuation of inventory, fair value of investments in securities, derivative liabilities and stock options, useful lives\nand recoverability of long-lived assets, and deferred income tax asset valuation allowances. The Company bases its estimates and assumptions\non current facts, historical experience and various other factors that it believes to be reasonable under the circumstances, the results\nof which form the basis for making judgements about the carrying value of assets and liabilities and the accrual of costs and expenses\nthat are not readily apparent from other sources. The actual results experienced by the Company may differ materially and adversely from\nthose estimates. Estimates and assumptions are reviewed periodically, and the effects of revisions are reflected in the consolidated financial\nstatements in the period they are determined.\n\u202f54\nBusiness Combinations\nThe Company accounts for business combinations\nusing the acquisition method of accounting in accordance with ASC 805, Business Combinations. Under this method, the purchase consideration\ntransferred is measured at fair value on the acquisition date and allocated to the identifiable assets acquired and liabilities assumed\nbased on their estimated fair values. Any excess of the purchase consideration over the fair value of the identifiable net assets acquired\nis recorded as goodwill.\nAcquisition-related costs (such as legal, due\ndiligence, and advisory fees) are expensed as incurred and presented within general and administrative expenses in the consolidated statements\nof operations.\nContingent consideration, if any, is recorded\nat fair value on the acquisition date and subsequently remeasured at each reporting period, with changes in fair value recognized in earnings\nin accordance with ASC 805-30-35 and ASC 450, Contingencies.\nDuring the year ended December 31, 2025, the\nCompany completed three acquisitions\u2014Pacific Sun Packaging Inc. AGA Precision Systems LLC and certain assets of Indarg\nEngineering, Inc. \u2014which were accounted for under ASC 805. The initial purchase price allocations are preliminary and subject\nto adjustment upon completion of final valuation analyses.\nForeign Currency Translation\nThe Company\u2019s functional and reporting currency\nis the U.S. dollar. The functional currency of the Company\u2019s Canadian subsidiary, the Company Research Inc. (\u201cthe Company Research\u201d)\nis the Canadian dollar. Monetary assets and liabilities denominated in foreign currencies are translated using the exchange rate prevailing\nat the balance sheet date. Non-monetary assets, liabilities, and items recorded in income arising from transactions denominated in foreign\ncurrencies are translated at rates of exchange in effect at the date of the transaction. Gains and losses arising on translation or settlement\nof foreign currency denominated transactions or balances are included in the determination of income.\nThe accounts of the Company Research are translated to\nU.S. dollars using the current rate method. Accordingly, assets and liabilities are translated into U.S. dollars at the period-end exchange\nrate while revenues and expenses are translated at the average exchange rates during the period. Related exchange gains and losses are\nincluded in a separate component of stockholders\u2019 equity as accumulated other comprehensive income (loss).\nRevenue Recognition \nRevenue is recognized in accordance with ASC 606,\nRevenue from Contracts with Customers, when control of the promised goods or services is transferred to the customer, in an amount that\nreflects the consideration the Company expects to receive.\nFor Pacific Sun Packaging Inc., revenue is recognized at a point in\ntime upon shipment or delivery, as control transfers to the customer at that stage. For AGA Precision Systems LLC, which includes Indarg\nEngineering, Inc., revenue from Name Z machining and precision component manufacturing is recognized at a point in time when control of the\nfinished parts transfers to the customer. Standard shipping terms are FOB shipping point, resulting in transfer of control upon shipment.\nIn limited delivery arrangements where AGA delivers parts to the customer\u2019s dock, control transfers upon customer receipt.\nConvertible debt and embedded derivative liabilities\nHybrid financial instruments with a convertible\ndebt host contract and embedded derivative liability conversion feature are bifurcated and accounted for separately. The embedded derivative\nliability is initially and subsequently measured at fair value in accordance with ASC 815-15 Derivatives and Hedging \u2014 Embedded\nDerivatives. The convertible debt host contract is accounted for at amortized cost in accordance with ASC 470, Debt and Convertible Instruments.\n\u202f55\nStock-Based Compensation\nEmployees - The Company accounts for share-based\ncompensation under the fair value method which requires all such compensation to employees, including the grant of employee stock options,\nto be calculated based on its fair value at the measurement date (generally the grant date), and recognized in the consolidated statement\nof operations over the requisite service period.\nNonemployees - During June 2018, the FASB\nissued Name O, Compensation-Stock Compensation (Topic 718): Improvements to Nonemployee Share-Based Payment Accounting (\u201cName O\n2018-07\u201d) to simplify the accounting for share-based payments to nonemployees by aligning it with the accounting for share-based\npayments to employees. Under the requirements of Name O, the Company accounts for share-based compensation to non-employees under\nthe fair value method which requires all such compensation to be calculated based on the fair value at the measurement date (generally\nthe grant date) and recognized in the statement of operations over the requisite service period.\nDuring the years ended December 31, 2025 and 2024,\nthe Company recorded $(19,160) and $97,167, respectively, in share-based compensation expense, of which $60,440 and $(79,600) and $93,449\nand $3,718, respectively is included in office and administration and discontinued operations, respectively. Within discontinued operations\nfor the years ended December 31, 2025 and 2024, $(73,768) and $(5,832), and ($599) and $4,317, respectively is included in office and\nadministration and research and development, respectively.\nDetermining the appropriate fair value model and\nthe related assumptions requires judgment. During the year ended December 31, 2025 and the year ended 2024, the fair value of each option\ngrant was estimated using a Black-Scholes option-pricing model.\nThe expected volatility represents the historical\nvolatility of comparable publicly traded companies in similar industries, adjusted for variables such as stock price, market capitalization\nand life cycle. Due to limited historical data, the expected term for options granted is equal to the contractual life. The risk-free\ninterest rate is based on a treasury instrument whose term is consistent with the expected life of stock options. The Company has not\npaid and does not anticipate paying cash dividends on its shares of common stock; therefore, the expected dividend yield is assumed to\nbe zero.\nOff-Balance Sheet Arrangements\nWe do not have any off-balance sheet arrangements\nthat have or are reasonably likely to have a current or future effect on our financial condition, changes in financial condition, revenues\nor expenses, results of operations, liquidity, capital expenditure or capital resources that is material to investors.\nName S\nOn April 5, 2012, the Jumpstart Our Business Startups\nAct (the \u201cName S\u201d) was signed into law. The Name S contains provisions that, among other things, eases certain reporting\nrequirements for qualifying public companies. We will qualify as an \u201cemerging growth company\u201d and under the Name S will\nbe allowed to comply with new or revised accounting pronouncements based on the effective date for private (not publicly traded) companies.\nWe are electing to delay the adoption of new or revised accounting standards, and as a result, we may not comply with new or revised accounting\nstandards on the relevant dates on which adoption of such standards is required for non-emerging growth companies. As a result, our financial\nstatements may not be comparable to companies that comply with new or revised accounting pronouncements as of public company effective\ndates.\n\u202f56\nFuture Related Party Transactions\nThe Corporate Governance Committee of our\nBoard of Directors is required to approve all related party transactions. All related party transactions are made or entered into on\nterms that are no less favorable to use than can be obtained from unaffiliated third parties. \nImpact of Inflation\nWe do not believe the impact of inflation on our\nCompany is material.\nInflation Risk\nWe are also exposed to inflation risk. Inflationary\nfactors, such as increases in labor costs, could impair our operating results. Although we do not believe that inflation has had a material\nimpact on our financial position or results of operations to date, a high rate of inflation in the future may have an adverse effect on\nour ability to maintain current levels of gross margin and operating expenses.\nMarket Risk\nMarket risk is the risk of loss arising from adverse\nchanges in market rates and prices. Our market risk exposure is generally limited to those risks that arise in the normal course of business,\nas we do not engage in speculative, non-operating transactions, nor do we utilize financial instruments or derivative instruments\nfor trading purposes.",
+    "item_9a": "Item 9A. Controls and Procedures.\nEvaluation of Disclosure Controls and Procedures\nPursuant to Rule 13a-15(b) under the Exchange Act, the Company carried\nout an evaluation, with the participation of the Company\u2019s management, including the Company\u2019s Chief Executive Officer (the\nCompany\u2019s principal executive officer and principal financial and accounting officer), of the effectiveness of the Company\u2019s\ndisclosure controls and procedures (as defined under Rule 13a-15(e) under the Exchange Act) as of the end of the period covered by this\nAnnual Report. Based upon that evaluation, the Company\u2019s Chief Executive Officer concluded that the Company\u2019s disclosure controls\nand procedures are effective to ensure that information required to be disclosed by the Company in the reports that the Company files\nor submits under the Exchange Act, is recorded, processed, summarized and reported, within the time periods specified in the SEC\u2019s\nrules and forms, and that such information is accumulated and communicated to the Company\u2019s management, including the Chief Executive\nOfficer and Chief Financial Officer, as appropriate, to allow timely decisions regarding required disclosure.\nManagement\u2019s Report on Internal Control over\nFinancial Reporting\nOur management is responsible for establishing\nand maintaining adequate internal control over financial reporting, as defined in Exchange Act Rule 13a-15(f) and 15d-15(f) under the\nExchange Act. Internal control over financial reporting is a process used to provide reasonable assurance regarding the reliability of\nour financial reporting and the preparation of our financial statements for external purposes in accordance with U.S. GAAP. Internal control\nover financial reporting includes policies and procedures that pertain to the maintenance of records that in reasonable detail accurately\nand fairly reflect the transactions and dispositions of our assets; provide reasonable assurance that transactions are recorded as necessary\nto permit preparation of our financial statements in accordance with U.S. GAAP, and that our receipts and expenditures are being made\nonly in accordance with the authorization of our Board and management; and provide reasonable assurance regarding prevention or timely\ndetection of unauthorized acquisition, use or disposition of our assets that could have a material effect on our financial statements.\nAny system of internal control, no matter how\nwell designed and operated, can provide only reasonable, not absolute, assurance that the objectives of the system are met. Because of\nthe inherent limitations in all internal control systems, no system of internal control over financial reporting can provide absolute\nassurance that all control issues and instances of fraud, if any, within the Company have been detected.\nOur management conducted an evaluation of the\neffectiveness of our internal control over financial reporting as of December 31, 2025. Based on this evaluation, management concluded\nthat our internal control over financial reporting was effective as of December 31, 2025.\nRemediation of Previously Reported Material\nWeakness\nAs previously disclosed in our Annual Report on\nName R for the fiscal year ended December 31, 2024, management identified a material weakness in our internal control over financial\nreporting related to insufficiently designed and operating controls surrounding accounting policies and controls, including standardized\nreconciliation schedules to ensure the Company\u2019s books and records are maintained in accordance with GAAP.\nDuring the fiscal year ended December 31, 2025,\nthe Company implemented remediation measures to address the previously identified material weakness, including hiring additional accounting\nand finance personnel with the requisite knowledge, training and experience in U.S. GAAP and public company reporting requirements, and\nimplementing standardized reconciliation procedures and enhanced review processes over the Company\u2019s financial close and reporting cycle.\nBased on management\u2019s evaluation as of December\n31, 2025, the Company has concluded that the previously reported material weakness has been remediated and that the Company\u2019s internal\ncontrol over financial reporting is effective as of December 31, 2025.\nChanges in Internal Controls over Financial\nReporting\nOther than the remediation measures described\nabove, no change in our internal control over financial reporting occurred during the fiscal year ended December 31, 2025, that has materially\naffected, or is reasonably likely to materially affect, our internal control over financial reporting."
+   },
+   "segment_note": "",
+   "fact_flags": {
+    "going_concern": [
+     "and $4,251,867, respectively, and has an accumulated deficit of $21,017,440 and $13,269,627, respectively. Furthermore, for the years ended December 31, 2025 and 2024, the Company incurred a net loss of $7,747,813 and $6,245,737, respectively and used $5,933,881 and $5,486,980, respectively of cash flows for operating activities. These factors raise substantial doubt regarding the Company\u2019s ability to continue as a going concern. These consolidated financial statements do not include any adjustments to the recoverability and classification of recorded asset amounts and classification of liabilities that might be necessary should the Company be unable to continue as a going concern. Our principal liquidity requirements are for working capital, capital expenditure and research",
+     "principles generally accepted in the United States of America. Going Concern The accompanying financial statements have been prepared assuming that the Company will continue as a going concern. As described in Note 2 to the financial statements the Company has suffered recurring losses from operations and has cash flows used in operations that raise substantial doubt about its ability to continue as a going concern. Management\u2019s plans regarding these matters are also described in Note 2. The financial statements do not include any adjustments that might result from the outcome of this uncertainty. Basis for Opinion These financial statements are the responsibility of the Company\u2019s management. Our responsibility is to express an opinion on the Company\u2019s financial",
+     "assessment of whether the going concern assumption is appropriate requires management to take into account all available information about the future, which is at least, but not limited to, twelve (12) months from the date the financial statements are issued. The Company is aware that material uncertainties related to events or conditions may cast substantial doubt upon the Company\u2019s ability to continue as a going concern. F-8 the Company (formerly the Company) Notes to the Consolidated Financial Statements For the years ended December 31, 2025 and 2024 (Expressed in United States dollars) Management\u2019s plans that alleviate substantial doubt about the Company\u2019s ability to continue as a going concern include: (a) raising additional debt or equity financing",
+     "material uncertainties related to events or conditions may cast substantial doubt upon the Company\u2019s ability to continue as a going concern. F-8 the Company (formerly the Company) Notes to the Consolidated Financial Statements For the years ended December 31, 2025 and 2024 (Expressed in United States dollars) Management\u2019s plans that alleviate substantial doubt about the Company\u2019s ability to continue as a going concern include: (a) raising additional debt or equity financing and (b) the acquisition of cash flow generating assets or businesses. Although the Company has been successful in raising funds in the past, and expects to do so in the future, there are no guarantees that it will be able to raise funds as anticipated. | 3. | Summary of Significant Accounting"
+    ],
+    "covenant_breach_or_waiver": [],
+    "customer_concentration": [
+     "discussions are ongoing. It is not yet possible to predict the likelihood of an unfavorable outcome, or the amount or range of potential loss. F-46 the Company (formerly the Company) Notes to the Consolidated Financial Statements For the years ended December 31, 2025 and 2024 (Expressed in United States dollars) | 20. | Concentrations | Customers For the year ended December 31, 2025, the Company had 4 key customers that represented approximately 45% of the Company\u2019s revenue. The Company recorded 12% of its revenue from its largest customer. The Company\u2019s largest customer, representing $69,028 of revenue, relates to machining casting work performed for a customer during the period. | | The year Ended December 31, 2025 | | Customer 1 | | | 12 | % | Customer 2 | | | 11 | % | Customer 3 | | | 11 | % |",
+     "(formerly the Company) Notes to the Consolidated Financial Statements For the years ended December 31, 2025 and 2024 (Expressed in United States dollars) | 20. | Concentrations | Customers For the year ended December 31, 2025, the Company had 4 key customers that represented approximately 45% of the Company\u2019s revenue. The Company recorded 12% of its revenue from its largest customer. The Company\u2019s largest customer, representing $69,028 of revenue, relates to machining casting work performed for a customer during the period. | | The year Ended December 31, 2025 | | Customer 1 | | | 12 | % | Customer 2 | | | 11 | % | Customer 3 | | | 11 | % | Customer 1 | | | 11 | % | | | | 45 | % | Suppliers During the"
+    ],
+    "material_weakness": [
+     "been detected. Our management conducted an evaluation of the effectiveness of our internal control over financial reporting as of December 31, 2025. Based on this evaluation, management concluded that our internal control over financial reporting was effective as of December 31, 2025. Remediation of Previously Reported Material Weakness As previously disclosed in our Annual Report on Name R for the fiscal year ended December 31, 2024, management identified a material weakness in our internal control over financial reporting related to insufficiently designed and operating controls surrounding accounting policies and controls, including standardized reconciliation schedules to ensure the Company\u2019s books and records are maintained in accordance with GAAP. During the fiscal year ended December 31, 2025, the Company implemented",
+     "our internal control over financial reporting related to insufficiently designed and operating controls surrounding accounting policies and controls, including standardized reconciliation schedules to ensure the Company\u2019s books and records are maintained in accordance with GAAP. During the fiscal year ended December 31, 2025, the Company implemented remediation measures to address the previously identified material weakness, including hiring additional accounting and finance personnel with the requisite knowledge, training and experience in U.S. GAAP and public company reporting requirements, and implementing standardized reconciliation procedures and enhanced review processes over the Company\u2019s financial close and reporting cycle. Based on management\u2019s evaluation as",
+     "accounting and finance personnel with the requisite knowledge, training and experience in U.S. GAAP and public company reporting requirements, and implementing standardized reconciliation procedures and enhanced review processes over the Company\u2019s financial close and reporting cycle. Based on management\u2019s evaluation as of December 31, 2025, the Company has concluded that the previously reported material weakness has been remediated and that the Company\u2019s internal control over financial reporting is effective as of December 31, 2025. Changes in Internal Controls over Financial Reporting Other than the remediation measures described above, no change in our internal control over financial reporting occurred during the fiscal year ended December 31, 2025, that"
+    ],
+    "non_gaap_adjusted": []
+   },
+   "found": {
+    "1": true,
+    "1a": true,
+    "3": true,
+    "7": true,
+    "9a": true
+   }
+  },
+  "proxy": {
+   "doc": "DEF 14A",
+   "filed": "2026-05-15",
+   "related_party": "CERTAIN RELATIONSHIPS AND RELATED TRANSACTIONS\nAND DIRECTOR INDEPENDENCE\nOur Audit Committee has responsibility for reviewing\nand, if appropriate, for approving any related party transactions that would be required to be disclosed pursuant to applicable SEC rules.\nThe following is a summary of transactions entered\nsince January 1, 2024, to which we have been a party in which the amount involved exceeded or will exceed $109,308.19, which represents\n1% of the average of our total assets amounts as of December 31, 2025 and 2024), and in which any of our directors, executive officers\nor, to our knowledge, beneficial owners of more than 5% of our capital stock or any member of the immediate family of any of the foregoing\npersons had or will have a direct or indirect material interest, other than equity and other compensation, termination, change in control\nand other arrangements, which are described under \u201cExecutive and Director Compensation.\u201d We also describe below certain\nother transactions with our directors, executive officers and stockholders.\nName Q Ltd\nThe Company paid consulting fees of $412,000 and\n$391,333 to Name Q Ltd, a company controlled by Graydon Bensler, Chief Executive Officer, Chief Financial Officer and Director in\n2025 and 2024, respectively.\nThe Company incurred consulting fees of $697,800\nand $391,333 to Name Q Ltd, a company wholly owned by Graydon Bensler, our current non-employee Chief Executive Officer, Chief Financial\nOfficer and Director in 2025 and 2024, respectively. In the 2025 fiscal year, the Company paid Name Q $262,000 in consulting fees\nunder Name Q\u2019s Consulting and Services Agreement for Non-Employee Chief Executive Officer. As of the date of this proxy statement,\nthe Company has $684,957 due to Name Q in contract performance bonus payments and has paid $285,800 to Name Q in contract performance\nbonus payments under Name Q\u2019s Consulting and Services Agreement for Non-Employee Chief Executive Officer.\nOn July 25, 2025, the Company entered into the\nName Q Secondment Agreement with Name Q, pursuant to which Name Q agreed to second certain of its employees (each, a \u201cGB\nCapital Employee\u201d and, collectively, the \u201cName Q Employees\u201d), on an exclusive basis, to the Company from time to\ntime to provide certain services in accordance with the terms of the Name Q Secondment Agreement. The Name Q Employees will remain\nemployees of Name Q during their respective periods of secondment (each, a \u201cName Q Secondment Period\u201d) and will not\nbe employees of the Company.\nUnder the Name Q Secondment Agreement,\nName Q shall pay each Employee\u2019s salary, incentives, health and retirement benefits, and other applicable compensation or\nbenefits Name Q Employee is entitled to as an employee of Name Q. As consideration for Name Q making Name Q\nEmployees available to provide services during the Name Q Secondment Period, the Company shall reimburse Name Q on a monthly\nbasis based on (i) an agreed hourly rate set forth in Exhibit A of the Name Q Secondment Agreement, multiplied by (ii) actual\nhours worked by the Name Q Employee. Except as otherwise set forth in the Name Q Secondment Agreement, each party to the GB\nCapital Secondment Agreement shall bear its own costs and expenses in connection with the Name Q Secondment Agreement. However,\nif any extraordinary costs or expenses not contemplated by the Name Q Agreement arise in connection with the Name Q\nAgreement, including travel and expenses, the Company will reimburse Name Q for such costs and expenses, provided that (i) the\nCompany provided its written consent prior to Name Q\u2019s incurrence of such costs and expenses, and (ii) such costs and\nexpenses are documented to the reasonable satisfaction of the Company.\n38 \nPursuant to the terms of the Name Q Secondment\nAgreement, each Name Q Employee will provide services to the Company as agreed between the parties up to the number of hours per week\nspecified in Exhibit A. Further, each Name Q Employee shall provide services at the Company\u2019s principal place of business or\nsuch other place as the parties may agree. The Company has full and exclusive responsibility for each Name Q Employee\u2019s actions\nperformed in service to the Company during the Name Q Secondment Period.\nThe Company may terminate the services provided\nby any Name Q Employee at any time by providing at least fifteen (15) days\u2019 prior written notice of termination to Name Q,\nprovided that the Company may terminate any Name Q Employee\u2019s secondment at any time, without advance notice, in the event of\nthe Name Q Employee\u2019s misconduct, violation of the Company\u2019s policies, or any conduct that the Company reasonably determines\nmay be detrimental to the business or reputation of the Company. Upon the termination of any Name Q Employee\u2019s employment with\nName Q, any Name Q Employee\u2019s services to the Company will also terminate, and if such employment with Name Q is terminated,\nName Q shall provide notice of the same to the Company no later than the close of business on the same day such termination becomes\neffective. Name Q may terminate the Name Q Secondment Agreement by providing at least 90 days\u2019 written notice of termination\nto the Company. The Company may terminate the Name Q Secondment Agreement by providing at least 30 days\u2019 written notice of termination\nto Name Q. The Name Q Secondment Agreement may be terminated by either party upon 10 days\u2019 written notice if the other party\nbreaches or is in default of any provision of the Name Q Secondment Agreement and does not cure such breach or default within such\n10 day period, with such notice to be made and delivered to the addresses as provided by the applicable party.\nThe foregoing summary of the Name Q Secondment\nAgreement does not purport to be complete and is qualified in its entirety by reference to the full text of the Name Q Secondment\nAgreement, a copy of which is included as Exhibit 10.15 in the Name R filed with the SEC on March 30, 2026 and is incorporated by reference.\nOn October 16, 2025, the Company entered into\nName B with Name Q (\u201cName B\u201d).\nName B amends the Name Q Secondment Agreement as follows:\n | a. | The effective date of the GB\nCapital Secondment Agreement was amended to October 16, 2025. | \n | b. | Section 4 of the Name Q\nSecondment Agreement was amended and supplemented to state that the seconded employees of Name Q (\u201cName F\u201d)\nare classified as exempt under applicable law and will be paid on a salary basis, while non-exempt Name F will\nbe paid hourly, with overtime in accordance with law. Name B also added terms to Section\n4 providing for: Name F\u2019s eligibility to participate in the Company\u2019s group health plans on the same\nterms as similarly situated employees; and Name Q\u2019s proposal of milestone-driven bonuses or incentive payments for Name Q\nSeconded Employees, subject to the Company\u2019s prior written approval. | \n | c. | Terms were added to Section\n5 providing for: (i) the Company\u2019s reimbursement to Name Q for all costs and expenses associated with any Name Q Seconded\nEmployee\u2019s use of a company car in the course of providing services to the Company: (ii) the Company\u2019s reimbursement to GB\nCapital for reasonable costs and expenses incurred in providing office space for Name F during the secondment\nperiod, including rent, utilities, and related overhead, to the extent such office space is used for the performance of services for\nthe Company; (iii) the Company\u2019s provision of a mobile phone and/or reimbursement for certain costs associated with the phone if\nin performing the secondment, a mobile phone and/or associated service plan is reasonably required; and (iv) the Company\u2019s reimbursement\nto Name Q for fees actually incurred in connection with the hiring and onboarding of Name F. | \n | d. | Amendment No. 1 to the Name Q\nSecondment Agreement replaced Exhibit A of the Name Q Secondment Agreement with a new Exhibit A setting forth (i) approved Name Q\nSeconded Employees; and (ii) the Company\u2019s payment of a fee equal to 30% of aggregate employment costs for all of the Name Q\nSeconded Employees. Any additions of employees beyond those set forth in Exhibit A requires prior review and approval by the Board. | \n39 \nExcept as expressly amended by Amendment No. 1\nto the Name Q Secondment Agreement, all other terms and conditions of the Name Q Secondment Agreement remain unchanged and in\nfull force and effect. The foregoing summary of Name B does not purport to be complete\nand is qualified in its entirety by reference to the full text of Name B, a copy of which\nis included as Exhibit 10.26 in the the Name R filed with the SEC on March 30, 2026 and is incorporated by reference.\nAs of the date of this Proxy Statement, the Company\nhas paid Name Q a total of $384,534 for management fees, bonuses and fees and reimbursements under the Secondment Agreement. This\namount includes $48,026 in management fees and $232,508 in expense reimbursements. The reimbursed expenses cover costs and bonuses\nfor seconded Name Q employees working on the Company\u2019s operations, reimbursements for third party recruiting and temporary staffing\nfees paid by Name Q and other personnel-related operating expenses required to operate the Company\u2019s wholly owned subsidiaries. \nName P Companies Inc.\nThe Company incurred consulting fees of $764,600\nand $365,900 to Name P Companies Inc., a company wholly owned by our Non-Employee, Non-Executive Chairman, Braeden Lichti, in 2025\nand 2024, respectively. In the fiscal year ending December 31, 2025, the Company has paid $328,800 to Name P in consulting fees under\nName P\u2019s Consulting and Services Agreement for Non-Employee, Non-Executive Chairman, and has $285,800 due to Name P in\nbonus payments. As of the date of this Proxy Statement, the Company has $747,457 due to Name P in bonus payments and has paid $285,800\nto Name P in bonus payments under Name P\u2019s Consulting and Services Agreement for Non-Employee, Non-Executive Chairman. \nAs amended and agreed to on May 1, 2023,\nand as effective on January 4, 2022, we entered into a consulting agreement (the \u201cName C\u201d)\nwith Name P Companies Inc., a California corporation (\u201cName P\u201d) owned and managed by Braeden Lichti. Pursuant to\nthe Name C, Name P is to assist us in a variety of business matters, including assistance in our overall\ninvestor outreach and communications strategy, and advising us on becoming a \u201cpublic\u201d company. As of December 31, 2025, the\nCompany had $324,736 due to Name P. We retained the option, but not the obligation to issue the amount of Compensation due Name P\nin shares of our Common Stock equal to our series A preferred stock price at $1.34138 per share (pre 200:1 stock consolidation, pre 1-for-7\nreverse stock split, pre 1-for-3.5 reverse stock split) equal to the value of the Compensation due to Name P for services provided\nthrough and up to March 31, 2023 and $3.00 per share (pre 200:1 stock consolidation, pre 1-for-7 split, and pre 1-for-3.5 Split).\nOn June 21, 2024, we entered into the Amended and Restated Consulting Agreement with Name P (the \u201cFirst Amended Name P\nConsulting Agreement\u201d), pursuant to which Mr. Lichti would serve as non-executive Chairman of the Company. As consideration\nfor his services as non-executive Chairman, the Company agreed to pay Name P $16,000 per month. For the fiscal year ended December 31,\n2025, we paid Name P $328,800 under the Name C. The Name C was\nfiled as Exhibit 10.13 in the Form S-1 filed with the SEC on February 12, 2025 and is incorporated herein by reference.\nOn October 25, 2024, the Company entered\ninto the Second Amended and Restated Consulting Agreement for Non-Executive Chairman (the \u201cSecond Amended Name P Companies\nConsulting Agreement\u201d) with Name P. The Name A provided that, as consideration\nfor Mr. Lichti\u2019s provision of his services as non-executive Chairman, as set forth more fully in such agreement, the Company\nwould compensate Name P as such: (i) an annual consultant fee of $300,000 per annum (the \u201cName G\u201d),\n1/12 of which Name G will be paid to Name P once per calendar month (\u201cName I\u201d),\nprovided that Name P performs the Services required to be performed in each Name I. The Company agreed that upon\nexecution of the Name A, the Company would make the following payments to Name P\n(such payments, the \u201cName P Sign-on Bonuses\u201d): (A) a one-time bonus of $175,000, with (I) $100,000 of such\nbonus to be paid to Name P in cash and (II) $75,000 of such bonus to be remitted to Name P in Series B Preferred\nStock, with the cash equivalent of such shares of Series B Preferred Stock to be determined by mutual agreement of the Company and\nName P; and (B) 300,000 shares of Series B Preferred Stock. In the Board\u2019s sole discretion, it may also award Name P\na bonus at the end of the applicable fiscal year in the amounts it determines in its sole discretion (each of such bonuses, the \u201cName P\nAnnual Bonus\u201d), provided that Name P meets the Board\u2019s performance objectives for Name P and Name P is engaged\nby the Company for such fiscal year in full. The target of the Name P Annual Bonus is 125% or greater of the Lichti Annual Consultant\nFee.\n40 \nSubject to the terms of the Second Amended Name P\nCompanies Consulting Agreement, Name P is also entitled to each of the following bonus payments (collectively, the \u201cName P\nMilestone Bonuses\u201d). Such Name P Milestone Bonuses are payable upon the occurrence of the following events, at which time the\nCompany shall remit the applicable Name P Milestone Bonuses to Name P as follows:\n | (i) | The Company shall pay Name P\n$150,000 for each Company acquisition consummated, provided that the target company of such acquisition has $2,000,000 in annual revenue\nor more upon consummation of the acquisition. | \n | (ii) | The Company shall pay Name P\n$50,000 upon any closing of an equity or equity-li",
+   "summary_compensation": "SUMMARY COMPENSATION TABLE\nThe following table shows information concerning\ncompensation of our named executive officers during the years ended December 31, 2025 and 2024:\nSummary Compensation Table\n Name and Principal Position | | \n Year | | | \n Salary \n ($) | | | \n Bonus \n ($) | | | \n Option \n Awards \n ($) | | | \n Total \n ($) | | \n Graydon Bensler | | \n | 2025 | | | \n $ | 262,000 | | | \n $ | 435,800 | | | \n | \u2014 | | | \n $ | 697,800 | | \n Non-Employee, Non-Executive Chief Executive Officer, Chief Financial Officer and Director | | \n | 2024 | | | \n $ | 196,333 | | | \n $ | 195,000 | | | \n $ | \u2014 | | | \n $ | 391,333 | | \n | | \n | | | | \n | | | | \n | | | | \n | | | | \n | | | \n Jordan R. Plews(2) | | \n | | | | \n | | | | \n | | | | \n | | | | \n | | | \n Former Director, Chief Executive Officer, and President | | \n | 2024 | | | \n $ | 228,333 | | | \n $ | 25,000 | | | \n | \u2014 | | | \n $ | 253,333 | | \n | | \n | | | | \n | | | | \n | | | | \n | | | | \n | | | \n Brenda Buechler(3) | | \n | | | | \n | | | | \n | | | | \n | | | | \n | | | \n Former Chief Marketing Officer | | \n | 2024 | | | \n $ | 98,509 | | | \n $ | 20,000 | | | \n | \u2014 | | | \n $ | 118,509 | | \n | | \n | | | | \n | | | | \n | | | | \n | | | | \n | | | \n Christoph Kraneiss(4) | | \n | | | | \n | | | | \n | | | | \n | | | | \n | | | \n Former Commercial Officer | | \n | 2024 | | | \n $ | 92,179 | | | \n $ | 20,000 | | | \n | \u2014 | | | \n $ | 112,179 | | \n(1) | Such compensation was paid\nto Name Q Ltd, an entity wholly owned by Graydon Bensler. | \n(2) | On December 23, 2024,\nJordan Plews resigned as Director of the Company. | \n(3) | On June 20, 2024, we notified\nBrenda Buechler that she was involuntarily terminated without \u201ccause\u201d or laid off from employment as part of a wider job\nelimination/restructuring or reduction in force of the Company in order to streamline the Company\u2019s operations and organizational\nstructure. | \n(4) | On June 20, 2024, we notified\nChristoph Kraneiss that he was involuntarily terminated without \u201ccause\u201d or laid off from employment as part of a wider job\nelimination/restructuring or reduction in force of the Company in order to streamline the Company\u2019s operations and organizational\nstructure. | \n20 \nCOMPENSATION AGREEMENTS\nGraydon Bensler\nMr. Bensler serves as Chief Executive Officer\nand Chief Financial Officer of the Company, which positions he accepted the Board\u2019s appointment for as of the close of business\non June 21, 2024. On October 25, 2024, the Company entered into the Second Amended and Restated Consulting Agreement for Non-Employee\nChief Executive Officer (the \u201cName D\u201d) with Name Q Ltd, a British Colombia, Canada\ncorporation (\u201cName Q\u201d) wholly owned by Mr. Bensler. The Name D amended and\nrestated the terms of that certain Amended and Restated Consulting Agreement between the Company and Name Q for Non-Employee Chief\nExecutive Officer dated June 1, 2020 (the \u201cName E\u201d). The Original Name E\nAgreement was amended and restated again on June 21, 2024 pursuant to that certain Amended and Restated Consulting Agreement for\nNon-Employee Chief Executive Officer between the Company and Name Q. Under the Name D, GB\nCapital agreed to designate Mr. Graydon Bensler, Director of Name Q, to perform the Services (as defined in the Second Amended\nName E Agreement).\nPursuant to the terms of the Second Amended\nName E Agreement, as consideration for Mr. Bensler\u2019s services as non-employee Chief Executive Officer of\nthe Company, the Company would pay Name Q a consultant fee of $250,000 per annum and certain bonuses. Upon execution of the\nName D, the Company would make the following payments to Name Q (such payments, the\nBensler Sign-on Bonuses\u201d): (i) a one-time bonus of $175,000, with (A) $100,000 of such bonus to be paid to GB\nCapital in cash and (B) $75,000 of such bonus to be remitted to Name Q in Series B Preferred Stock, with the cash\nequivalent of such shares of Series B Preferred Stock to be determined by mutual agreement of the Company and Name Q, and\nprovided such issuance of Series B Preferred Stock was approved by the Company\u2019s stockholders. In the Board\u2019s sole\ndiscretion, it may also award Name Q a bonus at the end of the applicable fiscal year in the amounts it determines in its sole\ndiscretion (each of such bonuses, the \u201cName Q Annual Bonus\u201d), provided that Name Q meets the Board\u2019s\nperformance objectives for Name Q and Name Q is engaged by the Company for such fiscal year in full. The target of the\nAnnual Bonus is 125% or greater of the Bensler Annual Consultant Fee. For the avoidance of doubt, the first fiscal year for which\nthe Company will consider whether Name Q qualifies for the Name Q Annual Bonus is the fiscal year in which the Effective\nDate falls. Pursuant to the Name D, the Company shall also pay Name Q in the first\nfiscal quarter of 2026 a bonus in the amount of $60,000 if the Company has a positive adjusted Earnings Before Interest, Taxes,\nDepreciation, and Amortization (\u201cEBITDA\u201d) in 2025. Subject to the terms of the Name D\nAgreement, Name Q is also entitled to each of the following bonus payments (collectively, the \u201cName Q Milestone\nBonuses\u201d). Such Name Q Milestone Bonuses are payable upon the occurrence of the following events, at which time the\nCompany shall remit the applicable Milestone Bonuses to Name Q as follows:\n21 \n | (i) | the Company shall pay Name Q\n$50,000 for each Company acquisition consummated, provided the target company of such acquisition has $2,000,000 in annual revenue or\nmore upon consummation of such acquisition; | \n | (ii) | the Company shall pay Name Q\n$50,000 upon any closing of an equity or equity-linked financing of the Company which results in net proceeds being raised in such financing\nof $3,000,000 in a fiscal quarter (the closing which qualifies Name Q for such payment, the \u201cGB Triggering Equity Financing,\u201d\nand such payment, the \u201cGB Equity Financing Bonus\u201d). For the avoidance of doubt, Name Q is entitled only to a one-time\npayment of the GB Equity Financing Bonus $50,000 per fiscal quarter and the Company will not make further payments as an Equity Financing\nBonus in spite of the occurrence of any of the following events: (A) the closing of any equity or equity-linked financings subsequent\nto the GB Triggering Equity Financing in such fiscal quarter which result in proceeds of $3,000,000 to the Company; (B) any closings\nfor the same equity financing round subsequent to the GB Triggering Equity Financing in such fiscal quarter which result in additional\nproceeds of $3,000,000 or more to the Company); | \n | (iii) | if\nand when the Company achieves each of the targeted EBITDA amounts in one fiscal quarter, as set forth in this Section 1(e)(iii) (each\nof such amounts, \u201cEBITDA Milestone\u201d), the Company shall pay Name Q a fee equal to 25% of the applicable EBITDA Milestone\n(such fee, the \u201cEBITDA Milestone Bonus\u201d: (A) $50,000; (B) $150,000; (C) $250,000; (D) $350,000. For the\navoidance of doubt, Name Q may only receive a one-time payment of the EBITDA Milestone Bonus in each fiscal quarter, upon the Company\u2019s\nachievement of the applicable EBITDA Milestone, and the Company will not make further payments to Name Q as the EBITDA Milestone\nBonus even upon achievement of an EBITDA Milestone in the same fiscal quarter which value exceeds the value of the first EBITDA Milestone\nName Q has achieved in such fiscal quarter; and | \n | (iv) | the Company shall\npay Name Q $300,000 each time the Company achieves a Market Valuation (as defined in the Name D)\nof $50,000,000 and $100,000,000, provided that each of such Market Valuations continues for each at least 5 consecutive Trading Days\n(as defined in the Name D). | \nAdditionally, Name Q may elect to accrue the\nName Q Milestone Bonuses and convert the cash amount of the Bensler Milestone Bonus into shares of the Company\u2019s Common Stock\nor preferred stock. In such event, the conversion ratio of the Bensler Milestone Bonus shall be determined by mutual agreement between\nthe Company and Name Q.\nOn October 25, 2024, the Company entered\ninto the Amendment to the Name D which stipulated that the Company\u2019s issuances of Series B\nPreferred Stock to Name Q as the Bensler Sign-on Bonuses, were subject to stockholder approval.\nOn April 3, 2025, the Company entered into Amendment\nNo. 2 to the Name D, which amended and restated paragraph 1e of Exhibit B of the Second Amended\nName E Agreement, to include the following:\n\u201ce. Milestone-based\nCash Bonuses. Upon the occurrence of the following events, the Company shall remit the applicable cash bonuses to the Consultant as\nset forth in this Section 1(e) and subject to the terms and conditions of this Section 1(e):\n(i) The Company\nshall pay the Consultant $50,000 for each Company acquisition consummated, provided the target company of such acquisition has $2,000,000\nin annual revenue or more upon consummation of such acquisition;\n22 \n(ii) The Company\nshall pay the Consultant $50,000 upon any closing of an equity or equity-linked financing of the Company which results in net proceeds\nbeing raised in such financing of $3,000,000 in a fiscal quarter (the closing which qualifies the Consultant for such payment, the \u201cTriggering\nEquity Financing,\u201d and such payment, the \u201cEquity Financing Bonus\u201d). For the avoidance of doubt, the Consultant is entitled\nonly to a one-time payment of the Equity Financing Bonus $50,000 per fiscal quarter and the Company will not make further payments as\nan Equity Financing Bonus in spite of the occurrence of any of the following events: (A) the closing of any equity or equity-linked financings\nsubsequent to the Triggering Equity Financing in such fiscal quarter which result in proceeds of $3,000,000 to the Company; (B) any closings\nfor the same equity financing round subsequent to the Triggering Equity Financing in such fiscal quarter which result in additional proceeds\nof $3,000,000 or more to the Company.\n(iii) If and when\nthe Company achieves each of the targeted EBITDA amounts in one fiscal quarter, as set forth in this Section 1(e)(iii) (each of such amounts,\n\u201cEBITDA Milestone\u201d), the Company shall pay the Consultant a fee equal to 25% of the applicable EBITDA Milestone (such fee,\nthe \u201cEBITDA Milestone Bonus\u201d: (A) $50,000; (B) $150,000; (C) $250,000; (D) $350,000. For the avoidance of doubt, the Consultant\nmay only receive a one-time payment of the EBITDA Milestone Bonus in each fiscal quarter, upon the Company\u2019s achievement of the\napplicable EBITDA Milestone, and the Company will not make further payments to the Consultant as the EBITDA Milestone Bonus even upon\nachievement of an EBITDA Milestone in the same fiscal quarter which value exceeds the value of the first EBITDA Milestone the Consultant\nhas achieved in such fiscal quarter.\n(iv) Company shall\npay the Consultant $50,000 each time the Company achieves a Market Valuation (as defined below) of $5,000,000, $10,000,000, $15,000,000,\n$20,000,000, and $25,000,000 (each of such payments, \u201cValuation Payment\u201d); provided that each of such Market Valuations\ncontinue for each at least five (5) consecutive Trading Days (as defined below), and provided further that the Company may only\nrecover any erroneously awarded amounts in Valuation Payments for one (1) year following the date of such erroneous award.\n(v) The Company\nshall pay the Consultant $600,000 each time the Company achieves a Market Valuation of $50,000,000 and $100,000,000, provided that\neach of such Market Valuations continues for each at least 5 consecutive Trading Days.\n(vi) In any calendar\nyear, the Company shall remit the Consultant a one-time payment of $300,000 upon the Company\u2019s achievement of its first positive\nEBITDA of $2,000,000 for such calendar year.\n(vii) The Board,\nin its sole discretion, may award a cash or equity bonus payment (\u201cName H\u201d) to the Consultant upon the\nCompany or any of its Subsidiaries\u2019 (as defined below) entry into a license agreement which provides for either: (A) the Company\nor Subsidiary\u2019s license of any intellectual property rights of the Company or Subsidiary to another party, including the license\nof intellectual property rights of the Company or Subsidiary to each other; or (B) a third party\u2019s license of intellectual property\nrights to the Company or Subsidiary; provided, however, that if the Board determines to award the Name H to\nthe Consultant in the form of preferred stock, such preferred stock issuance is subject to the approval of the Company\u2019s shareholders.\n(viii) Notwithstanding\nanything to the contrary in this Second A&R Agreement, the Consultant may elect to accrue the payments due to the Consultant under\nSection 1(e) of this Exhibit B (each, a \u201cMilestone Bonus\u201d) convert the cash amount of the Milestone Bonus into shares of the\nCompany\u2019s common stock or preferred stock. In such event, the conversion ratio of the Milestone Bonus shall be determined by mutual\nagreement between the Company and the Consultant, provided, however, that if the Consultant determines to receive the Milestone\nBonus payment in the form of preferred stock, the Milestone Bonus payment is subject to the approval of the Company\u2019s shareholders.\u201d\nCapitalized terms used in the text quoted immediately\nabove have the meanings set forth in Amendment No. 2 to the Name D.\n23 \nAmendment No. 2 to the Second Amended Name Q\nConsulting Agreement further clarified that the equity grants made to Name Q under Section 2 of Exhibit B of the GB Consulting Agreement,\nif determined by the Board to be in the form of preferred stock, is subject to the approval of the Company\u2019s shareholders.\nAmendment No. 2 to the Second Amended Name Q\nConsulting Agreement also deleted Section 4a of the GB Consulting Agreement in its entirety. The foregoing summary of Amendment No. 2\nto the Name D does not purport to be complete and is subject to and is qualified in its entirety\nby a copy of Amendment No. 2 to the Name D included as Exhibit 10.9 in the Company\u2019s Annual Report\non Name R (\u201cName R\u201d) filed with the SEC on March 30, 2026 and incorporated herein by reference.\nOn August 12, 2025, the Company entered into Amendment\nNo. 3 to the Name D, which provided for the Company\u2019s grant of a fully vested award in the\nform of either: (i) restricted stock unit",
+   "ownership": "SECURITY OWNERSHIP OF CERTAIN BENEFICIAL OWNERS\nAND MANAGEMENT\nThe following table sets forth certain information\nregarding the ownership of the Company\u2019s Common Stock and Series B Preferred Stock as of the Record Date by: (i) each director\nand nominee for Director; (ii) each executive officer named in the Summary Compensation Table; (iii) all executive officers\nand Directors of the Company as a group; and (iv) all those known by the Company to be beneficial owners of more than five percent\n(5%) of its Common Stock and Series B Preferred Stock.\nWe have determined beneficial ownership in accordance\nwith the rules and regulations of the SEC, and the information is not necessarily indicative of beneficial ownership for any other purpose.\nIn general, under these rules a beneficial owner of a security includes any person who, directly or indirectly, through any contract,\narrangement, understanding, relationship or otherwise has or shares voting power or investment power with respect to such security. A\nperson is also deemed to be a beneficial owner of a security if that person has the right to acquire beneficial ownership of such security\nwithin 60 days of the Record Date. Except as indicated by the footnotes below, we believe, based on information furnished to us, that\nthe persons and entities named in the table below have sole voting and sole investment power with respect to all shares that they beneficially\nown, subject to applicable community property laws.\nPercentage ownership is based on 4,543,751 shares\nof Common Stock and 6,372,874 shares of outstanding Series B Preferred Stock as of the Record Date.\n Number of Shares Beneficially Owned | \n | \n | \n | \n | \n Beneficial Ownership Percentages | \n | \n Name and Address of Beneficial Owner (1) | \n | \n Common Stock | \n | \n | \n Series B Preferred Stock | \n | \n | \n Percent of Common Stock | \n | \n | \n Percent of Series B Preferred Stock (2) | \n | \n | \n Percent of Voting \nStock (2) | \n | \n Officers and Directors | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n Braeden Lichti, Non-employee, Non-Executive Chairman of the Board | \n | \n | \n 35 | \n (3) | \n | \n | \n 3,336,437 | \n (4) | \n | \n | \n * | \n % | \n | \n | \n 52.35 | \n % | \n | \n | \n 30.56 | \n % | \n Graydon Bensler, Non-Employee Chief Executive Officer, Chief Financial Officer and Director | \n | \n | \n 10 | \n (5) | \n | \n | \n 3,036,437 | \n (6) | \n | \n | \n * | \n % | \n | \n | \n 47.65 | \n % | \n | \n | \n 27.81 | \n % | \n Jeffrey Parry, Director | \n | \n | \n 2 | \n (7) | \n | \n | \n 0 | \n | \n | \n | \n * | \n % | \n | \n | \n 0 | \n % | \n | \n | \n * | \n % | \n George Kovalyov, Director | \n | \n | \n 0 | \n | \n | \n | \n 0 | \n | \n | \n | \n * | \n % | \n | \n | \n 0 | \n % | \n | \n | \n * | \n % | \n Juliana Daley, Director | \n | \n | \n 2 | \n (8) | \n | \n | \n 0 | \n | \n | \n | \n * | \n % | \n | \n | \n 0 | \n % | \n | \n | \n * | \n % | \n All executive officers and directors as a group (5 persons) | \n | \n | \n 49 | \n (9) | \n | \n | \n 6,372,874 | \n | \n | \n | \n * | \n % | \n | \n | \n 100 | \n % | \n | \n | \n 58.38 | \n % | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n 5%+ Stockholders of Series B Preferred Stock | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n Name P Companies Inc. (10) | \n | \n | \n ** | \n | \n | \n | \n 3,336,437 | \n (4) | \n | \n | \n ** | \n | \n | \n | \n 52.35 | \n % | \n | \n | \n 30.56 | \n % | \n Name Q Ltd (11) | \n | \n | \n ** | \n | \n | \n | \n 3,036,437 | \n (6) | \n | \n | \n ** | \n | \n | \n | \n 47.65 | \n % | \n | \n | \n 27.81 | \n % | \n 5%+ Stockholders of Common Stock | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n | \n * | \n Denotes less than one (1%) percent. | \n ** | \n This shareholder is not a 5% or greater holder of Common Stock, only a 5% or greater holder of Series B Preferred Stock. | \n (1) | \n Unless otherwise indicated, the business address of each of the individuals is our address of c/o the Company Inc., 120 Newport Center Drive, Newport Beach, CA 92660. | \n | \n | \n (2) | \n Rounded to the nearest tenth percent. | \n (3) | \n Consists of (i) 2 shares of Common Stock that Mr. Lichti has the\nright to acquire from us within 60 days of the Record Date pursuant to the exercise of stock options previously granted under the\nAmended 2020 Equity Incentive Plan, (ii) 32 shares of Common Stock held by Name P Companies Inc., of which Mr. Lichti has\nsole voting and dipositive power over the shares, and (iii) 1 share of Common Stock underlying warrants held by BWL Investments Ltd. | \n36 \n (4) | \n These shares of Series B Preferred Stock are held through Name P Companies Inc., a California corporation wholly owned by Braeden Lichti, the Company\u2019s Non-employee, Non-Executive Chairman. Mr. Lichti has sole voting and dispositive power over these shares. | \n | \n | \n (5) | \n Consists of (i) 8 shares of Common Stock held by Name Q Ltd,\nof which Mr. Bensler has sole voting and dipositive power over the shares and (ii) 2 shares of Common Stock that Mr. Bensler\nhas the right to acquire from us within 60 days of April 27, 2026 pursuant to the exercise of stock options previously granted under\nthe 2020 Plan. | \n | \n | \n (6) | \n These shares of Series B Preferred Stock are held through Name Q Ltd, a British Columbia, Canada corporation wholly owned by Graydon Bensler, the Company\u2019s Non-employee Chief Executive Officer, Chief Financial Officer, and Director. Mr. Bensler has sole voting and dispositive power over these shares. | \n (7) | \n Consists of (i) 1 share of Common Stock and (ii) 1 share\nof Common Stock that Mr. Parry has the right to acquire from us within 60 days of the Record Date, pursuant to the exercise\nof stock options previously granted under the 2020 Plan. | \n (8) | \n Consists of (i) 1 share of Common Stock and (ii) 1 share\nof Common Stock that Ms. Daley has the right to acquire from us within 60 days of the Record Date, pursuant to the exercise of stock\noptions previously granted under the 2020 Plan. | \n (9) | \n Consists of (i) 42 shares of Common Stock beneficially owned by\nour directors and executive officers, (ii) 6 shares of Common Stock underlying outstanding options, exercisable within 60 days\nof the Record Date and (iii) 1 share of Common Stock underlying warrants. | \n (10) | \n Name P Companies Inc. is an entity wholly owned by Braeden Lichti, the Company\u2019s Non-employee, Non-executive Chairman. Mr. Lichti has sole voting and dispositive power over the shares of Series B Preferred Stock held by Name P Companies Inc. | \n (11) | \n Name Q Ltd is an entity wholly owned by Graydon Bensler, the Company\u2019s Non-employee Chief Executive Officer, Chief Financial Officer, and Director. Mr. Bensler has sole voting and dispositive power over the shares of Series B Preferred Stock held by Name Q Ltd. | \n37 \nCERTAIN RELATIONSHIPS AND RELATED TRANSACTIONS\nAND DIRECTOR INDEPENDENCE\nOur Audit Committee has responsibility for reviewing\nand, if appropriate, for approving any related party transactions that would be required to be disclosed pursuant to applicable SEC rules.\nThe following is a summary of transactions entered\nsince January 1, 2024, to which we have been a party in which the amount involved exceeded or will exceed $109,308.19, which represents\n1% of the average of our total assets amounts as of December 31, 2025 and 2024), and in which any of our directors, executive officers\nor, to our knowledge, beneficial owners of more than 5% of our capital stock or any member of the immediate family of any of the foregoing\npersons had or will have a direct or indirect material interest, other than equity and other compensation, termination, change in control\nand other arrangements, which are described under \u201cExecutive and Director Compensation.\u201d We also describe below certain\nother transactions with our directors, executive officers and stockholders.\nName Q Ltd\nThe Company paid consulting fees of $412,000 and\n$391,333 to Name Q Ltd, a company controlle"
+  },
+  "eight_k_items_10y": [
+   {
+    "date": "2026-12-21",
+    "items": "1.01,8.01,9.01"
+   },
+   {
+    "date": "2026-12-01",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-11-05",
+    "items": "1.01,7.01,9.01"
+   },
+   {
+    "date": "2026-11-02",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-10-28",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-09-18",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-09-02",
+    "items": "1.01,3.03,5.03,7.01,9.01"
+   },
+   {
+    "date": "2026-08-27",
+    "items": "1.01,3.03,5.03,7.01,8.01,9.01"
+   },
+   {
+    "date": "2026-07-09",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-07-07",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-07-01",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-06-08",
+    "items": "5.03,5.07,9.01"
+   },
+   {
+    "date": "2026-06-05",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-05-13",
+    "items": "1.01,2.01,7.01,9.01"
+   },
+   {
+    "date": "2026-04-28",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-04-23",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-04-21",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-04-17",
+    "items": "1.01,3.02,7.01,9.01"
+   },
+   {
+    "date": "2026-04-09",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-04-08",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-04-06",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-04-02",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-03-31",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-03-27",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-03-24",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-03-23",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-03-10",
+    "items": "3.03,5.03,8.01,9.01"
+   },
+   {
+    "date": "2026-03-03",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-02-19",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-02-11",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2026-02-10",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-02-06",
+    "items": "2.01,8.01,9.01"
+   },
+   {
+    "date": "2026-01-20",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-01-12",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2026-01-06",
+    "items": "3.03,5.03,8.01,9.01"
+   },
+   {
+    "date": "2025-12-22",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-12-10",
+    "items": "5.07"
+   },
+   {
+    "date": "2025-10-30",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-10-30",
+    "items": "1.01,2.01,7.01,9.01"
+   },
+   {
+    "date": "2025-10-21",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2025-09-29",
+    "items": "1.01,3.02,9.01"
+   },
+   {
+    "date": "2025-09-17",
+    "items": "3.03,5.03,9.01"
+   },
+   {
+    "date": "2025-09-04",
+    "items": "3.03,5.03,8.01,9.01"
+   },
+   {
+    "date": "2025-08-25",
+    "items": "1.01,3.02,9.01"
+   },
+   {
+    "date": "2025-08-18",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2025-07-31",
+    "items": "1.01,7.01,9.01"
+   },
+   {
+    "date": "2025-07-22",
+    "items": "2.01,8.01,9.01"
+   },
+   {
+    "date": "2025-07-11",
+    "items": "2.01,8.01,9.01"
+   },
+   {
+    "date": "2025-06-24",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-06-18",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-06-09",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-05-16",
+    "items": "1.01,7.01,9.01"
+   },
+   {
+    "date": "2025-05-13",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2025-05-01",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-04-24",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-04-24",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2025-04-17",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-04-10",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2025-04-07",
+    "items": "3.01,9.01"
+   },
+   {
+    "date": "2025-03-27",
+    "items": "1.01,5.07,8.01,9.01"
+   },
+   {
+    "date": "2025-03-21",
+    "items": "7.01,8.01,9.01"
+   },
+   {
+    "date": "2025-03-11",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2025-03-06",
+    "items": "3.03,5.03,8.01,9.01"
+   },
+   {
+    "date": "2025-03-03",
+    "items": "1.02,9.01"
+   },
+   {
+    "date": "2025-02-27",
+    "items": "3.03,5.03,9.01"
+   },
+   {
+    "date": "2025-02-19",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-02-07",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2025-01-28",
+    "items": "3.02,9.01"
+   },
+   {
+    "date": "2025-01-27",
+    "items": "1.01,3.02,9.01"
+   },
+   {
+    "date": "2025-01-17",
+    "items": "2.01,8.01,9.01"
+   },
+   {
+    "date": "2025-01-16",
+    "items": "8.01"
+   },
+   {
+    "date": "2025-01-14",
+    "items": "8.01"
+   },
+   {
+    "date": "2025-01-07",
+    "items": "1.01"
+   },
+   {
+    "date": "2024-12-31",
+    "items": "5.02,9.01"
+   },
+   {
+    "date": "2024-12-30",
+    "items": "1.01,3.03,9.01"
+   },
+   {
+    "date": "2024-12-23",
+    "items": "4.01"
+   },
+   {
+    "date": "2024-11-27",
+    "items": "3.03,8.01,9.01"
+   },
+   {
+    "date": "2024-11-26",
+    "items": "3.03,5.03,8.01,9.01"
+   },
+   {
+    "date": "2024-11-26",
+    "items": "5.03,9.01"
+   },
+   {
+    "date": "2024-11-22",
+    "items": "3.03,5.03,8.01,9.01"
+   },
+   {
+    "date": "2024-11-13",
+    "items": "8.01"
+   },
+   {
+    "date": "2024-10-31",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2024-10-25",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2024-10-24",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2024-10-03",
+    "items": "8.01"
+   },
+   {
+    "date": "2024-09-25",
+    "items": "1.01,8.01,9.01"
+   },
+   {
+    "date": "2024-09-06",
+    "items": "3.01"
+   },
+   {
+    "date": "2024-09-04",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2024-08-26",
+    "items": "8.01,9.01"
+   },
+   {
+    "date": "2024-08-05",
+    "items": "5.02"
+   },
+   {
+    "date": "2024-08-02",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2024-07-16",
+    "items": "7.01,9.01"
+   },
+   {
+    "date": "2024-07-12",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2024-06-26",
+    "items": "1.01,5.02,9.01"
+   },
+   {
+    "date": "2024-06-20",
+    "items": "1.01,2.03,9.01"
+   },
+   {
+    "date": "2024-05-24",
+    "items": "3.01,9.01"
+   },
+   {
+    "date": "2024-05-09",
+    "items": "1.01,9.01"
+   },
+   {
+    "date": "2024-05-02",
+    "items": "1.01,7.01,8.01,9.01"
+   },
+   {
+    "date": "2024-03-07",
+    "items": "3.01,5.02,9.01"
+   },
+   {
+    "date": "2024-01-22",
+    "items": "1.01,7.01,9.01"
+   },
+   {
+    "date": "2023-12-04",
+    "items": "1.01,7.01,9.01"
+   },
+   {
+    "date": "2023-11-24",
+    "items": "1.01,7.01,9.01"
+   },
+   {
+    "date": "2023-11-21",
+    "items": "1.01,7.01,9.01"
+   }
+  ],
+  "item_4_02_restatements_10y": [],
+  "item_4_02_restatements_5y": [],
+  "ten_qs_since_annual": [
+   {
+    "date": "2026-11-13",
+    "period": "2026-09-30"
+   },
+   {
+    "date": "2026-08-14",
+    "period": "2026-06-30"
+   },
+   {
+    "date": "2026-05-15",
+    "period": "2026-03-31"
+   }
+  ],
+  "form_10_registration": null,
+  "spin_off_within_5y": false,
+  "insider_trades_24m": {
+   "window_from": "2024-12-23",
+   "window_to": "2026-12-23",
+   "form4_filings": 8,
+   "read": 8,
+   "unreadable": 0,
+   "capped": false,
+   "open_market_bought_shares": 0,
+   "open_market_sold_shares": 0,
+   "by_person": [
+    {
+     "label": "Insider 1",
+     "title": "Chief Executive Officer",
+     "bought_shares": 0,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 3036437,
+     "filings": 2
+    },
+    {
+     "label": "Insider 2",
+     "title": "Director",
+     "bought_shares": 0,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": null,
+     "filings": 1
+    },
+    {
+     "label": "Insider 3",
+     "title": "Director",
+     "bought_shares": 0,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": null,
+     "filings": 1
+    },
+    {
+     "label": "Insider 4",
+     "title": "Director",
+     "bought_shares": 0,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": null,
+     "filings": 1
+    },
+    {
+     "label": "Insider 5",
+     "title": "Director",
+     "bought_shares": 0,
+     "sold_shares": 0,
+     "sales_under_10b5_1_plan": 0,
+     "shares_held_after_last": 3336437,
+     "filings": 2
+    }
+   ],
+   "large_holders_not_officers": [
+    {
+     "label": "Large holder 1",
+     "sold_shares": 0,
+     "bought_shares": 0,
+     "filings": 1
+    }
+   ],
+   "note": "Officers and directors only (holders of 10% or more who are neither are listed apart and not counted). Form 4 open-market trades only (code P bought, S sold). Grants, option exercises and shares withheld for tax are not trades. Sales under a 10b5-1 plan were set in advance. Values are the prices on the forms."
+  },
+  "not_collected": [
+   "SEC litigation releases (read Item 3 Legal Proceedings; an action disclosed there counts)"
+  ],
+  "company_website": {
+   "source": "company website (not filed with the SEC)",
+   "why": [
+    "letters to shareholders (EDGAR holds them only inside an annual report)"
+   ],
+   "note": "Documents from the company's own website, not filed with the SEC. They fill what EDGAR lacked (listed under why). Cite them by id (W1, W2...) with the page shown as [p. N]. Where an SEC filing covers the same ground, the filing is the source of record."
+  }
+ },
+ "market_share": {
+  "error": "market share could not be worked out: cannot access free variable 'c' where it is not associated with a value in enclosing scope"
+ },
+ "note": "All figures computed by the script from SEC filings filed on or before as_of. The model judges; it does not recalculate."
+}
