@@ -1,6 +1,6 @@
 {
  "source": "research/CIK0001829726/2026-12-18-entry.json",
- "written": "2026-12-25T00:40Z",
+ "written": "2026-12-25T23:51Z",
  "checked_by": null,
  "statements": 40,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
@@ -47,6 +47,23 @@
    "by": "rule",
    "sha": "0f3f4cafde370ede"
   }
+ },
+ "rewrite": {
+  "plain.moat": [
+   "Fail. The ten-year average gross margin of 57.6% trails the peer median of 71.0%. The claimed low-cost advantage does not show up in superior pricing power. A toll bridge with a leaky booth. -> says 'ten-year average' but the company's figures cover only 5 years (2021 to 2025)",
+   "Gross margin shortfall: Even with strong asset margins, the company's total gross margin sits at 57.6%, well under the peer median of 71.0%. -> gives the gross margin as 57.6% without saying it is the average of the years of figures; the latest year, 2025, was 67.6%"
+  ],
+  "plain.economics": [
+   "Fail. The ten-year average return on equity of 4.0% falls below the peer seventy-fifth percentile of 5.7%. Owner earnings were positive in only four of five known years. High equity from share issuanc -> says 'ten-year average' but the company's figures cover only 5 years (2021 to 2025)",
+   "Cash left for owners: Owner cash was positive in only four of five years, while peers managed nine profitable years. -> compares four of five years with peers' nine years: different numbers of years, so say both as a share of years"
+  ],
+  "plain.balance": [
+   "Pass. The company holds net cash of $71.3 million with zero debt and infinite interest cover. Cash plus one year of owner earnings covers all obligations many times over. Share count rose thirty perce -> calls interest cover infinite or says there is no interest cost, but the figures give interest cover of 63.8 times",
+   "Share issuance explained: The 30.9% rise stems from a 2025 purchase and ongoing share award/performance share award plans, not from funding operations. -> puts the rise in the share count down to 2025, but the figures show the share count changed +1.4% in 2025 and +27.9% in 2023, where most of the rise came"
+  ],
+  "plain.valuation": [
+   "Earnings base: The five-year average owner earnings of $69.7 million includes a $148 million impairment and a small reversal. -> says owner earnings include a write-down, but here they are worked out from cash (operating cash flow minus capital spending), which a write-down doesn't change"
+  ]
  },
  "tries": 0,
  "statements_sha": "0332e63577019842"
