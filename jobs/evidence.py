@@ -730,6 +730,67 @@ def eps_agree(docs, asof):
     return out, notes
 
 
+MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?"
+DEBT_WORD = r"(?:notes?|debentures?|bonds?|loans?|debt|borrowings?|facility)"
+
+
+def doc_text(raw):
+    """A filing's HTML as text, table cells kept apart by ' | ' and rows by line breaks."""
+    t = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", raw)
+    t = re.sub(r"(?i)</t[dh]>", " | ", t)
+    t = re.sub(r"(?i)</tr>|<br\s*/?>", "\n", t)
+    t = html.unescape(re.sub(r"<[^>]+>", " ", t))
+    return re.sub(r"[ \t\xa0\u200b]+", " ", t)
+
+
+def debt_due_by_year(text):
+    """{year: principal due} read from a 10-K's debt note, for companies that don't tag a maturity schedule. Two
+    wordings: prose ("$550.0 million principal amount outstanding of 4.75% senior unsecured notes due 2027") and a
+    table row ("Senior notes due 2027 | July 15, 2027 | 4.75 | % | 550.0 | 550.0", the first amount being the latest
+    year, scaled by the table's "in millions"). Several mentions of one year keep the largest, so nothing is understated."""
+    out = {}
+
+    def put(y, v):
+        out[y] = max(out.get(y, 0.0), v)
+
+    scale_word = {"thousand": 1e3, "thousands": 1e3, "million": 1e6, "millions": 1e6, "billion": 1e9, "billions": 1e9}
+    for m in re.finditer(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(million|billion)\b((?:(?!\$|\n).){0,140}?)\b" + DEBT_WORD
+                         + r"\b((?:(?!\$|\n).){0,40}?)\bdue\s+(?:on\s+|in\s+)?(?:" + MONTH + r"\s+(?:\d{1,2},?\s+)?)?(20\d\d)\b", text, re.I):
+        put(int(m.group(5)), float(m.group(1).replace(",", "")) * scale_word[m.group(2).lower()])
+    for m in re.finditer(r"\b" + DEBT_WORD + r"\s+due\s+(?:" + MONTH + r"\s+(?:\d{1,2},?\s+)?)?(20\d\d)\s*\|([^\n]{0,240})", text, re.I):
+        sc = re.findall(r"\bin\s+(thousands|millions|billions)\b", text[max(0, m.start() - 2500):m.start()], re.I)
+        if not sc:
+            continue
+        row = re.sub(MONTH + r"\s+\d{1,2},?\s+\d{4}", " ", m.group(2))          # issue and maturity dates
+        row = re.sub(r"\d+(?:\.\d+)?\s*\|?\s*%", " ", row)                       # interest rates
+        cell = re.search(r"\(?\s*(\d[\d,]*(?:\.\d+)?)\s*\)?|[—–-](?=\s*\|)", row)
+        if cell:
+            put(int(m.group(1)), float(cell.group(1).replace(",", "")) * scale_word[sc[-1].lower()] if cell.group(1) else 0.0)
+    return out
+
+
+def debt_due_from_filing(cik, asof, last):
+    """(principal due in the two years after fiscal year `last`, note) from the latest 10-K filed by asof, or (None, why)."""
+    try:
+        tenks = [f for f in all_filings(cik) if f["form"] in ("10-K", "10-K405") and f["filingDate"] <= asof]
+    except Exception:
+        return None, "filing list unavailable"
+    if not tenks:
+        return None, "no 10-K"
+    f = max(tenks, key=lambda f: f["filingDate"])
+    due = {}
+    for u in annual_docs(cik, f)[:1]:
+        try:
+            due = debt_due_by_year(doc_text(sec(u, raw=True).decode("utf-8", "replace")))
+        except Exception as ex:
+            return None, f"10-K unreadable ({ex})"
+    if not due:
+        return None, "no debt with a due year found in the 10-K text"
+    soon = {y: v for y, v in due.items() if last < y <= last + 2}
+    listed = ", ".join(f"{y}: ${v / 1e6:,.1f}m" for y, v in sorted(due.items()) if y > last)
+    return sum(soon.values()), f"read from the {f['filingDate'][:4]} 10-K's debt note ({listed or 'nothing due after ' + str(last)})"
+
+
 def history(facts, asof, cik=None):
     h = {k: yearly(facts, k, asof) for k in C}
     h["currency"] = reporting_currency(facts, asof)
@@ -765,6 +826,10 @@ def history(facts, asof, cik=None):
         else:
             debt[y], debt_basis[y] = (noncur or 0) + (cur or 0), "reported"
     h["debt"], h["debt_basis"] = debt, debt_basis
+    # Debt due within two years. Many companies tag no maturity schedule; then the current portion alone would miss
+    # notes due in the second year (VeriSign: $550m due 2027, current portion nil), so the 10-K's debt note is read.
+    if years and h["due_1y"].get(years[-1]) is None and h["due_2y"].get(years[-1]) is None and debt.get(years[-1]):
+        h["due_2y_filing"] = debt_due_from_filing(cik, asof, years[-1]) if cik else (None, "no filing to read")
     h["cash_total"] = {y: v + (h["st_investments"].get(y) or 0) for y, v in h["cash"].items()}
     if cik and any(h["capex"].get(y) is None for y in years[-5:]):
         for y, (v, label) in own_label_capex(cik, asof, h["currency"]).items():
@@ -1032,11 +1097,17 @@ def metrics(h, ticker=None):
         turnaround = sum(1 for v in prior if v < 0) >= 2
     debt_last, cash_last = h["debt"].get(last), h["cash_total"].get(last)
     net_debt = debt_last - (cash_last or 0) if debt_last is not None else None
-    due2 = None
+    due2, due2_note = None, "maturity schedule tagged in XBRL"
     if h["due_1y"].get(last) is not None or h["due_2y"].get(last) is not None:
         due2 = (h["due_1y"].get(last) or 0) + (h["due_2y"].get(last) or 0)
     elif last in h["debt"]:
-        due2 = h["debt_current"].get(last, (h["ltd_current"].get(last) or 0) + (h["st_borrowings"].get(last) or 0))
+        cur = h["debt_current"].get(last, (h["ltd_current"].get(last) or 0) + (h["st_borrowings"].get(last) or 0))
+        if not h["debt"][last]:
+            due2, due2_note = 0, "no debt"
+        else:   # no tagged schedule: the debt note's due years, never the current portion alone (it misses year two)
+            got, why = h.get("due_2y_filing") or (None, "maturity schedule not tagged")
+            due2 = None if got is None else max(got, cur or 0)
+            due2_note = why if got is not None else f"missing: no maturity schedule tagged and {why}"
     sh = h["diluted_shares"]
     shy = sorted(sh)
     share_change_3y = (sh[shy[-1]] / sh[shy[-4]] - 1) if len(shy) >= 4 and sh[shy[-4]] else None
@@ -1089,7 +1160,7 @@ def metrics(h, ticker=None):
         net_cash=net_debt is not None and net_debt <= 0,
         interest_cover=_div(h["operating_income"].get(last), h["interest"].get(last)) if h["interest"].get(last) else
                        (math.inf if debt_last == 0 and h["operating_income"].get(last, 0) > 0 else None),
-        debt_due_2y=due2, cash_plus_1y_oe_covers_2y_debt=(None if due2 is None or oe.get(last) is None
+        debt_due_2y=due2, debt_due_2y_note=due2_note, cash_plus_1y_oe_covers_2y_debt=(None if due2 is None or oe.get(last) is None
                                                           else (cash_last or 0) + max(oe.get(last), 0) >= due2),
         diluted_share_change_3y=share_change_3y, diluted_share_change_note=share_change_note,
         acquisitions_5y=acq5, goodwill_impairment_5y_max=gwi,
@@ -2087,7 +2158,7 @@ def build(cik, date, price=None, ticker=None):
             True if m["interest_cover"] == math.inf or m["net_cash"] else ge(m["interest_cover"], s_ic, "peer_median"),
             s_ic, calc="operating income / interest expense, latest year; met when cash exceeds debt, since the interest can be paid from cash (as step 2 passes net cash)"),
         row(5, "cash_plus_1y_owner_earnings_covers_debt_due_2y", m["cash_plus_1y_oe_covers_2y_debt"], "value == true",
-            m["cash_plus_1y_oe_covers_2y_debt"], dict(debt_due_2y=m["debt_due_2y"]), basis="fact"),
+            m["cash_plus_1y_oe_covers_2y_debt"], dict(debt_due_2y=m["debt_due_2y"]), basis="fact", calc=m.get("debt_due_2y_note") or ""),
         row(5, "diluted_shares_change_3y", m["diluted_share_change_3y"], "value <= 0.10 unless an acquisition explains it",
             None if m["diluted_share_change_3y"] is None else m["diluted_share_change_3y"] <= 0.10, basis="fact",
             calc=m.get("diluted_share_change_note") or ""),
