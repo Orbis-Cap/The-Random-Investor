@@ -1,0 +1,27 @@
+name: Files for my own AI
+# The desk's download (Decide tab, Finish the research with my own AI) carries the very prompts the free AIs get. This makes
+# the files again whenever those change: new code, a prompt edited on the desk, or a write-up run that finished with the
+# code it started with. No AI is asked, and nothing is written to this repo; the files stay in the private one.
+on:
+  push:
+    branches: [main]
+    paths: ["jobs/**", "research/PROTOCOL.md"]
+  workflow_run:
+    workflows: ["Plain words for AI verdicts"]
+    types: [completed]
+  workflow_dispatch:   # the desk starts it after a prompt is saved
+permissions: { contents: read }
+concurrency: { group: own-ai-files, cancel-in-progress: false }
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}   # the prompts and the files live in TRI-private
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 jobs/plain.py --files

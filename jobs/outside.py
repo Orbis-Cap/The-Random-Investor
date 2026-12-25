@@ -26,7 +26,7 @@ ROLES = ("buffett", "munger", "mechanical")
 PART = {"buffett": "warren", "munger": "munger", "mechanical": "abacus"}   # a bot's name inside the file
 ROLE = {v: k for k, v in PART.items()}
 LABEL = {"warren": "Warren Bot", "munger": "Munger Bot", "abacus": "Abacus Bot", "review": "Review Bot",
-         "answers": "The research bots' answers to the Review Bot", "short": "The short write-up", "format": "The Review Bot's questions and answers, laid out"}
+         "answers": "The research bots' answers to the Review Bot", "short": "The short write-up", "format": "The Review Bot's questions and answers, laid out", "check": "The fact check"}
 DOWNLOAD_MARK = "TRI PENDING WORK FILE"
 
 
@@ -317,20 +317,25 @@ def research_parts(st, pending, protocol, build_prompt, with_role):
     return [dict(id=pid, key=pending.key, label=label, ask=pending.prompt(ABOVE + "\n\n"))], review._head(protocol, blinded)
 
 
+def file_code(st, parts):
+    return _code(st["state_id"], [(p["id"], p["key"], p["label"]) for p in parts])
+
+
 def write_file(cid, st, parts, material, prompt="outside_research"):
     """Save the download and its code; the same unfinished parts keep the same code, so nothing is written twice."""
-    code = _code(st["state_id"], [(p["id"], p["key"], p["label"]) for p in parts])
+    code = file_code(st, parts)
     st["files"][code] = {p["id"]: p["key"] for p in parts}
     text = _file(prompt, code, parts, material, st["prompt_edits"])
     path = _path(cid, st["kind"], "-file.txt")
-    if STORE.read(path, KEPT[0]) != text:
+    new = STORE.read(path, KEPT[0]) != text
+    if new:
         STORE.write(path, KEPT[0], text, f"File of the unfinished parts: {cid} {st['kind']}")
     # The name says nothing about the company: the AI that gets the file must not know it (rule 6)
-    return dict(code=code, name=f"TRI-{'write-ups' if st['kind'] == 'writeups' else 'unfinished'}-{code[4:]}-{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d-%H%M')}UTC.txt", at=now(), kb=round(len(text.encode()) / 1024))
+    return dict(code=code, name=f"TRI-{'write-ups' if st['kind'] == 'writeups' else 'unfinished'}-{code[4:]}-{dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d-%H%M')}UTC.txt", at=now(), kb=round(len(text.encode()) / 1024), new=new)
 
 
 # ---------------------------------------------------------------- the status the desk shows
-def save_status(cid, kind, done, pending, file=None, note="", not_ai=(), last=None, since=None, files=None, codes=()):
+def save_status(cid, kind, done, pending, file=None, note="", not_ai=(), last=None, since=None, files=None, codes=(), notes=()):
     """pending: [{"label", "yours": can the owner's AI do it}]. Each keeps the day it was first seen waiting."""
     path = _path(cid, kind, "-status.json")
     try:
@@ -340,13 +345,16 @@ def save_status(cid, kind, done, pending, file=None, note="", not_ai=(), last=No
     first = {p["label"].split(",")[0]: p.get("since") for p in old.get("pending") or []}
     for p in pending:
         p["since"] = first.get(p["label"].split(",")[0]) or now()
+    new = file.pop("new", True) if file else False
     st = dict(id=cid, kind=kind, since=since or old.get("since") or now(), updated=now(), done=done, pending=pending, file=file, note=note,
               not_ai=sorted({nice(x) for x in not_ai}), last_upload=last or old.get("last_upload"))
     st["codes"] = sorted(files or codes)   # every file given out for this work; the desk turns away an answer to any other
+    if notes:
+        st["notes"] = notes   # why parts of the last upload were refused, for the next file
     if files:
         st["files"] = files   # write-ups only: which codes were given out, and for what
-    if file and (old.get("file") or {}).get("code") == file["code"]:
-        st["file"] = old["file"]   # the same unfinished parts: the same file, with the day it was first made
+    if file and not new and (old.get("file") or {}).get("code") == file["code"]:
+        st["file"] = old["file"]   # the same text: the same file, with the day it was made
     same = {k: v for k, v in old.items() if k != "updated"}
     if json.dumps({k: v for k, v in st.items() if k != "updated"}, sort_keys=True) != json.dumps(same, sort_keys=True):
         STORE.write(path, KEPT[0], json.dumps(st, indent=1), f"Research status: {cid} {kind}")
@@ -608,42 +616,35 @@ def _writeups_left(path):
     gone = [x["key"] for x in plain.raw_texts(path) if x["key"] not in blocks and x["who"] not in ROLES]   # a bot's own working needs no layout once its write-up is there
     if gone:
         left.append(("format", gone, ""))
+    if not left and plain.check_state(path) == "unchecked" and plain.statements(path):   # it reads the finished texts, so it comes last
+        left.append(("check", [plain.check_key(path)], ""))
     return done, left
 
 
 def _headings(part, keys):
     import plain
+    if part == "check":
+        return ""
     if part == "format":
         return f"{len(keys)} text" + ("s" if len(keys) != 1 else "")
     names = [plain.NAMES[plain.TESTS.index(k)] for k in keys if k in plain.TESTS]
     return ", ".join(([f"all {len(names)} headings"] if len(names) > 5 else names) + (["the overall summary"] if "summary" in keys else []))
 
 
-def writeup_label(part):
-    who = PART.get(part, part)
-    return LABEL[who] + ("'s write-up" if part in ROLES or part == "review" else "")
+def writeup_label(part, keys=None):
+    who, what = PART.get(part, part), _headings(part, keys) if keys else ""
+    return LABEL[who] + ("'s write-up" if part in ROLES or part == "review" else "") + (", " + what if what else "")
 
 
-def writeup_parts(path, name, left):
+def writeup_parts(path, name, left, faults=None):
+    """The unfinished parts with their requests, which are the ones jobs/plain.py sends to the free AIs. faults: what the
+    checks refused in the last upload, {part: [text]}; a free AI is told its own in the same words."""
     import plain
-    out, name, held = [], name or "the company", plain.stuck(path)
-    for part, keys, _ in left:
-        if part == "short":
-            tests, summaries = plain.load(path)
-            whole = "summary" in keys   # the summary is written from every heading; headings already written are not asked again
-            have = [t["key"] for t in tests if t["key"] not in keys] if whole else ["summary"]
-            ask = plain.prompt_for(name, tests if whole else [t for t in tests if t["key"] in keys], summaries)
-            if have:
-                ask += f"\n\nAlready written, and kept as they are: {', '.join(have)}. Leave them out of your answer; write only the rest."
-        elif part == "format":
-            ask = plain.fmt_prompt(name, [next(x for x in plain.raw_texts(path) if x["key"] == k) for k in keys])
-        else:
-            ask = plain.bot_prompt(name, part, [t for t in plain.bot_tests(path, part) if t["key"] in keys])
-        wrong = [w for (who, k), ws in held.items() if who == ("plain" if part == "short" else part) and k in keys for w in ws]
-        if wrong:
-            ask += "\n\nAn earlier version said these things, which the figures or the filings show are wrong (what was said -> why). Don't repeat them:\n- " + "\n- ".join(wrong)
-        out.append(dict(id=PART.get(part, part), key=keys, label=f"{writeup_label(part)}, {_headings(part, keys)}", ask=ask))
-    return out
+    raw = {x["key"]: x for x in plain.raw_texts(path)}
+    ask = lambda part, keys: (plain.short_request(path, name, keys) if part == "short" else plain.check_request(path, name) if part == "check" else
+                              plain.format_request(name, [raw[k] for k in keys]) if part == "format" else plain.bot_request(path, part, name, keys))
+    return [dict(id=PART.get(part, part), key=keys, label=writeup_label(part, keys),
+                 ask=ask(part, keys) + (plain.retry_text((faults or {})[part]) if (faults or {}).get(part) else "")) for part, keys, _ in left]
 
 
 def writeup_uploads(cid):
@@ -670,9 +671,10 @@ def writeup_uploads(cid):
                 old = out.get((src, part))   # an answer that came in two files
                 if old:
                     for k, v in ans.items():
-                        old["reply"][k] = {**old["reply"][k], **v} if isinstance(v, dict) and isinstance(old["reply"].get(k), dict) else v
+                        was = old["reply"].get(k)
+                        old["reply"][k] = {**was, **v} if isinstance(v, dict) and isinstance(was, dict) else was + v if isinstance(v, list) and isinstance(was, list) else v
                 else:
-                    out[(src, part)] = dict(spec=spec, reply=ans)
+                    out[(src, part)] = dict(spec=spec, reply=ans, key=key)
                 given.append((src, part, key))
     return dict(parts=out, refused=refused, last=last, given=given, paths=[p for p, _ in ups])
 
@@ -682,27 +684,28 @@ def writeup_status(cid, paths, name, upload=None):
     if not STORE.on():
         return
     import plain
-    last = None
+    last, notes = None, None
     if upload:
+        notes = [list(n) for n in plain.OWN_NOTES]
         good, refused = [], list(upload["refused"])
         for src, part, keys in upload["given"]:
             _, left = _writeups_left(src)
             still = set(next((k for p, k, _ in left if p == part), []))
-            ok = [k for k in keys if k not in still]
+            ok = [k for k in keys if k not in still] if part != "check" or not any(n[0] == "check" for n in plain.OWN_NOTES) else []
             if ok:
-                good.append(f"{writeup_label(part)}, {_headings(part, ok)}")
+                good.append(writeup_label(part, ok))
         names = dict(zip(plain.TESTS, plain.NAMES), summary="the overall summary")
         asked = {(part, k) for _, part, keys in upload["given"] for k in keys}
         still = {(p, k) for src in {g[0] for g in upload["given"]} for p, keys, _ in _writeups_left(src)[1] for k in keys}
         for part, key, why in plain.OWN_NOTES:   # only what was asked for and is still missing
             k = key.replace(" long", "")
-            if part != "format" and (part, k) not in asked & still:
+            if part not in ("format", "check") and (part, k) not in asked & still:
                 continue
-            refused.append(dict(what=f"{writeup_label(part)}, {names.get(k, k)}" + (" (long version)" if key.endswith(" long") else ""), why=why))
+            refused.append(dict(what=writeup_label(part) if part == "check" else f"{writeup_label(part)}, {names.get(k, k)}" + (" (long version)" if key.endswith(" long") else ""), why=why))
         told = {(part, key.replace(" long", "")) for part, key, _ in plain.OWN_NOTES}
         for part, k in sorted(asked & still - told, key=str):
             if part != "format":
-                refused.append(dict(what=f"{writeup_label(part)}, {names.get(k, k)}", why="it wasn't in the answer"))
+                refused.append(dict(what=writeup_label(part) if part == "check" else f"{writeup_label(part)}, {names.get(k, k)}", why="it wasn't in the answer"))
         last = dict(upload["last"], accepted=list(dict.fromkeys(good)), refused=refused[:40])
         plain.OWN_NOTES.clear()
     def age(p):   # "…-review-2.json" was written after "…-review.json", though it sorts before it
@@ -717,16 +720,58 @@ def writeup_status(cid, paths, name, upload=None):
         from common import ROOT
         done, left = _writeups_left(path)
         rel = os.path.relpath(path, ROOT)
-        parts = writeup_parts(path, name, left)
+        old = json.loads(STORE.read(_path(cid, "writeups", "-status.json"), KEPT[0]) or "{}")
+        notes, faults, heads = notes if upload else old.get("notes") or [], {}, {x["key"]: x["heading"] for x in plain.raw_texts(path)}
+        still = {p: {heads.get(k) for k in keys} if p == "format" else set(keys) for p, keys, _ in left}
+        notes = [n for n in notes if n[0] != "check" and n[1].replace(" long", "") in still.get(n[0], ())]
+        for p, k, why in notes:
+            faults.setdefault(p, []).append(f"{k}: {why}")
+        parts = writeup_parts(path, name, left, faults)
         st = dict(state_id=sha([cid, rel]), kind="writeups", files={}, prompt_edits={})
         file = write_file(cid, st, parts, "", "outside_writeup") if parts else None
-        check = [dict(label="The fact check", yours=False, why="a free AI reads every statement against the figures before the page shows it")] if waits(path) else []
-        old = json.loads(STORE.read(_path(cid, "writeups", "-status.json"), KEPT[0]) or "{}")
+        check = [dict(label="The fact check", yours=False, why="it reads the finished texts, so it comes once the parts above are done")] if waits(path) and left and left[0][0] != "check" else []
         files = {**(old.get("files") or {}), **({file["code"]: dict(file=rel, parts=st["files"][file["code"]])} if file else {})}
-        save_status(cid, "writeups", [dict(label=f"{writeup_label(p)}, {_headings(p, k)}", by=[nice(m.strip()) for m in by.split(",") if m.strip()]) for p, k, by in done],
-                    [dict(label=f"{writeup_label(p)}, {_headings(p, k)}", yours=True) for p, k, _ in left] + check, file, "", (), last, files=files)
+        save_status(cid, "writeups", [dict(label=writeup_label(p, k), by=[nice(m.strip()) for m in by.split(",") if m.strip()]) for p, k, by in done],
+                    [dict(label=writeup_label(p, k), yours=True) for p, k, _ in left] + check, file, "", (), last, files=files, notes=notes)
     if upload:
         settle(upload["paths"])
+
+
+def refresh_research():
+    """Make the files of unfinished research again from the prompts as they are now (an edit on the desk, a new version of the
+    code), for the same unfinished parts. Nothing kept is changed and no AI is asked."""
+    if not STORE.on():
+        return
+    import research, review
+    for n in sorted(STORE.names(KEPT[1], KEPT[0])):
+        m = re.fullmatch(r"(CIK\d{10}(?:-[A-Z.]{1,8})?)-(entry|review)-status\.json", n)
+        if not m:
+            continue
+        cid, kind = m.groups()
+        rules = research.PROTOCOL
+        try:
+            st, status = load(cid, kind), json.loads(STORE.read(f"{KEPT[1]}/{n}", KEPT[0]))
+            if not st or not status.get("file"):
+                continue
+            research.PROTOCOL, pending = st["protocol"], None
+            if (st.get("open") or {}).get("key"):
+                runs, used, writers = runs_of(st)
+                try:
+                    research.reviewed(st["pack"], research.combine(runs, st["pack"], kind), used, kind, research.build_prompt(st["pack"], kind), runs,
+                                      tape=st["tape"], writers=writers, nobody=True)
+                    continue
+                except review.Incomplete as e:
+                    pending = e
+            parts, material = research_parts(st, pending, st["protocol"], research.build_prompt, research.with_role)
+            if file_code(st, parts) != status["file"]["code"]:   # other parts are open by now: the research job writes that file itself
+                continue
+            file = write_file(cid, st, parts, material)
+            if file.pop("new"):
+                STORE.write(f"{KEPT[1]}/{n}", KEPT[0], json.dumps({**status, "file": file, "updated": now()}, indent=1), f"Research status: {cid} {kind}")
+        except Exception as e:
+            print(f"  {cid} {kind}: the desk's file couldn't be made again ({type(e).__name__})", flush=True)
+        finally:
+            research.PROTOCOL = rules
 
 
 # ---------------------------------------------------------------- the company's website documents (protocol 1e)
