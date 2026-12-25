@@ -247,6 +247,13 @@ def test_debt_due_within_two_years_from_the_annual_report():
     for text, debt, want in cases:
         got, why = due(text, 2025, debt)
         assert got is not None and abs(got - want) < 1, (text, got, why)
+    got, why = due("We have $880 million of notes due 2031 and a $120 million term loan.", 2025, 1000e6)
+    assert got == 120e6 and "due soon" in why       # a little debt with no readable date counts as due soon, never as nothing
+    got, why = due("Issued $600.0 million of 4.75% notes due 2027. $550.0 million of 4.75% notes due 2027 were outstanding. "
+                   "We have $750.0 million of 2.70% notes due 2031.", 2025, 1300e6)
+    assert got == 550e6                             # the same notes named twice count once, at the amount still owed
+    assert due("We have $600 million of 4% notes due 2027 and $900 million of 5% notes due 2029.", 2025, 1000e6)[0] is None   # well over the debt
+    assert due("$1.5 billion in aggregate principal amount of 4.2% Notes and 4.3% Notes due 2028.", 2025, 1500e6)[0] is None   # one amount for two issues
     got, why = due("We have $800 million of notes due 2030 and a $700 million term loan.", 2025, 1500e6)
     assert got is None and "only" in why            # debt with no readable date: missing, never nil
     assert due("Nothing about debt here.", 2025, 900e6)[0] is None
