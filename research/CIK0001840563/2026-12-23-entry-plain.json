@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001840563/2026-12-23-entry.json",
  "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen",
- "written": "2026-12-24T10:19Z",
+ "written": "2026-12-25T00:40Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {

@@ -3,7 +3,7 @@
  "bot": "Warren Bot",
  "role": "buffett",
  "model": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-23T23:31Z",
+ "written": "2026-12-25T00:40Z",
  "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
