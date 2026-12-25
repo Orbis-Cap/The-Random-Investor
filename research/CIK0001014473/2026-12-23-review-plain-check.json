@@ -1,10 +1,209 @@
 {
  "source": "research/CIK0001014473/2026-12-23-review.json",
- "written": "2026-12-25T12:03Z",
- "checked_by": null,
- "statements": 237,
+ "written": "2026-12-25T23:50Z",
+ "checked_by": "gemini:gemini-4-helium",
+ "statements": 247,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
- "flagged": {},
- "tries": 0,
- "statements_sha": "c7fdfb0a25f42930"
+ "flagged": {
+  "plain.moat.long.0": {
+   "why": "This says the .net agreement runs to July 1, 2029, which contradicts mechanical.understand.long.7 saying June 30, 2029, and neither the figures nor the business description settles which date is right.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-helium",
+   "sha": "e245110fdc77daf6"
+  },
+  "plain.moat.long.1": {
+   "why": "This says the domain base still grew 2.6% to 173.5 million in 2025 after the September 1, 2024 .com price rise, leaving out the 2% domain base dip in 2024 mentioned in buffett.management.long.10.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-helium",
+   "sha": "bacfff779775fa04"
+  },
+  "plain.moat.long.4": {
+   "why": "This states as a current figure that VeriSign keeps 64.9% before interest and taxes, when 64.9% is the ten-year average operating margin and the latest year (2025) was 67.7%.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "cd0d81578c8ffb26"
+  },
+  "plain.economics.long.4": {
+   "why": "This describes five years of buybacks and dividends reaching $5.0 billion while debt edged down as generosity without a loan, leaving out that owner earnings over the same five years were only $3.9 billion, so the rest came from cash reserves (cash fell from $1.2 billion in 2020 and 2021 to $580.5 million in 2025) and customer prepayments.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-helium",
+   "sha": "dcd07a73241b4678"
+  },
+  "plain.management.long.1": {
+   "why": "This says VeriSign put $858.6 million into 2025 buybacks, which differs by $23.0 million from the $881.6 million listed for 2025 buybacks in the figures.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "fbd411a6c9e8cd2a"
+  },
+  "buffett.understand.long.6": {
+   "why": "This says the .net agreement runs to July 1, 2029, which contradicts mechanical.understand.long.7 saying June 30, 2029, and neither the figures nor the business description settles which date is right.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-helium",
+   "sha": "f23e1154a2e18295"
+  },
+  "buffett.moat.long.0": {
+   "why": "This says the .net agreement runs through July 1, 2029, which contradicts mechanical.understand.long.7 saying June 30, 2029, and neither the figures nor the business description settles which date is right.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-helium",
+   "sha": "65ad0e24742ad813"
+  },
+  "buffett.moat.long.3": {
+   "why": "This says the domain base grew 2.6% to 173.5 million despite the .com and .net price increases, leaving out the 2% domain base dip in 2024 noted in buffett.management.long.10 and not specifying the year 2025.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-helium",
+   "sha": "f4f7bfdcaa0f5779"
+  },
+  "buffett.moat.long.6": {
+   "why": "This says peers saw gross margins slip, which contradicts mechanical.moat.long.6 and review.moat.long.5, both of which report that the typical peer gained 1.8 percentage points in gross margin.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-helium",
+   "sha": "da3989807a68b41a"
+  },
+  "buffett.management.long.4": {
+   "why": "This says management bought back $858.6 million of stock in 2025, which differs by $23.0 million from the $881.6 million listed for 2025 buybacks in the figures.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "43974ed67656c858"
+  },
+  "buffett.management.long.9": {
+   "why": "This names Berkshire Hathaway at 9.9%, BlackRock at 8.0%, and Ninety One at 5.8% as large outside owners, plus insiders holding under 1%, none of which appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-helium",
+   "sha": "bab39fb11a43be7c"
+  },
+  "buffett.balance.long.1": {
+   "why": "This says stressed owner earnings of $391.8 million exceed the worst year of $457.6 million, which is backwards because $391.8 million is $65.8 million lower than 2017's $457.6 million.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "226753f494559ce5"
+  },
+  "buffett.balance.long.6": {
+   "why": "This states VeriSign has a discretionary 401(k) matching plan costing $6.4 million in 2025, which does not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-helium",
+   "sha": "c44e36eb7177bc29"
+  },
+  "mechanical.understand.long.7": {
+   "why": "This says the .net agreement runs through June 30, 2029, which contradicts plain.moat.long.0, buffett.understand.long.6, and buffett.moat.long.0 saying July 1, 2029, and neither the figures nor the business description settles which date is right.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-helium",
+   "sha": "1ef78e8dc388f71f"
+  },
+  "mechanical.moat.long.1": {
+   "why": "This puts both the .com fee rise and the .net fee rise from $9.92 to $10.91 (a 10.0% increase) under a 7% contractual cap, contradicting buffett.predict.long.4 and mechanical.predict.long.8 which say only .com has a 7% cap while .net is capped at 10%.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-helium",
+   "sha": "65da941319f12099"
+  },
+  "mechanical.moat.long.2": {
+   "why": "This gives specific new registration counts of 41.7 million versus 37.4 million previously, which do not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-helium",
+   "sha": "a12162da40f88c49"
+  },
+  "mechanical.moat.long.10": {
+   "why": "This states a $0.2575 annual ICANN fee per .com name, which does not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-helium",
+   "sha": "76faf099a334ae19"
+  },
+  "mechanical.management.long.4": {
+   "why": "This gives a total 2025 repurchase cost of $858.6 million, which differs by $23.0 million from the $881.6 million listed for 2025 buybacks in the figures.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "ddd453d5cd44fd1c"
+  },
+  "mechanical.balance.long.4": {
+   "why": "This specifies a 4.8% interest rate on the 2027 notes, which does not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-helium",
+   "sha": "6f72b98138938ab7"
+  },
+  "mechanical.balance.long.5": {
+   "why": "This specifies a 2.7% rate on the 2031 notes and that the 2032 notes were issued in March 2025, neither of which appears in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-helium",
+   "sha": "9227b11306a99469"
+  },
+  "review.moat.short": {
+   "why": "This says VeriSign pushed through .com and .net price increases while volumes grew, leaving out the 2% domain base dip in 2024 noted in buffett.management.long.10.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-helium",
+   "sha": "a7f32e9d72fec11f"
+  },
+  "review.moat.long.2": {
+   "why": "This says VeriSign raised wholesale prices by 7% for .com and 10% for .net while still growing volume as proof customers absorb increases without walking away, leaving out the 2% domain base dip in 2024 noted in buffett.management.long.10.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-helium",
+   "sha": "99fc416f841de056"
+  },
+  "review.economics.long.8": {
+   "why": "This says five-year buybacks and dividends came strictly from operations rather than borrowed money, whereas the $4,994.5 million paid out exceeded both five-year owner earnings ($3,917.5 million) and five-year operating cash flow (about $4.5 billion), with cash dropping from $1.2 billion in 2020 and 2021 to $580.5 million in 2025.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "e5b8481ecbbeb9e8"
+  },
+  "review.management.long.12": {
+   "why": "This states that directors bought 166 shares, a figure that does not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-helium",
+   "sha": "84970d68fc96089d"
+  }
+ },
+ "rewrite": {
+  "plain.moat": [
+   "Exclusive rights locked in: It remains the \"sole registry operator for the .com registry\" through November 30, 2030, with .net running to July 1, 2029. -> This says the .net agreement runs to July 1, 2029, which contradicts mechanical.understand.long.7 saying June 30, 2029, and neither the figures nor the business description settles which date is right.",
+   "Higher tolls, more traffic: After .com wholesale prices climbed 7% to $10.26 on September 1, 2024, the domain base still grew 2.6% to 173.5 million in 2025. -> This says the domain base still grew 2.6% to 173.5 million in 2025 after the September 1, 2024 .com price rise, leaving out the 2% domain base dip in 2024 mentioned in buffett.management.long.10.",
+   "Rivals barely tread water: While typical peers lose 0.2% on operations, VeriSign keeps 64.9% before interest and taxes, like a lone bakery on main street. -> This states as a current figure that VeriSign keeps 64.9% before interest and taxes, when 64.9% is the ten-year average operating margin and the latest year (2025) was 67.7%."
+  ],
+  "plain.economics": [
+   "Generosity without a loan: Five years of buybacks and dividends reached $5.0 billion while debt edged down, like a vending machine emptying quarters into the owner's pocket. -> This describes five years of buybacks and dividends reaching $5.0 billion while debt edged down as generosity without a loan, leaving out that owner earnings over the same five years were only $3.9 billion, so the rest came from cash reserves (cash fell from $1.2 billion in 2020 and 2021 to $580.5 million in 2025) and customer prepayments."
+  ],
+  "plain.management": [
+   "Disciplined cash return: It put $858.6 million into 2025 buybacks, started a dividend, and lifted it 5.2% to $0.81 on February 3, 2026. -> This says VeriSign put $858.6 million into 2025 buybacks, which differs by $23.0 million from the $881.6 million listed for 2025 buybacks in the figures."
+  ],
+  "buffett.understand": [
+   "Contracts long dated: The .com registry agreement runs to November 30, 2030, and the .net agreement to July 1, 2029, each with presumptive renewal rights. -> This says the .net agreement runs to July 1, 2029, which contradicts mechanical.understand.long.7 saying June 30, 2029, and neither the figures nor the business description settles which date is right."
+  ],
+  "buffett.moat": [
+   "Exclusive registry contracts: The .com registry agreement runs through November 30, 2030, and the .net agreement through July 1, 2029, both with presumptive renewal rights. -> This says the .net agreement runs through July 1, 2029, which contradicts mechanical.understand.long.7 saying June 30, 2029, and neither the figures nor the business description settles which date is right.",
+   "Pricing power with volume growth: The .com fee increased 7% to $10.26 and .net rose 10% to $10.91, yet the domain base grew 2.6% to 173.5 million. -> This says the domain base grew 2.6% to 173.5 million despite the .com and .net price increases, leaving out the 2% domain base dip in 2024 noted in buffett.management.long.10 and not specifying the year 2025.",
+   "Margins expanding over time: Gross margin rose 2.6 percentage points above its ten-year average to 88.2% in 2025, while peers saw margins slip. -> This says peers saw gross margins slip, which contradicts mechanical.moat.long.6 and review.moat.long.5, both of which report that the typical peer gained 1.8 percentage points in gross margin."
+  ],
+  "buffett.management": [
+   "Large, steady share buybacks: Management bought back $858.6 million of stock in 2025 and $1.2 billion in 2024, reducing share count beyond employee stock grants with $1.1 billion left authorized. -> This says management bought back $858.6 million of stock in 2025, which differs by $23.0 million from the $881.6 million listed for 2025 buybacks in the figures.",
+   "Major long-term institutional owners: Management and directors collectively hold under 1% of shares, while large outside owners include Berkshire Hathaway at 9.9%, BlackRock at 8.0%, and Ninety One at -> This names Berkshire Hathaway at 9.9%, BlackRock at 8.0%, and Ninety One at 5.8% as large outside owners, plus insiders holding under 1%, none of which appear in the figures, the business description, or any other statement."
+  ],
+  "buffett.balance": [
+   "Survives severe recession: Stressed interest cover with operating income halved is 7.3 times, stressed owner earnings of $391.8 million exceed the worst year of $457.6 million, and cash covers two yea -> This says stressed owner earnings of $391.8 million exceed the worst year of $457.6 million, which is backwards because $391.8 million is $65.8 million lower than 2017's $457.6 million.",
+   "No pension deficit: Only a discretionary 401(k) matching plan costing $6.4 million in 2025, with no defined-benefit obligation. -> This states VeriSign has a discretionary 401(k) matching plan costing $6.4 million in 2025, which does not appear in the figures, the business description, or any other statement."
+  ],
+  "mechanical.understand": [
+   "Active core operating contracts: Revenue comes from active agreements with renewal rights stated in the business and risk sections: .com through November 30, 2030, .net through June 30, 2029, and Root -> This says the .net agreement runs through June 30, 2029, which contradicts plain.moat.long.0, buffett.understand.long.6, and buffett.moat.long.0 saying July 1, 2029, and neither the figures nor the business description settles which date is right."
+  ],
+  "mechanical.moat": [
+   "Contractual pricing increases: VeriSign raised wholesale .com fees from $9.59 to $10.26 on September 1, 2024 and .net fees from $9.92 to $10.91 on February 1, 2024 under a 7% contractual cap. -> This puts both the .com fee rise and the .net fee rise from $9.92 to $10.91 (a 10.0% increase) under a 7% contractual cap, contradicting buffett.predict.long.4 and mechanical.predict.long.8 which say only .com has a 7% cap while .net is capped at 10%.",
+   "Growing domain volume and renewals: In the third quarter of 2025, the renewal rate improved to 75.4% from 72.2% a year earlier, while total managed names rose 2.6% to 173.5 million and new registratio -> This gives specific new registration counts of 41.7 million versus 37.4 million previously, which do not appear in the figures, the business description, or any other statement.",
+   "Contract and infrastructure dependencies: The risk section cites termination exposure from an uncured breach, pricing challenges, a $0.2575 annual ICANN fee per .com name, and data centers \"concentrat -> This states a $0.2575 annual ICANN fee per .com name, which does not appear in the figures, the business description, or any other statement."
+  ],
+  "mechanical.management": [
+   "Transparent share buybacks: Management's discussion clearly details capital returns, showing 3.4 million shares repurchased in 2025 at an average price of $252.42 for a total cost of $858.6 million. -> This gives a total 2025 repurchase cost of $858.6 million, which differs by $23.0 million from the $881.6 million listed for 2025 buybacks in the figures."
+  ],
+  "mechanical.balance": [
+   "Near-term liquidity cushion: VeriSign has no debt due within two years, and year-end cash and marketable securities of $580.5 million already exceed the $550.0 million of 4.8% notes maturing in 2027. -> This specifies a 4.8% interest rate on the 2027 notes, which does not appear in the figures, the business description, or any other statement.",
+   "Well-spaced debt maturities: Remaining debt consists of $750.0 million of 2.7% notes due 2031 and $500.0 million of 2032 notes issued in March 2025 to retire 2025 notes, plus an undrawn $200.0 million -> This specifies a 2.7% rate on the 2031 notes and that the 2032 notes were issued in March 2025, neither of which appears in the figures, the business description, or any other statement."
+  ],
+  "review.moat": [
+   "Pass. VeriSign holds exclusive contracts to run the .com and .net registries, backed by presumptive renewal. It pushed through .com and .net price increases while volumes grew and renewal rates climbe -> This says VeriSign pushed through .com and .net price increases while volumes grew, leaving out the 2% domain base dip in 2024 noted in buffett.management.long.10.",
+   "Pricing power with growth: The company raised wholesale prices by 7% for .com and 10% for .net while still growing volume, proof that customers absorb increases without walking away. -> This says VeriSign raised wholesale prices by 7% for .com and 10% for .net while still growing volume as proof customers absorb increases without walking away, leaving out the 2% domain base dip in 2024 noted in buffett.management.long.10."
+  ],
+  "review.economics": [
+   "Zero debt-funded shareholder payouts: Buybacks and dividends across the latest five years were funded 0% by debt, showing that cash returned to owners came strictly from operations rather than borrowe -> This says five-year buybacks and dividends came strictly from operations rather than borrowed money, whereas the $4,994.5 million paid out exceeded both five-year owner earnings ($3,917.5 million) and five-year operating cash flow (about $4.5 billion), with cash dropping from $1.2 billion in 2020 and 2021 to $580.5 million in 2025."
+  ],
+  "review.management": [
+   "Modest insider selling activity: Insiders sold only 0.3% of shares, well below the 1% threshold for heavy selling during buybacks, while directors bought 166 shares. -> This states that directors bought 166 shares, a figure that does not appear in the figures, the business description, or any other statement."
+  ]
+ },
+ "tries": 1,
+ "statements_sha": "00a126f99770a69c"
 }

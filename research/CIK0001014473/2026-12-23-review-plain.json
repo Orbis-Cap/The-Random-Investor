@@ -1,13 +1,10 @@
 {
  "source": "research/CIK0001014473/2026-12-23-review.json",
  "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-25T23:31Z",
+ "written": "2026-12-25T23:50Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
-  "moat": "Pass. Exclusive long-term contracts and high switching costs give VeriSign a wide moat around .com and .net. It earns an 85.5% average gross margin, the share left after direct service costs, versus 71.3% for typical peers. This is a private toll bridge carrying internet traffic where drivers even prepay the toll years ahead.",
-  "economics": "Pass. VeriSign turns minimal assets into strong yearly cash with almost no reinvestment needed. Its decade-long return on assets, profit per dollar of assets, averaged 38.7%, while typical peers lost 0.9%. It harvests bumper crops every season without ever needing fresh acreage or a new tractor.",
-  "management": "Pass. Management keeps clean books, skips splashy acquisitions, and sends surplus cash back to owners. It bought back $2.1 billion of shares over two years and started a dividend, without making a single buyout in five years. Quiet stewards who resist buying shiny toys are scarce in technology.",
   "balance": "Pass. VeriSign carries manageable debt with ample cash on hand and survives a sharp downturn easily. Net debt equals 1.5 years of owner earnings, cash owners could take out yearly, and profit covers interest 14.6 times. Like a cautious homeowner with a modest mortgage and a jar of Treasury bills, it needs no favors from bankers.",
   "predict": "Pass. Revenue and operating profit rose every year for a decade, never slipping even in pandemic. Registry contracts to 2029 and 2030 carry presumptive renewal rights. An electric meter ticking through calm weather and storms alike.",
   "understand": "Pass. VeriSign runs one simple internet address directory where middlemen pay annual fees to keep .com and .net websites listed. Revenue depends on new addresses, renewals, and regulated price steps, with costs of just 32.3% of sales. It reads like a city phone book where every shop must renew its listing to stay open."
@@ -42,72 +39,6 @@
    {
     "point": "No hidden machinery",
     "detail": "With one reporting unit and no flashy sidelines, it behaves more like the corner mailbox than a magician's black box."
-   }
-  ],
-  "moat": [
-   {
-    "point": "Exclusive rights locked in",
-    "detail": "It remains the \"sole registry operator for the .com registry\" through November 30, 2030, with .net running to July 1, 2029."
-   },
-   {
-    "point": "Higher tolls, more traffic",
-    "detail": "After .com wholesale prices climbed 7% to $10.26 on September 1, 2024, the domain base still grew 2.6% to 173.5 million in 2025."
-   },
-   {
-    "point": "Customers stay put",
-    "detail": "The third-quarter 2025 renewal rate rose to 75.4% from 72.2% a year earlier, showing owners rarely abandon established web addresses."
-   },
-   {
-    "point": "No real hostage risk",
-    "detail": "One registrar brings 31% of sales, yet losing that middleman would simply shift existing website owners to other distributors."
-   },
-   {
-    "point": "Rivals barely tread water",
-    "detail": "While typical peers lose 0.2% on operations, VeriSign keeps 64.9% before interest and taxes, like a lone bakery on main street."
-   }
-  ],
-  "economics": [
-   {
-    "point": "Why equity looks negative",
-    "detail": "Heavy buybacks pushed shareholders' equity, assets minus debts, below zero and prepayments erased invested capital, so profit on assets becomes the right yardstick."
-   },
-   {
-    "point": "Profits arrive as real cash",
-    "detail": "Owner earnings, the cash owners could take out yearly, grew from $472.2 million in 2016 to $834.1 million in 2025."
-   },
-   {
-    "point": "Tiny upkeep bill",
-    "detail": "VeriSign spent just $22.8 million on equipment and property in 2025, while generating $1.1 billion in cash from daily operations."
-   },
-   {
-    "point": "Modest employee stock grants",
-    "detail": "Over five years, stock pay absorbed only 7.7% of owner earnings, whereas typical peers handed over 58.0% to employees in shares."
-   },
-   {
-    "point": "Generosity without a loan",
-    "detail": "Five years of buybacks and dividends reached $5.0 billion while debt edged down, like a vending machine emptying quarters into the owner's pocket."
-   }
-  ],
-  "management": [
-   {
-    "point": "Zero restatements, honest accounting",
-    "detail": "VeriSign had no accounting restatements, no weak financial controls, and no adjusted-profit spin, reporting plain earnings audited by KPMG LLP."
-   },
-   {
-    "point": "Disciplined cash return",
-    "detail": "It put $858.6 million into 2025 buybacks, started a dividend, and lifted it 5.2% to $0.81 on February 3, 2026."
-   },
-   {
-    "point": "Modest insider selling",
-    "detail": "Officers and directors sold just 0.3% of total shares, and no insider parted with more than half their personal stake."
-   },
-   {
-    "point": "One pay trend to watch",
-    "detail": "Reported CEO grant-date pay climbed from $10.1 million in 2021 to $15.5 million in 2025, outpacing operating profit."
-   },
-   {
-    "point": "Accountability without velvet cushions",
-    "detail": "With 2023 performance awards paying only 64% of target and 93% shareholder approval, pay behaves more like a scorecard than a blank check."
    }
   ],
   "balance": [
