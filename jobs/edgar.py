@@ -49,14 +49,20 @@ SIXK_RESULTS = re.compile(r"\b((first|second|third|fourth|1st|2nd|3rd|4th)\s+(fi
                           r"\b.{0,60}\b(financial\s+)?(results|report|statements|earnings)\b|\bunaudited\s+(condensed\s+)?(consolidated\s+)?(interim\s+)?financial\s+statements"
                           r"|\b(three|six|nine|twelve)[- ]months?\s+ended\b|\bearnings\s+release\b|\bfinancial\s+results\b", re.I | re.S)
 # A spin-off hands holders shares of a new company. Nothing in the price feed says so, so the filings are read for it:
-# an 8-K about a disposal or other events, and every 6-K. "Separation" counts only for a business, never a person
-# leaving ("a separation agreement with our former CFO").
+# an 8-K about a disposal or other events, and every 6-K. "Separation" also names a person leaving ("the separation
+# of Mr. Smith", "a separation and transition agreement"), so it counts only for a business (sixk's SPIN_PERSON check).
+SEPARATION = r"separation(?!\s+(and\s+(?!distribution)\w+\s+)?(agreements?|pay|payments?|benefits?|release|date|plan|policy|letter)\b)"
 SPIN = (r"\b(completed|announced|approved|declared|effected|record\s+date|distribution\s+date|will\s+distribute|distributed)\b.{0,100}"
-        r"\b(spin[- ]?off|demerger|split[- ]off|separation(?!\s+(agreement|and\s+release|pay|payments?|benefits?|date|from)\b))\b|\b(spin[- ]?off|demerger|split[- ]off)\b.{0,100}\b(completed|was\s+completed|"
+        r"\b(spin[- ]?off|demerger|split[- ]off|" + SEPARATION + r")\b|\b(spin[- ]?off|demerger|split[- ]off)\b.{0,100}\b(completed|was\s+completed|"
         r"is\s+expected\s+to\s+be\s+completed|record\s+date|distribution\s+date|effective)\b|\bpro\s+rata\s+distribution\b.{0,80}\b(shares|common\s+stock)\b")
+SPIN_PERSON = re.compile(r"\b(mr|ms|mrs|dr|mx)\b\.?|\b(officer|executive|employee|employment|employed|director|president|chair(man|woman|person)?|"
+                         r"ceo|cfo|coo|severance|his|her|him)\b", re.I)
 SPIN_ITEMS = {"2.01", "7.01", "8.01"}   # an 8-K that may carry it: its text is read
+# The usual wording for accounts withdrawn: "should not be relied upon", "can no longer be relied on". Its "not" is
+# the news itself, so it is never read as a denial.
+RELY = r"\b(should|can|could|may|must|will)\s+(no\s+longer|not|never)\s+be\s+relied\s+(up)?on\b"
 # Each kind of news is matched only as something that happened: a filing made, an agreement signed, a charge recorded.
-SIXK_NEWS = {"restatement": r"\b(restated|will\s+restate|to\s+restate|restatement\s+of)\b.{0,60}\b(financial|accounts|results|statements)|\bshould\s+no\s+longer\s+be\s+relied\b",
+SIXK_NEWS = {"restatement": r"\b(restated|will\s+restate|to\s+restate|restatement\s+of)\b.{0,60}\b(financial|accounts|results|statements)|" + RELY + r"|\bnon-?reliance\b",
              "going-concern doubt": r"\bsubstantial\s+doubt\b.{0,120}\bgoing\s+concern\b|\bmaterial\s+uncertainty\b.{0,120}\bgoing\s+concern\b",
              "bankruptcy or insolvency": r"\b(filed|files|commenced|initiated|opened)\b.{0,60}\b(bankruptcy|insolvency|chapter\s+11|judicial\s+recovery|receivership|"
              r"liquidation|reorgani[sz]ation\s+proceedings)\b|\b(entered|placed|went|been\s+put)\s+(in|into)\s+(administration|receivership|liquidation)\b|"
@@ -84,18 +90,22 @@ HEDGE = re.compile(r"(?i:\b(could|might|would|should|if|whether|risks?|no\s+assu
                    r"in\s+the\s+event|unless)\b)|\bmay\b")   # "May" the month is no hedge
 
 
-NEG = re.compile(r"\b(no(?!\s+longer\s+be\s+relied)|not|nor|without|nil|none)\b", re.I)   # "recorded no impairment" is not an impairment; "should no longer be relied upon" is a restatement
+NEG = re.compile(r"\b(no|not|nor|without|nil|none|never)\b", re.I)   # "recorded no impairment" is not an impairment
 
 
 def sixk(text):
     """(review kind or None, news found) for a 6-K's text: 'quarterly' for results, 'event' for 8-K-like news. News
     counts only where the text says it happened, never where it is about what could happen."""
     head = re.sub(r"\s+", " ", text[:60000])
-    sentences = [x for x in re.split(r"(?<=[.;!?])\s+(?=[A-Z0-9(\"'])", head) if not SIXK_SECTION.search(x)]
+    sentences = [x for x in re.split(r"(?<=[.;!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)(?<!\bDr\.)(?<!\bMx\.)(?<!\bInc\.)(?<!\bCo\.)(?<!\bNo\.)"
+                                       r"(?<!\bSt\.)\s+(?=[A-Z0-9(\"'])", head) if not SIXK_SECTION.search(x)]
     news = []
     for k, rx in SIXK_NEWS.items():
         for x in sentences:
-            if any(not HEDGE.search(x[max(0, m.start() - 80):m.start()]) and not NEG.search(x[max(0, m.start() - 20):m.end()]) for m in re.finditer(rx, x, re.I)):
+            if any(not HEDGE.search(x[max(0, m.start() - 80):m.start()]) and not NEG.search(re.sub(RELY, "", x[max(0, m.start() - 20):m.end()], flags=re.I))
+                   and not (k == "spin-off or demerger" and not re.search(r"spin|demerger|split|pro\s+rata", m.group(0), re.I)
+                            and SPIN_PERSON.search(x[max(0, m.start() - 60):m.end() + 60]))
+                   for m in re.finditer(rx, x, re.I)):
                 news.append(k)
                 break
     if news:
