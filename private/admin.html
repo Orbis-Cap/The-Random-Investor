@@ -282,10 +282,11 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
 
 <section class="card" id="chatbot" data-start="closed">
   <header><h2>Ask the AI about a company</h2>
-  <p class="lead">I pick a company and a heading, ask my question, and a free AI model answers from the research rules and the company's evidence file, with the name, ticker and price hidden so it judges the business, not the reputation. I can ask again, have the answer rephrased, or paste in an answer from a chatbot I asked myself. The AI only advises; my decision is the one that counts.</p></header>
+  <p class="lead">I pick a company and a heading, ask my question, and a free AI model answers from the research rules and the company's evidence file, with the name, ticker and price hidden so it judges the business, not the reputation. I can ask again, have the answer rephrased, or give the same prompt to a chatbot of my own and paste in its answer. The AI only advises; my decision is the one that counts.</p></header>
   <div class="fields">
     <label class="field"><span>Company</span><select id="cId"></select></label>
     <label class="field"><span>Heading</span><select id="cHead"></select></label>
+    <label class="field" id="cLensBox"><span>Judged as</span><select id="cLens"><option value="buffett">Warren Bot</option><option value="munger">Munger Bot</option><option value="mechanical">Abacus Bot</option></select><small>The AI gets the exact prompt this bot gets.</small></label>
     <label class="field"><span>Model</span><select id="cModelPick"></select><small id="cModelNote">Loading the list of free models…</small></label>
     <label class="field hide" id="cOtherBox"><span>Which chatbot and model</span><input id="cModel" placeholder="For example: Gemini on the web"></label>
     <label class="field wide" id="cQBox"><span>My question</span><textarea id="cQ" placeholder="For example: is the advantage likely to last ten years?"></textarea><small id="cQNote"></small></label>
@@ -295,6 +296,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
       <span class="rephrase" id="cRephBox"><select id="cStyle" aria-label="How to rephrase"><option value="plain">Plainer</option><option value="short">Shorter</option><option value="wc">In Warren and Charlie's voice</option></select>
       <button class="btn ghost" id="cReph" type="button" disabled>Rephrase</button></span>
     </div>
+    <div class="actions field wide hide" id="cFileRow"><button class="btn" id="cFile" type="button">Download the prompt</button></div>
     <div class="status field wide" id="cAskStatus" role="status"></div>
     <div class="field wide" id="cAnsBox"><span class="lbl2">Answer <button class="mini" type="button" id="cCopy" style="margin-left:8px">Copy to clipboard</button> <small class="cstat" id="cCopyStat" role="status"></small></span><small id="cAnsMeta">No answer yet.</small>
       <div id="cVerdictView" class="hide"></div>
@@ -436,7 +438,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
 <div class="panel" id="panel-prompts" role="tabpanel" aria-labelledby="tab-prompts" hidden>
 <section class="card" id="prompts">
   <header><h2>Prompts the AIs get</h2>
-  <p class="lead">The exact instructions each AI is given: Warren Bot, Munger Bot and Abacus Bot, the Review Bot, the write-ups, the format pass, the comment moderator and this desk's Ask the AI box. They are kept in the private repo and shown only here; visitors never see them. An edit is used from the next run on. Each verdict and write-up records which version it used, and a verdict made with an edited research or review prompt counts as untested until the calibration cases are run again. The research rules themselves are the published protocol and change only through a new protocol version, not here.</p></header>
+  <p class="lead">The exact instructions each AI is given: Warren Bot, Munger Bot and Abacus Bot, the Review Bot, the write-ups, the format pass, the fact checker, the foreign filings reader, the comment moderator and this desk's Ask the AI box. They are kept in the private repo and shown only here; visitors never see them. The double-braced parts are filled in for each company. To run a prompt with my own AI I use the filled-in files on the Decide tab: “Finish the research with my own AI” for the bots, the Review Bot, the write-ups, the format pass and the fact check, or “Ask the AI about a company” with “Another chatbot” for a full verdict. An edit is used from the next run on. Each verdict and write-up records which version it used, and a verdict made with an edited research or review prompt counts as untested until the calibration cases are run again. The research rules themselves are the published protocol and change only through a new protocol version, not here.</p></header>
   <div class="fields">
     <label class="field"><span>Prompt</span><select id="pPick"><option value="">Loading…</option></select><small id="pWho"></small></label>
     <div class="field"><span>State</span><span id="pState" class="empty">Pick a prompt.</span></div>
@@ -1298,7 +1300,8 @@ function namesCompany(q, p) {
 
 function fillQuestion(force) {
   const k = heading(), q = $("#cQ");
-  $("#cQBox").classList.toggle("hide", k === "verdict" && !pasting());
+  $("#cQBox").classList.toggle("hide", k === "verdict");   // a full verdict has its own prompt; no question is added
+  $("#cLensBox").classList.toggle("hide", k !== "verdict");
   $("#cRephBox").classList.toggle("hide", k === "verdict");
   $("#cAgain").classList.toggle("hide", k === "verdict");
   if (force || !q.value.trim() || Object.values(SUGGEST).includes(q.value.trim())) q.value = SUGGEST[k] || "";
@@ -1333,10 +1336,11 @@ $("#cModelPick").onchange = () => {
   const p = pasting();
   $("#cOtherBox").classList.toggle("hide", !p);
   $("#cAskRow").classList.toggle("hide", p);
+  $("#cFileRow").classList.toggle("hide", !p);
   $("#cJson").readOnly = !p;
   $("#cJson").placeholder = p ? "Paste the chatbot's whole answer here." : "The answer appears here.";
   if (p) { asked = null; $("#cAnsMeta").textContent = "Pasted from another chatbot."; }
-  $("#cModelNote").textContent = p ? "I give it the research rules and the blinded evidence file myself, then paste its answer." : modelNoteText();
+  $("#cModelNote").textContent = p ? "I download the prompt, with the rules and the evidence in it, give the file to the chatbot, then paste its answer below." : modelNoteText();
   fillQuestion(false);
 };
 $("#cJson").addEventListener("input", refreshSaveTo);
@@ -1385,7 +1389,7 @@ async function ask(mode) {
   const btns = ["#cAsk", "#cAgain", "#cReph"].map(s => $(s)); btns.forEach(b => b.disabled = true);
   status(st, "wait", mode === "rephrase" ? "Rephrasing…" : k === "verdict" ? "Asking for a full verdict. This can take up to a minute…" : "Asking… this usually takes 10 to 40 seconds.");
   const payload = mode === "rephrase" ? {mode, model: asked ? asked.model : $("#cModelPick").value, answer: $("#cJson").value, style: $("#cStyle").value}
-    : {mode, id, heading: k, question: q, model: $("#cModelPick").value};
+    : {mode, id, heading: k, question: q, model: $("#cModelPick").value, lens: $("#cLens").value};
   if (mode === "rephrase" && !models.some(m => m.spec === payload.model)) payload.model = "auto";
   try {
     const r = await fetch("/api/admin?action=ask", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify(payload)});
@@ -1403,6 +1407,27 @@ async function ask(mode) {
   }
 }
 $("#cAsk").onclick = () => ask("ask");
+// The very text Ask would send, as a file for a chatbot of my own
+$("#cFile").onclick = async () => {
+  const st = $("#cAskStatus"), id = $("#cId").value, k = heading(), q = $("#cQ").value.trim();
+  if (!id) return status(st, "err", "Pick a company first.");
+  if (k !== "verdict" && q.length < 5) { status(st, "err", "Type a question first."); return $("#cQ").focus(); }
+  if (k !== "verdict" && namesCompany(q, pickById(id)) && !st.dataset.confirmed) {
+    st.dataset.confirmed = "1";
+    return status(st, "wait", "<b>My question names the company.</b> The rules hide its name so the AI judges the evidence, not the reputation. I can reword it, or press Download once more to keep it as it is.");
+  }
+  delete st.dataset.confirmed;
+  $("#cFile").disabled = true; status(st, "wait", "Making the file…");
+  try {
+    const r = await fetch("/api/admin?action=ask-prompt", {method: "POST", headers: {"Content-Type": "application/json"}, credentials: "same-origin", body: JSON.stringify({id, heading: k, question: q, lens: $("#cLens").value})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "the server answered " + r.status);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([j.text], {type: "text/plain;charset=utf-8"})); a.download = j.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    status(st, "ok", `<b>Downloaded.</b> ${esc(j.name)}. I attach it in a new chat, write “Do what this file says”, and paste the whole answer below. The file hides the company's name; I don't mention it in the chat either.`);
+  } catch (e) { status(st, "err", `<b>No file.</b> ${esc(e.message)}`); }
+  finally { $("#cFile").disabled = false; }
+};
 $("#cCopy").onclick = () => { const t = $("#cJson").value.trim(); if (t) copyText(t, $("#cCopyStat")); };
 $("#cAgain").onclick = () => ask("again");
 $("#cReph").onclick = () => ask("rephrase");
@@ -1491,7 +1516,7 @@ async function loadNotes() {
 
 KEEP.ask = {
   ready: false,
-  read: () => KEEP.ask.ready ? [["ask", {id: $("#cId").value, head: heading(), model: $("#cModelPick").value, other: $("#cModel").value, q: $("#cQ").value, answer: $("#cJson").value, asked, to: $("#cSaveTo").value},
+  read: () => KEEP.ask.ready ? [["ask", {id: $("#cId").value, head: heading(), lens: $("#cLens").value, model: $("#cModelPick").value, other: $("#cModel").value, q: $("#cQ").value, answer: $("#cJson").value, asked, to: $("#cSaveTo").value},
     Boolean($("#cJson").value.trim() || $("#cModel").value.trim() || ($("#cQ").value.trim() && !Object.values(SUGGEST).includes($("#cQ").value.trim())))]] : [],
   title: (key, v) => { const p = pickById(v.id); return (v.answer ? "An answer from the AI" : "A question for the AI") + (p ? " about " + label(p) : ""); }, open: () => go("chatbot"),
   clear: () => { asked = null; $("#cModel").value = ""; showAnswer(null); $("#cQ").value = ""; fillQuestion(true); }
@@ -1500,7 +1525,7 @@ function askBack() {
   const d = getDraft("ask"), v = d && d.v;
   if (v && !picksOption("#cId", v.id)) strayDraft("ask", d);
   else if (v && !$("#cJson").value.trim() && (!$("#cQ").value.trim() || Object.values(SUGGEST).includes($("#cQ").value.trim()))) {   // not over something typed while the page loaded
-    takeDraft("ask"); $("#cId").value = v.id; $("#cHead").value = v.head;
+    takeDraft("ask"); $("#cId").value = v.id; $("#cHead").value = v.head; $("#cLens").value = v.lens || "buffett";
     if (picksOption("#cModelPick", v.model)) $("#cModelPick").value = v.model;
     $("#cModelPick").onchange(); $("#cQ").value = v.q; $("#cModel").value = v.other;
     if (v.asked) { asked = v.asked; showAnswer(asked); } else { $("#cJson").value = v.answer; refreshSaveTo(); }
@@ -1566,7 +1591,7 @@ $("#pSave").onclick = async () => {
     const j = await pApi("prompt-save", {name: pCur.name, text: $("#pText").value, sha: pCur.sha || ""});
     keepBase["prompt:" + pCur.name] = draftNow("prompt:" + pCur.name); keep(); delete keepBase["prompt:" + pCur.name];
     await pList(pCur.name);
-    await pOpen(pCur.name, j.edited ? "<b>Saved.</b> Runs that start from now on use this version." : "<b>Saved.</b> It matches the original, so the original is used and no edited copy is kept.");
+    await pOpen(pCur.name, j.edited ? "<b>Saved.</b> Runs that start from now on use this version." + (j.files ? " The files for my own AI are being made again with it." : " The files for my own AI get it after the next write-up run.") : "<b>Saved.</b> It matches the original, so the original is used and no edited copy is kept.");
   } catch (err) { $("#pSave").disabled = false; status($("#pStatus"), "err", esc(err.message)); }
 };
 $("#pReset").onclick = async () => {

@@ -23,7 +23,7 @@ import { createHmac, createHash, timingSafeEqual, scryptSync } from "node:crypto
 import path from "node:path";
 import { BRANCH, DATA_REPO, getFile, writeLines, lines, locked, gh as ghc, ensureBranch, bumpCount, readReports, editReports } from "./comments.js";
 import { letterDraft, letterYears } from "./_letter.js";
-import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, modelLabel, askChain, latestBlinded, overallOf, verdictSig, verdictHash, callable } from "./_ask.js";
+import { HEADINGS, STYLES, verdictPrompt, questionPrompt, rephrasePrompt, modelList, modelLabel, askChain, latestBlinded, overallOf, verdictSig, verdictHash, callable, LENSES, packKind } from "./_ask.js";
 import { lookup } from "./_prices.js";
 import { jobList, runJob, reminders, setReminders } from "./_jobs.js";
 
@@ -394,13 +394,7 @@ export async function askAI(b, deps = {}) {
     const out = await run(specs, await rephrasePrompt(answer.slice(0, 20000), STYLES[b.style] ? b.style : "plain"), { temperature: 0.4 });
     return { answer: out.text.trim(), model: out.model, tried: out.tried };
   }
-  const id = String(b.id || ""), heading = HEADINGS[b.heading] ? b.heading : "other", question = String(b.question || "").trim();
-  if (!validId(id)) throw Object.assign(new Error("Pick a company first."), { code: 400 });
-  if (heading !== "verdict" && question.length < 5) throw Object.assign(new Error("Type a question first."), { code: 400 });
-  const files = await read(`research/${id}`), name = latestBlinded((files || []).map(f => f.name));
-  if (!name) throw Object.assign(new Error("This company has no evidence file yet. Run the research job with 'pack only' first; it takes a few minutes."), { code: 404 });
-  const [pack, protocol] = await Promise.all([read(`research/${id}/${name}`), read("research/PROTOCOL.md")]);
-  const prompt = heading === "verdict" ? await verdictPrompt(protocol, JSON.parse(pack)) : await questionPrompt(protocol, JSON.parse(pack), heading, question.slice(0, 4000));
+  const { prompt, heading, id, name } = await askPrompt(b, read);
   // A full verdict is asked exactly as the research job asks it (temperature 0), and every ask is logged
   // so the record can say how many times it was asked and what each answer said (P8).
   const verdict = heading === "verdict";
@@ -412,6 +406,17 @@ export async function askAI(b, deps = {}) {
     res.ask = entry.ask;
   }
   return res;
+}
+// The prompt one ask sends. The desk also gives it to me as a file (action ask-prompt), for a chatbot I use myself.
+export async function askPrompt(b, read = readMain) {
+  const id = String(b.id || ""), heading = HEADINGS[b.heading] ? b.heading : "other", question = String(b.question || "").trim();
+  if (!validId(id)) throw Object.assign(new Error("Pick a company first."), { code: 400 });
+  if (heading !== "verdict" && question.length < 5) throw Object.assign(new Error("Type a question first."), { code: 400 });
+  const names = (await read(`research/${id}`) || []).map(f => f.name), name = latestBlinded(names), lens = LENSES.includes(b.lens) ? b.lens : "buffett";
+  if (!name) throw Object.assign(new Error("This company has no evidence file yet. Run the research job with 'pack only' first; it takes a few minutes."), { code: 404 });
+  const [pack, protocol] = await Promise.all([read(`research/${id}/${name}`), read("research/PROTOCOL.md")]);
+  const prompt = heading === "verdict" ? await verdictPrompt(protocol, pack, lens, packKind(names, name)) : await questionPrompt(protocol, pack, heading, question.slice(0, 4000));
+  return { prompt, heading, id, name, lens };
 }
 async function appendTo(p, row, message) {
   await ensureBranch();
@@ -460,7 +465,7 @@ async function privateText(p, ref) {   // raw, because GitHub's ordinary answer 
 async function unfinished() {
   const [files, ups] = await Promise.all([privateFile(PENDING, PROMPT_MAIN), privateFile(UPLOADS, BRANCH)]);
   const names = (Array.isArray(files) ? files : []).map(f => f.name).filter(n => /^CIK\d{10}(?:-[A-Z.]{1,8})?-(entry|review|writeups)-status\.json$/.test(n));
-  const jobs = await Promise.all(names.map(async n => { const { files: _codes, ...j } = JSON.parse(await privateText(`${PENDING}/${n}`, PROMPT_MAIN) || "{}"); return j; }));
+  const jobs = await Promise.all(names.map(async n => { const { files: _codes, notes: _notes, ...j } = JSON.parse(await privateText(`${PENDING}/${n}`, PROMPT_MAIN) || "{}"); return j; }));
   const waiting = (Array.isArray(ups) ? ups : []).map(f => /^(CIK\d{10}(?:-[A-Z.]{1,8})?)-(entry|review|writeups)-(\d+)\.json$/.exec(f.name)).filter(Boolean).map(m => ({ id: m[1], kind: m[2], at: +m[3] }));
   return { jobs: jobs.filter(j => j.id), waiting };
 }
@@ -601,6 +606,10 @@ export default async function handler(req, res) {
     if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
     const b = await body(req), name = String(b.name || "");
+    const saved = async edited => {   // the files for my own AI carry these prompts: made again now, else by the next write-up run
+      const files = await gh(`/repos/${REPO}/actions/workflows/own-ai-files.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main" }) }).then(r => r.ok, () => false);
+      return res.status(200).json({ ok: true, edited, files });
+    };
     try {
       const idx = await promptIndex(), p = idx.prompts.find(x => x.name === name);
       if (!p) return res.status(404).json({ error: "There is no prompt by that name." });
@@ -609,7 +618,7 @@ export default async function handler(req, res) {
       if (action === "prompt-reset") {
         if (!cur) return res.status(200).json({ ok: true, edited: false });
         await writePrivate(`${PROMPT_EDIT}/${name}.txt`, null, cur.sha, `Desk: prompt "${p.title}" back to the original [skip ci]`);
-        return res.status(200).json({ ok: true, edited: false });
+        return saved(false);
       }
       const text = String(b.text ?? "").replace(/\r\n?/g, "\n");
       const errs = promptProblems(p, idx.fields, idx.max_chars, text);
@@ -617,10 +626,10 @@ export default async function handler(req, res) {
       const orig = await privateFile(`${PROMPT_ORIG}/${name}.txt`, PROMPT_MAIN);
       if (orig && orig.text === text) {   // the same as the original: keep no edited copy
         if (cur) await writePrivate(`${PROMPT_EDIT}/${name}.txt`, null, cur.sha, `Desk: prompt "${p.title}" back to the original [skip ci]`);
-        return res.status(200).json({ ok: true, edited: false });
+        return saved(false);
       }
       await writePrivate(`${PROMPT_EDIT}/${name}.txt`, text, cur ? cur.sha : null, `Desk: prompt "${p.title}" edited [skip ci]`);
-      return res.status(200).json({ ok: true, edited: true });
+      return saved(true);
     } catch (e) { return res.status(e.code || 502).json({ error: e.code ? e.message : "Couldn't save: " + e.message }); }
   }
   if (req.method === "GET" && action === "outside") {
@@ -664,6 +673,15 @@ export default async function handler(req, res) {
     if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
     try { return res.status(200).json(await askAI(await body(req))); }
     catch (e) { return res.status(e.code || 502).json({ error: e.message, tried: e.tried || [] }); }
+  }
+  if (req.method === "POST" && action === "ask-prompt") {   // the file name says nothing about the company: the AI must not know it
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Wrong origin." });
+    if (!process.env.GITHUB_TOKEN) return res.status(503).json({ error: "GITHUB_TOKEN isn't set in Vercel." });
+    try {
+      const p = await askPrompt(await body(req)), at = new Date().toISOString();
+      const what = p.heading === "verdict" ? "verdict-" + { buffett: "Warren", munger: "Munger", mechanical: "Abacus" }[p.lens] : "question";
+      return res.status(200).json({ text: p.prompt, name: `TRI-prompt-${what}-${at.slice(0, 10)}-${at.slice(11, 16).replace(":", "")}UTC.txt` });
+    } catch (e) { return res.status(e.code || 502).json({ error: e.message }); }
   }
   if (req.method === "GET" && action === "notes") {
     const id = String(q.id || "");

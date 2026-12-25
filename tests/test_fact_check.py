@@ -79,11 +79,7 @@ def test_fact_check_flags_sends_back_and_the_page_holds_back(tmp_path, monkeypat
     saved = json.load(open(plain.check_file(p)))
     assert sorted(saved["flagged"]) == sorted([target["id"], "review.moat.long.4"]) and saved["flagged"][target["id"]]["sha"]
     # sent back: the heading leaves the bot's file, and its next request carries the reason
-    plain._FEEDBACK.update(redo)
-    try:
-        assert "registry operator" in plain.feedback_text("buffett", "economics") and plain.feedback_text("munger") == ""
-    finally:
-        plain._FEEDBACK.clear()
+    assert "registry operator" in plain.bot_request(p, "buffett", "VeriSign", ["economics"]) and plain.feedback_text(p, "munger", plain.TESTS) == ""
     # the page leaves out a flagged statement whose text is unchanged, and says a point was left out
     import tri
     monkeypatch.setattr(tri, "ROOT", str(tmp_path))
@@ -96,6 +92,14 @@ def test_fact_check_flags_sends_back_and_the_page_holds_back(tmp_path, monkeypat
     plain.drop_flagged(p, redo)
     d2 = json.load(open(plain.bot_file(p, "buffett")))
     assert "economics" not in d2["long"] and "economics" not in d2["tests"] and "understand" in d2["long"]
+    # the reason stays with the heading until it is written again, even when a later check finds no AI answering
+    monkeypatch.setattr(plain, "_ask", lambda *a: 1 / 0)
+    plain.fact_check(p, "VeriSign")
+    assert "registry operator" in plain.feedback_text(p, "buffett", ["economics"])
+    json.dump(d, open(plain.bot_file(p, "buffett"), "w"))
+    monkeypatch.setattr(plain, "_ask", lambda *a: {"problems": []})
+    plain.fact_check(p, "VeriSign")
+    assert plain.feedback_text(p, "buffett", ["economics"]) == ""
 
 
 def test_published_pages_carry_no_contradiction_long_figure_or_jargon():
@@ -146,7 +150,11 @@ def test_unchecked_write_ups_wait_and_are_retried(tmp_path, monkeypatch):
     # once an AI answers, it is shown
     monkeypatch.setattr(plain, "_ask", lambda *a: {"problems": []})
     plain.check_and_rewrite(p, "VeriSign")
-    assert plain.check_state(p) == "ok" and not plain.check_needed(p)
+    assert plain.check_state(p) == "ok"
+    # one heading was sent back and no AI wrote it again: its old text stays, the flagged line stays hidden, and the next run tries again
+    saved = json.load(open(plain.check_file(p)))
+    assert list(saved["flagged"]) == ["review.moat.long.4"] and saved["tries"] == 0 and plain.check_needed(p) and list(plain.stuck(p)) == [("review", "moat")]
+    assert "moat" in json.load(open(plain.bot_file(p, "review")))["long"]
 
 
 def test_a_heading_keeps_its_true_sentences():
