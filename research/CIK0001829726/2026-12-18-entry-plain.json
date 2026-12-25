@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001829726/2026-12-18-entry.json",
  "model": "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:nvidia/nemotron-3.5-super-vl:free",
- "written": "2026-12-25T00:40Z",
+ "written": "2026-12-25T23:51Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
