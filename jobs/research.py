@@ -848,7 +848,7 @@ def main():
             run_models(prompt, a.kind, st=st)
             take()
         runs, used, writers = outside.runs_of(st)
-        if len(runs) < 3 and (len(runs) < 2 or len({_model(u) for u in used}) < 2):
+        if len(runs) < 3:   # all three lenses (section 0e): a verdict without one bot left its write-ups empty (VeriSign, 23 Dec)
             why = (f"The research bots' chosen AI, {rm}, {busy}" if rm and not first_ok else
                    "No free AI is answering for the research bots right now." if not first_ok else
                    "The free AIs stopped answering before the research bots were finished."
