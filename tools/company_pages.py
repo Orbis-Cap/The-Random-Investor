@@ -117,6 +117,11 @@ def summary(p, staging):
     return ("Test run, not a real verdict. " if staging else "") + s
 
 
+def review_chip(r):
+    """A review judges the business only (price is never a reason to sell, protocol section 3): Keep or Sell, never Pass."""
+    return {"pass": '<span class="chip pass">Keep</span>', "fail": '<span class="chip fail">Sell</span>'}.get(r, "")
+
+
 def old_rules_note(ai):
     """The same note as the full record: this research used older rules, so a heading may rest on a rule since dropped."""
     o = (ai or {}).get("old_rules")
@@ -152,7 +157,7 @@ def page(p, slug, base, staging):
     late = p.get("ai_review") if standing(p) else None
     facts += [("My decision", chip(p["decision"])),
              ("The AI’s advice then" if late else "The AI’s advice", chip(ai["result"]) if ai.get("result") else ""),
-             ("Latest AI review", f"{chip(late['result'])} {_day(late['date'])}" if late and late.get("result") else ""),
+             ("Latest AI review", f"{review_chip(late['result'])} {_day(late['date'])}" if late and late.get("result") else ""),
              ("Sector", esc(p.get("sector"))), ("Listed on", esc(p.get("exchange"))), ("Held now in", esc(where) or "neither portfolio")]
     words = [] if p.get("test_entry") else [w for w in (own.get("commentary"), own.get("reason")) if w]
     words = list(dict.fromkeys(words))
