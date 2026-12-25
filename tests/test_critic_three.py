@@ -254,6 +254,15 @@ def test_debt_due_within_two_years_from_the_annual_report():
     assert got == 550e6                             # the same notes named twice count once, at the amount still owed
     assert due("We have $600 million of 4% notes due 2027 and $900 million of 5% notes due 2029.", 2025, 1000e6)[0] is None   # well over the debt
     assert due("$1.5 billion in aggregate principal amount of 4.2% Notes and 4.3% Notes due 2028.", 2025, 1500e6)[0] is None   # one amount for two issues
+    lease = "We have $1,000.0 million of 4% senior notes due 2027.\n"
+    for table in ("Maturities of lease liabilities (in millions):\n2026 | $ | 150 |\n2027 | 140 |\n2028 | 130 |\n2029 | 120 |\nThereafter | 460 |",
+                  "Future minimum payments, maturities | Operating leases | Finance leases |\n(in millions)\n2026 | $ | 100 | $ | 50 |\n"
+                  "2027 | 90 | 50 |\n2028 | 80 | 40 |\n2029 | 70 | 30 |\nThereafter | 300 | 190 |",
+                  "Purchase commitments are as follows (in millions):\n2026 | $ | 150 |\n2027 | 140 |\n2028 | 130 |\n2029 | 120 |\nThereafter | 460 |"):
+        assert due(lease + table, 2025, 1000e6)[0] == 1000e6      # only a debt table is a debt table
+    got, why = due("Scheduled maturities of long-term debt (excluding finance lease obligations) are (in millions):\n2026 | $ | 100 |\n"
+                   "2027 | 200 |\n2028 | 300 |\n2029 | 400 |", 2025, 1000e6)
+    assert got == 300e6
     got, why = due("We have $800 million of notes due 2030 and a $700 million term loan.", 2025, 1500e6)
     assert got is None and "only" in why            # debt with no readable date: missing, never nil
     assert due("Nothing about debt here.", 2025, 900e6)[0] is None
