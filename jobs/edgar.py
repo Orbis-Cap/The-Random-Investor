@@ -49,9 +49,10 @@ SIXK_RESULTS = re.compile(r"\b((first|second|third|fourth|1st|2nd|3rd|4th)\s+(fi
                           r"\b.{0,60}\b(financial\s+)?(results|report|statements|earnings)\b|\bunaudited\s+(condensed\s+)?(consolidated\s+)?(interim\s+)?financial\s+statements"
                           r"|\b(three|six|nine|twelve)[- ]months?\s+ended\b|\bearnings\s+release\b|\bfinancial\s+results\b", re.I | re.S)
 # A spin-off hands holders shares of a new company. Nothing in the price feed says so, so the filings are read for it:
-# an 8-K about a disposal or other events, and every 6-K.
+# an 8-K about a disposal or other events, and every 6-K. "Separation" counts only for a business, never a person
+# leaving ("a separation agreement with our former CFO").
 SPIN = (r"\b(completed|announced|approved|declared|effected|record\s+date|distribution\s+date|will\s+distribute|distributed)\b.{0,100}"
-        r"\b(spin[- ]?off|demerger|split[- ]off|separation)\b|\b(spin[- ]?off|demerger|split[- ]off)\b.{0,100}\b(completed|was\s+completed|"
+        r"\b(spin[- ]?off|demerger|split[- ]off|separation(?!\s+(agreement|and\s+release|pay|payments?|benefits?|date|from)\b))\b|\b(spin[- ]?off|demerger|split[- ]off)\b.{0,100}\b(completed|was\s+completed|"
         r"is\s+expected\s+to\s+be\s+completed|record\s+date|distribution\s+date|effective)\b|\bpro\s+rata\s+distribution\b.{0,80}\b(shares|common\s+stock)\b")
 SPIN_ITEMS = {"2.01", "7.01", "8.01"}   # an 8-K that may carry it: its text is read
 # Each kind of news is matched only as something that happened: a filing made, an agreement signed, a charge recorded.
@@ -83,7 +84,7 @@ HEDGE = re.compile(r"(?i:\b(could|might|would|should|if|whether|risks?|no\s+assu
                    r"in\s+the\s+event|unless)\b)|\bmay\b")   # "May" the month is no hedge
 
 
-NEG = re.compile(r"\b(no|not|nor|without|nil|none)\b", re.I)   # "recorded no impairment" is not an impairment
+NEG = re.compile(r"\b(no(?!\s+longer\s+be\s+relied)|not|nor|without|nil|none)\b", re.I)   # "recorded no impairment" is not an impairment; "should no longer be relied upon" is a restatement
 
 
 def sixk(text):
@@ -94,7 +95,7 @@ def sixk(text):
     news = []
     for k, rx in SIXK_NEWS.items():
         for x in sentences:
-            if any(not HEDGE.search(x[max(0, m.start() - 80):m.start()]) and not NEG.search(m.group(0)) for m in re.finditer(rx, x, re.I)):
+            if any(not HEDGE.search(x[max(0, m.start() - 80):m.start()]) and not NEG.search(x[max(0, m.start() - 20):m.end()]) for m in re.finditer(rx, x, re.I)):
                 news.append(k)
                 break
     if news:

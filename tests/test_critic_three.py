@@ -130,3 +130,27 @@ def test_a_spin_off_is_noticed_in_the_filings(monkeypatch):
 def test_cash_earns_the_bills_true_yield():
     import engine
     assert abs(engine.bill_yield(4.0) - 4.097) < 0.001 and engine.bill_yield(0) == 0.0
+
+
+def test_word_list_keeps_what_it_caught_and_drops_false_alarms():
+    import edgar
+    hit = {"The Board concluded the previously issued financial statements should no longer be relied upon.": "restatement",
+           "The Board approved the separation of the Industrial business, with a record date of 1 June.": "spin-off or demerger",
+           "Our CEO will step down at the end of the year.": "CEO/CFO change",
+           "The company agreed to acquire Target for $40 per share.": "takeover or merger",
+           "The company filed for Chapter 11 protection on Monday.": "bankruptcy or insolvency"}
+    for text, kind in hit.items():
+        assert kind in edgar.sixk(text)[1], text
+    for text in ("On 3 March the company entered into a separation agreement with its former Chief Financial Officer.",
+                 "The Board approved a separation agreement and release with Mr. Smith.",
+                 "There is no longer any substantial doubt about the going concern.",
+                 "The company has not filed for bankruptcy.", "The company recorded no impairment charge in the quarter."):
+        assert edgar.sixk(text)[1] == [], text
+
+
+def test_heavy_share_issuing_is_kept_and_a_tagging_error_dropped():
+    import evidence
+    assert evidence.odd_share_counts({2020: 130e6, 2021: 1980, 2022: 131e6}, {2021: 5e6}, {2021: 0.04}) == [2021]
+    assert evidence.odd_share_counts({2020: 10e6, 2021: 10e6, 2022: 11e6, 2023: 60e6, 2024: 200e6}, {}, {}) == []
+    assert evidence.odd_share_counts({2020: 10e6, 2021: 10e6, 2022: 12e6, 2023: 80e6}, {2023: 8e6}, {2023: 0.1}) == []
+    assert evidence.odd_share_counts({2020: 10e6, 2021: 900e6, 2022: 10e6}, {}, {}) == [2021]
