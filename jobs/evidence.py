@@ -802,9 +802,8 @@ def history(facts, asof, cik=None):
     h["years"] = years
     h["diluted_shares_filed"] = dict(FILED.get((id(facts), "diluted_shares"), {}))
     sh = h["diluted_shares"]
-    if sh:   # a share count far from the company's usual level is a tagging error (seen: 1,980 shares for a 130m-share company)
-        med = sorted(sh.values())[len(sh) // 2]
-        odd = [y for y, v in sh.items() if not (0.2 * med <= v <= 5 * med)]
+    if sh:   # a share count far from the company's usual level may be a tagging error (seen: 1,980 shares for a 130m-share company)
+        odd = odd_share_counts(sh, h["net_income"], h["eps_diluted"])
         for y in odd:
             sh.pop(y); h["diluted_shares_filed"].pop(y, None)
         if odd:
@@ -830,6 +829,27 @@ def history(facts, asof, cik=None):
         h["diluted_shares_filed"].update({y: eps_filed[y] for y in got if y in eps_filed})
         h["backfill_notes"] += notes
     return h
+
+
+def odd_share_counts(sh, ni, eps):
+    """Years whose diluted share count is a tagging error. A count far from the usual level is checked against net
+    income / diluted EPS for that year: kept when the two agree within 2x, dropped when they don't. With no EPS to
+    check against, a count far below is dropped (a real company doesn't shrink fivefold), and one far above is dropped
+    only as a one-year spike between two usual years: heavy issuing stays, so it is never missed."""
+    med = sorted(sh.values())[len(sh) // 2]
+    ys = sorted(sh)
+    odd = []
+    for i, y in enumerate(ys):
+        v = sh[y]
+        if 0.2 * med <= v <= 5 * med:
+            continue
+        n, e = ni.get(y), eps.get(y)
+        if n and e and abs(e) >= 0.01 and n / e > 0:
+            if not 0.5 <= v / (n / e) <= 2:
+                odd.append(y)
+        elif v < 0.2 * med or (0 < i < len(ys) - 1 and all(sh[z] <= 5 * med for z in (ys[i - 1], ys[i + 1]))):
+            odd.append(y)
+    return odd
 
 
 def implied_shares(ni, eps, years, tagged=None, jump=0.10):
