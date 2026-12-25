@@ -1028,13 +1028,15 @@ function openCompany(id, as_is = false) {
    verdict section, and not a second time below it. */
 // Which AI did each part, the same way for every AI (protocol 4e): "Warren Bot (Nemotron 3 Ultra), Munger Bot (...)"
 const doneNote = list => list?.length ? ` The AI behind each part: ${esc(list.map(x => `${x.part} (${andList([...new Set((x.by || []).map(TRI_ENTRY.model))])})`).join(", "))}.` : "";
+// A review judges the business only (price is never a reason to sell, protocol section 3): it says Keep or Sell, never Pass
+const reviewChip = r => r === "pass" ? '<span class="chip pass">Keep</span>' : r === "fail" ? '<span class="chip fail">Sell</span>' : '<span class="chip wait">Not run</span>';
 const mergedAi = p => p.ai || (p.owner && p.ai_review ? {...p.ai_review, kind: "review"} : null);
 function botReviewBlock(p) {
   const V = p.ai_review; if (!V || mergedAi(p) === V || !p.ai) return "";
   const rows = CRITERIA.filter(([k]) => k !== "valuation").map(([k, t]) =>
     `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs"><p class="note">Loading…</p></div></article>`).join("");
   return `<section class="verdict bot-review"><h4 class="sub-h">The bots' latest review</h4>
-    <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${V.result === "pass" ? `<span class="chip pass">Keep</span>${V.tests?.valuation === "fail" ? ": the business still passes, but the price is too high to buy more today" : ""}` : V.result === "fail" ? '<span class="chip fail">Sell</span>' : chip(V.result)}. It is advice; my decisions are the ones that count.${V.old_rules ? ` This review used an earlier version of my research rules (${esc(V.old_rules.version)}; today's is ${esc(V.old_rules.now)}), so a heading may rest on a rule that has since changed. It will be researched again under today's rules.` : ""}${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
+    <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${reviewChip(V.result)}${V.result === "pass" && V.tests?.valuation === "fail" ? ": the business still passes, but the price is too high to buy more today" : ""}. It is advice; my decisions are the ones that count.${V.old_rules ? ` This review used an earlier version of my research rules (${esc(V.old_rules.version)}; today's is ${esc(V.old_rules.now)}), so a heading may rest on a rule that has since changed. It will be researched again under today's rules.` : ""}${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
     <div class="vs">${rows}</div></section>`;
 }
 function fillBotReview(r) {
@@ -1079,7 +1081,7 @@ function verdictBlock(p) {
   // A verdict made under older research rules says so, since one of its headings may rest on a rule that has since changed
   const oldRules = R => R?.old_rules ? ` This research used an earlier version of my research rules (${esc(R.old_rules.version)}; today's is ${esc(R.old_rules.now)}). Some rules have changed since, so a heading may rest on a rule that no longer applies. It will be researched again under today's rules.` : "";
   const head = `<div class="verdict-head">
-    <div class="vh-calls">${mini(RV ? "AI's latest review" : "AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${RV ? "" : flag(p.agreement)}</div>
+    <div class="vh-calls">${RV ? `<span class="vs-v"><small>AI's latest review</small>${reviewChip(A?.result)}</span>` : mini("AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${RV ? "" : flag(p.agreement)}</div>
     <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
     <p class="note">${A && !RV ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}${!A || RV ? ", before any AI verdict was made" : ""}. ` : "Nothing is bought until I decide. "}${A && !RV ? oldRules(A) : ""}${RV ? `The four bots reviewed it on ${esc(shortDate(RV.date))} with its newest filings; their calls and full review are below. It is advice; my decision is the one that counts. ` : ""}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
   const runs = String(A?.model || "").split(",").filter(Boolean).length, still = A?.calibrated === false ? ", still being tested on past companies" : "";

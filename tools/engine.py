@@ -399,7 +399,8 @@ def run(events, data, params, as_of):
                 kind = ev.get("kind", "entry")
                 again, asked[cid, kind] = asked.get((cid, kind)), True
                 hist(cid, d, (("The AI reviewed this holding" if kind == "review" else "The AI's verdict") + (", in a new run of the research" if again else "")
-                              + f": {ev['result'].capitalize()}. This is advice; my decision is final"))
+                              + f": {({'pass': 'Keep', 'fail': 'Sell'}.get(ev['result'], ev['result'].capitalize()) if kind == 'review' else ev['result'].capitalize())}"
+                              + ". This is advice; my decision is final"))
             elif t == "ai_no_consensus":
                 if ev.get("kind", "entry") == "entry":   # no AI verdict stands after a stalemate (section 4d)
                     verdicts.pop(cid, None)
