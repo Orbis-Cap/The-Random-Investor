@@ -221,3 +221,14 @@ def test_heavy_share_issuing_is_kept_and_a_tagging_error_dropped():
     assert evidence.odd_share_counts({2020: 10e6, 2021: 10e6, 2022: 11e6, 2023: 60e6, 2024: 200e6}, {}, {}) == []
     assert evidence.odd_share_counts({2020: 10e6, 2021: 10e6, 2022: 12e6, 2023: 80e6}, {2023: 8e6}, {2023: 0.1}) == []
     assert evidence.odd_share_counts({2020: 10e6, 2021: 900e6, 2022: 10e6}, {}, {}) == [2021]
+
+
+def test_debt_due_in_year_two_is_read_from_the_debt_note():
+    import evidence
+    prose = "we also had $750.0 million principal amount outstanding of 2.70% senior unsecured notes due 2031 and " \
+            "$550.0 million principal amount outstanding of 4.75% senior unsecured notes due 2027."
+    table = ("(in millions except interest rates)\nSenior notes due 2025 | March 27, 2015 | April 1, 2025 | 5.25 | % | $ | — | $ | 500.0 |\n"
+             "Senior notes due 2027 | July 5, 2017 | July 15, 2027 | 4.75 | % | 550.0 | 550.0 |\n")
+    assert evidence.debt_due_by_year(prose) == {2031: 750e6, 2027: 550e6}
+    assert evidence.debt_due_by_year(table) == {2025: 0.0, 2027: 550e6}
+    assert evidence.debt_due_by_year("Term loan | 1,000 |") == {}
