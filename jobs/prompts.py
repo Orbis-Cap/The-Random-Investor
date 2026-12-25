@@ -40,7 +40,7 @@ PINS = {
     "desk_rephrase.txt": "5b4841432589b70c718773d5b14e3af946270f38bbfd63b12014d168e2efc1a9",
     "desk_styles.json": "e18c1dce9ccd80979a88a43252ec7006a9227425498bd0e39e2b583821555fbc",
     "fact_check.txt": "9f84e526d1fa9a3550f42693d20bf5fe1b2b8320a957362e08c86663b2b43573",
-    "filing_news.txt": "e7ad4f4ad78ac64e5551d71917b9205418fa234f212cf0f2fe10f42bbc37f08e",
+    "filing_news.txt": "dbadcff45100c8e3232358de7850e709937e1b2631ae29f9c50aa4a91d737bcd",
     "format.txt": "7774b09138e19e278d486a919ee8bdb5078ab856700811f1a9190e02be01fc5f",
     "house_rules.txt": "6dc41e6ff747cbbc680df6a5b4f0e2b02b8c6a2d2bc251eec3e7e1004d790919",
     "lens_buffett.txt": "4fadbc9e51931ac9b52fcf2272a8882fc318caacfe39e0ccab6bcffdc7a7ace5",
