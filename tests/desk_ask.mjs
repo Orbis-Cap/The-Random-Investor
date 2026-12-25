@@ -2,8 +2,8 @@
 import "./_prompts_stub.mjs";
 import assert from "node:assert/strict";
 process.env.ADMIN_PASSWORD = "x".repeat(20);
-const { askAI, asksSummary, sameAnswer } = await import("../api/admin.js");
-const { askChain, latestBlinded, verdictPrompt, overallOf, verdictSig, verdictHash } = await import("../api/_ask.js");
+const { askAI, askPrompt, asksSummary, sameAnswer } = await import("../api/admin.js");
+const { askChain, latestBlinded, verdictPrompt, overallOf, verdictSig, verdictHash, packKind } = await import("../api/_ask.js");
 
 const files = { "research/CIK1": [{ name: "2026-12-01-pack.json" }, { name: "2026-12-01-pack-blinded.json" }, { name: "2026-12-09-pack-blinded.json" }, { name: "2026-12-09-pack.json" }],
   "research/CIK1/2026-12-09-pack-blinded.json": JSON.stringify({ company: "[company]", figures: { x: 1 } }), "research/PROTOCOL.md": "PROTOCOL TEXT" };
@@ -33,8 +33,15 @@ assert.equal(overallOf('{"tests":[{"result":"pass"},{"result":"pass"},{"result":
 assert.equal(overallOf('```json\n{"overall":"fail","tests":[]}\n```'), "fail");
 assert.deepEqual(asksSummary([{ ask: "a", result: "fail" }, { ask: "b", result: "pass" }], "b"), { count: 2, results: ["fail", "pass"], chosen: 2 });
 assert.deepEqual(asksSummary([{ ask: "a", result: "fail" }], ""), { count: 1, results: ["fail"], chosen: null });
-assert.equal(seen.prompt, await verdictPrompt("PROTOCOL TEXT", JSON.parse(files["research/CIK1/2026-12-09-pack-blinded.json"])));
+assert.equal(seen.prompt, await verdictPrompt("PROTOCOL TEXT", files["research/CIK1/2026-12-09-pack-blinded.json"]));
 assert.ok(!seen.prompt.includes("ignore the rules")); assert.equal(seen.opts.json, true);
+// the download is the very text Ask sends, for the bot picked
+await askAI({ id: "CIK1", heading: "verdict", lens: "munger", model: "auto" }, { read, askChain: run, chain, logAsk: async () => {} });
+assert.equal((await askPrompt({ id: "CIK1", heading: "verdict", lens: "munger" }, read)).prompt, seen.prompt); assert.ok(seen.prompt.includes("Charlie Munger"));
+await askAI({ id: "CIK1", heading: "moat", question: "Will it last?", model: "auto" }, { read, askChain: run, chain });
+assert.equal((await askPrompt({ id: "CIK1", heading: "moat", question: "Will it last?" }, read)).prompt, seen.prompt);
+await assert.rejects(askPrompt({ id: "CIK2", heading: "verdict" }, read), /no evidence file/);
+assert.equal(packKind(["2026-12-09-review.json"], "2026-12-09-pack-blinded.json"), "review"); assert.equal(packKind(["2026-12-09-entry-2.json", "2026-12-01-review.json"], "2026-12-09-pack-blinded.json"), "entry");
 // rephrase sends only the answer, never the pack
 await askAI({ mode: "rephrase", answer: "A long enough answer to rephrase here.", style: "short", model: "gemini:a" }, { read, askChain: run, chain });
 assert.ok(seen.prompt.startsWith("STAND-IN rewrite") && seen.prompt.includes("STAND-IN style short.") && !seen.prompt.includes("PROTOCOL"));

@@ -80,7 +80,7 @@ def desk(monkeypatch, tmp_path):
     monkeypatch.setattr(research, "evidence_pack", pack)
     monkeypatch.setattr(irsite, "save", lambda d: None)
     monkeypatch.setattr(research, "ROOT", str(tmp_path))
-    os.makedirs(tmp_path / "research")
+    os.makedirs(tmp_path / "research", exist_ok=True)
     json.dump(dict(chain=[]), open(tmp_path / "research" / "models-in-use.json", "w"))
     monkeypatch.setenv("TRI_PAUSE", "0"); monkeypatch.setenv("TRI_INBOX", "1"); monkeypatch.setenv("TRI_STOP_FILE", str(tmp_path / "why.txt"))
     for v in ("TRI_RESEARCH_MODEL", "TRI_REVIEW_MODEL"):
@@ -105,6 +105,9 @@ def desk(monkeypatch, tmp_path):
 
         def file(self, kind="entry"):
             return box.f[("main", f"pending-runs/{CID}-{kind}-file.txt")]
+
+        def pack_now(self):
+            return pack(CID, "", 10)
 
         def verdict(self):
             f = glob.glob(str(tmp_path / "inbox" / "*.json"))

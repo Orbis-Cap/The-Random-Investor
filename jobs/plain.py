@@ -64,6 +64,12 @@ def allowed(working):
             add(x * 100)
         if abs(x) >= 1e5:
             add(x / 1e6); add(x / 1e9)
+    for n, unit in re.findall(r"(\d[\d,]*\.?\d*)\s?(million|[kK])\b", working):   # $1,656.6 million is $1.7 billion; $120k is $120,000
+        x = float(n.replace(",", ""))
+        if unit != "million":
+            out.add(f"{x * 1000:.0f}")
+        elif x >= 1000:
+            add(x / 1000)
     _ALLOWED[working] = out
     return out
 
@@ -166,7 +172,8 @@ def near_miss(items, errs):
         and all(SOFT.search(e) for e in errs)
 
 
-def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers=3):
+def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers=3, added=(0, 0)):
+    """added: (words, sentences) the caller put around a one-line text to check it; they are left out of what the writer is told."""
     errs = []
     t = (text or "").strip()
     if not t:
@@ -187,7 +194,8 @@ def problems(text, verdict, working, max_words=70, sentences=(2, 4), max_numbers
     words = len(t.split())
     n_sent = len(re.findall(r"[.!?](\s|$)", t))
     if words > max_words or not sentences[0] <= n_sent <= sentences[1]:
-        errs.append(f"{words} words, {n_sent} sentences (want {sentences[0]}-{sentences[1]} sentences, at most {max_words} words)")
+        lo, hi = sentences[0] - added[1], sentences[1] - added[1]
+        errs.append(f"{words - added[0]} words, {n_sent - added[1]} sentences (want {lo if lo == hi else f'{lo}-{hi}'} sentence{'s' if hi > 1 else ''}, at most {max_words - added[0]} words)")
     if len(re.findall(r"\bmeaning\b", t, re.I)) > 1:
         errs.append("explains more than one term with 'meaning' (keep it to the one that matters)")
     if len(numbers(t)) > max_numbers:
@@ -327,6 +335,50 @@ def prompt_for(name, tests, summaries):
     return prompts.render("writeup_short", COMPANY=name, HOUSE_RULES=prompts.text("house_rules"), PARTS=parts, SUMMARIES=chr(10).join(summaries))
 
 
+# ---- One source for every request. The jobs send these texts to the free AIs, and the file for the owner's own AI
+# (jobs/outside.py) carries the very same ones, so the two can't drift apart (tests/test_same_prompts.py).
+def short_request(path, name=None, keys=None):
+    """The combined write-up. keys: the headings still to write, and "summary" (None = everything)."""
+    tests, summaries = load(path)
+    every = [t["key"] for t in tests] + ["summary"]
+    keys = every if keys is None else [k for k in every if k in keys]
+    whole = "summary" in keys   # the summary is written from every heading
+    ask = prompt_for(name or "the company", tests if whole else [t for t in tests if t["key"] in keys], summaries)
+    have = [k for k in every if k not in keys]
+    if have:
+        ask += (f"\n\nAlready written, and kept as they are: {', '.join(have if whole else ['summary'])}. "
+                "Leave them out of your answer; write only the rest.")
+    return ask + feedback_text(path, "plain", keys)
+
+
+def bot_request(path, who, name=None, keys=None):
+    """One bot's write-up of these headings (None = all)."""
+    maps = readers_map(path, name)
+    tests = [t for t in bot_tests(path, who) if keys is None or t["key"] in keys]
+    for t in tests:
+        t["reasoning"] = for_readers(t["reasoning"], maps)
+    return bot_prompt(name or "the company", who, tests) + feedback_text(path, who, [t["key"] for t in tests])
+
+
+def retry_text(faults):
+    """Added when an answer was refused: what the checks found."""
+    return "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + "\n".join(faults)
+
+
+def format_request(name, items):
+    """These raw texts (raw_texts), laid out."""
+    return fmt_prompt(name or "the company", items)
+
+
+def check_request(path, name=None):
+    """The fact check of every statement a visitor would read."""
+    import prompts
+    f = facts_for(path)
+    lines = "\n".join(f"[{s['id']}] ({BOT_NAMES.get(s['who'], 'Overall write-up')}, {s['key']}"
+                      + (f", call {str(s['call']).upper()}" if s.get("call") else "") + f") {s['text']}" for s in statements(path))
+    return prompts.render("fact_check", COMPANY=name or f.get("name") or "the company", FACTS=facts_text(f), STATEMENTS=lines)
+
+
 def _edits():
     """The version of each prompt edited on the desk that this job used, for the file it writes (never the text)."""
     import prompts
@@ -355,7 +407,6 @@ def write(path, name=None, keep=True):
     maps = readers_map(path, name)
     name = name or "the company"
     _FACTS_NOW.clear(); _FACTS_NOW.update(facts_for(path))
-    prompt = prompt_for(name, tests, summaries) + feedback_text("plain")
     for t in tests:                       # checks run on the readable working: real names, as the saved words have them
         t["reasoning"] = for_readers(t["reasoning"], maps)
     summaries = [for_readers(x, maps) for x in summaries]
@@ -373,6 +424,8 @@ def write(path, name=None, keep=True):
         got, errs, tags, longs = {}, {}, {}, {}
         gaps = {}
         for t in tests:
+            if left is not None and t["key"] not in left:   # finished earlier, so not asked for
+                continue
             if t.get("missing"):
                 gv = (out.get("gaps") or {}).get(t["key"])
                 if not gap_problems(gv, len(t["missing"])):
@@ -392,12 +445,12 @@ def write(path, name=None, keep=True):
         overall = "fail" if any(t["result"] == "fail" for t in tests) else "pass"
         sm = out.get("summary") if isinstance(out.get("summary"), dict) else {}
         head, pts, closer = str(sm.get("headline", "")).strip(), [str(x).strip() for x in (sm.get("points") or [])], str(sm.get("closer", "")).strip()
-        se = [f"headline: {e}" for e in problems(head + " It stands.", overall, working_all, max_words=35, sentences=(2, 2), max_numbers=2)]
+        se = [f"headline: {e}" for e in problems(head + " It stands.", overall, working_all, max_words=35, sentences=(2, 3), max_numbers=2, added=(2, 1))]   # "Fail: why." or "Fail. Why."
         if not 3 <= len(pts) <= 4:
             se.append(f"{len(pts)} points (want 3 or 4)")
         for i, x in enumerate(pts):
-            se += [f"point {i + 1}: {e}" for e in problems("Fail. " + x, "fail", working_all, max_words=24, sentences=(2, 2), max_numbers=2)]
-        se += [f"closer: {e}" for e in problems(overall.capitalize() + ". " + closer, overall, working_all, max_words=26, sentences=(2, 2), max_numbers=1)]
+            se += [f"point {i + 1}: {e}" for e in problems("Fail. " + x, "fail", working_all, max_words=24, sentences=(2, 2), max_numbers=2, added=(1, 1))]
+        se += [f"closer: {e}" for e in problems(overall.capitalize() + ". " + closer, overall, working_all, max_words=26, sentences=(2, 2), max_numbers=1, added=(1, 1))]
         summ = dict(headline=head, points=pts, closer=closer)
         return got, errs, tags, summ, se, longs, gaps
 
@@ -406,7 +459,8 @@ def write(path, name=None, keep=True):
             print("  time budget spent; saving what is clean", flush=True)
             break
         prov, model = spec.split(":", 1)
-        ask_text = prompt
+        left = None if not best else [t["key"] for t in tests if not all(t["key"] in best[x] for x in ("tests", "long", "tags"))] + ([] if best["summary"] else ["summary"])
+        ask_text = prompt = short_request(path, name, left)   # what is still missing by now
         for attempt in (1, 2):            # a second try on the same model is told exactly what to fix
             try:
                 time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
@@ -442,7 +496,7 @@ def write(path, name=None, keep=True):
             tags = best["tags"]
             fixes = [f"{k}: {'; '.join(e)}" for k, e in errs.items()] + ([f"summary: {'; '.join(se)}"] if se else []) + \
                     [f"{t['key']} tag: needs 3 or 4 witty words" for t in tests if t["key"] not in tags]
-            ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + "\n".join(fixes)
+            ask_text = prompt + retry_text(fixes)
         if best and len(best["tests"]) == len(tests) and len(best["tags"]) == len(tests) and best["summary"] and len(best["long"]) == len(tests):
             break
     used = ", ".join(sorted(used_by))
@@ -858,24 +912,22 @@ def write_bots(path, name=None, keep=True):
             best = dict(tests=dict(old.get("tests") or {}), long=dict(old.get("long") or {}), gaps=dict(old.get("gaps") or {}))
             used_by |= {m.strip() for m in str(old.get("model", "")).split(",") if m.strip()}
         near = {}
-        # First all of this bot's headings in one request (one answer usually covers them all); then each heading that is
+        # First all of this bot's unwritten headings in one request (one answer usually covers them all); then each heading that is
         # still missing or failed a check is asked on its own, so a company costs a handful of requests, not dozens.
         for t in tests:
             t["reasoning"] = for_readers(t["reasoning"], maps)
-        whole = bot_prompt(name or "the company", who, tests)
         for spec in _with_own(path, who, chain):
             if all(t["key"] in best["tests"] and t["key"] in best["long"] for t in tests) or (_out_of_time() and not spec.startswith("own:")):
                 break
             prov, model = spec.split(":", 1)
             try:
                 time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
-                out = for_readers(_ask(prov, model, whole), maps)
+                left = [t["key"] for t in tests if t["key"] not in best["tests"] or t["key"] not in best["long"]]
+                out = for_readers(_ask(prov, model, bot_request(path, who, name, left)), maps)
             except Exception as e:
                 print(f"  {BOT_NAMES[who]} all headings {spec}: {e}", flush=True); continue
             for t in tests:
                 k = t["key"]
-                if (who, k) in _FEEDBACK:        # a heading the fact check sent back is written on its own, told what was wrong
-                    continue
                 if k not in best["tests"]:
                     txt = str(_part(out, "tests", k, len(tests)) or "").strip()
                     e = problems(txt, t["result"], t["reasoning"], max_words=90, sentences=(2, 5), max_numbers=4)
@@ -905,7 +957,7 @@ def write_bots(path, name=None, keep=True):
             k = t["key"]
             if k in best["tests"] and k in best["long"]:
                 continue
-            prompt = bot_prompt(name or "the company", who, [t]) + feedback_text(who, k)
+            prompt = bot_request(path, who, name, [k])
             have = lambda: k in best["tests"] and k in best["long"]
             for rnd in range(rounds):
                 for spec in chain:
@@ -948,8 +1000,7 @@ def write_bots(path, name=None, keep=True):
                             print(f"    {part}: {'; '.join(e)[:400]}", flush=True)
                         if have():
                             break
-                        ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + \
-                            "\n".join(f"{part}: {'; '.join(e)}" for part, e in errs.items())
+                        ask_text = prompt + retry_text(f"{part}: {'; '.join(e)}" for part, e in errs.items())
                 if have():
                     break
             if k not in best["long"] and k in near:
@@ -1477,7 +1528,7 @@ def fact_check(path, name=None):
     """One AI reads every statement against the figures, the business description and the other statements (prompt
     fact_check); claim_problems() adds what a rule proves. Saved to <file>-plain-check.json: {flagged: {id: {why, sha}}}.
     Returns {(who, heading): [why, ...]} for the headings to write again."""
-    import models, prompts
+    import models
     f = facts_for(path)
     st = statements(path)
     if not st:
@@ -1487,13 +1538,14 @@ def fact_check(path, name=None):
         e = claim_problems(s["text"], f)
         if e:
             flagged[s["id"]] = dict(why="; ".join(e), kind="figures", by="rule")
-    lines = "\n".join(f"[{s['id']}] ({BOT_NAMES.get(s['who'], 'Overall write-up')}, {s['key']}"
-                      + (f", call {str(s['call']).upper()}" if s.get("call") else "") + f") {s['text']}" for s in st)
-    prompt = prompts.render("fact_check", COMPANY=name or f.get("name") or "the company", FACTS=facts_text(f), STATEMENTS=lines)
+    prompt = check_request(path, name)
     ids = {s["id"] for s in st}
-    by = None
-    for spec in models.choose()["chain"]:
-        if _out_of_time():
+    by, own = None, _OWN.get((path, "check"))
+    if own and own.get("key") != [check_key(path)]:   # the texts changed after the file was made
+        _own_note(own["spec"], "check", (own.get("key") or [""])[0], ["the write-ups changed since that file was made; download the new one"])
+        _OWN.pop((path, "check"))
+    for spec in _with_own(path, "check", models.choose()["chain"]):
+        if _out_of_time() and not spec.startswith("own:"):
             break
         prov, model = spec.split(":", 1)
         try:
@@ -1503,6 +1555,7 @@ def fact_check(path, name=None):
             print(f"  fact check {spec}: {e}", flush=True); continue
         probs = out.get("problems")
         if not isinstance(probs, list):
+            _own_note(spec, "check", check_key(path), ["it isn't in the asked format"])
             print(f"  fact check {spec}: no problems list in the answer", flush=True); continue
         for x in probs:
             if isinstance(x, dict) and x.get("id") in ids and str(x.get("why", "")).strip():
@@ -1512,25 +1565,48 @@ def fact_check(path, name=None):
     text_of = {s["id"]: s["text"] for s in st}
     for k, v in flagged.items():
         v["sha"] = _sha(text_of[k])
-    json.dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), checked_by=by,
-                   statements=len(st), note="Fact check of every published statement. Flagged statements are written again; any still "
-                   "flagged is held back from the page.", flagged=flagged, **_edits()), open(check_file(path), "w"), indent=1, ensure_ascii=False)
-    print(f"fact check: {len(st)} statements, {len(flagged)} flagged" + ("" if by else " (no AI answered; rule checks only)"), flush=True)
-    for k, v in flagged.items():
-        print(f"    {k}: {v['why'][:300]}", flush=True)
     redo = {}
     for k, v in flagged.items():
         who, key = k.split(".")[:2]
         redo.setdefault((who, key), []).append(f"{text_of[k][:200]} -> {v['why']}")
+    # What each heading sent back got wrong stays with it until it is written again, in whichever run that happens
+    rewrite = {**{f"{w}.{k}": why for (w, k), why in owed(path).items()}, **{f"{w}.{k}": why for (w, k), why in redo.items()}}
+    json.dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), checked_by=by,
+                   statements=len(st), note="Fact check of every published statement. Flagged statements are written again; any still "
+                   "flagged is held back from the page.", flagged=flagged, rewrite=rewrite, **_edits()), open(check_file(path), "w"), indent=1, ensure_ascii=False)
+    print(f"fact check: {len(st)} statements, {len(flagged)} flagged" + ("" if by else " (no AI answered; rule checks only)"), flush=True)
+    for k, v in flagged.items():
+        print(f"    {k}: {v['why'][:300]}", flush=True)
     return redo
 
 
-_FEEDBACK = {}
+def _written(path, who, key):
+    try:
+        d = json.load(open(re.sub(r"\.json$", "-plain.json", path) if who == "plain" else bot_file(path, who), encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return bool(d.get("summary")) if key == "summary" else key in (d.get("tests") or {}) and key in (d.get("long") or {})
 
 
-def feedback_text(who, key=None):
+def owed(path):
+    """{(who, heading): [what was said -> why it is wrong, ...]} of the headings the fact check sent back that aren't written
+    again yet, or that it still holds back."""
+    try:
+        d = json.load(open(check_file(path), encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out = {tuple(k.split(".", 1)): why for k, why in (d.get("rewrite") or {}).items()}
+    return {**{k: why for k, why in out.items() if not _written(path, *k)}, **stuck(path)}
+
+
+def check_key(path):
+    """Which statements a fact check covers: it counts only for exactly these."""
+    return _sha([x["text"] for x in statements(path)])
+
+
+def feedback_text(path, who, keys):
     """What the fact check found wrong in an earlier version, added to the request that writes it again."""
-    items = [(k, w) for (o, k), ws in _FEEDBACK.items() if o == who and (key is None or k == key) for w in ws]
+    items = [(k, w) for (o, k), ws in owed(path).items() if o == who and k in keys for w in ws]
     if not items:
         return ""
     return ("\n\nAn earlier version of this write-up said things the figures or the company's own filings show are wrong. "
@@ -1597,12 +1673,13 @@ def check_and_rewrite(path, name=None):
         _mark_check(path, tries)
         if not redo or rnd == rounds or tries > CHECK_TRIES or _out_of_time():
             break
-        _FEEDBACK.clear(); _FEEDBACK.update(redo)
-        drop_flagged(path, redo)
+        was = drop_flagged(path, redo)
         write(path, name, keep=True)
         write_bots(path, name, keep=True)
+        if put_back(path, was) == len(was):   # no AI wrote any of them again: the check stands, and the page shows all but what it flagged
+            _mark_check(path, tries - 1)          # and the next run gives them this try again
+            break
         format_pass(path, name, keep=True)
-    _FEEDBACK.clear()
 
 
 def _mark_check(path, tries):
@@ -1617,7 +1694,8 @@ def _mark_check(path, tries):
 
 
 def drop_flagged(path, redo):
-    """Take each flagged heading out of its file, so the next write fills it in again (with feedback_text)."""
+    """Take each flagged heading out of its file, so the next write fills it in again (with feedback_text). Returns what it took out."""
+    was = {}
     for (who, key), _ in redo.items():
         fp = re.sub(r"\.json$", "-plain.json", path) if who == "plain" else bot_file(path, who)
         try:
@@ -1625,11 +1703,29 @@ def drop_flagged(path, redo):
         except (OSError, ValueError):
             continue
         if key == "summary":
+            was[(who, key)] = {"summary": d.get("summary") or {}}
             d["summary"] = {}
         else:
-            for part in ("tests", "long"):
-                (d.get(part) or {}).pop(key, None)
+            was[(who, key)] = {part: (d.get(part) or {}).pop(key) for part in ("tests", "long") if key in (d.get(part) or {})}
         json.dump(d, open(fp, "w"), indent=1, ensure_ascii=False)
+    return was
+
+
+def put_back(path, was):
+    """The headings no AI wrote again get their old text back; its flagged statements stay held back. Returns how many."""
+    n = 0
+    for (who, key), old in was.items():
+        fp = re.sub(r"\.json$", "-plain.json", path) if who == "plain" else bot_file(path, who)
+        if not old or _written(path, who, key) or not os.path.exists(fp):
+            continue
+        d = json.load(open(fp, encoding="utf-8"))
+        for part, v in old.items():
+            if part == "summary":
+                d["summary"] = v
+            else:
+                d.setdefault(part, {})[key] = v
+        json.dump(d, open(fp, "w"), indent=1, ensure_ascii=False); n += 1
+    return n
 
 
 def held_back(path):
@@ -1642,15 +1738,15 @@ def held_back(path):
 
 
 def stuck(path):
-    """{(who, heading): [why, ...]} still held back after the last try the fact check allows: no free AI is asked for them
-    again, so the desk offers them to an AI the owner uses (jobs/outside.py)."""
+    """{(who, heading): [why, ...]} an AI's fact check flagged, as they stand: the page leaves those statements out until the
+    heading is written again. The free AIs get CHECK_TRIES tries; meanwhile the desk offers them to an AI the owner uses."""
     try:
         d = json.load(open(check_file(path), encoding="utf-8"))
         st = {x["id"]: x["text"] for x in statements(path)}
     except (OSError, ValueError):
         return {}
     out = {}
-    if int(d.get("tries", 0)) >= CHECK_TRIES:
+    if d.get("checked_by"):
         for sid, v in (d.get("flagged") or {}).items():
             if sid in st and v.get("sha") == _sha(st[sid]):
                 out.setdefault(tuple(sid.split(".")[:2]), []).append(f"{st[sid][:200]} -> {v.get('why', '')}")
@@ -1811,7 +1907,7 @@ def format_pass(path, name=None, keep=True):
     size = int(os.environ.get("TRI_FORMAT_BATCH", "8"))
     for b0 in range(0, len(todo), size):
         batch = todo[b0:b0 + size]
-        prompt = fmt_prompt(name or "the company", batch)
+        prompt = format_request(name, batch)
         for rnd in range(rounds):
             for spec in chain:
                 left = [x for x in batch if x["key"] not in store]
@@ -1841,8 +1937,7 @@ def format_pass(path, name=None, keep=True):
                         print(f"    [{i}] {'; '.join(e)[:300]}", flush=True)
                     if not errs:
                         break
-                    ask_text = prompt + "\n\nYour previous answer broke these rules; rewrite the whole JSON and fix them:\n" + \
-                        "\n".join(f"[{i}]: {'; '.join(e)}" for i, e in errs.items())
+                    ask_text = prompt + retry_text(f"[{i}]: {'; '.join(e)}" for i, e in errs.items())
             if all(x["key"] in store for x in batch):
                 break
     json.dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
@@ -1924,6 +2019,11 @@ def save_progress(label):
         print(f"  saved so far ({label}): {(r.stdout or r.stderr).strip().splitlines()[-1:] or ['done']}", flush=True)
     except Exception as e:
         print(f"  couldn't save so far ({label}): {type(e).__name__}; the end of the run saves it", flush=True)
+    if _DESK:   # the desk's file for the owner's own AI leaves out what is finished by now
+        _DESK[0]()
+
+
+_DESK = []
 
 
 def main():
@@ -1935,6 +2035,7 @@ def main():
     ap.add_argument("--redo", action="store_true", help="with --missing: rewrite even where plain words exist")
     ap.add_argument("--sources-only", action="store_true", help="refresh only the filing links and page numbers; the words stay")
     ap.add_argument("--asked", action="store_true", help="with --missing: only the companies named in requests/plain/ (an uploaded answer is waiting)")
+    ap.add_argument("--files", action="store_true", help="only make the desk's files for the owner's own AI again, from the prompts as they are now; no AI is asked")
     a = ap.parse_args()
     if not a.sources_only:   # the prompts are read from the private repo; stop now, with the reason, if they can't be used
         import prompts
@@ -1942,6 +2043,11 @@ def main():
             prompts.ready()
         except prompts.Unavailable as e:
             sys.exit(str(e))
+    if a.files:
+        import outside
+        _hand_over(missing(), {})
+        outside.refresh_research()
+        return
     paths = [p for p in missing(a.redo or a.sources_only) if not a.id or os.path.basename(os.path.dirname(p)) == a.id] if a.missing else [os.path.abspath(a.path)]
     if a.asked:
         import outside
@@ -1957,6 +2063,7 @@ def main():
             continue
         nm = a.name or company_name(p)
         cid = os.path.basename(os.path.dirname(p))
+        _DESK[:] = [lambda c=cid: _hand_over([q for q in paths if os.path.basename(os.path.dirname(q)) == c], {})]
         write(p, nm, keep=not a.redo)
         save_progress(f"overall, {cid}")
         write_bots(p, nm, keep=not a.redo)    # each bot is saved as it finishes (save_progress)
@@ -1964,6 +2071,7 @@ def main():
         save_progress(f"format pass, {cid}")
         check_and_rewrite(p, nm)              # last: nothing that contradicts the figures or another bot is published
         save_progress(f"fact check, {cid}")   # one company is finished, and saved, before the next starts
+    _DESK.clear()
     if a.missing and not a.sources_only:
         _hand_over(paths, uploads)
 

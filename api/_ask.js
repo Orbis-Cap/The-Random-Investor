@@ -6,8 +6,9 @@
 // Files starting with "_" in api/ are helpers, not routes, on Vercel.
 //
 // Rules kept here, not left to the page:
-//   - A full verdict uses the research rules' own instruction, word for word (the owner's question
+//   - A full verdict gets the prompt one of the three bots gets, word for word (the owner's question
 //     box is not added), so it is judged exactly like an automatic one and can go to the queue.
+//   - The same prompt can be downloaded for a chatbot the owner uses (askPrompt in api/admin.js).
 //   - Answers come only from the blinded pack. The page warns when a question names the company.
 //   - Keys stay on the server (GEMINI_API_KEY, OPENROUTER_API_KEY in Vercel).
 
@@ -28,11 +29,18 @@ export const HEADINGS = {
 // The rephrase choices: their wording is in the private repo (desk_styles.json, api/_prompts.js); only the names are here.
 export const STYLES = { tidy: true, plain: true, short: true, wc: true };
 const PACK_NOTE = "# Evidence pack (computed by the script; do not recalculate)";
-const rulesAndEvidence = (protocol, pack) => protocol + "\n\n" + PACK_NOTE + "\n```json\n" + JSON.stringify(pack) + "\n```\n\n";
+// The evidence file's text as the research jobs send it (Python's json.dumps: ", " and ": ", every number as it was written).
+// Worked on the text itself, because reading it into JavaScript would turn 1.0 into 1.
+export const asSent = text => String(text).replace(/"(?:[^"\\]|\\.)*"|\s+|[,:]/g, t => t === "," ? ", " : t === ":" ? ": " : t[0] === '"'
+  ? t.replace(/[\u0080-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")) : "");
+const rulesAndEvidence = (protocol, pack) => protocol + "\n\n" + PACK_NOTE + "\n```json\n" + asSent(pack) + "\n```\n\n";   // jobs/review.py _head
 
 // The prompts themselves are in the private repo (api/_prompts.js); each of these throws if they can't be read.
-export async function verdictPrompt(protocol, pack) {   // the research jobs' own shared task (jobs/prompts.py research_task), kind = entry, compact JSON
-  return render(await load("research_task.txt"), { PROTOCOL: protocol, PACK: JSON.stringify(pack), KIND: "entry" });
+// pack is always the blinded evidence file's own text. tests/test_same_prompts.py compares them with the jobs' prompts.
+export const LENSES = ["buffett", "munger", "mechanical"];   // Warren Bot, Munger Bot, Abacus Bot (jobs/research.py ROLES)
+export async function verdictPrompt(protocol, pack, lens = "buffett", kind = "entry") {   // exactly what that bot gets: jobs/research.py build_prompt, then with_role
+  const [task, role] = await Promise.all([load("research_task.txt"), load(`lens_${LENSES.includes(lens) ? lens : "buffett"}.txt`)]);
+  return render(role, { PROMPT: render(task, { PROTOCOL: protocol, PACK: asSent(pack), KIND: kind }) });
 }
 
 export async function questionPrompt(protocol, pack, heading, question) {
@@ -136,6 +144,9 @@ export function verdictHash(v) {
     return createHash("sha256").update(canon(v)).digest("hex");
   } catch { return null; }
 }
+
+// What the research on that evidence file was: a yearly review, or a new company (the evidence alone counts as new)
+export const packKind = (names, pack) => { const day = pack.slice(0, 10), has = k => names.some(n => new RegExp(`^${day}-${k}(-\\d+)?\\.json$`).test(n)); return has("review") && !has("entry") ? "review" : "entry"; };
 
 // The latest blinded pack file name in a directory listing
 export function latestBlinded(names) {
