@@ -104,7 +104,8 @@ def _ask(prov, model, text):
     try:
         out = research.parse_json(research.ask(prov, model, text))
     except Exception as e:
-        if re.search(r"\b(429|400|402)\b|Too Many Requests|Bad Request|Payment Required", str(e)):
+        # out of quota, refused, unpaid, or gone from the service (404: the free model was withdrawn): not asked again this run
+        if re.search(r"\b(429|400|402|404)\b|Too Many Requests|Bad Request|Payment Required|Not Found", str(e)):
             _DEAD.add(spec)
         raise
     return out if isinstance(out, dict) else {}
