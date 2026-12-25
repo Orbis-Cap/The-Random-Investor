@@ -134,6 +134,73 @@ def test_cash_earns_the_bills_true_yield():
 
 def test_word_list_keeps_what_it_caught_and_drops_false_alarms():
     import edgar
+    R, S = "restatement", "spin-off or demerger"
+    hit = [(R, "The Audit Committee concluded that the previously issued financial statements should not be relied upon."),
+           (R, "The financial statements for 2024 should no longer be relied on."), (R, "Those reports can no longer be relied upon."),
+           (R, "Item 4.02 Non-Reliance on Previously Issued Financial Statements."), (R, "The Company restated its financial statements for 2024."),
+           (S, "On 2 April the company completed its separation from GE."),
+           (S, "We completed the separation of our Healthcare business into an independent public company."),
+           (S, "The Board approved the separation of the Industrial business, with a record date of 1 June."),
+           (S, "The company announced the planned separation into two independent publicly traded companies."),
+           (S, "The company completed the spin-off of its chemicals unit."), (S, "The demerger became effective on 1 May."),
+           ("CEO/CFO change", "Our CEO will step down at the end of the year."),
+           ("takeover or merger", "The company agreed to acquire Target for $40 per share."),
+           ("bankruptcy or insolvency", "The company filed for Chapter 11 protection on Monday.")]
+    for kind, text in hit:
+        assert kind in edgar.sixk(text)[1], text
+    for text in ("The Board approved the separation of Mr. Smith, effective 31 March.",
+                 "The company announced the separation of Ms. Jones from the Company.",
+                 "Mr. Smith and the company entered into a separation and transition agreement.",
+                 "On 3 March the company entered into a separation agreement with its former Chief Financial Officer.",
+                 "The Board approved separation pay for the departing executive.",
+                 "The company announced the separation of its Chief Operating Officer.",
+                 "Dr. Lee completed his separation from the Company on 1 May.",
+                 "There is no longer any substantial doubt about the going concern.", "The company has not filed for bankruptcy.",
+                 "The company recorded no impairment charge in the quarter.", "The company has not restated its financial statements."):
+        assert edgar.sixk(text)[1] == [], text
+
+
+def test_heavy_share_issuing_is_never_taken_for_a_split(monkeypatch):
+    h = evidence.history({}, "2026-12-18")
+    h["diluted_shares"] = {2022: 100.0, 2023: 120.0, 2024: 160.0, 2025: 200.0}
+    h["diluted_shares_filed"] = {2022: "2023-02-01", 2023: "2024-02-01", 2024: "2025-02-01", 2025: "2026-02-01"}
+    seen = []
+    monkeypatch.setattr(evidence, "tiingo_rows", lambda t, a, b: [{"date": "2026-01-01"}])
+    monkeypatch.setattr(evidence, "split_multiplier", lambda t, a, b: seen.append((a, b)) or 1.0)
+    assert evidence.metrics(h, "ACME")["diluted_share_change_3y"] == 1.0          # doubled by issuing: shown
+    assert seen == [("2023-02-01", "2026-02-01")]
+    monkeypatch.setattr(evidence, "split_multiplier", lambda t, a, b: 2.0)       # a real 2-for-1 split between the filings
+    m = evidence.metrics(h, "ACME")
+    assert m["diluted_share_change_3y"] == 0.0 and "split records" in m["diluted_share_change_note"]
+    monkeypatch.setattr(evidence, "tiingo_rows", lambda t, a, b: [])             # no price history: can't tell, so said
+    m = evidence.metrics(h)
+    assert m["diluted_share_change_3y"] is None and "not shown" in m["diluted_share_change_note"]
+    h["diluted_shares"][2025] = 145.0                                             # 45% issued, with split records: shown
+    monkeypatch.setattr(evidence, "tiingo_rows", lambda t, a, b: [{"date": "2026-01-01"}])
+    monkeypatch.setattr(evidence, "split_multiplier", lambda t, a, b: 1.0)
+    assert abs(evidence.metrics(h, "ACME")["diluted_share_change_3y"] - 0.45) < 1e-9
+
+
+def test_a_spin_off_is_noticed_in_the_filings(monkeypatch):
+    assert edgar.sixk("The Board approved the spin-off of Beta; the record date for the distribution is 1 May 2026.")[1] == ["spin-off or demerger"]
+    assert edgar.sixk("The demerger was completed on 3 March 2026 and holders received one Beta share for each share.")[1] == ["spin-off or demerger"]
+    assert edgar.sixk("We could consider a spin-off of our chemicals arm in the future.") == (None, [])
+    issues = []
+    monkeypatch.setattr(edgar, "issue_once", lambda title, body: issues.append(title) or True)
+    monkeypatch.setattr(edgar, "review_due", lambda *a, **k: None)
+    monkeypatch.setattr(edgar, "sixk_text", lambda c, acc, doc, fetch=None: "Acme Corp completed the spin-off of Beta Inc. on 2 March 2026.")
+    c = dict(cik="1", ticker="ACME", name="Acme Corp")
+    assert edgar.report(c, "CIK1", ("8-K", "0001-26-000001", "2026-03-03", "2.01,9.01", "a.htm"), set(), {"CIK1"})
+    assert issues == ["Corporate event check: ACME (2026-03-03)"]
+
+
+def test_cash_earns_the_bills_true_yield():
+    import engine
+    assert abs(engine.bill_yield(4.0) - 4.097) < 0.001 and engine.bill_yield(0) == 0.0
+
+
+def test_word_list_keeps_what_it_caught_and_drops_false_alarms():
+    import edgar
     hit = {"The Board concluded the previously issued financial statements should no longer be relied upon.": "restatement",
            "The Board approved the separation of the Industrial business, with a record date of 1 June.": "spin-off or demerger",
            "Our CEO will step down at the end of the year.": "CEO/CFO change",
