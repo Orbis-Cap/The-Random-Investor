@@ -777,6 +777,21 @@ def _scale(text, at, raw_total, debt):
     return min((1e3, 1e6, 1e9), key=lambda s: abs(math.log(raw_total * s / debt)))
 
 
+NON_DEBT = re.compile(r"\b(leases?|leasing|leased|rent(al)?s?|purchase|commitments?|pensions?|post-?retirement|benefits?|interest\s+(payments?|expense)|"
+                      r"amorti[sz]ation|depreciation|investments?|securities|receivables?|contractual\s+obligations|operating|royalt\w+|"
+                      r"licen[cs]\w*|content\s+obligations|purchase\s+obligations|tax\w*|grants?|awards?|options?|units)\b", re.I)
+DEBT_CTX = re.compile(r"\b(debt|notes|borrowings?|loans?|debentures|bonds|senior|credit\s+facility|principal)\b", re.I)
+
+
+def about_debt(ctx):
+    """Whether the words just before a table (its heading) say it is a debt table: a debt word, with no word for
+    leases, purchases, pensions, interest or amortization after it. "(excluding finance lease obligations)" is no lease table."""
+    ctx = re.sub(r"\(?\b(excluding|exclusive\s+of|other\s+than|net\s+of)\b[^.):|]{0,120}\)?", " ", ctx, flags=re.I)
+    d = [m.end() for m in DEBT_CTX.finditer(ctx)]
+    n = [m.end() for m in NON_DEBT.finditer(ctx)]
+    return bool(d) and (not n or max(d) > max(n))
+
+
 def maturity_schedules(text, debt):
     """[{year or 'later': principal}] from repayment tables: years down the side ("2026 | $ | 500,000") or across the
     top ("Maturities by Period | 2026 | 2027 | ... | Thereafter" then rows of amounts; the Total row when there is one)."""
@@ -788,13 +803,14 @@ def maturity_schedules(text, debt):
         if re.match(r"principal|maturit", m.group(0), re.I):   # a "Principal payments" row under a header of years
             back = text[max(0, m.start() - 1200):m.start()].split("\n")[-10:]
             lines = back + lines
-        down, n_bad = {}, 0
+        down, n_bad, first = {}, 0, None
         for ln in lines[1:40]:
             c = _cells(ln)
             if len(c) >= 2 and (re.fullmatch(r"(fiscal\s+)?20\d\d", c[0], re.I) or re.match(r"thereafter|after\s+20\d\d|later", c[0], re.I)):
                 v = _num(c[1])
                 if v is None:
                     break
+                first = first or ln
                 down["later" if not re.search(r"\d{4}$", c[0]) or re.match(r"after", c[0], re.I) else int(c[0][-4:])] = v
             elif down and (not c or re.match(r"total", c[0], re.I)):
                 break
@@ -803,7 +819,10 @@ def maturity_schedules(text, debt):
                 if n_bad > 1:
                     break
         if len([k for k in down if k != "later"]) >= 3:
-            found.append((m.start(), down))
+            at = text.find(first, m.start() - 1300)
+            head = text[max(0, at - 300):at]
+            if about_debt(head) and len(_cells(first)) <= 3:   # one amount column: a table of debts and leases side by side is not used
+                found.append((m.start(), down))
             continue
         for i, ln in enumerate(lines[:12]):
             c = _cells(ln)
@@ -819,14 +838,18 @@ def maturity_schedules(text, debt):
                 vals = [_num(x) for x in c2[1:]]
                 if len(vals) >= len(keys) and all(v is not None for v in vals[:len(keys)]):
                     rows.append((c2[0], vals[:len(keys)]))
-            tot = [r for r in rows if re.match(r"total", r[0], re.I)]
-            use = tot[:1] or [r for r in rows if re.search(r"debt|notes?|loans?|borrow|principal|maturit", r[0], re.I)]
+            at = text.find(ln, m.start() - 1300)
+            debt_rows = [r for r in rows if re.search(r"debt|notes?|loans?|borrow|principal|maturit|debentures|bonds", r[0], re.I)
+                         and not NON_DEBT.search(r[0])]
+            tot = [r for r in rows if re.match(r"total", r[0], re.I)] if about_debt(text[max(0, at - 300):at]) and \
+                all(not NON_DEBT.search(r[0]) for r in rows) else []
+            use = tot[:1] or debt_rows   # a table mixing debt with leases or interest: its debt rows only
             if use:
                 found.append((m.start(), {k: sum(r[1][j] for r in use) for j, k in enumerate(keys)}))
             break
     for sent in re.split(r"(?<=[.;])\s+(?=[A-Z(])|\n", text):   # "principal payments of $49.3 million in 2026, $1.34 billion in 2027, ..."
         runs = re.findall(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(thousand|million|billion)\s+(?:in|during|due\s+in)\s+(?:fiscal\s+(?:year\s+)?)?(20\d\d)\b", sent, re.I)
-        if len(runs) >= 3 and re.search(r"maturit|principal|repay|payments", sent, re.I) and not re.search(r"interest\s+payments|lease", sent, re.I):
+        if len(runs) >= 3 and re.search(r"maturit|principal|repay|payments", sent, re.I) and about_debt(sent[:sent.find("$")]):
             d = {}
             for v, u, y in runs:
                 d[int(y)] = d.get(int(y), 0) + float(v.replace(",", "")) * SCALE[u.lower()]
