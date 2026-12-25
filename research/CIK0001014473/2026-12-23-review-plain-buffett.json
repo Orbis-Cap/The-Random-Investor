@@ -2,8 +2,8 @@
  "source": "research/CIK0001014473/2026-12-23-review.json",
  "bot": "Warren Bot",
  "role": "buffett",
- "model": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-25T00:40Z",
+ "model": "gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+ "written": "2026-12-25T11:04Z",
  "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
@@ -11,7 +11,8 @@
   "moat": "Pass. Exclusive long-term registry contracts, high switching costs, rising prices with growing volume, and superior expanding gross margins create a durable economic castle. The business resembles a toll bridge carrying most global e-commerce traffic.",
   "economics": "Pass. VeriSign earns extraordinary returns on assets, converts all net income into owner earnings, and needs virtually no reinvestment capital. A textbook great business that grows its harvest without fresh acreage.",
   "management": "Pass. Accounting is clean with no restatements or material weaknesses, capital allocation avoids empire building while shrinking shares, insider selling is modest, and pay aligns with results. A quiet manager returning surplus cash is rare in software.",
-  "predict": "Pass. Ten straight years of rising revenue and operating profit give high confidence in steady compounding. Revenue never fell, even during pandemic and rate hikes, and contracts have presumptive renewals."
+  "predict": "Pass. Ten straight years of rising revenue and operating profit give high confidence in steady compounding. Revenue never fell, even during pandemic and rate hikes, and contracts have presumptive renewals.",
+  "balance": "Pass. VeriSign carries modest debt, covers interest 14.6 times over, and holds enough cash and Treasury bills to pay off its next bond maturity. Net debt equals 1.5 years of average owner earnings, easily clearing a severe recession stress test even if operating profit fell in half. Share count shrank 13.2% over three years. Like a cautious homeowner with a small fixed mortgage and a jar of Treasury bills, it needs no friendly bankers."
  },
  "long": {
   "balance": [
@@ -168,6 +169,114 @@
    {
     "point": "Durable toll bridge",
     "detail": "This business operates like a toll bridge collecting fees from nearly all global e-commerce traffic for decades to come."
+   }
+  ],
+  "management": [
+   {
+    "point": "Clean books and strong controls",
+    "detail": "VeriSign recorded zero accounting restatements over the past ten years, and both management and independent auditor KPMG found internal controls effective at year-end 2025."
+   },
+   {
+    "point": "Unvarnished GAAP financial reporting",
+    "detail": "The annual report presents standard GAAP, meaning generally accepted accounting principles, results without pushing adjusted profit figures, and no enforcement actions name current officers."
+   },
+   {
+    "point": "No troubling insider side deals",
+    "detail": "The proxy statement reports no related-party deals over $120,000 since January 1, 2025, aside from a $100,000 consulting fee to the retired finance chief."
+   },
+   {
+    "point": "Zero acquisitions over five years",
+    "detail": "VeriSign made no acquisitions in the last five years and recorded zero goodwill write-downs, focusing instead on internal development of its core registry systems."
+   },
+   {
+    "point": "Large, steady share buybacks",
+    "detail": "Management bought back $858.6 million of stock in 2025 and $1.2 billion in 2024, reducing share count beyond employee stock grants with $1.1 billion left authorized."
+   },
+   {
+    "point": "New and growing cash dividend",
+    "detail": "Management began paying a quarterly cash dividend in April 2025, distributing $215.2 million that year and raising the quarterly payout 5.2% to $0.81 on February 3, 2026."
+   },
+   {
+    "point": "Pay fluctuates with shareholder returns",
+    "detail": "Reported CEO total pay rose from $10.1 million in 2021 to $15.5 million in 2025, yet compensation actually paid swung with shareholder returns and never rose while returns fell 25%."
+   },
+   {
+    "point": "Strong pay and governance checks",
+    "detail": "Share-based pay awards from 2023 vested at just 64% of target, supported by clawback rules, anti-hedging policies, and 93% shareholder say-on-pay approval."
+   },
+   {
+    "point": "Modest insider selling alongside buybacks",
+    "detail": "Officers and directors sold just 0.3% of diluted shares while the company bought back $2.1 billion over two years, and every insider kept more than half their shares."
+   },
+   {
+    "point": "Major long-term institutional owners",
+    "detail": "Management and directors collectively hold under 1% of shares, while large outside owners include Berkshire Hathaway at 9.9%, BlackRock at 8.0%, and Ninety One at 5.8%."
+   },
+   {
+    "point": "Candid disclosure of minor dips",
+    "detail": "Although no year qualified as a bad operating result, management openly discussed the 2% domain base dip in 2024 before its 2025 rebound and the .web dispute."
+   },
+   {
+    "point": "Rising grant-date chief executive pay",
+    "detail": "An owner should note that grant-date CEO pay climbed faster than operating income since 2021, though overall pay governance remains disciplined."
+   },
+   {
+    "point": "Shopkeeper mailing surplus cash home",
+    "detail": "Like a frugal shopkeeper who refuses to buy the neighboring dry cleaner and instead mails the till's surplus cash home, management sticks to its knitting."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Exceptional returns on total assets",
+    "detail": "VeriSign averaged a 38.7% return on assets, profit compared to total assets, over 10 years, topping all 20 peers whose median was -0.9% and top quarter was 1.5%."
+   },
+   {
+    "point": "Steady results across a decade",
+    "detail": "Every single year for 10 straight years, the business beat the peer median on return on assets, clearing the consistency check with zero off years."
+   },
+   {
+    "point": "Negative equity from large buybacks",
+    "detail": "Large share buybacks rather than losses kept shareholder equity, the owners' net stake, negative in all 10 years, rendering return on equity unworkable beside the -5.2% median and 5.2% top quarter of 19 peers."
+   },
+   {
+    "point": "Tangible equity and steady goodwill",
+    "detail": "Goodwill from past acquisitions held steady at $52.5 million and non-physical assets stayed at $0 since 2012, making return on tangible equity, profit on physical net worth, unworkable beside a -1.3% median for 19 peers."
+   },
+   {
+    "point": "Customer prepayments fund daily operations",
+    "detail": "Upfront customer prepayments made invested capital, debt plus equity minus cash, negative in all 10 years while operating profits stayed positive, earning profits without the company's own capital versus a 0.1% median for 18 peers."
+   },
+   {
+    "point": "Strong and steady owner earnings",
+    "detail": "Using total capital spending because maintenance spending is not broken out, owner earnings, the cash owners can withdraw each year, stayed positive in all 10 years against a 29.0% median across 19 peers."
+   },
+   {
+    "point": "Minimal capital needed for growth",
+    "detail": "Owner earnings climbed from $472.2 million in 2016 to $834.1 million in 2025 and averaged $783.5 million over five years, needing just $22.8 million in capital spending in 2025."
+   },
+   {
+    "point": "High returns without heavy debt",
+    "detail": "Zero operating losses occurred in the latest five years, and strong balance-sheet health confirms these returns do not rely on fragile borrowing."
+   },
+   {
+    "point": "Real cash backing accounting profit",
+    "detail": "Five-year owner earnings equaled 1.0 times net income versus a 1.5 peer median for 6 rivals, reflecting low depreciation and amortization of $31.2 million and $1,091.1 million in 2025 operating cash flow, up 21%."
+   },
+   {
+    "point": "Modest stock pay preserves value",
+    "detail": "Stock-based employee pay, $69.7 million expensed plus $0.9 million capitalized in 2025, took just 7.7% of five-year owner earnings, the lowest share among 8 peers with a 58.0% median."
+   },
+   {
+    "point": "Payouts funded without new borrowing",
+    "detail": "Share buybacks and dividends of $4,994.5 million over five years exceeded $3,917.5 million in owner earnings without adding debt, drawing on customer prepayments and surplus cash while debt declined."
+   },
+   {
+    "point": "Clean earnings free of windfalls",
+    "detail": "Operating income rose steadily every year from $686.6 million in 2016 to $1,121.0 million in 2025, with only a $64.7 million tax benefit in 2020, under 8% of that year's $814.9 million profit, and $2.6 million in 2021."
+   },
+   {
+    "point": "A farm funded by its customers",
+    "detail": "Like a prized farm, the business grows bigger harvests each year on just $22.8 million of upkeep while customers pay for the seed upfront."
    }
   ]
  },
