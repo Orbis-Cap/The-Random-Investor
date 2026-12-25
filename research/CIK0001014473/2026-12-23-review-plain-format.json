@@ -1,6 +1,249 @@
 {
  "source": "research/CIK0001014473/2026-12-23-review.json",
- "written": "2026-12-25T12:03Z",
+ "written": "2026-12-25T23:47Z",
  "note": "Format pass: each raw text rewritten for a lay reader in its bot's voice (lead + bullets). Keys are sha256[:16] of the raw text.",
- "blocks": {}
+ "blocks": {
+  "8fe12331e0e6aece": {
+   "lead": "All three researchers, including Warren, the mechanical reviewer, and the combined verdict, pass Understandability because the business is simple to follow and matches the filings exactly.",
+   "points": [
+    {
+     "point": "Simple single-line business",
+     "detail": "The business runs a single internet registry for .com and .net addresses, collecting recurring prepaid registration fees."
+    },
+    {
+     "point": "Clear answers from filings",
+     "detail": "Four quoted sentences from the business section and management's discussion explain what is sold, who buys it, why customers pay, and the main costs."
+    },
+    {
+     "point": "Known profit drivers",
+     "detail": "Management's discussion identifies registration volume, renewal rates, and regulated price increases as the key drivers of profit."
+    },
+    {
+     "point": "One reported segment",
+     "detail": "The segment note in the financial statements confirms there is only one reportable business line, fully described in the business section."
+    },
+    {
+     "point": "Steady existing contracts",
+     "detail": "Substantially all revenue comes from existing contracts expected to renew, while the .web arbitration dispute involves zero current revenue."
+    },
+    {
+     "point": "Predictable ten-year outlook",
+     "detail": "The review expects the same services in ten years and finds no major unknowns, with no numerical tables required for this check."
+    },
+    {
+     "point": "Evidence matches filings",
+     "detail": "The checking review finds the researchers' reasoning thorough and fully consistent with the collected filings."
+    }
+   ],
+   "by": "gemini:gemini-4-helium"
+  },
+  "6af7a291d2851c22": {
+   "lead": "All three researchers pass Durable advantage, and every figure matches the filings with no invented standards.",
+   "points": [
+    {
+     "point": "Exclusive registry contracts",
+     "detail": "The competitive edge is stated in the business section and management's discussion as an exclusive license to run the .com and .net registries under long-term agreements with expected renewal."
+    },
+    {
+     "point": "Evidence of lasting strength",
+     "detail": "Contract terms run through 2030, 2029, and 2032, renewal rates rose from 72.2% to 75.4%, wholesale prices rose 7% for .com and 10% for .net alongside volume growth, and customers fund operations with debt plus equity minus cash negative for 10 years."
+    },
+    {
+     "point": "Minor missing data",
+     "detail": "Market share figures and years of return on invested capital, which measures profit against total funds put into the business, were missing from the data but do not weaken the four other pillars."
+    },
+    {
+     "point": "High gross margins",
+     "detail": "Over 10 years, gross margin, the share of sales left after direct costs, averaged 85.5%, beating the peer middle value of 71.3% and ranking in the 89th percentile."
+    },
+    {
+     "point": "Widening margin lead",
+     "detail": "Gross margin improved by 2.6 percentage points compared with the peer middle value gain of 1.8 percentage points, meeting the standard."
+    },
+    {
+     "point": "Manageable customer concentration",
+     "detail": "The largest sales channel, a domain registrar, accounts for 31% of revenue, yet end users would transfer to another registrar so it is not seen as a profit threat."
+    },
+    {
+     "point": "No replacement technology seen",
+     "detail": "The risk section cites cyber threats, price caps, and regulation, with no technology expected to replace the core domain name system, the internet's address book, within 10 years."
+    },
+    {
+     "point": "Advantage review passed",
+     "detail": "The qualitative check confirms a durable advantage supported by verified figures from the filings."
+    }
+   ],
+   "by": "gemini:gemini-4-helium"
+  },
+  "708c2bfa1539f9a6": {
+   "lead": "All three researchers pass Management, with verified figures and a clean record across every automated check and reading question.",
+   "points": [
+    {
+     "point": "Clean accounting and controls",
+     "detail": "There were no earnings restatements in 5 years, and the controls section of the annual report confirms effective internal controls with no material weakness."
+    },
+    {
+     "point": "No regulator enforcement found",
+     "detail": "The legal proceedings section shows only a competitor arbitration and no action by the Securities and Exchange Commission, the market regulator, though regulator litigation releases were not collected."
+    },
+    {
+     "point": "No major insider deals",
+     "detail": "The proxy statement lists no related-party transactions over $120,000 since January 2025, with a $100,000 consulting fee to a former chief financial officer falling below reporting thresholds."
+    },
+    {
+     "point": "Clean pay and reporting",
+     "detail": "No year showed chief executive officer pay rising while returns fell over 25%, and management does not lean on recurring \"adjusted\" profit headlines."
+    },
+    {
+     "point": "No bad acquisitions",
+     "detail": "VeriSign made zero acquisitions in 5 years, so no deal exceeding 10% of assets was written down by more than 25% and no purchases needed explaining."
+    },
+    {
+     "point": "Capital returns well explained",
+     "detail": "Management's discussion clearly explains share buybacks and dividends, and there were no bad result years flagged by the automated checks."
+    },
+    {
+     "point": "Goals and capital use",
+     "detail": "The qualitative review finds no specific targets or bad years, notes that context was supplied, and confirms share buybacks offsetting dilution and newly started dividends fit the strategy."
+    },
+    {
+     "point": "Pay tied to shareholders",
+     "detail": "Performance share units, which are stock awards tied to targets, link pay to compound annual growth in operating income and total shareholder return, meaning share gains plus dividends, alongside ownership rules."
+    },
+    {
+     "point": "Modest insider selling",
+     "detail": "Insider selling totaled 0.3% of shares, well under the 1% limit, while directors bought 166 shares."
+    }
+   ],
+   "by": "gemini:gemini-4-helium"
+  },
+  "a05ac31f251906c1": {
+   "lead": "All three researchers pass Balance sheet, and the checking review confirms every figure matches the filings and the severe-recession rule was applied properly.",
+   "points": [
+    {
+     "point": "Not a financial firm",
+     "detail": "VeriSign is an operating business rather than a bank or insurer, so standard corporate debt checks apply."
+    },
+    {
+     "point": "Debt manageable under stress",
+     "detail": "Net debt, meaning total debt minus cash, equals 1.5 years of owner earnings versus the peer middle value of 0 years, because many peers hold more cash than debt."
+    },
+    {
+     "point": "Severe-recession test passed",
+     "detail": "The stress check passes directly with net debt at most 3 years, stressed interest cover at 7.3 times versus a 3 times bar, and stressed cash covering debt due within 2 years."
+    },
+    {
+     "point": "Strong interest coverage",
+     "detail": "Interest cover, showing how many times operating profit pays interest bills, stands at 14.6 times versus the peer middle value of 3.0 times, ranking in the 79th percentile."
+    },
+    {
+     "point": "Zero near-term debt",
+     "detail": "Cash plus 1 year of owner earnings easily covers debt due in the next 2 years, because zero debt falls due in that window."
+    },
+    {
+     "point": "Clean survival and share count",
+     "detail": "There is no going-concern warning about surviving the next year, no broken loan rule, and the share count dropped 13.2% over 3 years."
+    },
+    {
+     "point": "Comfortable debt schedule",
+     "detail": "Debt matures at $550 million in 2027, $750 million in 2031, and $500 million in 2032, while $580.5 million in cash and Treasury securities maturing within 1 year exceeds the 2027 bill."
+    }
+   ],
+   "by": "gemini:gemini-4-helium"
+  },
+  "fec255a2f5117929": {
+   "lead": "All three researchers pass Predictability after 10 straight years of rising revenue and operating income, with every figure verified against the filings.",
+   "points": [
+    {
+     "point": "No major business resets",
+     "detail": "VeriSign is not a turnaround, spin-off, or facing a patent cliff."
+    },
+    {
+     "point": "Renewing registry contracts",
+     "detail": "Although the .com and .net agreements expire within 5 years, the risk section notes expected renewal and the business section notes automatic Cooperative Agreement renewal, which the rules treat as not near expiry."
+    },
+    {
+     "point": "Perfect profitability record",
+     "detail": "VeriSign was profitable in 10 of 10 years, or 100% of the time, beating the peer top quarter mark of 92.5%."
+    },
+    {
+     "point": "Zero revenue drops",
+     "detail": "Revenue never declined, making the worst annual drop 0%, matching the peer middle value of 0%."
+    },
+    {
+     "point": "No rapid disruption risk",
+     "detail": "The risk section cites cyber threats, outages, lost rights, pricing pushback, and regulation rather than fast-changing industries or commodity and rate cycles, so even though the peer middle operating profit went negative once, this warning is not triggered."
+    },
+    {
+     "point": "Rising long-term profit",
+     "detail": "Average operating income in the latest 3 years stands 47.1% above the first 3 years, clearing the requirement to be flat or higher."
+    },
+    {
+     "point": "Steady revenue pace",
+     "detail": "For context, annual revenue grew at a 4.2% annualized rate, and the checking review confirms the contract-renewal rule was applied properly."
+    }
+   ],
+   "by": "gemini:gemini-4-helium"
+  },
+  "ab1b84a20a2c6ce5": {
+   "lead": "Valuation is decided strictly by the automated calculation, which neither price check clears, and the checking review raises no objection.",
+   "points": [
+    {
+     "point": "Conservative value not met",
+     "detail": "The share price did not sit at or below the calculation's conservative estimate of value per share."
+    },
+    {
+     "point": "Peer multiple not cheap",
+     "detail": "VeriSign's valuation multiple did not sit at or below the bottom quarter mark among the 6 comparable peers."
+    },
+    {
+     "point": "Inputs used in calculation",
+     "detail": "The calculation used the lower of VeriSign's 6.5% growth rate and the peer middle value, along with a discount rate, which puts future cash into today's dollars, based on the 10-year Treasury yield of 5.0%."
+    },
+    {
+     "point": "Authoritative blinded result",
+     "detail": "Because the actual share price is hidden under the experiment's blinding rules, the automated calculation is final and matches the written reasoning exactly."
+    }
+   ],
+   "by": "gemini:gemini-4-helium"
+  },
+  "4af9a003d5fe0fe3": {
+   "lead": "All three researchers pass VeriSign on business economics. All figures match the evidence, and switching to return on assets after share buybacks made equity negative follows the rules correctly.",
+   "points": [
+    {
+     "point": "Extraordinary asset returns",
+     "detail": "VeriSign averaged a 38.7% return on assets (profit compared with total assets) over 10 years, ranking in the 100th percentile against the peer top-quarter mark of 1.6%, while needing minimal capital."
+    },
+    {
+     "point": "Why alternative measures failed",
+     "detail": "Return on equity, return on invested capital, and return on tangible equity could not be used because share buybacks created negative equity and customers fund the business, so return on assets was used instead and cleared the top-quarter bar."
+    },
+    {
+     "point": "Consistent outperformance",
+     "detail": "Return on assets fell below the peer median in 0 of 10 years, meeting the requirement of at most 2 years."
+    },
+    {
+     "point": "Steady owner earnings",
+     "detail": "Owner earnings (the cash owners could take out each year) were positive in 10 of 10 years, or 100%, compared with the peer median of 28.6%."
+    },
+    {
+     "point": "Sound balance sheet",
+     "detail": "VeriSign also passes the balance sheet check, supporting the durability of its returns."
+    },
+    {
+     "point": "No inflated profits",
+     "detail": "No one-off gain exceeded 10% of net income (a 2020 tax benefit was 7.9%), and there were zero losses in the latest 5 years."
+    },
+    {
+     "point": "Strong cash backing",
+     "detail": "Cash conversion (how much profit turns into cash) was 1.0, so it did not fall into the red-flag zone below both 0.5 and the bottom quarter of peers."
+    },
+    {
+     "point": "Modest stock pay",
+     "detail": "Stock-based pay was only 7.7% of owner earnings, versus a peer median of 58%, and payouts funded by debt were 0%."
+    }
+   ],
+   "by": "gemini:gemini-4-helium"
+  }
+ }
 }
