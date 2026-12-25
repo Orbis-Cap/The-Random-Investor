@@ -282,7 +282,7 @@ def latest_review(evs, cid, name=None):
                 tests=ai_results(v), review=v.get("review"), done_by=v.get("done_by"), research=research_detail(cid, v, name))
 
 
-def summary_by_rule(tests, overall, t7=None):
+def summary_by_rule(tests, overall, t7=None, kind=None):
     """The overall summary when the write-up's own one is missing: the verdict and each deciding heading's checked plain
     line (the tests that failed, or all of them for a Pass). Made only from text that already passed the write-up checks,
     and the script's own price test."""
@@ -311,9 +311,23 @@ def summary_by_rule(tests, overall, t7=None):
     points = [x for x in (line(k) for k in keys) if x]
     low = [names[k].lower() for k in keys]
     listing = low[0] if len(low) == 1 else ", ".join(low[:-1]) + " and " + low[-1]
+    if kind == "review":
+        # A review judges the business only: price is never a reason to sell (protocol section 3), so a review that passes
+        # says Keep, and says plainly when the price is too high to buy more today (critic 125)
+        t7r = res.get(TEST_KEYS[6])
+        biz = [k for k in keys if k != TEST_KEYS[6]]
+        head = (f"Sell: it no longer meets {'one' if len(biz) == 1 else len(biz)} of the six tests on the business: "
+                f"{_and_words([names[k].lower() for k in biz])}." if overall == "fail" and biz else
+                "Keep: it passes the six tests on the business" + (", but the price is too high to buy more today." if t7r == "fail" else
+                                                                   ", and the price is at or below a conservative value." if t7r == "pass" else "."))
+        return dict(headline=head, points=points[:4], closer="")
     head = (f"Fail, because it did not meet {'one' if len(keys) == 1 else len(keys)} of the seven tests: {listing}." if overall == "fail"
             else "Pass: it met all seven tests.")
     return dict(headline=head, points=points[:4], closer="")
+
+
+def _and_words(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 
 
 def ai_results(v):
@@ -498,7 +512,7 @@ def research_detail(cid, ver, name=None):
             v["plain"] = f"{first} {line} {rest}".strip()
     # The researcher worked blind; a reader sees the real names, and no markdown
     readable = for_readers(dict(summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
-                                plain_summary=(not summary_held and plain.get("summary")) or summary_by_rule(tests, ver.get("result") or comb.get("overall"), ver.get("test7") or pack.get("test7")), review=r.get("review")), f, r, pack, name)
+                                plain_summary=(not summary_held and plain.get("summary")) or summary_by_rule(tests, ver.get("result") or comb.get("overall"), ver.get("test7") or pack.get("test7"), ver.get("kind") or r.get("kind")), review=r.get("review")), f, r, pack, name)
     readable = _pl.reader_tidy_all(readable)   # figures rounded the way people say them, terms of art in plain words
     name = out_name
     old = pack.get("figures_run_to") or {}   # told to the bots in the figures; a reader is told the same, at the top

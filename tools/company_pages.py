@@ -81,10 +81,16 @@ def standing(p):
             out.append((r["date"], 2, "", f"My latest review, on {_day(r['date'])}: I kept it."))
     v = p.get("ai_review")
     if v and v.get("result") in ("pass", "fail") and v["date"] >= since:
-        said, failed = WORD[v["result"]], [n.lower() for k, n in TESTS if (v.get("tests") or {}).get(k) == "fail"]
+        # A review judges the business; price is never a reason to sell (protocol section 3). So it says Keep or Sell, never
+        # "Pass, on valuation", and names a high price only as a reason not to buy more (critic 125)
+        price = (v.get("tests") or {}).get("valuation")
+        said = "Keep" if v["result"] == "pass" else "Sell"
+        failed = [n.lower() for k, n in TESTS if k != "valuation" and (v.get("tests") or {}).get(k) == "fail"]
         same = v["result"] == own["decision"]
+        why = (f", because of {_and(failed)}." if failed and v["result"] == "fail" else
+               ", though the price is too high to buy more today." if price == "fail" and v["result"] == "pass" else ".")
         out.append((v["date"], 1, "" if same else f"{WORD[own['decision']]}, but the latest AI review says {said}",
-                    f"The latest AI review, on {_day(v['date'])}, says {said}" + ("." if not failed else f", on {_and(failed)}.") + ("" if same else " My own decision has not changed.")))
+                    f"The latest AI review, on {_day(v['date'])}, says {said}" + why + ("" if same else " My own decision has not changed.")))
     if not out:
         return None
     _, _, word, line = max(out)
