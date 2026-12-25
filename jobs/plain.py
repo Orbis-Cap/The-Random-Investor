@@ -968,6 +968,7 @@ def write_bots(path, name=None, keep=True):
                        note=f"Plain-words retelling of {BOT_NAMES[who]}'s own working (house style). The calls are the research file's.", needs_check=True, **best, **_edits()),
                   open(out_path, "w"), indent=1, ensure_ascii=False)
         print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} short, {len(best['long'])} long of {len(tests)})", flush=True)
+        save_progress(f"{BOT_NAMES[who]}, {os.path.basename(os.path.dirname(path))}")
 
 
 # ---- The format pass: every output is for a lay reader, so each one gets a separate AI format pass before it is posted, and
@@ -1910,6 +1911,21 @@ def _hand_over(paths, uploads):
             print(f"  {cid}: the desk's file of missing write-ups couldn't be saved ({type(e).__name__}: {str(e)[:80]})", flush=True)
 
 
+def save_progress(label):
+    """Save what is written so far to main, when the job asks for it (TRI_SAVE_PROGRESS=1 in plain.yml): a long run that
+    is stopped, or runs out of time, keeps every finished part instead of losing all of it. Each bot's write-ups, and each
+    stage of a company, are saved as they finish, and the next run carries on from there. Never fatal."""
+    if os.environ.get("TRI_SAVE_PROGRESS") != "1":
+        return
+    import subprocess
+    try:
+        r = subprocess.run(["bash", os.path.join(ROOT, "tools", "push.sh"), f"Plain words so far: {label} [skip ci]", "research"],
+                           cwd=ROOT, capture_output=True, text=True, timeout=600)
+        print(f"  saved so far ({label}): {(r.stdout or r.stderr).strip().splitlines()[-1:] or ['done']}", flush=True)
+    except Exception as e:
+        print(f"  couldn't save so far ({label}): {type(e).__name__}; the end of the run saves it", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("path", nargs="?")
@@ -1940,10 +1956,14 @@ def main():
                 json.dump(d, open(out, "w"), indent=1, ensure_ascii=False); print("sources refreshed:", os.path.relpath(out, ROOT))
             continue
         nm = a.name or company_name(p)
+        cid = os.path.basename(os.path.dirname(p))
         write(p, nm, keep=not a.redo)
-        write_bots(p, nm, keep=not a.redo)
+        save_progress(f"overall, {cid}")
+        write_bots(p, nm, keep=not a.redo)    # each bot is saved as it finishes (save_progress)
         format_pass(p, nm, keep=not a.redo)   # it formats whatever is still raw after the write-ups
+        save_progress(f"format pass, {cid}")
         check_and_rewrite(p, nm)              # last: nothing that contradicts the figures or another bot is published
+        save_progress(f"fact check, {cid}")   # one company is finished, and saved, before the next starts
     if a.missing and not a.sources_only:
         _hand_over(paths, uploads)
 

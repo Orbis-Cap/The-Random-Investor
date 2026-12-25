@@ -121,3 +121,23 @@ def test_company_page_says_older_rules_were_used():
     import company_pages
     assert "earlier version of my research rules (2.5" in company_pages.old_rules_note({"old_rules": {"version": "2.5", "now": "6.0"}})
     assert company_pages.old_rules_note({}) == ""
+
+
+def test_review_summary_says_keep_not_pass_on_valuation():
+    import tri
+    tests = {k: {"result": "pass", "plain": "Pass. Fine."} for k in tri.TEST_KEYS[:6]}
+    s = tri.summary_by_rule(tests, "pass", {"result": "fail", "price": 337.92, "conservative_value_per_share": 282.23}, "review")
+    assert s["headline"] == "Keep: it passes the six tests on the business, but the price is too high to buy more today."
+    assert tri.summary_by_rule(tests, "pass", {"result": "pass"}, "entry")["headline"] == "Pass: it met all seven tests."
+
+
+def test_write_ups_save_as_they_go_only_when_asked(monkeypatch):
+    import plain, subprocess
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: calls.append(a) or type("R", (), {"stdout": "pushed", "stderr": ""})())
+    monkeypatch.delenv("TRI_SAVE_PROGRESS", raising=False)
+    plain.save_progress("x")
+    assert calls == []
+    monkeypatch.setenv("TRI_SAVE_PROGRESS", "1")
+    plain.save_progress("Warren Bot, CIK1")
+    assert calls and calls[0][0][-1] == "research" and "Warren Bot, CIK1" in calls[0][0][-2]

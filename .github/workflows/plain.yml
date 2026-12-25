@@ -9,6 +9,7 @@ on:
       redo: { description: "Rewrite even where plain words exist (yes/no)", required: false, default: "no" }
       sources_only: { description: "Only refresh filing links and page numbers (yes/no)", required: false, default: "no" }
   schedule:
+    - cron: "5 8 * * *"    # 08:05 UTC (1:35 PM India): just after Gemini's free allowance resets, so write-ups don't wait a night (critic 128)
     - cron: "0 23 * * *"   # 23:00 UTC: after the day's research (Gemini resets 08:00 UTC), before OpenRouter's free allowance resets at 00:00 UTC, so a morning research run starts with both fresh
   push:   # the desk writes requests/plain/<id>.json when an answer from the owner's own AI is uploaded (jobs/outside.py)
     branches: [main]
@@ -27,7 +28,10 @@ jobs:
       TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}   # the prompts live in TRI-private (jobs/prompts.py)
       TRI_MODELS: ${{ vars.TRI_MODELS }}
       # The 23:00 UTC run stops asking models by 23:50, so it never touches OpenRouter's fresh allowance (00:00 UTC) meant for the morning's research
-      TRI_PLAIN_MINUTES: ${{ github.event_name == 'schedule' && '50' || '' }}
+      # The 08:05 run stops by 08:25, before the 08:30 research retry needs the same fresh allowance; other runs stop
+      # asking by 300 minutes, inside the job's 350, so the last save always happens
+      TRI_PLAIN_MINUTES: ${{ github.event.schedule == '0 23 * * *' && '50' || github.event.schedule == '5 8 * * *' && '20' || '300' }}
+      TRI_SAVE_PROGRESS: "1"   # each bot's write-ups and each stage of a company are saved as they finish (plain.save_progress)
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }   # main as it is now: a queued run sees the newest uploads and write-ups

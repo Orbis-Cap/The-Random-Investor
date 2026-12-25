@@ -1034,7 +1034,7 @@ function botReviewBlock(p) {
   const rows = CRITERIA.filter(([k]) => k !== "valuation").map(([k, t]) =>
     `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs"><p class="note">Loading…</p></div></article>`).join("");
   return `<section class="verdict bot-review"><h4 class="sub-h">The bots' latest review</h4>
-    <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${chip(V.result)}. It is advice; my decisions are the ones that count.${V.old_rules ? ` This review used an earlier version of my research rules (${esc(V.old_rules.version)}; today's is ${esc(V.old_rules.now)}), so a heading may rest on a rule that has since changed. It will be researched again under today's rules.` : ""}${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
+    <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${V.result === "pass" ? `<span class="chip pass">Keep</span>${V.tests?.valuation === "fail" ? ": the business still passes, but the price is too high to buy more today" : ""}` : V.result === "fail" ? '<span class="chip fail">Sell</span>' : chip(V.result)}. It is advice; my decisions are the ones that count.${V.old_rules ? ` This review used an earlier version of my research rules (${esc(V.old_rules.version)}; today's is ${esc(V.old_rules.now)}), so a heading may rest on a rule that has since changed. It will be researched again under today's rules.` : ""}${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
     <div class="vs">${rows}</div></section>`;
 }
 function fillBotReview(r) {
@@ -1128,10 +1128,13 @@ function srcItems(list) {
     const key = (x.url || "") + "|" + (x.label || "");
     if (!docs.has(key)) docs.set(key, { url: x.url, label: x.label, places: new Map() });
     // one entry per section of the document; what was read there ("sales for 2024 and 2025") is listed once under it
-    const pl = docs.get(key).places, raw = String(x.where || "").trim(), cut = raw.indexOf(": "),
+    // a place written with its own page ("Related Transactions, p. 22") gives that page to the page list, so it is said once
+    const pl = docs.get(key).places, full = String(x.where || "").trim(), pm = full.match(/,?\s*pp?\.\s*([\d,\s\u2013-]+)$/),
+      raw = pm ? full.slice(0, pm.index).trim() : full, cut = raw.indexOf(": "),
       w = cut > 0 ? raw.slice(0, cut) : raw, what = cut > 0 ? raw.slice(cut + 2) : "";
     if (!pl.has(w)) pl.set(w, { pages: new Set(), what: [] });
     const e = pl.get(w);
+    if (pm) for (const n of pm[1].match(/\d+/g) || []) e.pages.add(n);
     for (const part of what.split(/;\s*/)) if (part && !e.what.includes(part)) e.what.push(part);
     for (const p of (x.pages && x.pages.length ? x.pages : x.page ? [x.page] : [])) e.pages.add(String(p));
   }

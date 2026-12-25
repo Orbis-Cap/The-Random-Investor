@@ -58,8 +58,8 @@ def test_the_newest_word_comes_first():
     assert cp.standing(held) is None and "It met all seven" in cp.summary(held, False)
     ai = dict(held, ai_review=dict(date="2028-02-01", result="fail", tests=dict(moat="fail", management="pass")))
     text = cp.page(ai, "abc", "https://x.example", False)
-    assert "(ABC): Pass, but the latest AI review says Fail" in text
-    assert cp.summary(ai, False).startswith("The latest AI review, on Feb 1, 2028, says Fail, on durable advantage.")
+    assert "(ABC): Pass, but the latest AI review says Sell" in text
+    assert cp.summary(ai, False).startswith("The latest AI review, on Feb 1, 2028, says Sell, because of durable advantage.")
     sold = dict(ai, held=dict(random=True, wc=False), exit=dict(date="2028-03-01", rule="X4", price=2))
     assert cp.standing(sold)["word"] == "Sold" and cp.summary(sold, False).startswith("I sold it from the Warren–Charlie Portfolio on Mar 1, 2028 because the balance sheet")
     assert cp.standing(dict(held, held=dict(wc=False), exit=dict(date="2028-03-01", rule="RW2")))["word"] == "Closed"
