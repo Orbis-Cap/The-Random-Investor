@@ -864,11 +864,15 @@ def debt_instruments(text, debt):
                 continue
             _, yr, near = min(cands, key=lambda c: c[0])
             claimed.add(yr.start())
+            between = sent[am.end():yr.start()] if yr.start() >= am.end() else sent[yr.end():am.start()]
+            if len(set(re.findall(r"(\d{1,2}(?:\.\d{1,4})?)\s?%", between))) >= 2:
+                continue   # one amount for two issues ("$1.5 billion of 4.212% Notes and 4.319% Notes"): not one debt's
             if CAPACITY.search(sent[max(0, am.start() - 80):am.end()] + near) and not DRAWN.search(sent[max(0, am.start() - 80):am.start()] + near[:60]):
                 continue
             rate = re.search(r"(\d{1,2}(?:\.\d{1,4})?)\s?%", sent[max(0, am.start() - 10):am.end()] + near)
+            owed = bool(re.search(r"\b(outstanding|remain\w*|owed|still\s+due)\b", sent[max(0, am.start() - 40):am.end()] + near))
             found.append((int(yr.group(1)), float(am.group(1).replace(",", "")) * SCALE[am.group(2).lower()],
-                          float(rate.group(1)) if rate else None, "text"))
+                          float(rate.group(1)) if rate else None, "owed" if owed else "text"))
     rows = []
     for m in re.finditer(r"^([^|\n]*\b" + DEBT_WORD + r"\b[^|\n]*)\|([^\n]*)$", text, re.I | re.M):
         label = m.group(1)
@@ -892,14 +896,25 @@ def debt_instruments(text, debt):
     if rows:
         sc = _scale(text, rows[0][0], sum(r[2] for r in rows), debt)
         found += [(y, v * sc, r, "table") for _, y, v, r in rows] if sc else []
-    uniq = []   # one debt named twice (prose and table, or two passages) counts once
+    table = [x for x in found if x[3] == "table"]
+    if table and debt and 0.85 <= sum(x[1] for x in table) / debt <= 1.15:
+        found = table   # the debt table lists each debt once, at the amount owed: prose adds nothing but repeats
+    # One debt named twice counts once: the same year and amount, or the same year and rate ("issued $600 million of
+    # 4.75% notes due 2027" and "$550 million of the 4.75% notes due 2027 were outstanding"), keeping the amount owed.
+    uniq = []
     for y, v, r, src in found:
-        same = next((u for u in uniq if u[0] == y and abs(u[1] - v) <= 0.005 * max(u[1], v, 1) and (u[2] is None or r is None or u[2] == r)), None)
+        same = next((u for u in uniq if u[0] == y and (abs(u[1] - v) <= 0.005 * max(u[1], v, 1) and (u[2] is None or r is None or u[2] == r)
+                                                      or (r is not None and u[2] == r))), None)
         if same is None:
-            uniq.append([y, v, r])
-        elif same[2] is None:
+            uniq.append([y, v, r, src])
+            continue
+        if same[2] is None:
             same[2] = r
-    return [tuple(u) for u in uniq]
+        if (src == "owed") != (same[3] == "owed"):
+            same[1], same[3] = (v, src) if src == "owed" else (same[1], same[3])
+        else:
+            same[1] = min(same[1], v)
+    return [tuple(u[:3]) for u in uniq]
 
 
 def debt_due_within_2y(text, last, debt):
@@ -919,7 +934,13 @@ def debt_due_within_2y(text, last, debt):
     listed = ", ".join(f"{y}: ${v / 1e6:,.1f}m" for y, v, _ in sorted(inst))
     if debt and tot < 0.85 * debt:
         return None, f"only ${tot / 1e6:,.1f}m of ${debt / 1e6:,.1f}m debt has a readable due date in the 10-K ({listed})"
-    return sum(v for y, v, _ in inst if y <= last + 2), f"the 10-K's debt note ({listed})"
+    if debt and tot > 1.15 * debt:   # one debt read twice (issued amount and amount still owed, say): can't tell which
+        return None, f"the dated debts add up to ${tot / 1e6:,.1f}m, well over the ${debt / 1e6:,.1f}m on the balance sheet ({listed})"
+    soon = sum(v for y, v, _ in inst if y <= last + 2)
+    gap = debt - tot if debt else 0
+    if gap > 0.01 * debt:   # debt with no readable date is taken as due soon, never as nothing due
+        return soon + gap, f"the 10-K's debt note ({listed}), plus ${gap / 1e6:,.1f}m with no readable date counted as due soon"
+    return soon, f"the 10-K's debt note ({listed})"
 
 
 def debt_due_from_filing(cik, asof, last, debt=None):
