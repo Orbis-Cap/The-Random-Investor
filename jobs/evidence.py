@@ -731,7 +731,7 @@ def eps_agree(docs, asof):
 
 
 MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?"
-DEBT_WORD = r"(?:notes?|debentures?|bonds?|loans?|debt|borrowings?|facility)"
+DEBT_WORD = r"(?:notes?|debentures?|bonds?|loans?|debt|borrowings?|facility|credit\s+agreement|commercial\s+paper)"
 
 
 def doc_text(raw):
@@ -743,33 +743,186 @@ def doc_text(raw):
     return re.sub(r"[ \t\xa0\u200b]+", " ", t)
 
 
-def debt_due_by_year(text):
-    """{year: principal due} read from a 10-K's debt note, for companies that don't tag a maturity schedule. Two
-    wordings: prose ("$550.0 million principal amount outstanding of 4.75% senior unsecured notes due 2027") and a
-    table row ("Senior notes due 2027 | July 15, 2027 | 4.75 | % | 550.0 | 550.0", the first amount being the latest
-    year, scaled by the table's "in millions"). Several mentions of one year keep the largest, so nothing is understated."""
-    out = {}
+DUE_YEAR = (r"\b(?:due|matur\w*|expir\w*|repayable|payable|terminat\w*)\s+(?:(?:on|in|at|by)\s+)?(?:(?:the\s+)?(?:maturity\s+)?date\s+of\s+)?"
+            r"(?:" + MONTH + r"\s+(?:\d{1,2},?\s+)?)?(20\d\d)\b(?!\s*(?:-|–|to|through)\s*20\d\d)")
+CAPACITY = re.compile(r"\b(facility|facilities|revolv\w*|commercial\s+paper|line\s+of\s+credit|credit\s+line)\b", re.I)
+DRAWN = re.compile(r"\b(borrow\w*|outstanding|drawn|draws)\b", re.I)
+NOT_PRINCIPAL = re.compile(r"\b(interest|fair\s+value|capacity|available|availability|undrawn|unused|issuance\s+costs?|premium|discount|fees?|"
+                           r"proceeds|repaid|redeemed|repurchased|extinguish\w*|retired)\b[^$]{0,40}$", re.I)
+SCALE = {"thousand": 1e3, "thousands": 1e3, "million": 1e6, "millions": 1e6, "billion": 1e9, "billions": 1e9}
+AMOUNT = re.compile(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(thousand|million|billion)\b", re.I)
 
-    def put(y, v):
-        out[y] = max(out.get(y, 0.0), v)
 
-    scale_word = {"thousand": 1e3, "thousands": 1e3, "million": 1e6, "millions": 1e6, "billion": 1e9, "billions": 1e9}
-    for m in re.finditer(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(million|billion)\b((?:(?!\$|\n).){0,140}?)\b" + DEBT_WORD
-                         + r"\b((?:(?!\$|\n).){0,40}?)\bdue\s+(?:on\s+|in\s+)?(?:" + MONTH + r"\s+(?:\d{1,2},?\s+)?)?(20\d\d)\b", text, re.I):
-        put(int(m.group(5)), float(m.group(1).replace(",", "")) * scale_word[m.group(2).lower()])
-    for m in re.finditer(r"\b" + DEBT_WORD + r"\s+due\s+(?:" + MONTH + r"\s+(?:\d{1,2},?\s+)?)?(20\d\d)\s*\|([^\n]{0,240})", text, re.I):
-        sc = re.findall(r"\bin\s+(thousands|millions|billions)\b", text[max(0, m.start() - 2500):m.start()], re.I)
-        if not sc:
+def _num(x):
+    x = x.strip()
+    if re.fullmatch(r"[—–-]+", x):
+        return 0.0
+    m = re.fullmatch(r"\(?\s*(\d[\d,]*(?:\.\d+)?)\s*\)?", x)
+    return float(m.group(1).replace(",", "")) if m else None
+
+
+def _cells(row):
+    """A table row's cells without the lone '$' and empty cells."""
+    return [c.strip() for c in row.split("|") if c.strip() not in ("", "$")]
+
+
+def _scale(text, at, raw_total, debt):
+    """The table's unit: its own 'in thousands/millions' when stated just above it, else the one that brings its
+    total closest to the balance sheet's debt."""
+    sc = re.findall(r"\bin\s+(thousands|millions|billions)\b", text[max(0, at - 1500):at], re.I)
+    if sc:
+        return SCALE[sc[-1].lower()]
+    if not raw_total or not debt:
+        return None
+    return min((1e3, 1e6, 1e9), key=lambda s: abs(math.log(raw_total * s / debt)))
+
+
+def maturity_schedules(text, debt):
+    """[{year or 'later': principal}] from repayment tables: years down the side ("2026 | $ | 500,000") or across the
+    top ("Maturities by Period | 2026 | 2027 | ... | Thereafter" then rows of amounts; the Total row when there is one)."""
+    found = []
+    for m in re.finditer(r"maturit\w*|principal\s+(re)?payments?|repayments?\s+of|scheduled\s+payments?|payments\s+due|contractual\s+obligations",
+                         text, re.I):
+        seg = text[m.start():m.start() + 2500]
+        lines = seg.split("\n")
+        if re.match(r"principal|maturit", m.group(0), re.I):   # a "Principal payments" row under a header of years
+            back = text[max(0, m.start() - 1200):m.start()].split("\n")[-10:]
+            lines = back + lines
+        down, n_bad = {}, 0
+        for ln in lines[1:40]:
+            c = _cells(ln)
+            if len(c) >= 2 and (re.fullmatch(r"(fiscal\s+)?20\d\d", c[0], re.I) or re.match(r"thereafter|after\s+20\d\d|later", c[0], re.I)):
+                v = _num(c[1])
+                if v is None:
+                    break
+                down["later" if not re.search(r"\d{4}$", c[0]) or re.match(r"after", c[0], re.I) else int(c[0][-4:])] = v
+            elif down and (not c or re.match(r"total", c[0], re.I)):
+                break
+            elif down:
+                n_bad += 1
+                if n_bad > 1:
+                    break
+        if len([k for k in down if k != "later"]) >= 3:
+            found.append((m.start(), down))
             continue
-        row = re.sub(MONTH + r"\s+\d{1,2},?\s+\d{4}", " ", m.group(2))          # issue and maturity dates
-        row = re.sub(r"\d+(?:\.\d+)?\s*\|?\s*%", " ", row)                       # interest rates
-        cell = re.search(r"\(?\s*(\d[\d,]*(?:\.\d+)?)\s*\)?|[—–-](?=\s*\|)", row)
-        if cell:
-            put(int(m.group(1)), float(cell.group(1).replace(",", "")) * scale_word[sc[-1].lower()] if cell.group(1) else 0.0)
+        for i, ln in enumerate(lines[:12]):
+            c = _cells(ln)
+            yrs = [x for x in c if re.fullmatch(r"20\d\d|thereafter|after\s+20\d\d", x, re.I)]
+            if len([x for x in yrs if x.isdigit()]) < 3 or len(yrs) < len(c) - 3:
+                continue
+            keys = [int(x) if x.isdigit() else "later" for x in yrs]
+            rows = []
+            for ln2 in lines[i + 1:i + 25]:
+                c2 = _cells(ln2)
+                if not c2 or re.search(r"rate|%|fair\s+value", ln2, re.I):
+                    continue
+                vals = [_num(x) for x in c2[1:]]
+                if len(vals) >= len(keys) and all(v is not None for v in vals[:len(keys)]):
+                    rows.append((c2[0], vals[:len(keys)]))
+            tot = [r for r in rows if re.match(r"total", r[0], re.I)]
+            use = tot[:1] or [r for r in rows if re.search(r"debt|notes?|loans?|borrow|principal|maturit", r[0], re.I)]
+            if use:
+                found.append((m.start(), {k: sum(r[1][j] for r in use) for j, k in enumerate(keys)}))
+            break
+    for sent in re.split(r"(?<=[.;])\s+(?=[A-Z(])|\n", text):   # "principal payments of $49.3 million in 2026, $1.34 billion in 2027, ..."
+        runs = re.findall(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(thousand|million|billion)\s+(?:in|during|due\s+in)\s+(?:fiscal\s+(?:year\s+)?)?(20\d\d)\b", sent, re.I)
+        if len(runs) >= 3 and re.search(r"maturit|principal|repay|payments", sent, re.I) and not re.search(r"interest\s+payments|lease", sent, re.I):
+            d = {}
+            for v, u, y in runs:
+                d[int(y)] = d.get(int(y), 0) + float(v.replace(",", "")) * SCALE[u.lower()]
+            found.append((None, d))
+    out = []
+    for at, d in found:
+        if at is None:
+            out.append(d)
+            continue
+        sc = _scale(text, at, sum(d.values()), debt)
+        if sc:
+            out.append({k: v * sc for k, v in d.items()})
     return out
 
 
-def debt_due_from_filing(cik, asof, last):
+def debt_instruments(text, debt):
+    """[(due year, principal, rate or None)] for each debt named with a due date: prose ("$550.0 million of 4.75%
+    senior notes due 2027", "a $1.2 billion term loan that matures in June 2027", "borrowings of $400 million under
+    the credit facility, which expires in 2028") and debt-table rows ("Senior notes due 2027 | July 15, 2027 | 4.75 | % |
+    550.0 | 550.0", the first amount being the latest year). A facility's size is not a debt; what is drawn on it is."""
+    found = []
+    for sent in re.split(r"(?<=[.;])\s+(?=[A-Z(])|\n", text):
+        amts = list(AMOUNT.finditer(sent))
+        years = [y for y in re.finditer(DUE_YEAR, sent, re.I)]
+        claimed = set()
+        for i, am in enumerate(amts):
+            lo = amts[i - 1].end() if i else 0
+            hi = amts[i + 1].start() if i + 1 < len(amts) else len(sent)
+            # the due date nearest the amount on either side, up to the next amount, and not one an earlier amount took
+            cands = [(am.start() - y.end(), y, sent[lo:am.start()]) for y in years if lo <= y.start() and y.end() <= am.start() and y.start() not in claimed]
+            cands += [(y.start() - am.end(), y, sent[am.end():hi]) for y in years if am.end() <= y.start() and y.end() <= hi]
+            cands = [c for c in cands if re.search(r"\b" + DEBT_WORD + r"\b", c[2], re.I)]
+            if not cands or NOT_PRINCIPAL.search(sent[max(0, am.start() - 60):am.start()]) or \
+                    re.match(r"\s*(in\s+)?(of\s+)?(borrowing\s+)?(capacity|available|availability|undrawn|unused|commitments?)\b", sent[am.end():am.end() + 40], re.I):
+                continue
+            _, yr, near = min(cands, key=lambda c: c[0])
+            claimed.add(yr.start())
+            if CAPACITY.search(sent[max(0, am.start() - 80):am.end()] + near) and not DRAWN.search(sent[max(0, am.start() - 80):am.start()] + near[:60]):
+                continue
+            rate = re.search(r"(\d{1,2}(?:\.\d{1,4})?)\s?%", sent[max(0, am.start() - 10):am.end()] + near)
+            found.append((int(yr.group(1)), float(am.group(1).replace(",", "")) * SCALE[am.group(2).lower()],
+                          float(rate.group(1)) if rate else None, "text"))
+    rows = []
+    for m in re.finditer(r"^([^|\n]*\b" + DEBT_WORD + r"\b[^|\n]*)\|([^\n]*)$", text, re.I | re.M):
+        label = m.group(1)
+        yr = re.search(DUE_YEAR, label, re.I) or re.search(r"\b(20\d\d)\s+(?:senior\s+|subordinated\s+|convertible\s+)?(?:notes|debentures|bonds|term\s+loan)\b", label, re.I)
+        yr = int(yr.group(1)) if yr else None
+        if re.search(r"\b(total|less|current\s+portion|unamorti[sz]ed|fair\s+value|interest\s+(expense|paid|payments?))\b", label, re.I):
+            continue
+        if yr is None and re.search(r"\|\s*(maturity(\s+date)?|due(\s+date)?|matures)\s*\|", text[max(0, m.start() - 1500):m.start()], re.I):
+            # a table with a maturity column ("4.375% Senior Notes | 1,000 | 1,000 | October 2016 | November 2026"):
+            # the issue date comes first, so the maturity is the later date
+            dates = [int(x or z) for x, z in re.findall(MONTH + r"\s+(?:\d{1,2},?\s+)?(20\d\d)\b|\b\d{1,2}/\d{1,2}/(20\d\d)\b", m.group(2), re.I)]
+            yr = max(dates) if dates else None
+        if yr is None:
+            continue
+        rest = re.sub(MONTH + r"\s+(?:\d{1,2},?\s+)?\d{4}|\b\d{1,2}/\d{1,2}/\d{2,4}", " ", m.group(2))
+        rest = re.sub(r"\d+(?:\.\d+)?\s*\|?\s*%", " ", rest)
+        cell = next((v for v in map(_num, _cells(rest)) if v is not None), None)
+        rate = re.search(r"(\d{1,2}(?:\.\d{1,4})?)\s?%", label + "|" + m.group(2))
+        if cell is not None:
+            rows.append((m.start(), yr, cell, float(rate.group(1)) if rate else None))
+    if rows:
+        sc = _scale(text, rows[0][0], sum(r[2] for r in rows), debt)
+        found += [(y, v * sc, r, "table") for _, y, v, r in rows] if sc else []
+    uniq = []   # one debt named twice (prose and table, or two passages) counts once
+    for y, v, r, src in found:
+        same = next((u for u in uniq if u[0] == y and abs(u[1] - v) <= 0.005 * max(u[1], v, 1) and (u[2] is None or r is None or u[2] == r)), None)
+        if same is None:
+            uniq.append([y, v, r])
+        elif same[2] is None:
+            same[2] = r
+    return [tuple(u) for u in uniq]
+
+
+def debt_due_within_2y(text, last, debt):
+    """(principal due in the two fiscal years after `last`, note) from a 10-K's text, or (None, why). A full repayment
+    table is used when one adds up to the balance sheet's debt. Otherwise every debt named with a due date is added up;
+    if together they fall well short of the debt, some of it has no readable date, so the answer is missing, never nil."""
+    debt = debt or 0
+    for sch in sorted(maturity_schedules(text, debt), key=lambda d: abs(math.log(max(sum(d.values()), 1) / max(debt, 1)))):
+        tot = sum(sch.values())
+        if debt and 0.8 <= tot / debt <= 1.25 and (last + 1) in sch:
+            due = sch.get(last + 1, 0) + sch.get(last + 2, 0)
+            return due, f"the 10-K's repayment table: ${sch.get(last + 1, 0) / 1e6:,.1f}m in {last + 1}, ${sch.get(last + 2, 0) / 1e6:,.1f}m in {last + 2}"
+    inst = [x for x in debt_instruments(text, debt) if x[0] > last]
+    if not inst:
+        return None, "no debt with a readable due date in the 10-K"
+    tot = sum(v for _, v, _ in inst)
+    listed = ", ".join(f"{y}: ${v / 1e6:,.1f}m" for y, v, _ in sorted(inst))
+    if debt and tot < 0.85 * debt:
+        return None, f"only ${tot / 1e6:,.1f}m of ${debt / 1e6:,.1f}m debt has a readable due date in the 10-K ({listed})"
+    return sum(v for y, v, _ in inst if y <= last + 2), f"the 10-K's debt note ({listed})"
+
+
+def debt_due_from_filing(cik, asof, last, debt=None):
     """(principal due in the two years after fiscal year `last`, note) from the latest 10-K filed by asof, or (None, why)."""
     try:
         tenks = [f for f in all_filings(cik) if f["form"] in ("10-K", "10-K405") and f["filingDate"] <= asof]
@@ -778,17 +931,13 @@ def debt_due_from_filing(cik, asof, last):
     if not tenks:
         return None, "no 10-K"
     f = max(tenks, key=lambda f: f["filingDate"])
-    due = {}
     for u in annual_docs(cik, f)[:1]:
         try:
-            due = debt_due_by_year(doc_text(sec(u, raw=True).decode("utf-8", "replace")))
+            got, why = debt_due_within_2y(doc_text(sec(u, raw=True).decode("utf-8", "replace")), last, debt)
+            return got, f"{why} ({f['filingDate'][:4]} 10-K)"
         except Exception as ex:
             return None, f"10-K unreadable ({ex})"
-    if not due:
-        return None, "no debt with a due year found in the 10-K text"
-    soon = {y: v for y, v in due.items() if last < y <= last + 2}
-    listed = ", ".join(f"{y}: ${v / 1e6:,.1f}m" for y, v in sorted(due.items()) if y > last)
-    return sum(soon.values()), f"read from the {f['filingDate'][:4]} 10-K's debt note ({listed or 'nothing due after ' + str(last)})"
+    return None, "no 10-K document"
 
 
 def history(facts, asof, cik=None):
@@ -829,7 +978,7 @@ def history(facts, asof, cik=None):
     # Debt due within two years. Many companies tag no maturity schedule; then the current portion alone would miss
     # notes due in the second year (VeriSign: $550m due 2027, current portion nil), so the 10-K's debt note is read.
     if years and h["due_1y"].get(years[-1]) is None and h["due_2y"].get(years[-1]) is None and debt.get(years[-1]):
-        h["due_2y_filing"] = debt_due_from_filing(cik, asof, years[-1]) if cik else (None, "no filing to read")
+        h["due_2y_filing"] = debt_due_from_filing(cik, asof, years[-1], debt[years[-1]]) if cik else (None, "no filing to read")
     h["cash_total"] = {y: v + (h["st_investments"].get(y) or 0) for y, v in h["cash"].items()}
     if cik and any(h["capex"].get(y) is None for y in years[-5:]):
         for y, (v, label) in own_label_capex(cik, asof, h["currency"]).items():

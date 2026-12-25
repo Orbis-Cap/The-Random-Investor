@@ -223,12 +223,30 @@ def test_heavy_share_issuing_is_kept_and_a_tagging_error_dropped():
     assert evidence.odd_share_counts({2020: 10e6, 2021: 900e6, 2022: 10e6}, {}, {}) == [2021]
 
 
-def test_debt_due_in_year_two_is_read_from_the_debt_note():
+def test_debt_due_within_two_years_from_the_annual_report():
     import evidence
-    prose = "we also had $750.0 million principal amount outstanding of 2.70% senior unsecured notes due 2031 and " \
-            "$550.0 million principal amount outstanding of 4.75% senior unsecured notes due 2027."
-    table = ("(in millions except interest rates)\nSenior notes due 2025 | March 27, 2015 | April 1, 2025 | 5.25 | % | $ | — | $ | 500.0 |\n"
-             "Senior notes due 2027 | July 5, 2017 | July 15, 2027 | 4.75 | % | 550.0 | 550.0 |\n")
-    assert evidence.debt_due_by_year(prose) == {2031: 750e6, 2027: 550e6}
-    assert evidence.debt_due_by_year(table) == {2025: 0.0, 2027: 550e6}
-    assert evidence.debt_due_by_year("Term loan | 1,000 |") == {}
+    due = evidence.debt_due_within_2y
+    cases = [
+        ("As of December 31, 2025, we also had $750.0 million principal amount outstanding of 2.70% senior unsecured notes due 2031 and "
+         "$550.0 million principal amount outstanding of 4.75% senior unsecured notes due 2027.", 1300e6, 550e6),
+        ("We have $500 million of 3.5% notes due 2031. We also have a $1.2 billion term loan that matures in June 2027.", 1700e6, 1200e6),
+        ("We have $300 million of 3.0% notes due 2027 and $200 million of 5.0% notes due 2027, and $1.0 billion of notes due 2035.", 1500e6, 500e6),
+        ("Our notes due 2027 of $550 million and notes due 2031 of $750 million are unsecured.", 1300e6, 550e6),
+        ("We have a $2.0 billion revolving credit facility that expires in 2027, with no borrowings outstanding. We have $800 million of notes due 2030.", 800e6, 0),
+        ("Borrowings of $400 million under the revolving credit facility, which expires in 2027, were outstanding. We have $800 million of notes due 2030.", 1200e6, 400e6),
+        ("We have $550.0 million of 4.75% notes due 2027. The $550.0 million 4.75% notes due 2027 pay interest semi-annually. "
+         "We have $750 million of notes due 2031.", 1300e6, 550e6),
+        ("Aggregate maturities of long-term debt are as follows (in millions):\n2026 | $ | 100 |\n2027 | 250 |\n2028 | 300 |\n2029 | — |\n2030 | 400 |\n"
+         "Thereafter | 950 |\nTotal | $ | 2,000 |", 2000e6, 350e6),
+        ("Our notes had scheduled principal payments of $49.3 million in 2026, $1.34 billion in 2027, $836.4 million in 2028 and $2.5 billion in 2029.", 4700e6, 1389.3e6),
+        ("(in millions)\n | Issuance Date | Maturity | 2025 | 2024 |\n4.375 % Senior Notes | 1,000 | 1,000 | October 2016 | November 2026 | 1,006 |\n"
+         "5.875 % Senior Notes | 1,600 | 1,600 | April 2018 | November 2028 | 1,600 |\n", 2600e6, 1000e6),
+        ("(in millions except interest rates)\nSenior notes due 2025 | March 27, 2015 | April 1, 2025 | 5.25 | % | $ | — | $ | 500.0 |\n"
+         "Senior notes due 2027 | July 5, 2017 | July 15, 2027 | 4.75 | % | 550.0 | 550.0 |\nSenior notes due 2031 | June 8, 2021 | June 15, 2031 | 2.70 | % | 750.0 | 750.0 |\n", 1300e6, 550e6),
+    ]
+    for text, debt, want in cases:
+        got, why = due(text, 2025, debt)
+        assert got is not None and abs(got - want) < 1, (text, got, why)
+    got, why = due("We have $800 million of notes due 2030 and a $700 million term loan.", 2025, 1500e6)
+    assert got is None and "only" in why            # debt with no readable date: missing, never nil
+    assert due("Nothing about debt here.", 2025, 900e6)[0] is None
