@@ -2,8 +2,8 @@
  "source": "research/CIK0001014473/2026-12-23-review.json",
  "bot": "Review Bot",
  "role": "review",
- "model": "gemini:gemini-4-helium",
- "written": "2026-12-25T12:03Z",
+ "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen",
+ "written": "2026-12-25T23:39Z",
  "note": "Plain-words retelling of Review Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
@@ -239,6 +239,48 @@
    {
     "point": "Quiet stewardship beats loud promises",
     "detail": "Zero acquisitions, plain profit reporting, and modest insider sales look dull beside flashy empires, yet dull books rarely hide nasty surprises for long-term owners."
+   }
+  ],
+  "predict": [
+   {
+    "point": "Unbroken ten-year earnings streak",
+    "detail": "VeriSign delivered ten consecutive years of rising revenue and operating income, meaning core business profit before interest and taxes never went backward."
+   },
+   {
+    "point": "No turnaround or structural upheaval",
+    "detail": "The business is neither a turnaround story nor a recent spin-off, and it does not face a patent cliff that would break its record."
+   },
+   {
+    "point": "Presumptive renewal protects key contracts",
+    "detail": "Although the .com and .net agreements expire within five years, the risk section notes presumptive renewal and the business section notes an auto-renewing Cooperative Agreement, removing near-expiry concern."
+   },
+   {
+    "point": "Perfect profitability outpaces industry peers",
+    "detail": "Operating income was positive in all ten years, or 100.0%, beating the peer top quarter of 92.5%, the peer median (middle competitor) of 58.0%, and the bottom quarter of 11.0%."
+   },
+   {
+    "point": "Zero revenue drops from peak",
+    "detail": "VeriSign never suffered a revenue decline, posting a 0.0% worst fall from peak that matched the peer median and best quarter while a quarter of peers fell 22.0% or more."
+   },
+   {
+    "point": "Operational risks rather than cycles",
+    "detail": "The risk section flags cyber threats, system interruptions, loss of rights, pricing challenges, and regulation, rather than rapid industry change or commodity and interest-rate cycles."
+   },
+   {
+    "point": "Peer losses do not disqualify",
+    "detail": "Even though the middle competitor posted negative operating income in at least one year, VeriSign avoids penalty because its own business does not face rapid industry change or cyclical swings."
+   },
+   {
+    "point": "Solid multi-year operating profit growth",
+    "detail": "Comparing the latest three-year average to the first three-year average, operating income grew 47.1%, comfortably positive though below the peer median gain of 99.0% and top quarter of 190.0%, while the bottom quarter fell 32.0%."
+   },
+   {
+    "point": "Modest growth traded for steadiness",
+    "detail": "Yearly revenue growth over the ten-year window averaged 4.2%, trailing the peer median of 13.0%, the bottom quarter of 6.0%, and the top quarter of 24.0%."
+   },
+   {
+    "point": "Steady tortoise outlasts flashy hares",
+    "detail": "Growing sales at 4.2% a year may look unhurried beside peers at 13.0%, yet ten straight years without a loss or revenue dip is the kind of dullness an owner can live with."
    }
   ]
  },
