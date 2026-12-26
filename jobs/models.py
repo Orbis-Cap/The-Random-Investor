@@ -20,7 +20,7 @@ MIN_CONTEXT = 100000   # protocol + evidence pack 2.0 is about 40k tokens, plus 
 # Rough capability order of open model families on OpenRouter's free list (higher = stronger).
 # Only used to break the tie between free models; reviewed with each calibration run.
 FAMILY = [(r"deepseek.*(r1|v3|v4|chat)", 90), (r"qwen3?.*(max|235b|480b|coder)", 88), (r"kimi|moonshot", 87),
-          (r"gpt-oss-120b", 86), (r"^grok-4", 86), (r"glm-4\.[5-9]|glm-5", 85), (r"llama-4.*maverick", 84), (r"gemini", 83),
+          (r"gpt-oss-120b", 86), (r"glm-4\.[5-9]|glm-5", 85), (r"llama-4.*maverick", 84), (r"gemini", 83),
           (r"mistral.*(large|medium)", 80), (r"llama-3\.[13].*(405b|70b)", 78), (r"gpt-oss-20b", 70),
           (r"gemma", 65), (r"llama", 60), (r"mistral|mixtral", 60), (r"qwen", 62)]
 
@@ -94,36 +94,69 @@ def openrouter_ranked():
     return [f"openrouter:{m['id']}" for m in ranked[:6]] + ["openrouter:openrouter/free"]
 
 
-# The third service, after Gemini and OpenRouter (the owner's order, 26 Dec 2026): Grok, from xAI's API. It switches on only
-# when XAI_API_KEY is saved as a GitHub Actions secret, and comes last, so it is asked only when the free ones are out or busy.
-# It is PAID (xAI lists no free use): each job asks it at most TRI_PAID_MAX_REQUESTS times (research.ask), and an empty
-# balance (402/403/429) only takes it out of the chain for the rest of the job. It speaks the OpenAI chat format.
-# max_chars: the largest prompt a service takes in one request (None = no limit). Mistral (its API wants a paid plan),
-# SambaNova and Groq were tried and taken out; don't add other services without the owner's word.
+# The services after Gemini and OpenRouter, in the owner's order (26 Dec 2026): NVIDIA, Cloudflare, Groq. Each switches on only
+# when its key is saved as a GitHub Actions secret; all speak the OpenAI chat format.
+# - NVIDIA (build.nvidia.com): its trial terms allow development and testing only. The owner keeps it on (26 Dec 2026: "Don't
+#   switch off anything") and decides at GO LIVE; deleting the NVIDIA_API_KEY secret turns it off. It gets only filing
+#   evidence and the prompts (the desk and the comment moderator never use it: api/_ask.js callable).
+# - Cloudflare Workers AI: 10,000 free "neurons" a day (an error, not a bill, when used up), 128k-token context.
+# - Groq: about 8,000 tokens a minute, question and answer together, so it takes only a request that fits whole (one heading
+#   of a write-up); tpm paces the requests.
+# max_chars: the largest prompt a service takes in one request (None = no limit). A bigger request is never cut to fit; it is
+# left to the other services. json: the service takes response_format json_object. max_tokens: room for a long answer where
+# the service's default is short. list: the service lists its models at base/models.
+# Mistral (its API wants a paid plan), SambaNova and Grok (xAI, no free use) were left out at the owner's word; don't add
+# other services without it.
 BACKUPS = {
-    "xai": dict(key="XAI_API_KEY", base="https://api.x.ai/v1", max_chars=None, paid=True,
-                prefer=[r"^grok-4\.3$", r"^grok-4\.\d+$"], fallback=["grok-4.3"]),
+    "nvidia": dict(key="NVIDIA_API_KEY", base="https://integrate.api.nvidia.com/v1", max_chars=None, json=False,
+                   max_tokens=16000, list=True,
+                   prefer=[r"kimi", r"deepseek-(v3|v4|r1)", r"qwen3.*(235b|480b|coder)", r"nemotron.*(super|ultra)", r"gpt-oss-120b", r"glm-5", r"llama-4-maverick"],
+                   fallback=["openai/gpt-oss-120b"]),
+    "cloudflare": dict(key="CLOUDFLARE_API_TOKEN", needs=["CLOUDFLARE_ACCOUNT_ID"], json=False, max_tokens=16000, list=False,
+                       base="https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1", max_chars=360000,
+                       prefer=[], fallback=["@cf/openai/gpt-oss-120b", "@cf/nvidia/nemotron-3-120b-a12b"]),
+    "groq": dict(key="GROQ_API_KEY", base="https://api.groq.com/openai/v1", max_chars=16000, tpm=8000, json=True, list=True,
+                 prefer=[r"gpt-oss-120b", r"qwen3", r"llama-4-maverick", r"kimi"], fallback=["openai/gpt-oss-120b"]),
 }
 
 
+def switched_on(prov):
+    """A backup service is used only with its key (and any other setting it needs); deleting the key turns it off."""
+    b = BACKUPS[prov]
+    return bool(os.environ.get(b["key"])) and all(os.environ.get(n) for n in b.get("needs", []))
+
+
+def base_url(prov):
+    b = BACKUPS[prov]
+    return b["base"].format(**{n: os.environ.get(n, "") for n in b.get("needs", [])})
+
+
+def base_model(spec):
+    """The model under a service's name, so one model reached through two services counts once ("groq:openai/gpt-oss-120b",
+    "cloudflare:@cf/openai/gpt-oss-120b" and "openrouter:openai/gpt-oss-120b:free" are all gpt-oss-120b)."""
+    m = str(spec or "").split(":", 1)[-1] if re.match(r"^[a-z]+:", str(spec or "")) else str(spec or "")
+    return re.sub(r":free$", "", m).rsplit("/", 1)[-1].lower()
+
+
 def backups_ranked():
-    """[provider:model] for each backup service whose key exists: its strongest capable models (listed live, else the
-    fallback names), at most two per service; a paid one (Grok) gives only its first, the cheapest that can do the work."""
+    """[provider:model] for each backup service that is switched on: its strongest capable models (listed live, else the
+    fallback names), at most two per service."""
     out = []
     for prov, b in BACKUPS.items():
-        key = os.environ.get(b["key"])
-        if not key:
+        if not switched_on(prov):
             continue
+        key = os.environ.get(b["key"])
         ids = []
-        try:
-            data = get(b["base"] + "/models", headers={"Authorization": "Bearer " + key})
-            ids = [m["id"] for m in data.get("data", []) if isinstance(m, dict) and m.get("id")]
-        except Exception as e:
-            print(f"{prov} model list unavailable:", e)
+        if b.get("list", True):
+            try:
+                data = get(base_url(prov) + "/models", headers={"Authorization": "Bearer " + key})
+                ids = [m["id"] for m in data.get("data", []) if isinstance(m, dict) and m.get("id")]
+            except Exception as e:
+                print(f"{prov} model list unavailable:", e)
         picked = []
         for pat in b["prefer"]:
-            picked += [i for i in ids if re.search(pat, i.lower()) and i not in picked and capable(i) and not re.search(r"embed|guard|whisper|tts|vision|ocr", i.lower())]
-        out += [f"{prov}:{m}" for m in (picked or b["fallback"])[:1 if b.get("paid") else 2]]
+            picked += [i for i in ids if re.search(pat, i.lower()) and i not in picked and capable(i) and not re.search(r"embed|guard|whisper|tts|vision|ocr|reward|safety", i.lower())]
+        out += [f"{prov}:{m}" for m in (picked or b["fallback"])[:2]]
     return out
 
 

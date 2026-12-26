@@ -918,7 +918,7 @@ def write_bots(path, name=None, keep=True):
         for t in tests:
             t["reasoning"] = for_readers(t["reasoning"], maps)
         # One AI writes the whole bot where it can (owner, 26 Dec): the AI that already wrote part of this bot is asked first,
-        # then the chain in its order (Gemini, OpenRouter, Grok). An answer with nothing clean passes the bot to the next AI.
+        # then the chain in its order (Gemini, OpenRouter, NVIDIA, Cloudflare, Groq). An answer with nothing clean passes the bot to the next AI.
         mine = lambda: sorted(chain, key=lambda s: s not in used_by)
         for spec in _with_own(path, who, mine()):
             if all(t["key"] in best["tests"] and t["key"] in best["long"] for t in tests) or (_out_of_time() and not spec.startswith("own:")):

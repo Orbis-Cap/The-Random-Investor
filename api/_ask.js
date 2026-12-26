@@ -60,15 +60,15 @@ export const callable = chain => (chain || []).filter(x => /^(gemini|openrouter)
 
 // The names shown on the desk: "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free" is "Nemotron 3 Ultra (NVIDIA)".
 // niceAi in private/admin.html does the same for names already on the record.
-const MAKERS = { google: "Google", nvidia: "NVIDIA", "z-ai": "Z.ai", openai: "OpenAI", meta: "Meta", "meta-llama": "Meta", mistralai: "Mistral", xai: "xAI", deepseek: "DeepSeek", qwen: "Qwen" };
+const MAKERS = { google: "Google", nvidia: "NVIDIA", "z-ai": "Z.ai", openai: "OpenAI", meta: "Meta", "meta-llama": "Meta", mistralai: "Mistral", deepseek: "DeepSeek", qwen: "Qwen" };
 export function modelLabel(spec) {
-  const m = /^(gemini|openrouter|xai):(.+)$/.exec(String(spec || "").trim());
+  const m = /^(gemini|openrouter|groq|nvidia|cloudflare):(.+)$/.exec(String(spec || "").trim());
   if (!m) return String(spec || "");
   if (m[2] === "openrouter/free") return "Any free AI (OpenRouter picks)";
-  const [maker, id] = m[1] === "gemini" ? ["google", m[2]] : m[1] === "xai" ? ["xai", m[2]] : m[2].replace(/:free$/, "").split("/");
+  const [maker, id] = m[1] === "gemini" ? ["google", m[2]] : m[2].replace(/:free$/, "").replace(/^@cf\//, "").split("/");
   const name = String(id || maker).split("-").filter(w => !/^(a?\d+(\.\d+)?[bm]|reasoning|instruct|it|preview|latest|exp|\d{3,})$/i.test(w))
     .map(w => /^(glm|gpt)$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-  return `${name} (${MAKERS[maker] || maker})`;
+  return `${name} (${MAKERS[maker] || maker}${{groq: ", via Groq", nvidia: ", via NVIDIA", cloudflare: ", via Cloudflare"}[m[1]] || ""})`;
 }
 export function modelList(chain) {
   return [{ spec: "auto", label: "Automatic (best free model)" }, ...chain.map(spec => ({ spec, label: modelLabel(spec) }))];
