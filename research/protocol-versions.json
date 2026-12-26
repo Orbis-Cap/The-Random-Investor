@@ -78,6 +78,12 @@
    "sha256": "2b41de0571fd63794c379b14b8ded718901b72a13e9072e2100bf7b478b5991f",
    "from": "2026-12-23",
    "note": "Wording only: 6-K reports read by a free AI to decide whether a review is due; foreign currency figures translated (since 5.0). No test, step or threshold changed."
+  },
+  {
+   "version": "6.2",
+   "sha256": "24239197a1c21b6e9e67c7fe74ec73be0741cee4fd56f06a89fc4a6ec4746c91",
+   "from": "2026-12-26",
+   "note": "Wording only: the order of the AI services (Gemini, OpenRouter's free models, then Grok from xAI, paid, last and capped per job); one model writes a bot's whole write-up where it can. No test, step or threshold changed."
   }
  ]
 }
