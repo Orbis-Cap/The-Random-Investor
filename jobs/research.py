@@ -62,6 +62,11 @@ def patient(ask_fn, best):
 # Every AI request this process makes, by model and outcome, printed when it ends: the free daily allowances are small, so
 # each run's log gives the real count.
 REQUESTS = collections.Counter()
+PAID = collections.Counter()   # requests sent to a paid service (models.BACKUPS paid=True) by this job
+
+
+class PaidCapReached(RuntimeError):
+    """A paid service has had this job's TRI_PAID_MAX_REQUESTS; it counts as out of allowance, never as a fault."""
 
 
 def _report_requests():
@@ -109,8 +114,13 @@ def ask(provider, model, prompt):
         LAST_MODEL["openrouter"] = r.get("model", model)   # the free model actually used
         return r["choices"][0]["message"]["content"]
     import models as _models
-    if provider in _models.BACKUPS:   # backup free services, OpenAI chat format (models.BACKUPS)
+    if provider in _models.BACKUPS:   # the services after Gemini and OpenRouter, OpenAI chat format (models.BACKUPS)
         b = _models.BACKUPS[provider]
+        if b.get("paid"):   # costs money: a hard ceiling per job, however many retries the loops would make
+            cap = int(os.environ.get("TRI_PAID_MAX_REQUESTS", "20"))
+            if PAID[provider] >= cap:
+                raise PaidCapReached(f"{provider}: this job's limit of {cap} paid requests is used up (402 Payment Required); not asked")
+            PAID[provider] += 1
         if b["max_chars"] and len(prompt) > b["max_chars"]:
             raise RuntimeError(f"{provider}: prompt of {len(prompt)} characters is over its free plan's limit; skipped")
         body = {"model": model, "temperature": 0, "response_format": {"type": "json_object"},
@@ -685,6 +695,8 @@ def run_models(prompt, kind, with_specs=False, st=None):
                         DEAD.add(spec); break
                     if e.code == 429:   # busy or out of free quota for now; minutes later, at review time, it may answer
                         BUSY.add(spec); break
+                except PaidCapReached as e:
+                    print(f"  {e}", flush=True); DEAD.add(spec); break
                 except Exception as e:
                     print(f"  {spec} attempt {attempt + 1} failed: {e}", flush=True)
             if ok:
