@@ -658,11 +658,11 @@ if (stuck.length) $("#pending").insertAdjacentHTML("beforeend", stuck.map(p => {
 // Research that stopped because the free AIs were out of allowance: it is tried again by itself (jobs/research_queue.py)
 const rq = (D.research_queue || []).filter(r => !sent[r.id]);
 const niceAi = spec => {   // as modelLabel in api/_ask.js: "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free" is "Nemotron 3 Ultra (NVIDIA)"
-  const s = String(spec || "").trim(), m = /^(gemini|openrouter|xai):(.+)$/.exec(s); if (!m) return s;
+  const s = String(spec || "").trim(), m = /^(gemini|openrouter|groq|nvidia|cloudflare):(.+)$/.exec(s); if (!m) return s;
   if (m[2] === "openrouter/free") return "Any free AI (OpenRouter picks)";
-  const [maker, id] = m[1] === "gemini" ? ["google", m[2]] : m[1] === "xai" ? ["xai", m[2]] : m[2].replace(/:free$/, "").split("/"), MAKERS = {google: "Google", nvidia: "NVIDIA", "z-ai": "Z.ai", openai: "OpenAI", meta: "Meta", "meta-llama": "Meta", mistralai: "Mistral", xai: "xAI", deepseek: "DeepSeek", qwen: "Qwen"};
+  const [maker, id] = m[1] === "gemini" ? ["google", m[2]] : m[2].replace(/:free$/, "").replace(/^@cf\//, "").split("/"), MAKERS = {google: "Google", nvidia: "NVIDIA", "z-ai": "Z.ai", openai: "OpenAI", meta: "Meta", "meta-llama": "Meta", mistralai: "Mistral", deepseek: "DeepSeek", qwen: "Qwen"};
   const name = String(id || maker).split("-").filter(w => !/^(a?\d+(\.\d+)?[bm]|reasoning|instruct|it|preview|latest|exp|\d{3,})$/i.test(w)).map(w => /^(glm|gpt)$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-  return `${name} (${MAKERS[maker] || maker})`;
+  return `${name} (${MAKERS[maker] || maker}${{groq: ", via Groq", nvidia: ", via NVIDIA", cloudflare: ", via Cloudflare"}[m[1]] || ""})`;
 };
 const aiName = spec => spec === "automatic" ? "the automatic choice" : niceAi(spec);
 const when = t => { try { return new Date(t).toLocaleString(undefined, {weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit"}); } catch { return t; } };

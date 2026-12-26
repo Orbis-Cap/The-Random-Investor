@@ -94,7 +94,7 @@ def _path(cid, kind, what=""):
 
 # ---------------------------------------------------------------- who wrote what
 MAKERS = [("anthropic", r"claude|anthropic"), ("openai", r"gpt|openai|\bo[134]\b|copilot"), ("google", r"gemini|gemma|google"), ("xai", r"grok"),
-          ("deepseek", r"deepseek"), ("alibaba", r"qwen"), ("meta", r"llama|meta"), ("mistral", r"mistral|mixtral|magistral"), ("xai", r"grok"),
+          ("deepseek", r"deepseek"), ("alibaba", r"qwen"), ("meta", r"llama|meta"), ("mistral", r"mistral|mixtral|magistral"),
           ("moonshot", r"kimi|moonshot"), ("zhipu", r"glm|zhipu|z\.ai"), ("nvidia", r"nemotron|nvidia"), ("perplexity", r"perplexity|sonar")]
 
 
@@ -125,8 +125,9 @@ def _plain_model(spec):
 def same_ai(a, b):
     """Could these be one and the same AI? A model can't check its own work, so when a name leaves it open ("Gemini", with no
     version, against a Gemini model), the answer is yes. Two of the free services' own names are compared exactly."""
-    if not is_own(a) and not is_own(b):
-        return a.split(":", 1)[-1] == b.split(":", 1)[-1]
+    if not is_own(a) and not is_own(b):   # one model reached through two services is still one AI
+        import models
+        return models.base_model(a) == models.base_model(b)
     x, y = _plain_model(a), _plain_model(b)
     if x and y and (x in y or y in x):
         return True

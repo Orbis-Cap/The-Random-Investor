@@ -84,6 +84,12 @@
    "sha256": "24239197a1c21b6e9e67c7fe74ec73be0741cee4fd56f06a89fc4a6ec4746c91",
    "from": "2026-12-26",
    "note": "Wording only: the order of the AI services (Gemini, OpenRouter's free models, then Grok from xAI, paid, last and capped per job); one model writes a bot's whole write-up where it can. No test, step or threshold changed."
+  },
+  {
+   "version": "6.3",
+   "sha256": "b07abac814e459bbdacb3af6d39bf520c6603d7b177f507701b9a366968af652",
+   "from": "2026-12-26",
+   "note": "Wording only: after Gemini and OpenRouter come NVIDIA's trial service, Cloudflare and Groq free plans (not Grok); a request is never cut to fit a service; one model through two services counts once. No test, step or threshold changed."
   }
  ]
 }
