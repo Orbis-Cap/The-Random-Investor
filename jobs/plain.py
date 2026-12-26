@@ -1569,6 +1569,14 @@ def fact_check(path, name=None):
                 flagged.setdefault(x["id"], dict(why=str(x["why"]).strip()[:600], kind=str(x.get("kind", ""))[:20], by=spec))
         by = spec
         break
+    if not by:   # no AI answered: an AI's check of these very statements is never replaced by a rule-only one (VeriSign, 26 Dec)
+        try:
+            prev = json.load(open(check_file(path), encoding="utf-8"))
+        except (OSError, ValueError):
+            prev = {}
+        if prev.get("checked_by") and prev.get("statements_sha") == check_key(path):
+            print(f"fact check: no AI answered; the check by {prev['checked_by']} of these same statements stands", flush=True)
+            return {}
     text_of = {s["id"]: s["text"] for s in st}
     for k, v in flagged.items():
         v["sha"] = _sha(text_of[k])
@@ -1669,13 +1677,25 @@ def check_and_rewrite(path, name=None):
     except (OSError, ValueError):
         tries = 0
     rounds = int(os.environ.get("TRI_CHECK_ROUNDS", "2"))
+    # An AI already checked these very statements and sent headings back that no AI could write again then: they are written
+    # again first, from that check, instead of asking for the same check again (which a busy day can't answer).
+    try:
+        prev = json.load(open(check_file(path), encoding="utf-8"))
+    except (OSError, ValueError):
+        prev = {}
+    pending = ({tuple(k.split(".", 1)): why for k, why in (prev.get("rewrite") or {}).items()}
+               if prev.get("checked_by") and prev.get("flagged") and prev.get("statements_sha") == check_key(path) else None)
     for rnd in range(rounds + 1):
-        redo = fact_check(path, name)
-        answered = bool(json.load(open(check_file(path), encoding="utf-8")).get("checked_by"))
-        if not answered:   # no AI could check it: nothing is published from it and the next run tries again (no try used)
-            _mark_check(path, tries)
-            print("  fact check: no AI answered; the write-ups wait for the next run and are not shown until checked", flush=True)
-            break
+        if pending:
+            redo, pending = pending, None
+            print(f"  fact check by {prev['checked_by']} stands: {len(redo)} headings to write again", flush=True)
+        else:
+            redo = fact_check(path, name)
+            answered = bool(json.load(open(check_file(path), encoding="utf-8")).get("checked_by"))
+            if not answered:   # no AI could check it: nothing is published from it and the next run tries again (no try used)
+                _mark_check(path, tries)
+                print("  fact check: no AI answered; the write-ups wait for the next run and are not shown until checked", flush=True)
+                break
         tries += 1
         _mark_check(path, tries)
         if not redo or rnd == rounds or tries > CHECK_TRIES or _out_of_time():
