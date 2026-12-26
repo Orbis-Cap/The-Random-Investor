@@ -20,7 +20,7 @@ MIN_CONTEXT = 100000   # protocol + evidence pack 2.0 is about 40k tokens, plus 
 # Rough capability order of open model families on OpenRouter's free list (higher = stronger).
 # Only used to break the tie between free models; reviewed with each calibration run.
 FAMILY = [(r"deepseek.*(r1|v3|v4|chat)", 90), (r"qwen3?.*(max|235b|480b|coder)", 88), (r"kimi|moonshot", 87),
-          (r"gpt-oss-120b", 86), (r"glm-4\.[5-9]|glm-5", 85), (r"llama-4.*maverick", 84), (r"gemini", 83),
+          (r"gpt-oss-120b", 86), (r"^grok-4", 86), (r"glm-4\.[5-9]|glm-5", 85), (r"llama-4.*maverick", 84), (r"gemini", 83),
           (r"mistral.*(large|medium)", 80), (r"llama-3\.[13].*(405b|70b)", 78), (r"gpt-oss-20b", 70),
           (r"gemma", 65), (r"llama", 60), (r"mistral|mixtral", 60), (r"qwen", 62)]
 
@@ -94,19 +94,21 @@ def openrouter_ranked():
     return [f"openrouter:{m['id']}" for m in ranked[:6]] + ["openrouter:openrouter/free"]
 
 
-# Backup free service: Mistral only, by the owner's choice. It switches on only when its key is
-# saved as a GitHub Actions secret, and comes after Gemini and OpenRouter, so it is used only when those are out or busy. It
-# speaks the OpenAI chat format. max_chars: the largest prompt a service's free plan takes in one request (None = no limit).
-# SambaNova and Groq were wired in and taken out at the owner's word; don't add other services without the owner's word.
+# The third service, after Gemini and OpenRouter (the owner's order, 26 Dec 2026): Grok, from xAI's API. It switches on only
+# when XAI_API_KEY is saved as a GitHub Actions secret, and comes last, so it is asked only when the free ones are out or busy.
+# It is PAID (xAI lists no free use): each job asks it at most TRI_PAID_MAX_REQUESTS times (research.ask), and an empty
+# balance (402/403/429) only takes it out of the chain for the rest of the job. It speaks the OpenAI chat format.
+# max_chars: the largest prompt a service takes in one request (None = no limit). Mistral (its API wants a paid plan),
+# SambaNova and Groq were tried and taken out; don't add other services without the owner's word.
 BACKUPS = {
-    "mistral": dict(key="MISTRAL_API_KEY", base="https://api.mistral.ai/v1", max_chars=None,
-                    prefer=[r"mistral-large", r"mistral-medium", r"magistral-medium"], fallback=["mistral-large-latest", "mistral-medium-latest"]),
+    "xai": dict(key="XAI_API_KEY", base="https://api.x.ai/v1", max_chars=None, paid=True,
+                prefer=[r"^grok-4\.3$", r"^grok-4\.\d+$"], fallback=["grok-4.3"]),
 }
 
 
 def backups_ranked():
     """[provider:model] for each backup service whose key exists: its strongest capable models (listed live, else the
-    fallback names), at most two per service."""
+    fallback names), at most two per service; a paid one (Grok) gives only its first, the cheapest that can do the work."""
     out = []
     for prov, b in BACKUPS.items():
         key = os.environ.get(b["key"])
@@ -121,7 +123,7 @@ def backups_ranked():
         picked = []
         for pat in b["prefer"]:
             picked += [i for i in ids if re.search(pat, i.lower()) and i not in picked and capable(i) and not re.search(r"embed|guard|whisper|tts|vision|ocr", i.lower())]
-        out += [f"{prov}:{m}" for m in (picked or b["fallback"])[:2]]
+        out += [f"{prov}:{m}" for m in (picked or b["fallback"])[:1 if b.get("paid") else 2]]
     return out
 
 

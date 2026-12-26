@@ -1,3 +1,4 @@
+import pytest
 """Blind labels ("Name J") and "**" never reach the page, and no box misses its long version. A reader sees real names,
 no markdown, and every bot has its long version under every heading."""
 import json, os, sys, subprocess, tempfile, shutil
@@ -111,6 +112,38 @@ def test_each_heading_is_asked_alone_and_never_left_without_a_long_version(monke
         shutil.rmtree(d)
 
 
+def test_one_ai_writes_the_whole_bot_and_the_next_is_asked_when_one_gives_nothing(monkeypatch):
+    import plain, models
+    rec = dict(runs=[dict(role="buffett", tests=[dict(id=2, result="pass", one_liner="x", evidence=[],
+                                                   reasoning="Step 1: the Company keeps 85% gross margin against 50% at Peer 1 over 10 years.")])],
+               models=["g"], combined=dict(tests=[dict(id=2, result="pass", votes=["pass"])]), pack_file="p-pack.json")
+    d = tempfile.mkdtemp(dir=os.path.join(ROOT, "research"))
+    p = pack()
+    json.dump(p, open(os.path.join(d, "p-pack.json"), "w")); json.dump(research.blind(p), open(os.path.join(d, "p-pack-blinded.json"), "w"))
+    f = os.path.join(d, "2026-12-19-review.json"); json.dump(rec, open(f, "w"))
+    who = []
+    starts = ["Gross margin sits near 85%", "Against Peer 1, margins run wider", "Over ten years the gap held", "Pricing power shows in the margin",
+              "Customers keep paying the same fee", "No rival matched the margin"]
+    bullets = [{"point": f"Point number {w}", "detail": f"{st}, a {w} sign of a wide moat."}
+               for w, st in zip(("first", "second", "third", "fourth", "fifth", "sixth"), starts)]
+    def ask(prov, model, text):
+        who.append(prov)
+        if prov == "gemini":
+            return "{}"                                   # answered, but nothing usable
+        return json.dumps({"tests": {"moat": "Pass. The Company keeps 85% margins. Peer 1 keeps 50%."}, "long": {"moat": bullets}})
+    monkeypatch.setattr(research, "ask", ask)
+    monkeypatch.setattr(models, "choose", lambda: {"chain": ["gemini:x", "openrouter:y", "xai:grok-4.3"]})
+    monkeypatch.setenv("TRI_PAUSE", "0")
+    plain._DEAD.clear()
+    try:
+        plain.write_bots(f, "Acme Registry, Inc.", keep=False)
+        out = json.load(open(os.path.join(d, "2026-12-19-review-plain-buffett.json")))
+        assert who == ["gemini", "openrouter"]            # Grok, last and paid, was never needed
+        assert out["model"] == "openrouter:y"             # the whole bot from one AI
+    finally:
+        shutil.rmtree(d)
+
+
 def test_numbers_are_rounded_for_readers():
     assert research.round_numbers("Net debt equals 1.5414 years; interest covered 14.5584 times versus a 2.9666 peer median; 85.54%") == \
         "Net debt equals 1.5 years; interest covered 14.6 times versus a 3.0 peer median; 85.5%"
@@ -182,22 +215,41 @@ def test_models_out_of_quota_are_skipped_and_odd_shapes_are_read(monkeypatch):
 
 def test_backup_services_switch_on_with_their_key_and_come_last(monkeypatch):
     import models
-    for k in ("MISTRAL_API_KEY", "SAMBANOVA_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "TRI_MODELS"):
+    for k in ("XAI_API_KEY", "MISTRAL_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "TRI_MODELS"):
         monkeypatch.delenv(k, raising=False)
     assert models.backups_ranked() == []
-    monkeypatch.setenv("MISTRAL_API_KEY", "x")
+    monkeypatch.setenv("XAI_API_KEY", "x")
     def fake_get(url, headers=None):
-        if "mistral" in url:
-            return {"data": [{"id": "mistral-embed"}, {"id": "mistral-small-latest"}, {"id": "mistral-large-latest"}]}
+        if "x.ai" in url:
+            return {"data": [{"id": "grok-4.7"}, {"id": "grok-imagine-image"}, {"id": "grok-4.3"}, {"id": "grok-build-0.1"}]}
         raise RuntimeError("offline")
     monkeypatch.setattr(models, "get", fake_get)
-    assert models.backups_ranked() == ["mistral:mistral-large-latest"]
+    assert models.backups_ranked() == ["xai:grok-4.3"]   # paid: one model only, the cheapest that can do the work
     monkeypatch.setattr(models, "gemini_ranked", lambda: ["gemini:g"])
     monkeypatch.setattr(models, "openrouter_ranked", lambda: ["openrouter:o"])
     monkeypatch.setattr(models, "ROOT", tempfile.mkdtemp())
-    assert models.choose()["chain"] == ["gemini:g", "openrouter:o", "mistral:mistral-large-latest"]
-    assert set(models.BACKUPS) == {"mistral"}   # the owner's choice: Mistral only
+    assert models.choose()["chain"] == ["gemini:g", "openrouter:o", "xai:grok-4.3"]   # the owner's order: Gemini, OpenRouter, Grok
+    assert set(models.BACKUPS) == {"xai"} and models.capable("grok-4.3")
+    monkeypatch.setattr(models, "get", lambda url, headers=None: (_ for _ in ()).throw(RuntimeError("offline")))
+    assert models.backups_ranked() == ["xai:grok-4.3"]   # model list down: the fallback name
 
+
+def test_paid_service_has_a_hard_request_ceiling_per_job(monkeypatch):
+    import research, plain
+    monkeypatch.setenv("XAI_API_KEY", "x")
+    monkeypatch.setenv("TRI_PAID_MAX_REQUESTS", "2")
+    research.PAID.clear()
+    sent = []
+    monkeypatch.setattr(research, "_post", lambda url, body, headers, tries=None: sent.append(url) or {"choices": [{"message": {"content": '{"ok": true}'}}]})
+    research.ask("xai", "grok-4.3", "hi"); research.ask("xai", "grok-4.3", "hi")
+    with pytest.raises(research.PaidCapReached):
+        research.ask("xai", "grok-4.3", "hi")
+    assert len(sent) == 2 and all(u.startswith("https://api.x.ai/v1/") for u in sent)
+    plain._DEAD.clear()
+    with pytest.raises(research.PaidCapReached):
+        plain._ask("xai", "grok-4.3", "hi")
+    assert "xai:grok-4.3" in plain._DEAD   # out of allowance for the rest of the run, not a fault
+    plain._DEAD.clear(); research.PAID.clear()
 
 def test_the_page_never_shows_a_raw_working_or_a_file_name():
     """VeriSign, 22 Dec: a bot's working, tidied by rule, reached the page with "Method the fifth answer" and the data file's

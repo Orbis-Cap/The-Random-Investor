@@ -111,7 +111,8 @@ def _ask(prov, model, text):
         out = research.parse_json(research.ask(prov, model, text))
     except Exception as e:
         # out of quota, refused, unpaid, or gone from the service (404: the free model was withdrawn): not asked again this run
-        if re.search(r"\b(429|400|402|404)\b|Too Many Requests|Bad Request|Payment Required|Not Found", str(e)):
+        # 401/403: the key is refused or a paid service's balance is empty
+        if re.search(r"\b(429|400|401|402|403|404)\b|Too Many Requests|Bad Request|Payment Required|Not Found|Forbidden|Unauthorized", str(e)):
             _DEAD.add(spec)
         raise
     return out if isinstance(out, dict) else {}
@@ -916,10 +917,14 @@ def write_bots(path, name=None, keep=True):
         # still missing or failed a check is asked on its own, so a company costs a handful of requests, not dozens.
         for t in tests:
             t["reasoning"] = for_readers(t["reasoning"], maps)
-        for spec in _with_own(path, who, chain):
+        # One AI writes the whole bot where it can (owner, 26 Dec): the AI that already wrote part of this bot is asked first,
+        # then the chain in its order (Gemini, OpenRouter, Grok). An answer with nothing clean passes the bot to the next AI.
+        mine = lambda: sorted(chain, key=lambda s: s not in used_by)
+        for spec in _with_own(path, who, mine()):
             if all(t["key"] in best["tests"] and t["key"] in best["long"] for t in tests) or (_out_of_time() and not spec.startswith("own:")):
                 break
             prov, model = spec.split(":", 1)
+            clean_before = sum(t["key"] in best["tests"] for t in tests) + sum(t["key"] in best["long"] for t in tests)
             try:
                 time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
                 left = [t["key"] for t in tests if t["key"] not in best["tests"] or t["key"] not in best["long"]]
@@ -952,6 +957,8 @@ def write_bots(path, name=None, keep=True):
             print(f"  {BOT_NAMES[who]} all headings {spec}: {sum(t['key'] in best['long'] for t in tests)} of {len(tests)} long versions clean", flush=True)
             if prov == "own":
                 continue                             # the free models still write what it left out
+            if sum(t["key"] in best["tests"] for t in tests) + sum(t["key"] in best["long"] for t in tests) == clean_before:
+                continue                             # nothing usable from this AI: the next one is asked for the whole bot
             break                                    # one answer is enough here; the rest is fixed heading by heading
         for t in tests:
             k = t["key"]
@@ -960,7 +967,7 @@ def write_bots(path, name=None, keep=True):
             prompt = bot_request(path, who, name, [k])
             have = lambda: k in best["tests"] and k in best["long"]
             for rnd in range(rounds):
-                for spec in chain:
+                for spec in mine():                  # the bot's own AI first, so one AI keeps the whole bot where it can
                     if have() or _out_of_time():
                         break
                     prov, model = spec.split(":", 1)

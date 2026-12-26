@@ -94,7 +94,7 @@ def _path(cid, kind, what=""):
 
 # ---------------------------------------------------------------- who wrote what
 MAKERS = [("anthropic", r"claude|anthropic"), ("openai", r"gpt|openai|\bo[134]\b|copilot"), ("google", r"gemini|gemma|google"), ("xai", r"grok"),
-          ("deepseek", r"deepseek"), ("alibaba", r"qwen"), ("meta", r"llama|meta"), ("mistral", r"mistral|mixtral|magistral"),
+          ("deepseek", r"deepseek"), ("alibaba", r"qwen"), ("meta", r"llama|meta"), ("mistral", r"mistral|mixtral|magistral"), ("xai", r"grok"),
           ("moonshot", r"kimi|moonshot"), ("zhipu", r"glm|zhipu|z\.ai"), ("nvidia", r"nemotron|nvidia"), ("perplexity", r"perplexity|sonar")]
 
 
