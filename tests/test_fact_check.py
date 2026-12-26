@@ -157,6 +157,38 @@ def test_unchecked_write_ups_wait_and_are_retried(tmp_path, monkeypatch):
     assert "moat" in json.load(open(plain.bot_file(p, "review")))["long"]
 
 
+def test_an_ai_check_stands_and_its_headings_are_written_again_on_a_busy_day(tmp_path, monkeypatch):
+    """VeriSign, 26 Dec: an AI's check sent 14 headings back; no AI could write them again, and the next run asked for the same
+    check again, got no answer, and the rule-only result replaced the AI's (every write-up hidden). Now the AI's check stands,
+    and the next run starts by writing the flagged headings again."""
+    p = _copy(tmp_path, VRSN)
+    for fp in [plain.bot_file(p, "buffett"), p.replace(".json", "-plain.json")]:
+        d = json.load(open(fp)); d["needs_check"] = True; json.dump(d, open(fp, "w"))
+    monkeypatch.setenv("TRI_PAUSE", "0")
+    st = plain.statements(p)
+    target = next(s for s in st if s["who"] == "buffett" and s["key"] == "economics" and ".long." in s["id"])
+    monkeypatch.setattr(plain, "_ask", lambda *a: {"problems": [{"id": target["id"], "kind": "figures", "why": "wrong year"}]})
+    for fn in ("write", "write_bots", "format_pass"):
+        monkeypatch.setattr(plain, fn, lambda *a, **k: None)   # no AI writes anything again
+    plain.check_and_rewrite(p, "VeriSign")
+    first = json.load(open(plain.check_file(p)))
+    assert first["checked_by"] and target["id"] in first["flagged"] and first["tries"] == 0 and plain.check_state(p) == "ok"
+    # the next run: no AI answers at all
+    asked, wrote = [], []
+    def dead(prov, model, text):
+        asked.append(1); raise RuntimeError("429 Too Many Requests")
+    monkeypatch.setattr(plain, "_ask", dead)
+    monkeypatch.setattr(plain, "write_bots", lambda *a, **k: wrote.append(sorted(plain.owed(p))))
+    plain.check_and_rewrite(p, "VeriSign")
+    assert not asked                                        # the same check isn't asked for again
+    assert wrote and ("buffett", "economics") in wrote[0]   # the flagged heading was sent to be written again first
+    now = json.load(open(plain.check_file(p)))
+    assert now["checked_by"] == first["checked_by"] and now["flagged"] == first["flagged"] and plain.check_state(p) == "ok"
+    # and a rule-only check never replaces an AI's check of the same statements
+    plain.fact_check(p, "VeriSign")
+    assert json.load(open(plain.check_file(p)))["checked_by"] == first["checked_by"]
+
+
 def test_a_heading_keeps_its_true_sentences():
     f = dict(span=10, first="2017", last="2026", sales_years=0)
     t = "Fail. The company has under 5 years of usable history, and both years were losses. There is no steady earning power to price."
