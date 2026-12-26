@@ -132,13 +132,13 @@ def test_one_ai_writes_the_whole_bot_and_the_next_is_asked_when_one_gives_nothin
             return "{}"                                   # answered, but nothing usable
         return json.dumps({"tests": {"moat": "Pass. The Company keeps 85% margins. Peer 1 keeps 50%."}, "long": {"moat": bullets}})
     monkeypatch.setattr(research, "ask", ask)
-    monkeypatch.setattr(models, "choose", lambda: {"chain": ["gemini:x", "openrouter:y", "xai:grok-4.3"]})
+    monkeypatch.setattr(models, "choose", lambda: {"chain": ["gemini:x", "openrouter:y", "groq:openai/gpt-oss-120b"]})
     monkeypatch.setenv("TRI_PAUSE", "0")
     plain._DEAD.clear()
     try:
         plain.write_bots(f, "Acme Registry, Inc.", keep=False)
         out = json.load(open(os.path.join(d, "2026-12-19-review-plain-buffett.json")))
-        assert who == ["gemini", "openrouter"]            # Grok, last and paid, was never needed
+        assert who == ["gemini", "openrouter"]            # Groq, last, was never needed
         assert out["model"] == "openrouter:y"             # the whole bot from one AI
     finally:
         shutil.rmtree(d)
@@ -213,43 +213,89 @@ def test_models_out_of_quota_are_skipped_and_odd_shapes_are_read(monkeypatch):
     assert plain._part(["not a dict"], "long", "moat") is None
 
 
-def test_backup_services_switch_on_with_their_key_and_come_last(monkeypatch):
-    import models
-    for k in ("XAI_API_KEY", "MISTRAL_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "TRI_MODELS"):
+KEYS = ("GROQ_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "MISTRAL_API_KEY", "XAI_API_KEY",
+        "GEMINI_API_KEY", "OPENROUTER_API_KEY", "TRI_MODELS")
+
+
+def test_backup_services_switch_on_with_their_key_and_come_in_the_owners_order(monkeypatch):
+    import models, common
+    for k in KEYS:
         monkeypatch.delenv(k, raising=False)
     assert models.backups_ranked() == []
-    monkeypatch.setenv("XAI_API_KEY", "x")
+    for k in ("GROQ_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_TOKEN"):
+        monkeypatch.setenv(k, "x")
     def fake_get(url, headers=None):
-        if "x.ai" in url:
-            return {"data": [{"id": "grok-4.7"}, {"id": "grok-imagine-image"}, {"id": "grok-4.3"}, {"id": "grok-build-0.1"}]}
-        raise RuntimeError("offline")
+        if "groq.com" in url:
+            return {"data": [{"id": "whisper-large-v3"}, {"id": "openai/gpt-oss-20b"}, {"id": "qwen/qwen3.8-27b"},
+                             {"id": "meta-llama/llama-prompt-guard-2-86m"}, {"id": "openai/gpt-oss-120b"}]}
+        if "nvidia.com" in url:
+            return {"data": [{"id": "nvidia/nemotron-3.5-super-vl-120b-a12b"}, {"id": "z-ai/glm-5-3-flash"}, {"id": "moonshotai/kimi-k3.1-pro"},
+                             {"id": "nvidia/nv-embed-v2"}]}
+        raise AssertionError("Cloudflare's models are named, not listed: " + url)
     monkeypatch.setattr(models, "get", fake_get)
-    assert models.backups_ranked() == ["xai:grok-4.3"]   # paid: one model only, the cheapest that can do the work
+    # no CLOUDFLARE_ACCOUNT_ID yet: Cloudflare stays off
+    assert models.backups_ranked() == ["nvidia:moonshotai/kimi-k3.1-pro", "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+                                       "groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b"]
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acct")
     monkeypatch.setattr(models, "gemini_ranked", lambda: ["gemini:g"])
     monkeypatch.setattr(models, "openrouter_ranked", lambda: ["openrouter:o"])
     monkeypatch.setattr(models, "ROOT", tempfile.mkdtemp())
-    assert models.choose()["chain"] == ["gemini:g", "openrouter:o", "xai:grok-4.3"]   # the owner's order: Gemini, OpenRouter, Grok
-    assert set(models.BACKUPS) == {"xai"} and models.capable("grok-4.3")
-    monkeypatch.setattr(models, "get", lambda url, headers=None: (_ for _ in ()).throw(RuntimeError("offline")))
-    assert models.backups_ranked() == ["xai:grok-4.3"]   # model list down: the fallback name
+    assert models.choose()["chain"] == ["gemini:g", "openrouter:o", "nvidia:moonshotai/kimi-k3.1-pro", "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+                                        "cloudflare:@cf/openai/gpt-oss-120b", "cloudflare:@cf/nvidia/nemotron-3-120b-a12b",
+                                        "groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b"]
+    assert models.base_url("cloudflare") == "https://api.cloudflare.com/client/v4/accounts/acct/ai/v1"
+    assert set(models.BACKUPS) == {"nvidia", "cloudflare", "groq"}   # no paid service (no Grok, no Mistral)
 
 
-def test_paid_service_has_a_hard_request_ceiling_per_job(monkeypatch):
-    import research, plain
-    monkeypatch.setenv("XAI_API_KEY", "x")
-    monkeypatch.setenv("TRI_PAID_MAX_REQUESTS", "2")
-    research.PAID.clear()
+def test_nvidia_stays_on_until_its_key_is_deleted(monkeypatch):
+    import models, common, research
+    for k in KEYS:
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("NVIDIA_API_KEY", "x")
+    monkeypatch.setattr(models, "get", lambda url, headers=None: {"data": [{"id": "moonshotai/kimi-k3.1-pro"}]})
     sent = []
-    monkeypatch.setattr(research, "_post", lambda url, body, headers, tries=None: sent.append(url) or {"choices": [{"message": {"content": '{"ok": true}'}}]})
-    research.ask("xai", "grok-4.3", "hi"); research.ask("xai", "grok-4.3", "hi")
-    with pytest.raises(research.PaidCapReached):
-        research.ask("xai", "grok-4.3", "hi")
-    assert len(sent) == 2 and all(u.startswith("https://api.x.ai/v1/") for u in sent)
-    plain._DEAD.clear()
-    with pytest.raises(research.PaidCapReached):
-        plain._ask("xai", "grok-4.3", "hi")
-    assert "xai:grok-4.3" in plain._DEAD   # out of allowance for the rest of the run, not a fault
-    plain._DEAD.clear(); research.PAID.clear()
+    monkeypatch.setattr(research, "_post", lambda url, body, headers, tries=None: sent.append((url, body)) or {"choices": [{"message": {"content": '{"ok": true}'}}]})
+    monkeypatch.setattr(common, "staging", lambda: False)   # live mode too: the owner decides by hand ("Don't switch off anything")
+    assert models.backups_ranked() == ["nvidia:moonshotai/kimi-k3.1-pro"]
+    research.ask("nvidia", "moonshotai/kimi-k3.1-pro", "hi")
+    assert sent[0][0] == "https://integrate.api.nvidia.com/v1/chat/completions" and sent[0][1]["max_tokens"] == 16000
+    assert "response_format" not in sent[0][1]
+    monkeypatch.delenv("NVIDIA_API_KEY")                    # the hand switch: delete the secret
+    assert models.backups_ranked() == []
+    with pytest.raises(RuntimeError, match="switched off"):
+        research.ask("nvidia", "moonshotai/kimi-k3.1-pro", "hi")
+    assert len(sent) == 1
+
+def test_one_model_through_two_services_counts_once():
+    import models, review, outside
+    assert models.base_model("groq:openai/gpt-oss-120b") == models.base_model("cloudflare:@cf/openai/gpt-oss-120b") \
+        == models.base_model("openrouter:openai/gpt-oss-120b:free") == "gpt-oss-120b"
+    assert outside.same_ai("groq:openai/gpt-oss-120b", "cloudflare:@cf/openai/gpt-oss-120b")
+    chain = ["cloudflare:@cf/openai/gpt-oss-120b", "groq:openai/gpt-oss-120b", "nvidia:moonshotai/kimi-k3.1-pro"]
+    assert review.pick_reviewer(chain, ["openrouter:openai/gpt-oss-120b:free"]) == ["nvidia:moonshotai/kimi-k3.1-pro"]
+
+
+def test_groq_takes_only_a_whole_request_and_is_paced(monkeypatch):
+    import research
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    sent = []
+    monkeypatch.setattr(research, "_post", lambda url, body, headers, tries=None: sent.append(body) or {"choices": [{"message": {"content": '{"ok": true}'}}]})
+    with pytest.raises(RuntimeError, match="over its free plan"):
+        research.ask("groq", "openai/gpt-oss-120b", "x" * 16001)   # too big for the free plan: skipped, never cut
+    assert sent == []
+    waits = []
+    clock = [1000.0]
+    monkeypatch.setattr(research.time, "time", lambda: clock[0])
+    def sleep(s):
+        waits.append(s); clock[0] += s
+    monkeypatch.setattr(research.time, "sleep", sleep)
+    research._SENT.clear()
+    research.ask("groq", "openai/gpt-oss-120b", "x" * 9000)
+    assert sent[0]["messages"][0]["content"] == "x" * 9000 and waits == []
+    research.ask("groq", "openai/gpt-oss-120b", "x" * 9000)   # 2 x ~5,500 tokens is over 8,000 a minute: it waits first
+    assert waits and len(sent) == 2
+    research._SENT.clear()
+
 
 def test_the_page_never_shows_a_raw_working_or_a_file_name():
     """VeriSign, 22 Dec: a bot's working, tidied by rule, reached the page with "Method the fifth answer" and the data file's

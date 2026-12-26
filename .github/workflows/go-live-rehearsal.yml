@@ -66,7 +66,10 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}
           SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
         run: |
@@ -74,7 +77,7 @@ jobs:
           for z in dist/*.zip; do mkdir -p /tmp/z && unzip -qo "$z" -d /tmp/z; done
           python3 - <<'PY'
           import os
-          keys = [os.environ[k] for k in ("GEMINI_API_KEY","OPENROUTER_API_KEY","XAI_API_KEY","TRI_PRIVATE_TOKEN","SIMFIN_API_KEY","FINNHUB_API_KEY","TIINGO_API_KEY","SEC_CONTACT") if len(os.environ.get(k) or "") >= 8]
+          keys = [os.environ[k] for k in ("GEMINI_API_KEY","OPENROUTER_API_KEY","GROQ_API_KEY","NVIDIA_API_KEY","CLOUDFLARE_API_TOKEN","TRI_PRIVATE_TOKEN","SIMFIN_API_KEY","FINNHUB_API_KEY","TIINGO_API_KEY","SEC_CONTACT") if len(os.environ.get(k) or "") >= 8]
           hits = 0
           for d, _, fs in os.walk("/tmp/z"):
               for f in fs:

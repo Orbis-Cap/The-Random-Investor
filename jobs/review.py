@@ -160,13 +160,18 @@ def apply_revisions(combo, reply, kind, check, corpus, pack):
     return new, applied, refused
 
 
+def models_base(spec):
+    import models
+    return models.base_model(spec)
+
+
 def pick_reviewer(chain, used, dead=()):
     """A model other than the ones that wrote the verdict, best first; another provider is preferred."""
     import outside
-    wrote = {u.split(":", 1)[1] for u in used}
+    wrote = {models_base(u) for u in used}
     provs = {u.split(":", 1)[0] for u in used}
     import models
-    others = [c for c in chain if c.split(":", 1)[1] not in wrote and not any(outside.same_ai(c, u) for u in used) and c not in dead and not c.endswith("openrouter/free")
+    others = [c for c in chain if models_base(c) not in wrote and not any(outside.same_ai(c, u) for u in used) and c not in dead and not c.endswith("openrouter/free")
               and (not c.startswith("openrouter:") or models.capable(c.split(":", 1)[1]))]   # no small model signs off a verdict
     return sorted(others, key=lambda c: c.split(":", 1)[0] in provs)   # other provider first; stable keeps rank
 

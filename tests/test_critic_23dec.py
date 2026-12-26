@@ -20,7 +20,7 @@ def test_tidy_up_never_changes_a_figure():   # 72 and 88
 def test_tests_never_overwrite_the_saved_ai_list(monkeypatch, tmp_path):   # 69
     f = os.path.join(ROOT, "research", "models-in-use.json")
     before = open(f).read()
-    for k in ("GEMINI_API_KEY", "OPENROUTER_API_KEY", "XAI_API_KEY", "TRI_MODELS"):
+    for k in ("GEMINI_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "TRI_MODELS"):
         monkeypatch.delenv(k, raising=False)
     info = models.choose()
     assert open(f).read() == before
