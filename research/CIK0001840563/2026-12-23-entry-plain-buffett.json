@@ -3,7 +3,7 @@
  "bot": "Warren Bot",
  "role": "buffett",
  "model": "gemini:gemini-4-helium, openrouter:recursive/flint-v1.1:free",
- "written": "2026-12-25T23:52Z",
+ "written": "2026-12-26T09:02Z",
  "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
