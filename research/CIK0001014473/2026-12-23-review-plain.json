@@ -1,16 +1,16 @@
 {
  "source": "research/CIK0001014473/2026-12-23-review.json",
  "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-26T23:46Z",
+ "written": "2026-12-26T23:56Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
   "balance": "Pass. VeriSign carries manageable debt with ample cash on hand and survives a sharp downturn easily. Net debt equals 1.5 years of owner earnings, cash owners could take out yearly, and profit covers interest 14.6 times. Like a cautious homeowner with a modest mortgage and a jar of Treasury bills, it needs no favors from bankers.",
   "predict": "Pass. Revenue and operating profit rose every year for a decade, never slipping even in pandemic. Registry contracts to 2029 and 2030 carry presumptive renewal rights. An electric meter ticking through calm weather and storms alike.",
   "understand": "Pass. VeriSign runs one simple internet address directory where middlemen pay annual fees to keep .com and .net websites listed. Revenue depends on new addresses, renewals, and regulated price steps, with costs of just 32.3% of sales. It reads like a city phone book where every shop must renew its listing to stay open.",
-  "moat": "Pass. Exclusive long-term contracts and high switching costs give VeriSign a wide moat around .com and .net. It earns an 85.5% average gross margin, the share left after direct service costs, versus 71.3% for typical peers. This is a private toll bridge carrying internet traffic where drivers even prepay the toll years ahead.",
-  "economics": "Pass. VeriSign turns minimal assets into strong yearly cash with almost no reinvestment needed. Its decade-long return on assets, profit per dollar of assets, averaged 38.7%, while typical peers lost 0.9%. It harvests bumper crops every season without ever needing fresh acreage or a new tractor.",
-  "management": "Pass. Management keeps clean books, skips splashy acquisitions, and sends surplus cash back to owners. It bought back $2.1 billion of shares over two years and started a dividend, without making a single buyout in five years. Quiet stewards who resist buying shiny toys are scarce in technology."
+  "moat": "Pass. Exclusive contracts to run the internet's main directories keep rivals locked outside the gate. Over ten years, gross profit left after direct costs averaged 85.5%, beating peers at 71.3%. It works like a private toll bridge where travellers gladly pay years ahead of the trip.",
+  "economics": "Pass. VeriSign turns almost every dollar of profit into spendable cash while needing very little reinvestment. Over ten years, profits averaged 38.7% of total assets, while typical rivals lost money. It resembles a prize orchard that delivers bigger harvests each autumn without needing fresh land.",
+  "management": "Pass. Management keeps clean books, skips flashy acquisitions, and returns spare cash to owners. Over five years, the company bought no other businesses and had zero accounting restatements. Quiet stewardship that minds the till instead of buying trophy yachts is rare in technology."
  },
  "tags": {
   "moat": "A prepaid toll bridge.",
@@ -20,7 +20,16 @@
   "predict": "Steady climb, no slips.",
   "understand": "One plain phone book."
  },
- "summary": {},
+ "summary": {
+  "headline": "Pass. VeriSign runs an exclusive, cash-rich internet registry with predictable growth, clean management, and comfortable debt.",
+  "points": [
+   "Exclusive registry contracts drove an 85.5% average gross margin, beating the 71.3% peer median.",
+   "Returns on assets averaged 38.7% over the decade, while typical peers lost 0.9%.",
+   "Operating profit covered interest 14.6 times, and net debt equals 1.5 years of owner earnings.",
+   "Clean accounting, zero acquisitions, and ten straight years of rising revenue give steady visibility."
+  ],
+  "closer": "Every time a new website hangs its shingle, VeriSign quietly collects rent without ever buying a brick."
+ },
  "long": {
   "understand": [
    {
@@ -80,70 +89,70 @@
     "detail": "A toll road that climbs smoothly by single digits rarely makes headlines, yet it lets patient owners sleep soundly."
    }
   ],
-  "moat": [
-   {
-    "point": "Exclusive rights locked in",
-    "detail": "It remains the \"sole registry operator for the .com registry\" through November 30, 2030, with .net running to July 1, 2029."
-   },
-   {
-    "point": "Higher tolls, more traffic",
-    "detail": "After .com wholesale prices climbed 7% to $10.26 on September 1, 2024, the domain base still grew 2.6% to 173.5 million in 2025."
-   },
-   {
-    "point": "Customers stay put",
-    "detail": "The third-quarter 2025 renewal rate rose to 75.4% from 72.2% a year earlier, showing owners rarely abandon established web addresses."
-   },
-   {
-    "point": "No real hostage risk",
-    "detail": "One registrar brings 31% of sales, yet losing that middleman would simply shift existing website owners to other distributors."
-   },
-   {
-    "point": "Rivals barely tread water",
-    "detail": "While typical peers lose 0.2% on operations, VeriSign keeps 64.9% before interest and taxes, like a lone bakery on main street."
-   }
-  ],
   "economics": [
    {
-    "point": "Why equity looks negative",
-    "detail": "Heavy buybacks pushed shareholders' equity, assets minus debts, below zero and prepayments erased invested capital, so profit on assets becomes the right yardstick."
+    "point": "Cash left for owners",
+    "detail": "Owner earnings, the cash left for owners, grew from $472.2 million in 2016 to $834.1 million in 2025 on $22.8 million of capital spending."
    },
    {
-    "point": "Profits arrive as real cash",
-    "detail": "Owner earnings, the cash owners could take out yearly, grew from $472.2 million in 2016 to $834.1 million in 2025."
+    "point": "Top return every year",
+    "detail": "Return on assets topped the middle peer in all ten years, while that middle peer lost 0.9% on its assets."
    },
    {
-    "point": "Tiny upkeep bill",
-    "detail": "VeriSign spent just $22.8 million on equipment and property in 2025, while generating $1.1 billion in cash from daily operations."
+    "point": "Negative equity from buybacks",
+    "detail": "Book equity sat below zero for a decade only because heavy buybacks shrank it, not because of losses, making equity-based return measures unusable."
    },
    {
-    "point": "Modest employee stock grants",
-    "detail": "Over five years, stock pay absorbed only 7.7% of owner earnings, whereas typical peers handed over 58.0% to employees in shares."
+    "point": "Minimal stock dilution cost",
+    "detail": "Shares handed to staff took just 7.7% of five-year owner earnings, versus 58.0% at typical peers, keeping the pie intact for owners."
    },
    {
-    "point": "Generosity without a loan",
-    "detail": "Five years of buybacks and dividends reached $5.0 billion while debt edged down, like a vending machine emptying quarters into the owner's pocket."
+    "point": "Payouts topped earnings",
+    "detail": "Like a pantry stocked before winter, five-year payouts hit $5.0 billion versus $3.9 billion earned, drawing on prepayments and cash reserves rather than borrowing."
    }
   ],
   "management": [
    {
-    "point": "Zero restatements, honest accounting",
-    "detail": "VeriSign had no accounting restatements, no weak financial controls, and no adjusted-profit spin, reporting plain earnings audited by KPMG LLP."
+    "point": "Clean books and controls",
+    "detail": "The company had zero restatements in ten years, avoids dressed-up adjusted profit headlines, and earned clean reviews on its internal controls."
    },
    {
     "point": "Disciplined cash return",
-    "detail": "It put $858.6 million into 2025 buybacks, started a dividend, and lifted it 5.2% to $0.81 on February 3, 2026."
+    "detail": "It kept buying back shares, launched a dividend paying $215.2 million in 2025, and raised the quarterly payout 5.2% to $0.81 on February 3, 2026."
    },
    {
     "point": "Modest insider selling",
-    "detail": "Officers and directors sold just 0.3% of total shares, and no insider parted with more than half their personal stake."
+    "detail": "Officers and directors sold just 0.3% of diluted shares on the open market, and no insider parted with over half their stake."
    },
    {
-    "point": "One pay trend to watch",
-    "detail": "Reported CEO grant-date pay climbed from $10.1 million in 2021 to $15.5 million in 2025, outpacing operating profit."
+    "point": "Pay tied to results",
+    "detail": "Reported chief executive pay grew from $10.1 million to $15.5 million since 2021, though realized pay dropped sharply whenever shareholder results lagged."
    },
    {
-    "point": "Accountability without velvet cushions",
-    "detail": "With 2023 performance awards paying only 64% of target and 93% shareholder approval, pay behaves more like a scorecard than a blank check."
+    "point": "Small insiders, big guardians",
+    "detail": "Management owns under 1% of shares, yet Berkshire Hathaway holds 9.9%, giving the corner shop a very watchful neighbor across the street."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Exclusive rights locked in",
+    "detail": "VeriSign remains the \"sole registry operator for the .com registry\" through November 30, 2030, with .net also carrying presumptive renewal."
+   },
+   {
+    "point": "Higher tolls, steady traffic",
+    "detail": "After .com wholesale fees rose 7% to $10.26, domains dipped 2% in 2024 before rebounding to 173.5 million in 2025."
+   },
+   {
+    "point": "Customers fund the shop",
+    "detail": "Registrations are paid one to ten years upfront, producing $934.7 million in revenue recognized from prior advance balances in 2025."
+   },
+   {
+    "point": "Concentration is skin deep",
+    "detail": "One registrar brings about 31% of revenue, yet end users would simply shift to other registrars if it departed."
+   },
+   {
+    "point": "Wide moat, quiet profits",
+    "detail": "Operating margins averaged 64.9% over ten years while typical rivals lost 0.2%, like the only ferry across a wide river."
    }
   ]
  },

@@ -3,16 +3,16 @@
  "bot": "Warren Bot",
  "role": "buffett",
  "model": "gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-26T23:47Z",
+ "written": "2026-12-27T00:08Z",
  "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
   "economics": "Pass. VeriSign earns extraordinary returns on assets, converts all net income into owner earnings, and needs virtually no reinvestment capital. A textbook great business that grows its harvest without fresh acreage.",
   "predict": "Pass. Ten straight years of rising revenue and operating profit give high confidence in steady compounding. Revenue never fell, even during pandemic and rate hikes, and contracts have presumptive renewals.",
-  "understand": "Pass. VeriSign runs a simple, single-segment domain registry business that a private owner can grasp in minutes. Revenue comes from recurring registrar fees under long-term contracts with presumptive renewals. No material unknowns threaten over half of revenue.",
-  "moat": "Pass. Exclusive long-term registry contracts, high switching costs, rising prices with growing volume, and superior expanding gross margins create a durable economic castle. The business resembles a toll bridge carrying most global e-commerce traffic.",
-  "management": "Pass. Accounting is clean with no restatements or material weaknesses, capital allocation avoids empire building while shrinking shares, insider selling is modest, and pay aligns with results. A quiet manager returning surplus cash is rare in software.",
-  "balance": "Pass. VeriSign carries modest debt, covers interest 14.6 times over, and holds enough cash and Treasury bills to pay off its next bond maturity. Net debt equals 1.5 years of average owner earnings, easily clearing a severe recession stress test even if operating profit fell in half. Share count shrank 13.2% over three years. Like a cautious homeowner with a small fixed mortgage and a jar of Treasury bills, it needs no friendly bankers."
+  "understand": "Pass. VeriSign runs a simple, single-segment internet directory business that an owner can understand in minutes. Operating the authoritative registry for .com and .net web addresses, it sells wholesale registrations through intermediaries on recurring multi-year terms. Growth comes from new names, renewals, and regulated price steps over a largely fixed cost base, with 32.3% total costs leaving wide profits. No unresolved dispute threatens current earnings, since its disputed .web address generates zero revenue.",
+  "moat": "Pass. Exclusive registry contracts, high switching costs, and unmatched margins protect a wide economic castle. VeriSign holds the sole .com licence through 2030, collects cash years upfront, and raised wholesale fees while growing its domain base. Long-term gross margins averaged 85.5% versus 71.3% for typical peers, and operating margins reached 64.9% while peers barely broke even. Losing its largest registrar would not hurt profits because end users would shift elsewhere.",
+  "management": "Pass. Management keeps clean books, avoids wasteful acquisitions, and returns surplus cash to owners. VeriSign has zero accounting restatements, effective internal controls, no related-party deals above threshold, and clean standard accounting without adjusted profit tricks. Rather than chasing acquisitions, leadership repurchased $2.1 billion of stock over two years and started a cash dividend. Insider selling remained modest at 0.3% of shares while pay packages link tightly to performance.",
+  "balance": "Pass. VeriSign carries modest debt, enjoys wide interest cover, and holds enough cash and Treasury bills to pay its next bond in full. Net debt equals 1.5 years of owner earnings, clearing the severe-recession test even if profits were halved. Interest cover of 14.6 times far beats the 3.0 times peer median. With no bond maturities until 2027 and a shrinking share count, VeriSign does not rely on friendly bankers."
  },
  "long": {
   "predict": [
@@ -103,180 +103,180 @@
     "detail": "Like a prized farm, the business grows bigger harvests each year on just $22.8 million of upkeep while customers pay for the seed upfront."
    }
   ],
-  "understand": [
-   {
-    "point": "Business model clear",
-    "detail": "VeriSign runs the authoritative directory for .com, .net, and .name domains like a city street directory where every shop pays an annual toll to stay listed."
-   },
-   {
-    "point": "Single segment reported",
-    "detail": "The company has one reportable segment covering all operations, with 2025 expenses of $535.6 million against $1,656.6 million revenue."
-   },
-   {
-    "point": "Revenue drivers plain",
-    "detail": "Revenue changes are driven by new registrations, renewal rates, and regulated wholesale price increases permitted by ICANN and the DOC."
-   },
-   {
-    "point": "Cost structure fixed",
-    "detail": "Total costs and expenses were 32.3% of revenue in 2025, with cost of revenues at 11.8%, leaving wide operating margins."
-   },
-   {
-    "point": "Customer chain simple",
-    "detail": "Individual registrants contract with registrars, who are VeriSign's direct customers, registering domain names on their behalf."
-   },
-   {
-    "point": "Geographic split shown",
-    "detail": "2025 revenue came 66% from the U.S., 17% from EMEA, 11% from APAC, and 6% from other regions."
-   },
-   {
-    "point": "Contracts long dated",
-    "detail": "The .com registry agreement runs to November 30, 2030, and the .net agreement to July 1, 2029, each with presumptive renewal rights."
-   },
-   {
-    "point": "Deferred revenue large",
-    "detail": "Deferred revenue of $934.7 million was recognized in 2025 from advance registrations for one to ten years."
-   },
-   {
-    "point": "Web risk minimal",
-    "detail": "The unresolved .web arbitration involves an unlaunched domain generating zero current revenue, so it threatens little."
-   },
-   {
-    "point": "Owner can understand",
-    "detail": "A private owner can grasp the whole business from the filings in minutes, like reading a toll bridge ledger."
-   }
-  ],
   "moat": [
    {
-    "point": "Exclusive registry contracts",
-    "detail": "The .com registry agreement runs through November 30, 2030, and the .net agreement through July 1, 2029, both with presumptive renewal rights."
+    "point": "Exclusive contracts and switching costs",
+    "detail": "VeriSign is the sole .com operator through November 30, 2030 and holds .net through 2029, backed by global website and email switching costs."
    },
    {
-    "point": "High switching costs",
-    "detail": "Millions of websites, email systems, and e-commerce stores rely on .com and .net addresses, making switching difficult."
+    "point": "Long-term government and authority agreements",
+    "detail": "It also holds the Root Zone Maintainer contract through October 20, 2032 with an eight-year renewal, paying set fees to internet authorities and hardware vendors."
    },
    {
-    "point": "Renewal rate improved",
-    "detail": "The .com and .net renewal rate rose to 75.4% in the third quarter of 2025 from 72.2% a year earlier."
+    "point": "Steady and improving renewal rates",
+    "detail": "The combined .com and .net renewal rate rose to 75.4% in the third quarter of 2025 from 72.2% a year earlier."
    },
    {
-    "point": "Pricing power with volume growth",
-    "detail": "The .com fee increased 7% to $10.26 and .net rose 10% to $10.91, yet the domain base grew 2.6% to 173.5 million."
+    "point": "Pricing power despite 2024 dip",
+    "detail": "Following a 7.0% .com fee hike to $10.26 and 10.0% .net hike to $10.91, the domain base dipped 2.0% in 2024 before growing 2.6% in 2025 to 173.5 million."
    },
    {
-    "point": "Customer-funded business model",
-    "detail": "Invested capital was negative in all ten years while operating income stayed positive, as customers pay up to ten years in advance."
+    "point": "Customers fund operations in advance",
+    "detail": "Because customers prepay up to ten years, invested capital (debt plus equity minus cash) stayed negative across all ten years while profits remained positive."
    },
    {
-    "point": "Superior gross margins",
-    "detail": "The ten-year average gross margin of 85.5% beat the peer median of 71.3% by 14.3 percentage points."
+    "point": "Undefined return and share gaps",
+    "detail": "Because negative invested capital makes return on invested capital undefined and peer revenue share could not be computed, contracts, renewals, pricing, and upfront cash provide proof."
    },
    {
-    "point": "Margins expanding over time",
-    "detail": "Gross margin rose 2.6 percentage points above its ten-year average to 88.2% in 2025, while peers saw margins slip."
+    "point": "Gross margins well above peers",
+    "detail": "Ten-year gross margin (revenue left after direct delivery costs) averaged 85.5%, beating the 71.3% peer median and 77.0% top quarter by 14.3 percentage points over typical rivals."
    },
    {
-    "point": "Operating margin dominance",
-    "detail": "The ten-year average operating margin of 64.9% far exceeded the peer median of negative 0.2%, showing exceptional profitability."
+    "point": "Gross margins expanding over time",
+    "detail": "Gross margin expanded 2.6 percentage points above its ten-year average to 88.2% in 2025, beating the typical peer's 1.8 percentage point gain while top-quarter peers gained 3.4 points."
    },
    {
-    "point": "Concentrated but replaceable customer",
-    "detail": "The largest registrar accounted for 31% of revenue in 2025, but end-users would transfer to other registrars if lost."
+    "point": "Operating margins dwarf typical peers",
+    "detail": "Ten-year operating margin (profit before interest and taxes) averaged 64.9%, far above the -0.2% peer median and 7.4% top quarter, meaning VeriSign keeps nearly two-thirds of every sales dollar."
    },
    {
-    "point": "Risks are manageable",
-    "detail": "Cyber-attacks, pricing caps, and alternative namespaces pose threats, but no technology has replaced the core DNS registries yet."
+    "point": "Distributor concentration without customer lock-in",
+    "detail": "One registrar provided about 31.0% of 2025 revenue, down from 32.0% in 2024 and 2023, yet losing it would barely matter because end users would switch registrars."
    },
    {
-    "point": "Durable toll bridge",
-    "detail": "This business operates like a toll bridge collecting fees from nearly all global e-commerce traffic for decades to come."
+    "point": "Key operational and competitive risks",
+    "detail": "The risk section highlights cyberattacks, routing dependencies, .com price caps (7.0% in four of six years), international rules, and social or artificial intelligence shifts, with no immediate replacement."
+   },
+   {
+    "point": "A toll bridge paid ahead",
+    "detail": "Like a private toll bridge over the internet's main highway, VeriSign collects the toll years before drivers even cross."
+   }
+  ],
+  "understand": [
+   {
+    "point": "Plain internet directory business",
+    "detail": "VeriSign operates in a single business segment as the \"authoritative directory, for all .com, .net, and .name domain names\", while also running .cc, .edu systems, Root Zone Maintainer duties, and two of thirteen global root servers."
+   },
+   {
+    "point": "Wholesale registrars and end users",
+    "detail": "Individual website owners buy addresses through retail middlemen or accredited registrars, which act as VeriSign's direct customers because they register names to help users \"establish their online identities\" and transact reliably."
+   },
+   {
+    "point": "Three clear profit drivers",
+    "detail": "Management's discussion notes that revenue moves with new domain registrations, existing renewal rates, and wholesale price increases allowed by global internet overseer ICANN and the United States Department of Commerce."
+   },
+   {
+    "point": "Largely fixed cost structure",
+    "detail": "Cost of revenues—mainly staff pay, depreciation, delivery costs, and ICANN fees—was 11.8% of 2025 revenue, and total costs were 32.3%, meaning extra domain volume and price steps flow straight into operating profit."
+   },
+   {
+    "point": "Single segment expense breakdown",
+    "detail": "In 2025, one operating segment had $535.6 million in costs: $244.6 million compensation, $69.7 million stock pay, $50.2 million equipment and software, $47.8 million registry fees, $31.2 million depreciation, and $92.1 million other."
+   },
+   {
+    "point": "Geographic revenue split",
+    "detail": "Total 2025 revenue of $1.7 billion came 66% from the United States ($1.1 billion), 17% from Europe, the Middle East and Africa ($279.4 million), 11% from Asia-Pacific ($184.6 million), and 6% from other regions ($99.5 million)."
+   },
+   {
+    "point": "Advance payments build deferred revenue",
+    "detail": "Rather than one-off software sales, registrations run one to ten years in advance as deferred revenue, which means upfront cash earned slowly, with $934.7 million recognized in 2025 from the prior year-end balance."
+   },
+   {
+    "point": "Long contracts anchor most revenue",
+    "detail": "Nearly all of the $1.7 billion revenue comes from the .com and .net registries under contracts running to November 30, 2030 and 2029, each carrying presumptive renewal rights."
+   },
+   {
+    "point": "Unlaunched arbitration poses little risk",
+    "detail": "The unresolved .web arbitration involves an unlaunched domain generating zero current revenue, so no hidden dispute or missing fact decides over half of current revenue or operating profit."
+   },
+   {
+    "point": "Same business a decade out",
+    "detail": "Because global online identity and e-commerce continue to rely on authoritative domain directories, VeriSign should provide the same core naming services to registrars ten years from now."
+   },
+   {
+    "point": "A simple toll-collecting directory",
+    "detail": "Like a city street directory where every shop pays an annual toll just to stay listed, VeriSign's single-segment tollbooth leaves very little for an owner to guess."
    }
   ],
   "management": [
    {
-    "point": "Clean books and strong controls",
-    "detail": "VeriSign recorded zero accounting restatements over the past ten years, and both management and independent auditor KPMG found internal controls effective at year-end 2025."
+    "point": "Clean accounts and internal controls",
+    "detail": "VeriSign had zero accounting restatements over the past decade, reported standard accounting profits without adjusted headline figures, and received clean marks on internal controls from auditor KPMG LLP as of December 31, 2025."
    },
    {
-    "point": "Unvarnished GAAP financial reporting",
-    "detail": "The annual report presents standard GAAP, meaning generally accepted accounting principles, results without pushing adjusted profit figures, and no enforcement actions name current officers."
+    "point": "Clean legal and regulatory record",
+    "detail": "The annual report lists no regulatory enforcement actions against VeriSign or current executives, noting only ordinary claims and competitor Afilias's .web arbitration against the domain oversight body ICANN."
    },
    {
-    "point": "No troubling insider side deals",
-    "detail": "The proxy statement reports no related-party deals over $120,000 since January 1, 2025, aside from a $100,000 consulting fee to the retired finance chief."
+    "point": "No material related-party deals",
+    "detail": "The proxy statement reports no insider-linked deals above $120,000 since January 1, 2025, aside from a $100,000 post-retirement consulting fee paid to its former chief financial officer."
    },
    {
-    "point": "Zero acquisitions over five years",
-    "detail": "VeriSign made no acquisitions in the last five years and recorded zero goodwill write-downs, focusing instead on internal development of its core registry systems."
+    "point": "Discipline against empire-building deals",
+    "detail": "Management made no acquisitions over the past five years and recorded zero goodwill write-downs, relying mostly on internal innovation since a $15.7 million purchase in 2008."
    },
    {
-    "point": "Large, steady share buybacks",
-    "detail": "Management bought back $858.6 million of stock in 2025 and $1.2 billion in 2024, reducing share count beyond employee stock grants with $1.1 billion left authorized."
+    "point": "Steady share buybacks shrink count",
+    "detail": "VeriSign repurchased $2.1 billion of stock over the latest two years, retiring 6.6 million shares in 2024 and 3.4 million in 2025 to more than offset employee stock grants with $1.1 billion left authorized."
    },
    {
     "point": "New and growing cash dividend",
-    "detail": "Management began paying a quarterly cash dividend in April 2025, distributing $215.2 million that year and raising the quarterly payout 5.2% to $0.81 on February 3, 2026."
+    "detail": "Management started a quarterly dividend in April 2025, paying $215.2 million that year before raising the payout 5.2% to $0.81 per share on February 3, 2026."
    },
    {
-    "point": "Pay fluctuates with shareholder returns",
-    "detail": "Reported CEO total pay rose from $10.1 million in 2021 to $15.5 million in 2025, yet compensation actually paid swung with shareholder returns and never rose while returns fell 25%."
+    "point": "Executive pay tied to returns",
+    "detail": "While reported chief executive pay grew from $10.1 million in 2021 to $15.5 million in 2025, actual realized pay fell from $13.3 million to $6.6 million in 2022 before reaching $24.2 million in 2025."
    },
    {
-    "point": "Strong pay and governance checks",
-    "detail": "Share-based pay awards from 2023 vested at just 64% of target, supported by clawback rules, anti-hedging policies, and 93% shareholder say-on-pay approval."
+    "point": "Owner-friendly pay rules and accountability",
+    "detail": "Though chief executive grant-date pay outpaced operating income from 2021 to 2025, performance stock awards vested at just 64% of target alongside a pay recovery policy, 93% shareholder pay approval, and bans on hedging or pledging."
    },
    {
-    "point": "Modest insider selling alongside buybacks",
-    "detail": "Officers and directors sold just 0.3% of diluted shares while the company bought back $2.1 billion over two years, and every insider kept more than half their shares."
+    "point": "Modest insider selling during buybacks",
+    "detail": "Officers and directors sold just 0.3% of diluted shares on the open market while directors bought 166 shares, with every insider retaining more than half of their holdings."
    },
    {
-    "point": "Major long-term institutional owners",
-    "detail": "Management and directors collectively hold under 1% of shares, while large outside owners include Berkshire Hathaway at 9.9%, BlackRock at 8.0%, and Ninety One at 5.8%."
+    "point": "Candid reporting on domain trends",
+    "detail": "With no bad operating years to explain away, management still openly reported the 2% domain base dip from 172.7 million to 169.0 million in 2024 before its 173.5 million rebound in 2025 and the .web delay."
    },
    {
-    "point": "Candid disclosure of minor dips",
-    "detail": "Although no year qualified as a bad operating result, management openly discussed the 2% domain base dip in 2024 before its 2025 rebound and the .web dispute."
-   },
-   {
-    "point": "Rising grant-date chief executive pay",
-    "detail": "An owner should note that grant-date CEO pay climbed faster than operating income since 2021, though overall pay governance remains disciplined."
-   },
-   {
-    "point": "Shopkeeper mailing surplus cash home",
-    "detail": "Like a frugal shopkeeper who refuses to buy the neighboring dry cleaner and instead mails the till's surplus cash home, management sticks to its knitting."
+    "point": "Boring habits beat shiny promises",
+    "detail": "A software manager who avoids splashy deals for five years, keeps spotless books, and sends surplus cash home in buybacks and dividends is rare currency indeed."
    }
   ],
   "balance": [
    {
-    "point": "Modest leverage",
-    "detail": "Net debt of $1,207.7 million equals 1.5 years of five-year average owner earnings, above the peer median of zero but well within the three-year stress ceiling."
+    "point": "Modest net debt versus owner earnings",
+    "detail": "VeriSign's $1.2 billion net debt ($1.8 billion debt less $580.5 million cash and securities) equals 1.5 years of average owner earnings, the cash owners could take out annually ($783.5 million)."
    },
    {
-    "point": "Survives severe recession",
-    "detail": "Stressed interest cover with operating income halved is 7.3 times, stressed owner earnings of $391.8 million exceed the worst year of $457.6 million, and cash covers two years of debt maturities."
+    "point": "Higher debt than cash-rich software peers",
+    "detail": "That 1.5-year load exceeds the 0.0-year peer median and 1.2-year top quarter because many software rivals hold net cash, so VeriSign clears this hurdle through its recession stress test."
    },
    {
-    "point": "Interest cover ample",
-    "detail": "Operating income covers interest expense 14.6 times, nearly five times the peer median of 3.0 times, providing a wide cushion for surprises."
+    "point": "Clears severe-recession test with ease",
+    "detail": "Assuming a harsher dip than 2017's worst year ($457.6 million), halved owner earnings of $391.8 million, 7.3 times stressed interest cover, and cash comfortably satisfy the stress test."
    },
    {
-    "point": "Liquidity covers near-term debt",
-    "detail": "Cash and Treasury securities of $580.5 million exceed the $550.0 million 2027 note maturity, and the $200.0 million revolving facility remains undrawn."
+    "point": "Wide interest coverage over peers",
+    "detail": "Operating income of $1.1 billion covers $77.0 million of interest expense by 14.6 times, nearly five times the 3.0 times peer median and ahead of the 7.9 times top quarter."
    },
    {
-    "point": "Debt schedule manageable",
-    "detail": "Principal outstanding consists of $550 million due 2027, $750 million due 2031, and $500 million due 2032, with the 2025 notes already retired using 2032 proceeds and cash."
+    "point": "Ample cash for 2027 bond maturity",
+    "detail": "Liquidity of $580.5 million ($307.9 million cash plus $272.6 million short-term U.S. Treasuries) exceeds the entire $550.0 million 4.8% bond due 2027, leaving a $200.0 million credit line undrawn."
    },
    {
-    "point": "No covenant or going concern issues",
-    "detail": "No going concern flag, no covenant breach, and diluted shares fell 13.2% over three years as buybacks more than offset dilution."
+    "point": "Well-spaced long-term debt maturities",
+    "detail": "After retiring $500.0 million of 2025 notes on March 31, 2025, remaining debt sits in $750.0 million of 2.7% notes due 2031 and $500.0 million due June 2032."
    },
    {
-    "point": "No pension deficit",
-    "detail": "Only a discretionary 401(k) matching plan costing $6.4 million in 2025, with no defined-benefit obligation."
+    "point": "Clean covenants and shrinking shares",
+    "detail": "VeriSign shows zero going-concern warnings, zero covenant breaches, no off-balance-sheet debt strain across purchase commitments, and a 13.2% reduction in diluted shares over three years."
    },
    {
-    "point": "Cautious homeowner with Treasury jar",
-    "detail": "Like a cautious homeowner with a small fixed mortgage and a thick rainy-day jar of Treasury bills, VeriSign does not depend on friendly bankers."
+    "point": "A cautious homeowner with Treasury bills",
+    "detail": "Like a careful homeowner with a small fixed mortgage and a jar full of Treasury bills, VeriSign never needs to beg a banker."
    }
   ]
  },
