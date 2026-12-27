@@ -1,16 +1,16 @@
 {
  "source": "research/CIK0001014473/2026-12-23-review.json",
- "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-27T08:40Z",
+ "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+ "written": "2026-12-27T08:48Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
-  "balance": "Pass. VeriSign carries manageable debt with ample cash on hand and survives a sharp downturn easily. Net debt equals 1.5 years of owner earnings, cash owners could take out yearly, and profit covers interest 14.6 times. Like a cautious homeowner with a modest mortgage and a jar of Treasury bills, it needs no favors from bankers.",
   "predict": "Pass. Revenue and operating profit rose every year for a decade, never slipping even in pandemic. Registry contracts to 2029 and 2030 carry presumptive renewal rights. An electric meter ticking through calm weather and storms alike.",
   "understand": "Pass. VeriSign runs one simple internet address directory where middlemen pay annual fees to keep .com and .net websites listed. Revenue depends on new addresses, renewals, and regulated price steps, with costs of just 32.3% of sales. It reads like a city phone book where every shop must renew its listing to stay open.",
   "moat": "Pass. Exclusive contracts to run the internet's main directories keep rivals locked outside the gate. Over ten years, gross profit left after direct costs averaged 85.5%, beating peers at 71.3%. It works like a private toll bridge where travellers gladly pay years ahead of the trip.",
   "economics": "Pass. VeriSign turns almost every dollar of profit into spendable cash while needing very little reinvestment. Over ten years, profits averaged 38.7% of total assets, while typical rivals lost money. It resembles a prize orchard that delivers bigger harvests each autumn without needing fresh land.",
-  "management": "Pass. Management keeps clean books, skips flashy acquisitions, and returns spare cash to owners. Over five years, the company bought no other businesses and had zero accounting restatements. Quiet stewardship that minds the till instead of buying trophy yachts is rare in technology."
+  "management": "Pass. VeriSign keeps clean books, avoids flashy acquisitions, and hands surplus cash back to owners. In 2025 it bought back $858.6 million of shares and paid $215.2 million in dividends while making no acquisitions. Like a steady shopkeeper who skips risky side ventures to hand out the profits, management sticks to its craft.",
+  "balance": "Pass. VeriSign carries modest debt and holds enough cash and Treasury securities to pay its next maturing bond outright. Net debt equals 1.5 years of owner earnings, the cash left for owners yearly, and profit covers interest 14.6 times. Like a cautious homeowner with a small fixed mortgage and a full rainy-day jar, it never needs to beg bankers for help."
  },
  "tags": {
   "moat": "A prepaid toll bridge.",
@@ -53,24 +53,6 @@
     "detail": "With one reporting unit and no flashy sidelines, it behaves more like the corner mailbox than a magician's black box."
    }
   ],
-  "balance": [
-   {
-    "point": "Built for bad weather",
-    "detail": "Even if operating profit were cut in half, earnings would still cover interest bills 7.3 times, comfortably above basic safety bars."
-   },
-   {
-    "point": "Next bill already covered",
-    "detail": "Cash and short-term Treasury bills total $580.5 million, enough to retire the $550.0 million notes due in 2027 without new profit."
-   },
-   {
-    "point": "Untouched backup credit",
-    "detail": "A $200.0 million credit line sits completely undrawn through 2028, and VeriSign carries no defined-benefit pension shortfall."
-   },
-   {
-    "point": "Fewer slices to share",
-    "detail": "Over three years, shares, counting employee awards, shrank 13.2% without lender scares, leaving more of a sturdy roof over fewer owners."
-   }
-  ],
   "predict": [
    {
     "point": "Unbroken revenue climb",
@@ -111,28 +93,6 @@
     "detail": "Like a pantry stocked before winter, five-year payouts hit $5.0 billion versus $3.9 billion earned, drawing on prepayments and cash reserves rather than borrowing."
    }
   ],
-  "management": [
-   {
-    "point": "Clean books and controls",
-    "detail": "The company had zero restatements in ten years, avoids dressed-up adjusted profit headlines, and earned clean reviews on its internal controls."
-   },
-   {
-    "point": "Disciplined cash return",
-    "detail": "It kept buying back shares, launched a dividend paying $215.2 million in 2025, and raised the quarterly payout 5.2% to $0.81 on February 3, 2026."
-   },
-   {
-    "point": "Modest insider selling",
-    "detail": "Officers and directors sold just 0.3% of diluted shares on the open market, and no insider parted with over half their stake."
-   },
-   {
-    "point": "Pay tied to results",
-    "detail": "Reported chief executive pay grew from $10.1 million to $15.5 million since 2021, though realized pay dropped sharply whenever shareholder results lagged."
-   },
-   {
-    "point": "Small insiders, big guardians",
-    "detail": "Management owns under 1% of shares, yet Berkshire Hathaway holds 9.9%, giving the corner shop a very watchful neighbor across the street."
-   }
-  ],
   "moat": [
    {
     "point": "Exclusive rights locked in",
@@ -153,6 +113,50 @@
    {
     "point": "Wide moat, quiet profits",
     "detail": "Operating margins averaged 64.9% over ten years while typical rivals lost 0.2%, like the only ferry across a wide river."
+   }
+  ],
+  "management": [
+   {
+    "point": "Spotless financial reporting",
+    "detail": "VeriSign posted zero accounting restatements, received clean internal-control sign-offs from its auditor, and reported standard profits without adjusted gimmicks."
+   },
+   {
+    "point": "Generous two-year buybacks",
+    "detail": "Over the latest two years, management repurchased $2.1 billion of stock, shrinking the share count and offsetting employee stock grants."
+   },
+   {
+    "point": "Modest insider selling",
+    "detail": "Officers and directors sold just 0.3% of diluted shares on the open market, and every insider kept more shares than sold."
+   },
+   {
+    "point": "Pay tied to results",
+    "detail": "CEO grant pay grew faster than operating profit from 2021 to 2025, yet performance awards paid out at just 64% of target."
+   },
+   {
+    "point": "No shiny side bets",
+    "detail": "By sticking to internal work since its last purchase in 2008, management spared owners the usual pricey software takeover hangover."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Cash covers 2027 maturity",
+    "detail": "Cash and short-term Treasury securities total $580.5 million, easily exceeding the $550.0 million bond coming due in 2027 before new earnings."
+   },
+   {
+    "point": "Untouched backup credit",
+    "detail": "A $200.0 million unsecured credit line maturing in 2028 sits completely undrawn, giving VeriSign extra breathing room."
+   },
+   {
+    "point": "Clears severe recession stress",
+    "detail": "Even if operating profit were cut in half, earnings would still cover interest 7.3 times with plenty of safety."
+   },
+   {
+    "point": "Shrinking share count",
+    "detail": "Rather than issuing stock to survive, VeriSign shrank its diluted share count by 13.2% over the past three years."
+   },
+   {
+    "point": "Long-dated fixed borrowing",
+    "detail": "With bonds pushed out to 2031 and June 2032, the treasury desk can sleep soundly through stormy credit markets."
    }
   ]
  },

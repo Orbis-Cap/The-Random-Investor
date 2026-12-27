@@ -3,16 +3,16 @@
  "bot": "Warren Bot",
  "role": "buffett",
  "model": "gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-27T08:41Z",
+ "written": "2026-12-27T09:00Z",
  "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
   "economics": "Pass. VeriSign earns extraordinary returns on assets, converts all net income into owner earnings, and needs virtually no reinvestment capital. A textbook great business that grows its harvest without fresh acreage.",
   "predict": "Pass. Ten straight years of rising revenue and operating profit give high confidence in steady compounding. Revenue never fell, even during pandemic and rate hikes, and contracts have presumptive renewals.",
   "understand": "Pass. VeriSign runs a simple, single-segment internet directory business that an owner can understand in minutes. Operating the authoritative registry for .com and .net web addresses, it sells wholesale registrations through intermediaries on recurring multi-year terms. Growth comes from new names, renewals, and regulated price steps over a largely fixed cost base, with 32.3% total costs leaving wide profits. No unresolved dispute threatens current earnings, since its disputed .web address generates zero revenue.",
-  "moat": "Pass. Exclusive registry contracts, high switching costs, and unmatched margins protect a wide economic castle. VeriSign holds the sole .com licence through 2030, collects cash years upfront, and raised wholesale fees while growing its domain base. Long-term gross margins averaged 85.5% versus 71.3% for typical peers, and operating margins reached 64.9% while peers barely broke even. Losing its largest registrar would not hurt profits because end users would shift elsewhere.",
   "management": "Pass. Management keeps clean books, avoids wasteful acquisitions, and returns surplus cash to owners. VeriSign has zero accounting restatements, effective internal controls, no related-party deals above threshold, and clean standard accounting without adjusted profit tricks. Rather than chasing acquisitions, leadership repurchased $2.1 billion of stock over two years and started a cash dividend. Insider selling remained modest at 0.3% of shares while pay packages link tightly to performance.",
-  "balance": "Pass. VeriSign carries modest debt, enjoys wide interest cover, and holds enough cash and Treasury bills to pay its next bond in full. Net debt equals 1.5 years of owner earnings, clearing the severe-recession test even if profits were halved. Interest cover of 14.6 times far beats the 3.0 times peer median. With no bond maturities until 2027 and a shrinking share count, VeriSign does not rely on friendly bankers."
+  "balance": "Pass. VeriSign carries modest debt, enjoys wide interest cover, and holds enough cash and Treasury bills to pay its next bond in full. Net debt equals 1.5 years of owner earnings, clearing the severe-recession test even if profits were halved. Interest cover of 14.6 times far beats the 3.0 times peer median. With no bond maturities until 2027 and a shrinking share count, VeriSign does not rely on friendly bankers.",
+  "moat": "Pass. Exclusive registry contracts, high switching costs, and unmatched margins protect a wide economic castle. VeriSign holds the sole .com licence through November 30, 2030, collects cash upfront, and raises prices while growing volume. Its long-term gross margin, or sales left after direct costs, averages 85.5% versus 71.3% for the middle competitor. Large distributor reliance and shifting internet habits do not break this toll bridge."
  },
  "long": {
   "predict": [
@@ -101,56 +101,6 @@
    {
     "point": "A farm funded by its customers",
     "detail": "Like a prized farm, the business grows bigger harvests each year on just $22.8 million of upkeep while customers pay for the seed upfront."
-   }
-  ],
-  "moat": [
-   {
-    "point": "Exclusive contracts and switching costs",
-    "detail": "VeriSign is the sole .com operator through November 30, 2030 and holds .net through 2029, backed by global website and email switching costs."
-   },
-   {
-    "point": "Long-term government and authority agreements",
-    "detail": "It also holds the Root Zone Maintainer contract through October 20, 2032 with an eight-year renewal, paying set fees to internet authorities and hardware vendors."
-   },
-   {
-    "point": "Steady and improving renewal rates",
-    "detail": "The combined .com and .net renewal rate rose to 75.4% in the third quarter of 2025 from 72.2% a year earlier."
-   },
-   {
-    "point": "Pricing power despite 2024 dip",
-    "detail": "Following a 7.0% .com fee hike to $10.26 and 10.0% .net hike to $10.91, the domain base dipped 2.0% in 2024 before growing 2.6% in 2025 to 173.5 million."
-   },
-   {
-    "point": "Customers fund operations in advance",
-    "detail": "Because customers prepay up to ten years, invested capital (debt plus equity minus cash) stayed negative across all ten years while profits remained positive."
-   },
-   {
-    "point": "Undefined return and share gaps",
-    "detail": "Because negative invested capital makes return on invested capital undefined and peer revenue share could not be computed, contracts, renewals, pricing, and upfront cash provide proof."
-   },
-   {
-    "point": "Gross margins well above peers",
-    "detail": "Ten-year gross margin (revenue left after direct delivery costs) averaged 85.5%, beating the 71.3% peer median and 77.0% top quarter by 14.3 percentage points over typical rivals."
-   },
-   {
-    "point": "Gross margins expanding over time",
-    "detail": "Gross margin expanded 2.6 percentage points above its ten-year average to 88.2% in 2025, beating the typical peer's 1.8 percentage point gain while top-quarter peers gained 3.4 points."
-   },
-   {
-    "point": "Operating margins dwarf typical peers",
-    "detail": "Ten-year operating margin (profit before interest and taxes) averaged 64.9%, far above the -0.2% peer median and 7.4% top quarter, meaning VeriSign keeps nearly two-thirds of every sales dollar."
-   },
-   {
-    "point": "Distributor concentration without customer lock-in",
-    "detail": "One registrar provided about 31.0% of 2025 revenue, down from 32.0% in 2024 and 2023, yet losing it would barely matter because end users would switch registrars."
-   },
-   {
-    "point": "Key operational and competitive risks",
-    "detail": "The risk section highlights cyberattacks, routing dependencies, .com price caps (7.0% in four of six years), international rules, and social or artificial intelligence shifts, with no immediate replacement."
-   },
-   {
-    "point": "A toll bridge paid ahead",
-    "detail": "Like a private toll bridge over the internet's main highway, VeriSign collects the toll years before drivers even cross."
    }
   ],
   "understand": [
@@ -277,6 +227,60 @@
    {
     "point": "A cautious homeowner with Treasury bills",
     "detail": "Like a careful homeowner with a small fixed mortgage and a jar full of Treasury bills, VeriSign never needs to beg a banker."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Exclusive internet address toll bridge",
+    "detail": "VeriSign holds the sole .com registry licence through November 30, 2030, plus the .net agreement through July 1, 2029, a Department of Commerce Cooperative Agreement, and the Root Zone Maintainer agreement through October 20, 2032."
+   },
+   {
+    "point": "Deep network switching barriers",
+    "detail": "Millions of websites, email systems, and online stores depend on .com and .net addresses, creating powerful network effects and high switching costs that protect the franchise."
+   },
+   {
+    "point": "Rising prices with growing volume",
+    "detail": "Even after raising .com wholesale fees 7% to $10.26 and .net fees 10% to $10.91 in 2024, the domain base grew 2.6% to 173.5 million in 2025 with 41.7 million new registrations."
+   },
+   {
+    "point": "Sticky renewals and upfront cash",
+    "detail": "Renewal rates rose to 75.4% in the third quarter of 2025 from 72.2% a year earlier, while customers pay one to ten years ahead, with $934.7 million of prior advance payments recognized in 2025."
+   },
+   {
+    "point": "Customers fund the entire operation",
+    "detail": "Because upfront customer payments kept invested capital (debt plus equity minus cash) negative in all ten years alongside positive operating profit, return on invested capital could not be compared with peers."
+   },
+   {
+    "point": "Missing peer market share data",
+    "detail": "Revenue share and rank against public competitors could not be determined from the available peer data, though contract exclusivity, rising retention, pricing gains, and ten years of customer funding already demonstrate a strong competitive position."
+   },
+   {
+    "point": "Key suppliers and authority fees",
+    "detail": "Operations rely on internet authorities receiving fees of $0.2575 per .com, $0.75 per .net, and $0.25 per .name registration, alongside data center, hardware, software, and regional internet registry providers."
+   },
+   {
+    "point": "Gross margins far above peers",
+    "detail": "VeriSign's ten-year average gross margin, or sales left after direct costs, is 85.5%, beating the 71.3% middle peer and 77% top-quarter mark across 19 peers and showing scarce competition."
+   },
+   {
+    "point": "Margins expanding while rivals lag",
+    "detail": "In 2025 gross margin reached 88.2%, expanding 2.6 percentage points above its ten-year average and beating the middle peer's 1.8 percentage point expansion among 19 peers, though trailing the top quarter's 3.4 percentage point gain."
+   },
+   {
+    "point": "Unmatched operating profitability",
+    "detail": "Over ten years, operating margin, or profit before interest and taxes as a share of sales, averaged 64.9%, beating every one of 20 peers where the middle peer lost 0.2% and the top quarter made 7.4%."
+   },
+   {
+    "point": "Distributor concentration without end-user risk",
+    "detail": "Although VeriSign's largest registrar, or domain-reseller, customer supplied 31% of revenue in 2025 and 32% in 2024 and 2023, the financial statements note that end users would transfer to other registrars if it left."
+   },
+   {
+    "point": "Cyber, regulatory, and cap risks",
+    "detail": "The risk section warns of cyber-attacks, data center concentration, international rules, and .com price caps of 7% in four of six years, while long-term demand could face pressure from apps, social media, and artificial intelligence."
+   },
+   {
+    "point": "A toll bridge paid ahead",
+    "detail": "A business that collects tolls years before the cars cross, and still raises the fare without losing traffic, is about as durable a toll bridge as the internet offers."
    }
   ]
  },
