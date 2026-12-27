@@ -593,6 +593,7 @@ def hold_back(tests, path):
                     holder["held"] = "unchecked"
         return True
     out = {k for k, v in _pl.held_back(path).items() if k in st and v.get("sha") == _pl._sha(st[k])}
+    flagged = set(out)
     out |= waiting   # new or changed lines no AI has checked yet wait; what an AI checked is shown
     ai = set(out)
     out |= {k for k, t in st.items() if _pl.claim_problems(t, facts)}
@@ -624,7 +625,10 @@ def hold_back(tests, path):
             i = int(bits[3])
             if 0 <= i < len(holder.get("long") or []):
                 holder["long"] = holder["long"][:i] + holder["long"][i + 1:]
-        holder["held"] = True
+        # why it was left out, for the note under it: proven or flagged wrong (True), only waiting for its check, or both
+        why = "waiting" if sid in waiting and sid not in flagged and not _pl.claim_problems(st[sid], facts) else True
+        was = holder.get("held")
+        holder["held"] = why if not was or was == why else "both"
     return summary
 
 

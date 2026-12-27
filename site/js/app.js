@@ -1152,8 +1152,10 @@ function srcItems(list) {
 }
 const srcFold = list => { const it = srcItems(list); return it.length ? `<details class="src-d"><summary><span class="src-h">${it.length > 1 ? "Sources" : "Source"}</span> <span class="src-n">(${it.length} ${it.length > 1 ? "documents" : "document"})</span></summary><ol>${it.map(x => `<li>${x}</li>`).join("")}</ol></details>` : ""; };
 // A point the fact check found at odds with the figures, the company's own account or another bot is left out, and the box says so.
+const WAITS = "A point here is waiting for its fact check, so it isn&#39;t shown yet.", WRONG = "A point here was left out because it did not match the company&#39;s figures or filings.";
 const heldNote = b => b.held === "unchecked" ? '<p class="note">This write-up is waiting for its fact check against the company&#39;s figures, so it isn&#39;t shown yet.</p>'
-  : b.held ? '<p class="note">A point here was left out because it did not match the company&#39;s figures or filings.</p>' : "";
+  : b.held === "waiting" ? `<p class="note">${WAITS}</p>` : b.held === "both" ? `<p class="note">${WRONG} ${WAITS.replace("A point", "Another")}</p>`
+  : b.held ? `<p class="note">${WRONG}</p>` : "";
 const noMd = t => String(t || "").replace(/\*\*|__/g, "");   // a model's markdown bold never shows as asterisks
 const longList = L => (L || []).length ? `<ul class="long">${L.map(x => `<li><b>${esc(noMd(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(noMd(x.detail))}</li>`).join("")}</ul>` : "";
 // A formatted block (the format pass): a short lead line, then bullets. Raw blocks of text never reach the page.

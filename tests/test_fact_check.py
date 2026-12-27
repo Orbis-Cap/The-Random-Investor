@@ -218,6 +218,7 @@ def test_a_rewritten_heading_waits_alone_for_its_check(tmp_path, monkeypatch):
     assert len(tests["economics"]["bots"][0]["long"]) == len(d["long"]["economics"]) - 1      # only the new line waits
     assert len(tests["moat"]["bots"][0]["long"]) == len(d["long"]["moat"]) - 1               # the flagged line stays out
     assert tests["understand"]["bots"][0]["long"] == d["long"]["understand"] and tests["understand"]["bots"][0].get("plain")
+    assert tests["economics"]["bots"][0]["held"] == "waiting" and tests["moat"]["bots"][0]["held"] is True   # the right note under each
 
 
 def test_a_heading_keeps_its_true_sentences():
