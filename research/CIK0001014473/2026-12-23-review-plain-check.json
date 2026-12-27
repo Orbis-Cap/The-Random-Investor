@@ -1,27 +1,187 @@
 {
  "source": "research/CIK0001014473/2026-12-23-review.json",
- "written": "2026-12-27T09:01Z",
- "checked_by": null,
+ "written": "2026-12-27T23:25Z",
+ "checked_by": "gemini:gemini-4-hydrogen",
  "statements": 255,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
- "flagged": {},
+ "flagged": {
+  "plain.management.short": {
+   "why": "It states that VeriSign bought back $858.6 million of shares in 2025, whereas the figures show 2025 buybacks of $881.6 million.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "937d6585cba41c16"
+  },
+  "buffett.understand.long.4": {
+   "why": "It states 2025 cost figures of $244.6 million for compensation, $50.2 million for equipment and software, $47.8 million for registry fees, and $92.1 million for other costs, which do not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "effdbb1f38c8d5c9"
+  },
+  "buffett.moat.short": {
+   "why": "It says VeriSign raises prices while growing volume, omitting that the domain base dipped 2% in 2024 after the price increases (as noted in [plain.moat.long.1] and [buffett.management.long.9]) before rebounding in 2025.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "33e43a481b4f4ce5"
+  },
+  "buffett.moat.long.0": {
+   "why": "It states that the .net agreement runs through July 1, 2029, which contradicts [mechanical.understand.long.7] saying .net runs through June 30, 2029, and neither the figures nor the business description settles the exact date.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "df43f17c02b6d160"
+  },
+  "buffett.moat.long.2": {
+   "why": "It says the domain base grew 2.6% to 173.5 million in 2025 even after 2024 fee increases, omitting that the domain base dipped 2% in 2024 (as shown in [plain.moat.long.1] and [buffett.management.long.9]) before rebounding in 2025.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "ff94ad1776963902"
+  },
+  "buffett.moat.long.6": {
+   "why": "It states fee rates of $0.75 per .net and $0.25 per .name registration, which are not in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "90a88db17823d90a"
+  },
+  "buffett.moat.long.10": {
+   "why": "It states that VeriSign's largest registrar customer supplied 32% of revenue in 2024 and 2023, which is not in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "7333d1b60b35848d"
+  },
+  "buffett.management.long.1": {
+   "why": "It names competitor Afilias as the party behind the .web arbitration against ICANN, which is not in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "5168fd74e09f7197"
+  },
+  "buffett.management.long.4": {
+   "why": "It states that VeriSign retired 6.6 million shares in 2024 and had $1.1 billion left authorized for buybacks, which do not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "9c61ae218cdde673"
+  },
+  "buffett.management.long.5": {
+   "why": "It states a dividend increase to $0.81 per share on February 3, 2026, which do not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "47c3c057e409f8af"
+  },
+  "buffett.management.long.6": {
+   "why": "It states that actual realized CEO pay fell from $13.3 million to $6.6 million in 2022 before reaching $24.2 million in 2025, which do not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "514d00005cacab87"
+  },
+  "buffett.management.long.7": {
+   "why": "It states a 93% shareholder pay approval vote alongside a pay recovery policy and hedging and pledging bans, which do not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "e8d003e8767b2094"
+  },
+  "buffett.management.long.9": {
+   "why": "It states that the domain base dipped from 172.7 million to 169.0 million in 2024, numbers that do not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "4de882ec3c2fc9a2"
+  },
+  "buffett.balance.long.4": {
+   "why": "It splits the $580.5 million liquidity total into $307.9 million cash and $272.6 million short-term U.S. Treasuries, a breakdown that does not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "5332607fd1899475"
+  },
+  "buffett.balance.long.5": {
+   "why": "It states that $500.0 million of 2025 notes were retired on March 31, 2025, a note amount and exact day that do not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "5ef7ebac9d474f6f"
+  },
+  "mechanical.understand.long.7": {
+   "why": "It states that the .net agreement runs through June 30, 2029, which contradicts [buffett.moat.long.0] saying .net runs through July 1, 2029, and neither the figures nor the business description settles the exact date.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "1ef78e8dc388f71f"
+  },
+  "mechanical.moat.long.1": {
+   "why": "It says .net fees rose from $9.92 to $10.91 under a 7% contractual cap (and gives dates and prior prices not in any other source), whereas $9.92 to $10.91 is a 10% increase and [buffett.predict.long.4] and [mechanical.predict.long.8] show .net has a 10% cap while 7% applies to .com.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "65da941319f12099"
+  },
+  "mechanical.moat.long.2": {
+   "why": "It states that prior new registrations were 37.4 million, a figure that does not appear in the figures, the business description, or any other statement.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "a12162da40f88c49"
+  },
+  "mechanical.management.long.4": {
+   "why": "It states that 2025 share repurchases cost $858.6 million (and cites an unsupported $252.42 average price), whereas the figures show 2025 buybacks of $881.6 million.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "ddd453d5cd44fd1c"
+  },
+  "review.moat.short": {
+   "why": "It says VeriSign pushed through .com and .net price increases while volumes grew, omitting that the domain base dipped 2% in 2024 after the price hikes (as noted in [plain.moat.long.1] and [buffett.management.long.9]) before rebounding in 2025.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "a7f32e9d72fec11f"
+  },
+  "review.moat.long.2": {
+   "why": "It says VeriSign raised .com prices 7% and .net prices 10% while still growing volume, omitting that the domain base dipped 2% in 2024 after the price hikes (as noted in [plain.moat.long.1] and [buffett.management.long.9]) before rebounding in 2025.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "99fc416f841de056"
+  },
+  "review.economics.long.8": {
+   "why": "It says 0% debt funding shows cash returned to owners came strictly from operations, omitting that five-year payouts ($5.0 billion) exceeded five-year owner earnings ($3.9 billion) in the figures and drew down existing cash reserves.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "e5b8481ecbbeb9e8"
+  }
+ },
  "rewrite": {
+  "plain.management": [
+   "Pass. VeriSign keeps clean books, avoids flashy acquisitions, and hands surplus cash back to owners. In 2025 it bought back $858.6 million of shares and paid $215.2 million in dividends while making n -> It states that VeriSign bought back $858.6 million of shares in 2025, whereas the figures show 2025 buybacks of $881.6 million."
+  ],
+  "buffett.understand": [
+   "Single segment expense breakdown: In 2025, one operating segment had $535.6 million in costs: $244.6 million compensation, $69.7 million stock pay, $50.2 million equipment and software, $47.8 million  -> It states 2025 cost figures of $244.6 million for compensation, $50.2 million for equipment and software, $47.8 million for registry fees, and $92.1 million for other costs, which do not appear in the figures, the business description, or any other statement."
+  ],
+  "buffett.moat": [
+   "Pass. Exclusive registry contracts, high switching costs, and unmatched margins protect a wide economic castle. VeriSign holds the sole .com licence through November 30, 2030, collects cash upfront, a -> It says VeriSign raises prices while growing volume, omitting that the domain base dipped 2% in 2024 after the price increases (as noted in [plain.moat.long.1] and [buffett.management.long.9]) before rebounding in 2025.",
+   "Exclusive internet address toll bridge: VeriSign holds the sole .com registry licence through November 30, 2030, plus the .net agreement through July 1, 2029, a Department of Commerce Cooperative Agre -> It states that the .net agreement runs through July 1, 2029, which contradicts [mechanical.understand.long.7] saying .net runs through June 30, 2029, and neither the figures nor the business description settles the exact date.",
+   "Rising prices with growing volume: Even after raising .com wholesale fees 7% to $10.26 and .net fees 10% to $10.91 in 2024, the domain base grew 2.6% to 173.5 million in 2025 with 41.7 million new reg -> It says the domain base grew 2.6% to 173.5 million in 2025 even after 2024 fee increases, omitting that the domain base dipped 2% in 2024 (as shown in [plain.moat.long.1] and [buffett.management.long.9]) before rebounding in 2025.",
+   "Key suppliers and authority fees: Operations rely on internet authorities receiving fees of $0.2575 per .com, $0.75 per .net, and $0.25 per .name registration, alongside data center, hardware, softwar -> It states fee rates of $0.75 per .net and $0.25 per .name registration, which are not in the figures, the business description, or any other statement.",
+   "Distributor concentration without end-user risk: Although VeriSign's largest registrar, or domain-reseller, customer supplied 31% of revenue in 2025 and 32% in 2024 and 2023, the financial statements  -> It states that VeriSign's largest registrar customer supplied 32% of revenue in 2024 and 2023, which is not in the figures, the business description, or any other statement."
+  ],
+  "buffett.management": [
+   "Clean legal and regulatory record: The annual report lists no regulatory enforcement actions against VeriSign or current executives, noting only ordinary claims and competitor Afilias's .web arbitrati -> It names competitor Afilias as the party behind the .web arbitration against ICANN, which is not in the figures, the business description, or any other statement.",
+   "Steady share buybacks shrink count: VeriSign repurchased $2.1 billion of stock over the latest two years, retiring 6.6 million shares in 2024 and 3.4 million in 2025 to more than offset employee stock -> It states that VeriSign retired 6.6 million shares in 2024 and had $1.1 billion left authorized for buybacks, which do not appear in the figures, the business description, or any other statement.",
+   "New and growing cash dividend: Management started a quarterly dividend in April 2025, paying $215.2 million that year before raising the payout 5.2% to $0.81 per share on February 3, 2026. -> It states a dividend increase to $0.81 per share on February 3, 2026, which do not appear in the figures, the business description, or any other statement.",
+   "Executive pay tied to returns: While reported chief executive pay grew from $10.1 million in 2021 to $15.5 million in 2025, actual realized pay fell from $13.3 million to $6.6 million in 2022 before r -> It states that actual realized CEO pay fell from $13.3 million to $6.6 million in 2022 before reaching $24.2 million in 2025, which do not appear in the figures, the business description, or any other statement.",
+   "Owner-friendly pay rules and accountability: Though chief executive grant-date pay outpaced operating income from 2021 to 2025, performance stock awards vested at just 64% of target alongside a pay re -> It states a 93% shareholder pay approval vote alongside a pay recovery policy and hedging and pledging bans, which do not appear in the figures, the business description, or any other statement.",
+   "Candid reporting on domain trends: With no bad operating years to explain away, management still openly reported the 2% domain base dip from 172.7 million to 169.0 million in 2024 before its 173.5 mil -> It states that the domain base dipped from 172.7 million to 169.0 million in 2024, numbers that do not appear in the figures, the business description, or any other statement."
+  ],
+  "buffett.balance": [
+   "Ample cash for 2027 bond maturity: Liquidity of $580.5 million ($307.9 million cash plus $272.6 million short-term U.S. Treasuries) exceeds the entire $550.0 million 4.8% bond due 2027, leaving a $200 -> It splits the $580.5 million liquidity total into $307.9 million cash and $272.6 million short-term U.S. Treasuries, a breakdown that does not appear in the figures, the business description, or any other statement.",
+   "Well-spaced long-term debt maturities: After retiring $500.0 million of 2025 notes on March 31, 2025, remaining debt sits in $750.0 million of 2.7% notes due 2031 and $500.0 million due June 2032. -> It states that $500.0 million of 2025 notes were retired on March 31, 2025, a note amount and exact day that do not appear in the figures, the business description, or any other statement."
+  ],
+  "mechanical.understand": [
+   "Active core operating contracts: Revenue comes from active agreements with renewal rights stated in the business and risk sections: .com through November 30, 2030, .net through June 30, 2029, and Root -> It states that the .net agreement runs through June 30, 2029, which contradicts [buffett.moat.long.0] saying .net runs through July 1, 2029, and neither the figures nor the business description settles the exact date."
+  ],
   "mechanical.moat": [
-   "Contractual pricing increases: VeriSign raised wholesale .com fees from $9.59 to $10.26 on September 1, 2024 and .net fees from $9.92 to $10.91 on February 1, 2024 under a 7% contractual cap. -> The statement says .net fees rose from $9.92 to $10.91 (a 10.0% increase) under a 7% contractual cap, which conflicts with buffett.predict.long.4 and mechanical.predict.long.8 showing the 7% cap applies to .com while .net has a 10% cap."
+   "Contractual pricing increases: VeriSign raised wholesale .com fees from $9.59 to $10.26 on September 1, 2024 and .net fees from $9.92 to $10.91 on February 1, 2024 under a 7% contractual cap. -> It says .net fees rose from $9.92 to $10.91 under a 7% contractual cap (and gives dates and prior prices not in any other source), whereas $9.92 to $10.91 is a 10% increase and [buffett.predict.long.4] and [mechanical.predict.long.8] show .net has a 10% cap while 7% applies to .com.",
+   "Growing domain volume and renewals: In the third quarter of 2025, the renewal rate improved to 75.4% from 72.2% a year earlier, while total managed names rose 2.6% to 173.5 million and new registratio -> It states that prior new registrations were 37.4 million, a figure that does not appear in the figures, the business description, or any other statement."
   ],
   "mechanical.management": [
-   "Transparent share buybacks: Management's discussion clearly details capital returns, showing 3.4 million shares repurchased in 2025 at an average price of $252.42 for a total cost of $858.6 million. -> The statement says 2025 share repurchases had a total cost of $858.6 million, whereas the figures report 2025 buybacks of $881.6 million."
+   "Transparent share buybacks: Management's discussion clearly details capital returns, showing 3.4 million shares repurchased in 2025 at an average price of $252.42 for a total cost of $858.6 million. -> It states that 2025 share repurchases cost $858.6 million (and cites an unsupported $252.42 average price), whereas the figures show 2025 buybacks of $881.6 million."
   ],
   "review.moat": [
-   "Pass. VeriSign holds exclusive contracts to run the .com and .net registries, backed by presumptive renewal. It pushed through .com and .net price increases while volumes grew and renewal rates climbe -> The statement says VeriSign pushed through .com and .net price increases while volumes grew, leaving out the 2.0% domain base dip in 2024 (from 172.7 million to 169.0 million) reported in buffett.moat.long.3 and buffett.management.long.9 before the 2.6% rebound in 2025.",
-   "Pricing power with growth: The company raised wholesale prices by 7% for .com and 10% for .net while still growing volume, proof that customers absorb increases without walking away. -> The statement says VeriSign raised wholesale prices by 7% for .com and 10% for .net while still growing volume, omitting the 2.0% domain base decline in 2024 reported in buffett.moat.long.3 and buffett.management.long.9 before the 2.6% rebound to 173.5 million in 2025."
+   "Pass. VeriSign holds exclusive contracts to run the .com and .net registries, backed by presumptive renewal. It pushed through .com and .net price increases while volumes grew and renewal rates climbe -> It says VeriSign pushed through .com and .net price increases while volumes grew, omitting that the domain base dipped 2% in 2024 after the price hikes (as noted in [plain.moat.long.1] and [buffett.management.long.9]) before rebounding in 2025.",
+   "Pricing power with growth: The company raised wholesale prices by 7% for .com and 10% for .net while still growing volume, proof that customers absorb increases without walking away. -> It says VeriSign raised .com prices 7% and .net prices 10% while still growing volume, omitting that the domain base dipped 2% in 2024 after the price hikes (as noted in [plain.moat.long.1] and [buffett.management.long.9]) before rebounding in 2025."
   ],
   "review.economics": [
-   "Zero debt-funded shareholder payouts: Buybacks and dividends across the latest five years were funded 0% by debt, showing that cash returned to owners came strictly from operations rather than borrowe -> The statement says five-year buybacks and dividends were funded 0% by debt and came strictly from operations, omitting that the figures show five-year payouts of $5.0 billion exceeded five-year owner earnings of $3.9 billion, so the remainder came from drawing down cash reserves (which fell from $1.2 billion in 2020 to $580.5 million in 2025)."
+   "Zero debt-funded shareholder payouts: Buybacks and dividends across the latest five years were funded 0% by debt, showing that cash returned to owners came strictly from operations rather than borrowe -> It says 0% debt funding shows cash returned to owners came strictly from operations, omitting that five-year payouts ($5.0 billion) exceeded five-year owner earnings ($3.9 billion) in the figures and drew down existing cash reserves."
   ]
  },
- "tries": 2,
- "statements_sha": "94017239c3f01700",
  "checked": {
   "plain.understand.short": "2d004b00b77fe197",
   "plain.understand.long.0": "5a790a4803e7c1ea",
@@ -41,17 +201,18 @@
   "plain.economics.long.2": "783498e018f7d837",
   "plain.economics.long.3": "b70d209f31218ce5",
   "plain.economics.long.4": "1debdfead480c09c",
-  "plain.management.short": "1bdd4b784770fcef",
-  "plain.management.long.0": "da348777ff018298",
-  "plain.management.long.1": "b250f7e65ab433f6",
-  "plain.management.long.2": "3c5c621244a887bb",
-  "plain.management.long.3": "cb90ba4c3c106d24",
-  "plain.management.long.4": "c73c87b0343b0501",
-  "plain.balance.short": "1c46887cf0c182ae",
-  "plain.balance.long.0": "62338c54037789cc",
-  "plain.balance.long.1": "0b3f6a6550d8c730",
-  "plain.balance.long.2": "67b7de003cb91f17",
-  "plain.balance.long.3": "2d34740a3cddbb1e",
+  "plain.management.short": "937d6585cba41c16",
+  "plain.management.long.0": "89c60514300cd9d8",
+  "plain.management.long.1": "9fd3540c351121bf",
+  "plain.management.long.2": "2b0beb5250a6124b",
+  "plain.management.long.3": "e519ce5e07c4cb9b",
+  "plain.management.long.4": "0e4baa9b053c745c",
+  "plain.balance.short": "c599631c602e10fe",
+  "plain.balance.long.0": "963d6da63a515929",
+  "plain.balance.long.1": "aa63a454906a72db",
+  "plain.balance.long.2": "2bbb833e62e01af9",
+  "plain.balance.long.3": "10e317859f3058d7",
+  "plain.balance.long.4": "bec13c5609bfd882",
   "plain.predict.short": "0e518ead0f17563a",
   "plain.predict.long.0": "be3ac8cef3e4bbfc",
   "plain.predict.long.1": "bee7c496a3ac6277",
@@ -75,19 +236,20 @@
   "buffett.understand.long.8": "283fbfa749c1156c",
   "buffett.understand.long.9": "a1d5031e1200a038",
   "buffett.understand.long.10": "585bd9566bd38107",
-  "buffett.moat.short": "85bcc825dcee40b7",
-  "buffett.moat.long.0": "63c4d3c8fee64bdf",
-  "buffett.moat.long.1": "8cc9d682ec613f5d",
-  "buffett.moat.long.2": "446309f665ee4d09",
-  "buffett.moat.long.3": "cc4df6407c2ff394",
-  "buffett.moat.long.4": "d5c15e33fad4b6ee",
-  "buffett.moat.long.5": "75b489eb1303b236",
-  "buffett.moat.long.6": "3ff11be16e873b77",
-  "buffett.moat.long.7": "2406f0a5c7a8992a",
-  "buffett.moat.long.8": "c3e0b5a26c4b74a6",
-  "buffett.moat.long.9": "49fa8423c0ee2eb9",
-  "buffett.moat.long.10": "39b6f5c285befba8",
-  "buffett.moat.long.11": "daa8cd816cebce3b",
+  "buffett.moat.short": "33e43a481b4f4ce5",
+  "buffett.moat.long.0": "df43f17c02b6d160",
+  "buffett.moat.long.1": "8b375a6ff748c5f5",
+  "buffett.moat.long.2": "ff94ad1776963902",
+  "buffett.moat.long.3": "60f1fa028b1e9025",
+  "buffett.moat.long.4": "43ef221a5e2ff2eb",
+  "buffett.moat.long.5": "873b9b75bf1f43d9",
+  "buffett.moat.long.6": "90a88db17823d90a",
+  "buffett.moat.long.7": "e922c6f1f37fd743",
+  "buffett.moat.long.8": "bab5182e8507ca5a",
+  "buffett.moat.long.9": "846e88aa00734aee",
+  "buffett.moat.long.10": "7333d1b60b35848d",
+  "buffett.moat.long.11": "550e256efa892ac0",
+  "buffett.moat.long.12": "fe3b0c205d96387a",
   "buffett.economics.short": "47c4a4bcb9fa7c91",
   "buffett.economics.long.0": "e7c1d0075d0a32bf",
   "buffett.economics.long.1": "e1dd001fd0c9f631",
@@ -146,6 +308,19 @@
   "mechanical.understand.long.10": "a70cb07b1976a8c5",
   "mechanical.understand.long.11": "73c8f2f9340ec6a5",
   "mechanical.understand.long.12": "b0b5b33ad1cf2e1a",
+  "mechanical.moat.short": "a7a19b24866229ac",
+  "mechanical.moat.long.0": "67c812df15036439",
+  "mechanical.moat.long.1": "65da941319f12099",
+  "mechanical.moat.long.2": "a12162da40f88c49",
+  "mechanical.moat.long.3": "30120fd52b834a63",
+  "mechanical.moat.long.4": "a32deaf9cef4e47a",
+  "mechanical.moat.long.5": "17ac144126e87ae0",
+  "mechanical.moat.long.6": "0e6a0e523ef9054e",
+  "mechanical.moat.long.7": "995282fb8f70d000",
+  "mechanical.moat.long.8": "fb652665f579d529",
+  "mechanical.moat.long.9": "b7632bf3f4d7c02f",
+  "mechanical.moat.long.10": "76faf099a334ae19",
+  "mechanical.moat.long.11": "9e731a6f534608ee",
   "mechanical.economics.short": "f3daf4ee511cca97",
   "mechanical.economics.long.0": "95eeb39943fd533d",
   "mechanical.economics.long.1": "611c51a1210d0d44",
@@ -161,6 +336,17 @@
   "mechanical.economics.long.11": "da00d57ffcf30927",
   "mechanical.economics.long.12": "f5b819fe2f456a9e",
   "mechanical.economics.long.13": "c182a54c4238ae0b",
+  "mechanical.management.short": "40a7d5d630bbf863",
+  "mechanical.management.long.0": "dfe6e08dfc21862d",
+  "mechanical.management.long.1": "68c624baa2a3a1c3",
+  "mechanical.management.long.2": "11680a6642bf9139",
+  "mechanical.management.long.3": "a3a2707da144ec72",
+  "mechanical.management.long.4": "ddd453d5cd44fd1c",
+  "mechanical.management.long.5": "c41e94d587cf78b4",
+  "mechanical.management.long.6": "636860b10e0fe1a0",
+  "mechanical.management.long.7": "4d32f20ccc89d576",
+  "mechanical.management.long.8": "e02196749101c7f7",
+  "mechanical.management.long.9": "713a7fa2f59e728b",
   "mechanical.balance.short": "9e53bb67422b8550",
   "mechanical.balance.long.0": "177f3861ffb4aa59",
   "mechanical.balance.long.1": "17fe5c71712df219",
@@ -191,6 +377,31 @@
   "review.understand.long.5": "c78fd06696abc397",
   "review.understand.long.6": "d0be2b3db574252d",
   "review.understand.long.7": "f2eaa2f59fb4ce1b",
+  "review.moat.short": "a7f32e9d72fec11f",
+  "review.moat.long.0": "cc42b772859eef25",
+  "review.moat.long.1": "abceadf7d551aff7",
+  "review.moat.long.2": "99fc416f841de056",
+  "review.moat.long.3": "69b1ba6e205758dd",
+  "review.moat.long.4": "3ffda20ba2bfe0c8",
+  "review.moat.long.5": "103583b8e01284a9",
+  "review.moat.long.6": "808bfa216da6c2e6",
+  "review.moat.long.7": "ba54b503134859d0",
+  "review.moat.long.8": "b91059da02787ed7",
+  "review.moat.long.9": "b6f2b71bf17fb6c3",
+  "review.moat.long.10": "fe0e5d4a9a2ae8c7",
+  "review.moat.long.11": "710c58743582ad60",
+  "review.economics.short": "a1acc066d52c843d",
+  "review.economics.long.0": "378bf78795cbee54",
+  "review.economics.long.1": "6f4632b0b1164370",
+  "review.economics.long.2": "3056397e3bce533b",
+  "review.economics.long.3": "1872e3a3f33015d5",
+  "review.economics.long.4": "914abdb7fbf597be",
+  "review.economics.long.5": "9a0b6db16c78604e",
+  "review.economics.long.6": "e0dcb3478c29605d",
+  "review.economics.long.7": "28beed14bd1fa97a",
+  "review.economics.long.8": "e5b8481ecbbeb9e8",
+  "review.economics.long.9": "a4b332616bb84d60",
+  "review.economics.long.10": "654de55a8baf188c",
   "review.management.short": "ca66e8b85efb16b6",
   "review.management.long.0": "6a19d15cbe5d2056",
   "review.management.long.1": "fcb2d161a1f9b0e0",
@@ -228,5 +439,6 @@
   "review.predict.long.8": "894ba3c7beaf7f58",
   "review.predict.long.9": "5f958ca2c96ea762"
  },
- "note_restored": "checked: the statements Gemini (gemini-4-hydrogen) read at 08:58 UTC 27 Dec, from the write-ups as they stood then; the four headings it sent back are left out because which of their lines it flagged was not saved."
+ "tries": 3,
+ "statements_sha": "94017239c3f01700"
 }

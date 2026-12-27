@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001014473/2026-12-23-review.json",
  "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-27T23:18Z",
+ "written": "2026-12-27T23:25Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
@@ -9,8 +9,8 @@
   "understand": "Pass. VeriSign runs one simple internet address directory where middlemen pay annual fees to keep .com and .net websites listed. Revenue depends on new addresses, renewals, and regulated price steps, with costs of just 32.3% of sales. It reads like a city phone book where every shop must renew its listing to stay open.",
   "moat": "Pass. Exclusive contracts to run the internet's main directories keep rivals locked outside the gate. Over ten years, gross profit left after direct costs averaged 85.5%, beating peers at 71.3%. It works like a private toll bridge where travellers gladly pay years ahead of the trip.",
   "economics": "Pass. VeriSign turns almost every dollar of profit into spendable cash while needing very little reinvestment. Over ten years, profits averaged 38.7% of total assets, while typical rivals lost money. It resembles a prize orchard that delivers bigger harvests each autumn without needing fresh land.",
-  "management": "Pass. VeriSign keeps clean books, avoids flashy acquisitions, and hands surplus cash back to owners. In 2025 it bought back $858.6 million of shares and paid $215.2 million in dividends while making no acquisitions. Like a steady shopkeeper who skips risky side ventures to hand out the profits, management sticks to its craft.",
-  "balance": "Pass. VeriSign carries modest debt and holds enough cash and Treasury securities to pay its next maturing bond outright. Net debt equals 1.5 years of owner earnings, the cash left for owners yearly, and profit covers interest 14.6 times. Like a cautious homeowner with a small fixed mortgage and a full rainy-day jar, it never needs to beg bankers for help."
+  "balance": "Pass. VeriSign carries modest debt and holds enough cash and Treasury securities to pay its next maturing bond outright. Net debt equals 1.5 years of owner earnings, the cash left for owners yearly, and profit covers interest 14.6 times. Like a cautious homeowner with a small fixed mortgage and a full rainy-day jar, it never needs to beg bankers for help.",
+  "management": "Pass. VeriSign keeps clean books, avoids flashy acquisitions, and sends surplus cash back to owners. It bought back $2.1 billion of shares over two years and paid $215.2 million in dividends, without making a single deal. Like a steady landlord who mails the rent checks instead of buying a nightclub, management leaves well enough alone."
  },
  "tags": {
   "moat": "A prepaid toll bridge.",
@@ -115,28 +115,6 @@
     "detail": "Operating margins averaged 64.9% over ten years while typical rivals lost 0.2%, like the only ferry across a wide river."
    }
   ],
-  "management": [
-   {
-    "point": "Spotless financial reporting",
-    "detail": "VeriSign posted zero accounting restatements, received clean internal-control sign-offs from its auditor, and reported standard profits without adjusted gimmicks."
-   },
-   {
-    "point": "Generous two-year buybacks",
-    "detail": "Over the latest two years, management repurchased $2.1 billion of stock, shrinking the share count and offsetting employee stock grants."
-   },
-   {
-    "point": "Modest insider selling",
-    "detail": "Officers and directors sold just 0.3% of diluted shares on the open market, and every insider kept more shares than sold."
-   },
-   {
-    "point": "Pay tied to results",
-    "detail": "CEO grant pay grew faster than operating profit from 2021 to 2025, yet performance awards paid out at just 64% of target."
-   },
-   {
-    "point": "No shiny side bets",
-    "detail": "By sticking to internal work since its last purchase in 2008, management spared owners the usual pricey software takeover hangover."
-   }
-  ],
   "balance": [
    {
     "point": "Cash covers 2027 maturity",
@@ -157,6 +135,24 @@
    {
     "point": "Long-dated fixed borrowing",
     "detail": "With bonds pushed out to 2031 and June 2032, the treasury desk can sleep soundly through stormy credit markets."
+   }
+  ],
+  "management": [
+   {
+    "point": "Clean books and controls",
+    "detail": "The annual report uses standard accounting with zero restatements, effective controls confirmed by its auditor, and no regulator enforcement actions."
+   },
+   {
+    "point": "Shrinking the share count",
+    "detail": "Buybacks more than offset employee stock awards with $1.1 billion still authorized, and the quarterly dividend rose 5.2% on February 3, 2026."
+   },
+   {
+    "point": "Insider alignment and pay",
+    "detail": "Insiders sold just 0.3% of shares, and while granted chief executive pay outpaced operating profit, realized pay tracked shareholder returns."
+   },
+   {
+    "point": "No empire-building itch",
+    "detail": "Without an acquisition since 2008, these stewards keep their hands out of the cookie jar and let the core business compound."
    }
   ]
  },
