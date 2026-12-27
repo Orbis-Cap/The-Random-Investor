@@ -583,7 +583,8 @@ def hold_back(tests, path):
     except (OSError, ValueError):
         return False
     facts = _pl.facts_for(path)
-    if _pl.check_state(path) == "unchecked":   # not fact-checked yet: none of it is shown until it is
+    waiting = _pl.unchecked_ids(path) if _pl.check_state(path) == "unchecked" else set()
+    if waiting is None:   # not fact-checked yet, and the check can't tell which lines: none of it is shown until it is
         for t in tests.values():
             for holder in [t] + t.get("bots", []) + ([t["review_bot"]] if t.get("review_bot") else []):
                 if holder.get("plain") or holder.get("long") or holder.get("working_f"):
@@ -592,6 +593,7 @@ def hold_back(tests, path):
                     holder["held"] = "unchecked"
         return True
     out = {k for k, v in _pl.held_back(path).items() if k in st and v.get("sha") == _pl._sha(st[k])}
+    out |= waiting   # new or changed lines no AI has checked yet wait; what an AI checked is shown
     ai = set(out)
     out |= {k for k, t in st.items() if _pl.claim_problems(t, facts)}
     summary = False
@@ -1206,7 +1208,8 @@ def card_lines(ver):
             now = {x["id"]: x["text"] for x in _plain.statements(src)}
             held = {k for k, v in _plain.held_back(src).items() if k in now and v.get("sha") == _plain._sha(now[k])}
             if _plain.check_state(src) == "unchecked":
-                held |= {f"plain.{k}.short" for k in TEST_KEYS} | {"unchecked"}
+                waiting = _plain.unchecked_ids(src)
+                held |= ({f"plain.{k}.short" for k in TEST_KEYS} | {"unchecked"}) if waiting is None else waiting
         except (OSError, ValueError):
             now = {}
         facts = _plain.facts_for(src)

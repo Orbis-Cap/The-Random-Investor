@@ -1569,15 +1569,24 @@ def fact_check(path, name=None):
                 flagged.setdefault(x["id"], dict(why=str(x["why"]).strip()[:600], kind=str(x.get("kind", ""))[:20], by=spec))
         by = spec
         break
-    if not by:   # no AI answered: an AI's check of these very statements is never replaced by a rule-only one (VeriSign, 26 Dec)
-        try:
-            prev = json.load(open(check_file(path), encoding="utf-8"))
-        except (OSError, ValueError):
-            prev = {}
+    text_of = {s["id"]: s["text"] for s in st}
+    try:
+        prev = json.load(open(check_file(path), encoding="utf-8"))
+    except (OSError, ValueError):
+        prev = {}
+    if by:   # every statement an AI has read, by its text: what is unchanged later still counts as checked
+        checked = {k: _sha(t) for k, t in text_of.items()}
+    else:
+        # no AI answered: an AI's check of these very statements is never replaced by a rule-only one (VeriSign, 26 Dec)
         if prev.get("checked_by") and prev.get("statements_sha") == check_key(path):
             print(f"fact check: no AI answered; the check by {prev['checked_by']} of these same statements stands", flush=True)
             return {}
-    text_of = {s["id"]: s["text"] for s in st}
+        # what an AI checked earlier and is unchanged stays checked, and its flags on unchanged text stand; only the new or
+        # changed statements wait for an AI (27 Dec: one rewritten heading no longer hides the whole page)
+        checked = {k: v for k, v in (prev.get("checked") or {}).items() if k in text_of and _sha(text_of[k]) == v}
+        for k, v in (prev.get("flagged") or {}).items():
+            if v.get("by") != "rule" and k in text_of and v.get("sha") == _sha(text_of[k]):
+                flagged.setdefault(k, v)
     for k, v in flagged.items():
         v["sha"] = _sha(text_of[k])
     redo = {}
@@ -1588,7 +1597,8 @@ def fact_check(path, name=None):
     rewrite = {**{f"{w}.{k}": why for (w, k), why in owed(path).items()}, **{f"{w}.{k}": why for (w, k), why in redo.items()}}
     json.dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), checked_by=by,
                    statements=len(st), note="Fact check of every published statement. Flagged statements are written again; any still "
-                   "flagged is held back from the page.", flagged=flagged, rewrite=rewrite, **_edits()), open(check_file(path), "w"), indent=1, ensure_ascii=False)
+                   "flagged is held back from the page.", flagged=flagged, rewrite=rewrite, checked=checked, **_edits()),
+              open(check_file(path), "w"), indent=1, ensure_ascii=False)
     print(f"fact check: {len(st)} statements, {len(flagged)} flagged" + ("" if by else " (no AI answered; rule checks only)"), flush=True)
     for k, v in flagged.items():
         print(f"    {k}: {v['why'][:300]}", flush=True)
@@ -1753,6 +1763,20 @@ def put_back(path, was):
                 d.setdefault(part, {})[key] = v
         json.dump(d, open(fp, "w"), indent=1, ensure_ascii=False); n += 1
     return n
+
+
+def unchecked_ids(path):
+    """The statements no AI has fact-checked in their present words, or None when the check file can't tell statement by
+    statement (older files, or no AI has checked any of it): then check_state() decides for the whole page."""
+    try:
+        d = json.load(open(check_file(path), encoding="utf-8"))
+        st = statements(path)
+    except (OSError, ValueError):
+        return None
+    if not d.get("checked"):   # no AI has checked any of it yet (or an older file)
+        return None
+    ok = d.get("checked") or {}
+    return {s["id"] for s in st if ok.get(s["id"]) != _sha(s["text"])}
 
 
 def held_back(path):

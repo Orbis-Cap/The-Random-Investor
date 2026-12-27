@@ -189,6 +189,37 @@ def test_an_ai_check_stands_and_its_headings_are_written_again_on_a_busy_day(tmp
     assert json.load(open(plain.check_file(p)))["checked_by"] == first["checked_by"]
 
 
+def test_a_rewritten_heading_waits_alone_for_its_check(tmp_path, monkeypatch):
+    """27 Dec: after a rewrite, the next check found no AI, and the whole VeriSign page was hidden for one changed heading.
+    Now what an AI checked and is unchanged stays on the page, its flags stand, and only the changed lines wait."""
+    import tri
+    p = _copy(tmp_path, VRSN)
+    for fp in [plain.bot_file(p, "buffett"), p.replace(".json", "-plain.json")]:
+        d = json.load(open(fp)); d["needs_check"] = True; json.dump(d, open(fp, "w"))
+    monkeypatch.setenv("TRI_PAUSE", "0")
+    st = plain.statements(p)
+    flag = next(s for s in st if s["who"] == "buffett" and s["key"] == "moat" and ".long." in s["id"])
+    monkeypatch.setattr(plain, "_ask", lambda *a: {"problems": [{"id": flag["id"], "kind": "figures", "why": "wrong"}]})
+    plain.fact_check(p, "VeriSign")
+    assert plain.unchecked_ids(p) == set()
+    # Warren Bot's economics heading is written again, and no AI answers the next check
+    d = json.load(open(plain.bot_file(p, "buffett")))
+    d["long"]["economics"][0]["detail"] = "Cash returned to owners came from earnings and from cash on hand."
+    json.dump(d, open(plain.bot_file(p, "buffett"), "w"))
+    monkeypatch.setattr(plain, "_ask", lambda *a: 1 / 0)
+    plain.fact_check(p, "VeriSign")
+    saved = json.load(open(plain.check_file(p)))
+    assert saved["checked_by"] is None and flag["id"] in saved["flagged"]       # the AI's flag on unchanged text stands
+    assert plain.check_state(p) == "unchecked" and plain.unchecked_ids(p) == {"buffett.economics.long.0"}
+    monkeypatch.setattr(tri, "ROOT", str(tmp_path))
+    d = json.load(open(plain.bot_file(p, "buffett")))
+    tests = {k: {"bots": [dict(role="buffett", long=list(d["long"][k]), plain=d["tests"][k])]} for k in ("economics", "moat", "understand")}
+    tri.hold_back(tests, p)
+    assert len(tests["economics"]["bots"][0]["long"]) == len(d["long"]["economics"]) - 1      # only the new line waits
+    assert len(tests["moat"]["bots"][0]["long"]) == len(d["long"]["moat"]) - 1               # the flagged line stays out
+    assert tests["understand"]["bots"][0]["long"] == d["long"]["understand"] and tests["understand"]["bots"][0].get("plain")
+
+
 def test_a_heading_keeps_its_true_sentences():
     f = dict(span=10, first="2017", last="2026", sales_years=0)
     t = "Fail. The company has under 5 years of usable history, and both years were losses. There is no steady earning power to price."
