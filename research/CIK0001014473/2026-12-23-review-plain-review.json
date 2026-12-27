@@ -9,7 +9,10 @@
  "tests": {
   "understand": "Pass. VeriSign runs a single, straightforward business operating the .com and .net domain registries on recurring prepaid registrations. Profit depends on clear drivers: registration volume, renewal rates, and regulated price increases. Substantially all revenue comes from existing contracts with presumptive renewal, while the .web arbitration carries zero current revenue. An owner can expect much the same service ten years from now.",
   "balance": "Pass. VeriSign carries more net debt than cash-rich peers, yet clears the severe recession test with room to spare. Net debt sits at 1.5 years of owner earnings, while interest cover reaches 14.6 times, well ahead of the peer median. Nothing matures in the near term, and cash plus short-term Treasuries already exceeds the next bond maturity. Diluted shares fell 13.2% in recent years.",
-  "predict": "Pass. VeriSign delivered ten straight years of rising revenue and operating income, without a single revenue drop or losing year. Average operating income rose 47.1% from the opening stretch to the latest, while the typical peer dipped into the red. Its core registry contracts carry presumptive or automatic renewal, preventing a sudden cliff. Key risks involve cyber threats, operations, and regulation rather than boom-and-bust cycles."
+  "predict": "Pass. VeriSign delivered ten straight years of rising revenue and operating income, without a single revenue drop or losing year. Average operating income rose 47.1% from the opening stretch to the latest, while the typical peer dipped into the red. Its core registry contracts carry presumptive or automatic renewal, preventing a sudden cliff. Key risks involve cyber threats, operations, and regulation rather than boom-and-bust cycles.",
+  "moat": "Pass. VeriSign holds exclusive contracts to run the .com and .net registries, backed by presumptive renewal. It pushed through .com and .net price increases while volumes grew and renewal rates climbed to 75.4%. Average gross margin over the decade hit 85.5%, far above the peer median of 71.3%, and improved rather than slipped. No disclosed risk suggests a new technology will replace its core directory.",
+  "economics": "Pass. Because buybacks pushed equity negative, return on assets replaces equity-based ratios. VeriSign averaged a 38.7% return on assets across the decade, ranking above every peer and never dipping below the peer median. Owner earnings stayed positive in every year, and cash conversion kept pace with net income. Stock-based pay absorbed just 7.7% of owner earnings, and debt funded 0% of recent payouts.",
+  "management": "Pass. The governance and accounting record shows no restatements, no material control weaknesses, no big write-downs, and no questionable related-party deals. Management made zero acquisitions in five years, explained its buybacks and new dividend clearly, and avoided recurring adjusted-profit headlines. Pay ties to operating income growth and shareholder returns, with ownership rules in place. Insider selling stayed modest at 0.3% of shares."
  },
  "long": {
   "understand": [
@@ -124,6 +127,160 @@
    {
     "point": "Steady tortoise outlasts flashy hares",
     "detail": "Growing sales at 4.2% a year may look unhurried beside peers at 13.0%, yet ten straight years without a loss or revenue dip is the kind of dullness an owner can live with."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Exclusive registry contracts",
+    "detail": "VeriSign holds the exclusive license to operate the .com and .net internet registries under long-term agreements carrying presumptive renewal, running through 2029, 2030, and 2032."
+   },
+   {
+    "point": "Rising customer renewal rates",
+    "detail": "Renewal rates climbed from 72.2% to 75.4%, showing that domain owners keep paying year after year rather than abandoning their established web addresses."
+   },
+   {
+    "point": "Pricing power with growth",
+    "detail": "The company raised wholesale prices by 7% for .com and 10% for .net while still growing volume, proof that customers absorb increases without walking away."
+   },
+   {
+    "point": "Funded by its customers",
+    "detail": "Net invested capital, meaning debt plus equity minus cash, stayed negative for ten straight years because customers pay upfront before services are delivered."
+   },
+   {
+    "point": "Gross margin beats peers",
+    "detail": "Gross margin, the share of sales left after direct costs, averaged 85.5% over ten years, topping the peer median of 71.3% and top quarter of 77% at the 89th percentile."
+   },
+   {
+    "point": "Margin widened instead of slipping",
+    "detail": "Rather than eroding, gross margin improved 2.6 percentage points versus its ten-year average, beating the peer median gain of 1.8 points, while peer quartiles spanned a 3.4-point gain to a 0.7-point dip."
+   },
+   {
+    "point": "Wide operating margin gap",
+    "detail": "Operating margin, profit left after day-to-day costs, averaged 65% over ten years, while the peer median sat at negative 0.2% and the top quarter reached 7.4%."
+   },
+   {
+    "point": "Peer margin spread context",
+    "detail": "For context, the weakest quarter of peers averaged 49% gross margin and negative 27% operating margin, underlining how unusual VeriSign's cost structure is."
+   },
+   {
+    "point": "Missing data noted",
+    "detail": "Market share figures and years of return on invested capital above peers were not found, leaving minor gaps that do not weaken its four other strengths."
+   },
+   {
+    "point": "Largest registrar not a threat",
+    "detail": "One registrar accounts for 31% of revenue, yet end customers own their domains and would transfer them elsewhere, limiting that middleman's bargaining power."
+   },
+   {
+    "point": "No core replacement risk",
+    "detail": "The risk section highlights cyber threats, pricing caps, and regulation, with no mention of any technology likely to replace the Domain Name System, the internet's address book."
+   },
+   {
+    "point": "A sturdy fence around renewals",
+    "detail": "When customers send their money before the year begins and line up again next year after a price bump, the fence around the yard is sturdy."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Why asset returns were used",
+    "detail": "Return on equity, return on invested capital, and return on tangible equity are not meaningful here because buybacks left equity negative and customers fund operations, so return on assets serves as the fallback."
+   },
+   {
+    "point": "Peer figures on unused ratios",
+    "detail": "Among peers, median return on equity was negative 5.2%, median return on invested capital was 0.1%, and median return on tangible equity was negative 1.3%, with top quarters at 5.2%, 8.9%, and 14%."
+   },
+   {
+    "point": "Unmatched return on assets",
+    "detail": "Return on assets, meaning profit divided by total assets, averaged 38.7% over ten years, placing in the 100th percentile far above the peer median of negative 0.9%, bottom quarter of negative 6%, and top quarter of 1.6%."
+   },
+   {
+    "point": "Zero years below peer median",
+    "detail": "In all ten years examined, VeriSign never once let its return on assets slip below the peer median, showing consistent earning power while requiring minimal physical capital."
+   },
+   {
+    "point": "Consistent owner earnings every year",
+    "detail": "Owner earnings, the cash owners could take out each year, stayed positive in all ten years, beating the peer median of 28.6%, bottom quarter of 18%, and top quarter of 87%."
+   },
+   {
+    "point": "Real profits without one-off boosts",
+    "detail": "No one-time gain exceeded 10% of net income, as the 2020 tax benefit was only 7.9%, and the business recorded zero losing years across the latest five years."
+   },
+   {
+    "point": "Solid cash conversion ratio",
+    "detail": "Cash conversion, owner earnings divided by net income over five years, stood at 1.0 times, slightly below the peer bottom quarter of 1.1, median of 1.5, and top quarter of 1.7, yet comfortably above 0.5 times."
+   },
+   {
+    "point": "Modest employee stock pay",
+    "detail": "Stock-based pay, a real cost that dilutes owners, consumed only 7.7% of owner earnings over five years, far lighter than the peer median of 58%, bottom quarter of 24%, and top quarter of 210%."
+   },
+   {
+    "point": "Zero debt-funded shareholder payouts",
+    "detail": "Buybacks and dividends across the latest five years were funded 0% by debt, showing that cash returned to owners came strictly from operations rather than borrowed money."
+   },
+   {
+    "point": "Bottom quarters for peer context",
+    "detail": "For additional peer context, the bottom quarter of competitors recorded negative 23% return on equity, negative 22% return on invested capital, and negative 14% return on tangible equity."
+   },
+   {
+    "point": "Little capital makes big rent",
+    "detail": "Most businesses must pour fresh cash into plants and machines just to stand still, while VeriSign earns heavy rent on a very small pile of assets."
+   }
+  ],
+  "management": [
+   {
+    "point": "Clean five-year accounting record",
+    "detail": "The company filed no financial restatements over the past 5 years, leaving its reported earnings free of accounting reversals."
+   },
+   {
+    "point": "Effective internal financial controls",
+    "detail": "The annual report confirms that internal controls over financial reporting remained effective with no material weaknesses uncovered."
+   },
+   {
+    "point": "Clean related-party deal record",
+    "detail": "The proxy statement reports no related-party transactions above $120k since January 2025, noting only a $100k consulting fee to a former chief financial officer below thresholds."
+   },
+   {
+    "point": "No disclosed enforcement actions",
+    "detail": "The legal section of the annual report lists no enforcement actions by the Securities and Exchange Commission and notes only arbitration involving a competitor."
+   },
+   {
+    "point": "Regulatory releases not reviewed",
+    "detail": "Outside litigation releases from the Securities and Exchange Commission were not collected for this review, so that external check remains absent from the record."
+   },
+   {
+    "point": "Pay stayed aligned with returns",
+    "detail": "The record shows no year in which chief executive officer pay rose while shareholder returns fell more than 25%, avoiding a classic red flag for owners."
+   },
+   {
+    "point": "Plain reported profit headlines",
+    "detail": "Management avoids recurring headlines built around adjusted profits, which strip out chosen costs, letting owners judge the business on standard accounting earnings."
+   },
+   {
+    "point": "No acquisitions or write-downs",
+    "detail": "The company completed zero acquisitions in 5 years, so no purchase exceeding 10% of assets suffered a write-down above 25% of its value."
+   },
+   {
+    "point": "Capital allocation matches strategy",
+    "detail": "Management's discussion explains share buybacks that offset dilution of ownership and newly started dividend payments, matching its stated strategy with no acquisitions to explain."
+   },
+   {
+    "point": "No bad result years recorded",
+    "detail": "The company recorded no bad result years requiring excuses, yet management still provides context around its performance."
+   },
+   {
+    "point": "No specific goals laid out",
+    "detail": "The filings do not lay out specific management goals beforehand, leaving owners without firm yardsticks to measure future promises against results."
+   },
+   {
+    "point": "Pay tied to per-share results",
+    "detail": "Performance share units, stock awards earned by meeting targets, track compound annual operating income growth and total shareholder return, meaning price gains plus dividends, alongside share ownership guidelines."
+   },
+   {
+    "point": "Modest insider selling activity",
+    "detail": "Insiders sold only 0.3% of shares, well below the 1% threshold for heavy selling during buybacks, while directors bought 166 shares."
+   },
+   {
+    "point": "Quiet stewardship beats loud promises",
+    "detail": "Zero acquisitions, plain profit reporting, and modest insider sales look dull beside flashy empires, yet dull books rarely hide nasty surprises for long-term owners."
    }
   ]
  },
