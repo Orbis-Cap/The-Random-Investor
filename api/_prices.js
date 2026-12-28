@@ -1,6 +1,7 @@
 // Prices for the site and the owner desk. Display only: nothing here ever writes to the record.
 // Live quotes come from a chain of sources: the first is asked for every ticker, and each next one only for what is
-// still missing. The order, and which sources the owner has permission to show in public, are in
+// still missing. In the main session a trade from an earlier day counts as missing (Tiingo's real-time feed is one
+// exchange, where a small company may not have traded today); it is kept only if no source has a newer one. The order, and which sources the owner has permission to show in public, are in
 // config/price-sources.json. A source without its key, or not signed off, is passed over on the public site; the desk's
 // look-up is only for the owner's own eyes, so there every source with a key is used.
 // Outside the main session (9:30 to 16:00 New York time) Tiingo, Finnhub and Twelve Data only repeat the official close.
@@ -123,13 +124,15 @@ export async function quotesFor(tickers, { get = fetch, cfg, forOwner = false, n
   for (const [n, out] of got) for (const t of Object.keys(out)) if (!(quotes[t]?.t >= out[t].t)) quotes[t] = { ...out[t], from: n };
   for (const n of wide) if (Object.values(quotes).some(q => q.from === n)) used.push(LIVE[n].label);
   for (const q of Object.values(quotes)) delete q.from;
+  const done = t => quotes[t] && (!main || nyDay(quotes[t].t * 1000) === nyDay(now));
   for (const n of chain.filter(n => !wide.includes(n))) {
-    const missing = tickers.filter(t => !quotes[t]);
+    const missing = tickers.filter(t => !done(t)), out = {};
     if (!missing.length) break;
-    const before = tickers.length - missing.length;
-    try { await LIVE[n].run(missing, quotes, get, now, true); }
+    try { await LIVE[n].run(missing, out, get, now, true); }
     catch (e) { console.error(`live prices: ${LIVE[n].label} has no answer (${e.status || e.name})`); }   // never the address: it can hold a key
-    if (tickers.filter(t => quotes[t]).length > before) used.push(LIVE[n].label);
+    const newer = Object.keys(out).filter(t => !(quotes[t]?.t >= out[t].t));
+    for (const t of newer) quotes[t] = out[t];
+    if (newer.length) used.push(LIVE[n].label);
   }
   return { quotes, source: used.join(", ") || null };
 }

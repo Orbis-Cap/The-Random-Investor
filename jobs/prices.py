@@ -20,7 +20,7 @@ Every step can be run again: it looks at the record first and adds only what is 
 stops the others, and a failure is reported at the end, after everything that did work has been recorded."""
 import csv, datetime as dt, io, json, os, sys, time
 import pricesources
-from common import (ROOT, get, add, add_all, closes, events, today, held, company, buy_session, issue_once, ledger,
+from common import (ROOT, get, add, add_all, closes, events, today, held, company, buy_session, trading_day, issue_once, ledger,
                     load_json, save_text)
 
 KEY = os.environ.get("TIINGO_API_KEY") or os.environ.get("PRICE_API_KEY", "")   # PRICE_API_KEY: the old name, still read
@@ -30,7 +30,8 @@ PDIR = os.path.join(ROOT, "data", "prices")
 def tiingo(ticker, start):
     """Tiingo's daily rows for a ticker from a date on: close, divCash and splitFactor for each trading day."""
     t = ticker.replace(".", "-")
-    return get(f"https://api.tiingo.com/tiingo/daily/{t}/prices?startDate={start}&token={KEY}")
+    rows = get(f"https://api.tiingo.com/tiingo/daily/{t}/prices?startDate={start}&token={KEY}")
+    return [r for r in rows if trading_day(r["date"][:10])]
 
 
 BATCH = 100   # tickers in one request
@@ -52,7 +53,7 @@ def tiingo_latest(tickers):
             continue
         for r in rows if isinstance(rows, list) else []:   # a refusal comes as {"detail": ...}
             t = name.get(str(r.get("ticker", "")).upper())
-            if t and r.get("close") and str(r.get("date", ""))[:1].isdigit():
+            if t and r.get("close") and str(r.get("date", ""))[:1].isdigit() and trading_day(r["date"][:10]):
                 out[t] = r
     return out
 
@@ -247,7 +248,7 @@ def from_backups(start0, tried):
     Only for days before today in UTC: until then Tiingo may still be on its way (it publishes and corrects closes up to
     8 PM New York time). Returns the benchmarks no source had, as text; a holding without prices is stale_check's job."""
     day = dt.date.fromisoformat(today()) - dt.timedelta(days=1)
-    while day.weekday() > 4:
+    while not trading_day(day.isoformat()):
         day -= dt.timedelta(days=1)
     target, left = day.isoformat(), []
 
