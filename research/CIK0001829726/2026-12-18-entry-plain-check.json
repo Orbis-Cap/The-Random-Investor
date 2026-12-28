@@ -1,6 +1,6 @@
 {
  "source": "research/CIK0001829726/2026-12-18-entry.json",
- "written": "2026-12-27T09:01Z",
+ "written": "2026-12-28T00:09Z",
  "checked_by": null,
  "statements": 40,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
@@ -65,6 +65,7 @@
    "Earnings base: The five-year average owner earnings of $69.7 million includes a $148 million impairment and a small reversal. -> says owner earnings include a write-down, but here they are worked out from cash (operating cash flow minus capital spending), which a write-down doesn't change"
   ]
  },
+ "checked": {},
  "tries": 0,
  "statements_sha": "0332e63577019842"
 }
