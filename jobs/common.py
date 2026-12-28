@@ -265,6 +265,32 @@ def close_hour(d):
     return 16
 
 
+CLOSED_ONCE = {"2018-12-05", "2025-01-09"}   # days of mourning: closings outside the yearly rule. Add a new one here
+
+
+def trading_day(day):
+    """Was the exchange open on this day (YYYY-MM-DD)? A price source can send a row for a holiday that only repeats the
+    close before it, and a row stored for it would pass as a close. The same rule as marketHoliday in site/js/hours.js."""
+    d = dt.date.fromisoformat(day)
+    y, wd, week = d.year, d.weekday(), (d.day + 6) // 7
+    if wd > 4 or day in CLOSED_ONCE:
+        return False
+    if wd == 0 and ((d.month, week) in ((1, 3), (2, 3), (9, 1)) or (d.month == 5 and d.day > 24)):
+        return False                                   # Martin Luther King Jr., Presidents', Labor and Memorial Day
+    if (d.month, wd, week) == (11, 3, 4):
+        return False                                   # Thanksgiving
+    for m, n in ((1, 1), (6, 19), (7, 4), (12, 25)):
+        h = dt.date(y, m, n)                           # on a Sunday it is kept on Monday, on a Saturday on Friday (not New Year's Day)
+        h += dt.timedelta(days={6: 1, 5: 0 if m == 1 else -1}.get(h.weekday(), 0))
+        if d == h and not (m == 6 and y < 2022):       # the exchange has kept Juneteenth since 2022
+            return False
+    a, b, c = y % 19, y // 100, y % 100                # Easter Sunday; Good Friday is two days before
+    k = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    q = (32 + 2 * (b % 4) + 2 * (c // 4) - k - c % 4) % 7
+    e = k + q - 7 * ((a + 11 * k + 22 * q) // 451) + 114
+    return d != dt.date(y, e // 31, e % 31 + 1) - dt.timedelta(days=2)
+
+
 def buy_session(e):
     """The one buy rule for both portfolios: the first U.S. market close after the moment the pick
     or decision became known, so nobody could have seen that price. Known before the close on a trading day: that

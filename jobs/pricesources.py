@@ -9,7 +9,7 @@ that day (never adjusted for later splits or dividends) and the dividend or spli
 
 To add a source: write its function, list it in SOURCES, and put its name in config/price-sources.json."""
 import datetime as dt, os, sys, time, urllib.parse
-from common import ROOT, get, load_json
+from common import ROOT, get, load_json, trading_day
 
 CONFIG = os.path.join(ROOT, "config", "price-sources.json")
 BROWSER = {"User-Agent": "Mozilla/5.0"}
@@ -81,7 +81,7 @@ def massive(t, start, end):
             _market[path] = get("https://api.massive.com" + path, {"Authorization": "Bearer " + env("MASSIVE_API_KEY")}).get("results") or []
         return _market[path]
     days = [shift(start, i) for i in range((dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days + 1)]
-    days = [d for d in days if dt.date.fromisoformat(d).weekday() < 5]
+    days = [d for d in days if trading_day(d)]
     if len(days) <= 6:
         closes = {d: r["c"] for d in days for r in ask(f"/v2/aggs/grouped/locale/us/market/stocks/{d}?adjusted=false") if r["T"] == t}
         who = ""
@@ -189,7 +189,7 @@ def signed_off():
 def fetch(name, ticker, start, end):
     """The source's rows, or None if it has no answer. A failure is printed, never raised: the next source is asked."""
     try:
-        return SOURCES[name][3](ticker, start, end) or None
+        return [r for r in SOURCES[name][3](ticker, start, end) if trading_day(r["date"])] or None
     except Exception as ex:   # noqa: BLE001 (any trouble with one source only means asking the next)
         print(f"  {label(name)} has no answer for {ticker} ({type(ex).__name__}: {getattr(ex, 'code', '') or str(ex)[:80]})")
         return None

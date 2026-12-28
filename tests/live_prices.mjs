@@ -20,17 +20,18 @@ const net = async (url, opt = {}) => {
 };
 
 // every holding, in a few requests, class shares included
+const noon = Date.parse("2026-12-22T17:00:00Z");
 const cfg = { live: ["tiingo", "finnhub"], history: ["tiingo"], signed_off: ["tiingo", "finnhub"] };
-let r = await quotesFor(names, { get: net, cfg });
+let r = await quotesFor(names, { get: net, cfg, now: noon });
 assert.equal(Object.keys(r.quotes).length, 451); assert.equal(asked.length, 3); assert.equal(r.source, "Tiingo");
 assert.deepEqual(r.quotes["BRK.B"], { p: 12.5, t: 1797951600 });
 // what Tiingo leaves out comes from Finnhub
 unknown = new Set([names[0], "BRK-B"]); asked.length = 0;
-r = await quotesFor(names, { get: net, cfg });
+r = await quotesFor(names, { get: net, cfg, now: noon });
 assert.equal(r.quotes["BRK.B"].p, 7); assert.equal(asked.length, 5); assert.equal(r.source, "Tiingo, Finnhub");
 // Tiingo refuses: Finnhub alone, never more than 50 requests
 refuse = true; asked.length = 0; console.error = () => {};
-r = await quotesFor(names, { get: net, cfg });
+r = await quotesFor(names, { get: net, cfg, now: noon });
 assert.equal(Object.keys(r.quotes).length, 50); assert.equal(asked.filter(u => u.includes("finnhub")).length, 50);
 refuse = false; unknown = new Set();
 
@@ -102,6 +103,20 @@ off = new Set(["tiingo"]); r = await chain();
 assert.equal(r.quotes.THIN.p, PRICE.finnhub, "a week-old trade isn't a live price"); assert.equal(r.source, "Alpaca, Finnhub");
 delayed = true; r = await chain(); delayed = false;
 assert.equal(r.source, "Alpaca", "what one exchange lacks is read from Alpaca's 15-minute whole-market feed");
+// a small company whose last trade on Tiingo's one exchange is from an earlier day: the next sources are asked for it, and
+// that old trade is kept only when nobody has a newer one
+{
+  const old = { ticker: "thin", tngoLast: 8, timestamp: "2026-12-21T21:00:00+00:00" }, want = [];
+  const at = async (url, o) => {
+    if (new URL(url).host !== HOST.tiingo) { want.push(url); return world(url, o); }
+    return res(200, [old, { ticker: "ko", tngoLast: 1, timestamp: iso }, { ticker: "brk-b", tngoLast: 1, timestamp: iso }]);
+  };
+  delayed = true; let g = await chain({ get: at }); delayed = false;
+  assert.deepEqual(g.quotes, { KO: { p: 1, t: sec }, "BRK.B": { p: 1, t: sec }, THIN: { p: PRICE.alpaca, t: sec } });
+  assert.equal(g.source, "Tiingo, Alpaca"); assert.ok(want.every(u => !u.includes("KO")), "the others are not asked for again");
+  off = new Set(["alpaca", "finnhub", "twelvedata", "yahoo"]); g = await chain({ get: at }); off = new Set(["tiingo"]);
+  assert.deepEqual(g.quotes.THIN, { p: 8, t: Date.parse(old.timestamp) / 1000 }); assert.equal(g.source, "Tiingo");
+}
 // outside the main session the newest trade among the sources that carry those hours wins; the rest only fill gaps
 {
   const night = +new Date("2026-12-23T03:00:00Z") / 1000, T = { iex: 5000, delayed_sip: 1000, overnight: 3000 }, want = [];   // seconds ago
