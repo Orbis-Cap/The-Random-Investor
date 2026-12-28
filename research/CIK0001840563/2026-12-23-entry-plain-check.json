@@ -1,11 +1,12 @@
 {
  "source": "research/CIK0001840563/2026-12-23-entry.json",
- "written": "2026-12-27T09:02Z",
+ "written": "2026-12-28T00:10Z",
  "checked_by": null,
  "statements": 81,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
  "flagged": {},
  "rewrite": {},
+ "checked": {},
  "tries": 0,
  "statements_sha": "162c9634868cd81c"
 }
