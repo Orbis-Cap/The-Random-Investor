@@ -1,0 +1,265 @@
+{
+ "source": "research/CIK0001014473/2026-12-28-review.json",
+ "written": "2026-12-29T12:33Z",
+ "note": "Format pass: each raw text rewritten for a lay reader in its bot's voice (lead + bullets). Keys are sha256[:16] of the raw text.",
+ "blocks": {
+  "bb14a079c46a94cf": {
+   "lead": "All three research bots passed the understandability check on VeriSign, and this review confirms the pass stands. Nothing important was missed in checking the business model, profit drivers, and filings.",
+   "points": [
+    {
+     "point": "Real trade confirmed",
+     "detail": "While the industry classification code lists computer programming services, the business section of the annual report shows VeriSign is a domain name registry, making general business and registry standards the right fit."
+    },
+    {
+     "point": "Core product and buyers",
+     "detail": "The business section, management's discussion, and financial statement notes confirm VeriSign sells the authoritative directory for .com, .net, and .name to registrars serving domain holders for online identity and always-on access."
+    },
+    {
+     "point": "Main operating costs",
+     "detail": "The filings confirm word for word that main costs are personnel, depreciation, delivery costs, and ICANN fees."
+    },
+    {
+     "point": "Three profit drivers",
+     "detail": "Management's discussion directly supports the three cited profit drivers: new registrations, renewal rates, and permitted price increases."
+    },
+    {
+     "point": "Single business segment",
+     "detail": "VeriSign reports a single operating segment, which meets the rules because the business section describes one unified business."
+    },
+    {
+     "point": "Pending arbitration exposure",
+     "detail": "The .web arbitration in the legal proceedings section involves a domain generating no current revenue, so less than half of expected revenue depends on an unknown outcome."
+    },
+    {
+     "point": "Contract renewal risk",
+     "detail": "Because key contracts carry a presumptive right of renewal, no listed contingency threatens over half of revenue or the survival of the business."
+    },
+    {
+     "point": "Geography and deferred revenue",
+     "detail": "The geographic revenue split and deferred-revenue model, where customers pay before services are delivered, were verified against the financial statement notes and match."
+    }
+   ],
+   "by": "gemini:gemini-4-hydrogen"
+  },
+  "0094dda926f27059": {
+   "lead": "All three research bots passed the durable advantage check, and this review agrees the pass stands. Exclusive registry contracts, pricing power, and high margins back the verdict despite two missing peer comparisons.",
+   "points": [
+    {
+     "point": "Exclusive registry contracts",
+     "detail": "The filings confirm VeriSign's core advantage as the sole registry operator for .com through November 30, 2030, alongside .net, .cc, .edu back-end operations, and two internet root servers."
+    },
+    {
+     "point": "Missing data disclosed",
+     "detail": "Automated market-share data failed to load and peer-relative return data was missing, so the bots properly disclosed both gaps and used other approved evidence."
+    },
+    {
+     "point": "Renewals and pricing power",
+     "detail": "Supporting evidence includes contracts running to 2029, 2030, and 2032 with automatic or presumptive renewal, a 75.4% renewal rate versus 72.2%, price hikes on .com from $9.59 to $10.26 and .net from $9.92 to $10.91, and customer prepayments in all ten years."
+    },
+    {
+     "point": "Superior gross margins",
+     "detail": "Gross margin, the share of sales left after direct costs, is 85.5% versus a peer median of 71.3%, and the -2.6% margin metric beat the peer median of -1.8%, showing margins expanded more than peers'."
+    },
+    {
+     "point": "Manageable customer concentration",
+     "detail": "The largest customer provides 31% of revenue, well under half, and the filings note that its end-users would simply switch to other registrars if needed."
+    },
+    {
+     "point": "No replacement technology",
+     "detail": "The risk section lists no technology capable of replacing the registries, while fee caps only limit pricing rather than threatening the business."
+    },
+    {
+     "point": "Ten-year view summary",
+     "detail": "The core reasoning for the business enduring over ten years is all there, though the ten-year conclusion is stated briefly rather than written out in full."
+    }
+   ],
+   "by": "gemini:gemini-4-hydrogen"
+  },
+  "91fbab35c299ffbd": {
+   "lead": "All three research bots passed the management check, and this review agrees the pass stands. Clean accounting, limited insider sales, disciplined capital use, and linked executive pay support the verdict.",
+   "points": [
+    {
+     "point": "Clean accounting and controls",
+     "detail": "VeriSign had no accounting restatements in five or ten years, and the internal controls section of the annual report shows effective controls with no material weaknesses."
+    },
+    {
+     "point": "Missing enforcement releases disclosed",
+     "detail": "Because Securities and Exchange Commission enforcement releases were not collected, the bots properly checked the annual report's legal proceedings section, finding only the .web arbitration and routine claims."
+    },
+    {
+     "point": "Minimal related-party deals",
+     "detail": "The proxy statement reports no related-person transactions over $120,000 since January 1, 2025, and a $100,000 consulting fee to the retired chief financial officer is well below 1% of revenue and outside the chief executive's family."
+    },
+    {
+     "point": "Pay aligned with results",
+     "detail": "No year saw executive pay rise while returns fell by a quarter, and compensation is tied to multi-year operating income and stockholder returns relative to peers."
+    },
+    {
+     "point": "Clean earnings and deals",
+     "detail": "There were no adjusted-profit warning flags, no asset write-downs, and no acquisitions in five years, with the last deal being $15.7 million in 2008."
+    },
+    {
+     "point": "Clear capital return policy",
+     "detail": "The liquidity section of the filings explains the share buybacks and the new dividend, and no poor-outcome flags appeared."
+    },
+    {
+     "point": "Modest insider stock sales",
+     "detail": "Insider selling totaled 0.3% of diluted shares, shares counting potential stock awards, below the 1% limit, and no officer sold half of their shares."
+    },
+    {
+     "point": "Minor documentation gaps noted",
+     "detail": "Long-term performance goals were summarized rather than itemized and a few context percentages were calculated from filing data, though the math checks out and the automated checks govern the outcome."
+    }
+   ],
+   "by": "gemini:gemini-4-hydrogen"
+  },
+  "b2485a5126083944": {
+   "lead": "All three research bots passed the balance sheet check, and this review confirms the pass stands. Strong interest coverage, ample cash, and resilience in a severe recession outweigh modest net debt.",
+   "points": [
+    {
+     "point": "Standard corporate rules applied",
+     "detail": "Because VeriSign is neither a bank nor an insurer, standard corporate balance-sheet rules apply."
+    },
+    {
+     "point": "Recession debt test passed",
+     "detail": "Net debt, or total debt minus cash, is $1.2 billion, equal to 1.5 years of five-year average owner earnings versus a zero peer median, passing because it stays under three years."
+    },
+    {
+     "point": "Stressed cash covers maturities",
+     "detail": "Even with operating income halved, interest is covered 7.3 times, and cash plus two years of stressed owner earnings of $391.8 million a year cover the $550.0 million due within two years."
+    },
+    {
+     "point": "Conservative stress figure verified",
+     "detail": "Using half the five-year average for stressed owner earnings is properly conservative because it is lower than VeriSign's worst year of $457.6 million in 2017."
+    },
+    {
+     "point": "Healthy interest coverage",
+     "detail": "Operating income covers interest 14.6 times, far above the peer median of 3.0 times."
+    },
+    {
+     "point": "Near-term debt covered",
+     "detail": "Cash and Treasury securities of $580.5 million alone exceed the 2027 notes before counting any future owner earnings."
+    },
+    {
+     "point": "Shrinking share count",
+     "detail": "There are no going-concern survival warnings or loan covenant flags, and the share count fell 13.2% over three years."
+    },
+    {
+     "point": "Other obligations and gap",
+     "detail": "Debt maturities extend to 2031 and 2032, the only pension is a 401(k) retirement plan with a $6.4 million match, and the bots properly disclosed that the commitments note was missing from the extract rather than guessing."
+    }
+   ],
+   "by": "gemini:gemini-4-hydrogen"
+  },
+  "094eec163233515f": {
+   "lead": "All three research bots passed the predictability check, and this review agrees the pass stands. Automatically renewing contracts, ten straight profitable years, and zero revenue drops back the result.",
+   "points": [
+    {
+     "point": "Contract renewals protect continuity",
+     "detail": "Although the .com agreement ends November 30, 2030 and .net ends June 30, 2029, within five years of judging, both carry presumptive renewal rights, so they do not count as near expiry unless breached."
+    },
+    {
+     "point": "Automatic government agreement renewal",
+     "detail": "The Cooperative Agreement renews automatically unless the Department of Commerce gives 120 days' notice, and the business faces no turnaround, spin-off, or patent cliff."
+    },
+    {
+     "point": "Consistent operating profits",
+     "detail": "Operating income was positive in all ten years, beating the peer top-quarter mark of 92.5% of years positive."
+    },
+    {
+     "point": "No revenue declines",
+     "detail": "VeriSign's worst annual revenue drop over the period was zero, matching the peer median of zero."
+    },
+    {
+     "point": "No external cycle drivers",
+     "detail": "Even though the typical peer posted a loss year, the risk section names no commodity, interest-rate, or technology swing driving results, so no cyclical risk flag triggers."
+    },
+    {
+     "point": "Truncated risk text disclosed",
+     "detail": "The bots properly disclosed that the filing extract cuts off the risk section at 35,000 of 60,707 characters, though the visible text covers the relevant risk categories."
+    },
+    {
+     "point": "Steady profit and sales growth",
+     "detail": "Operating income rose 47.1% over the period, clearing the growth rule despite trailing the peer median gain of 98.9%, while revenue grew at a compound rate of 4.2% a year."
+    }
+   ],
+   "by": "gemini:gemini-4-hydrogen"
+  },
+  "b67a03d869c76c38": {
+   "lead": "This review confirms the valuation check failed because the share price exceeds conservative value and peer multiples. Because all seven checks must pass, the overall verdict for VeriSign is a fail.",
+   "points": [
+    {
+     "point": "Automated calculation only",
+     "detail": "The research bots never see the share price, so this check relies solely on automated valuation numbers rather than written bot reasoning."
+    },
+    {
+     "point": "Both valuation rules failed",
+     "detail": "The calculation shows the stock failed both conditions because its price sits above conservative per-share value and its price multiple exceeds the peer bottom-quarter mark."
+    },
+    {
+     "point": "Complete model inputs verified",
+     "detail": "The calculation used a 6.5% growth rate, a 5.0% discount rate to put future cash in today's dollars, and six peer multiples with no missing data."
+    },
+    {
+     "point": "Overall verdict is fail",
+     "detail": "Passing all seven checks is required to pass overall, so the valuation failure makes the overall verdict a fail regardless of the six earlier passes."
+    },
+    {
+     "point": "Price still matters",
+     "detail": "Nothing in the record disputes the math, showing that even a wonderful business can be a poor purchase at the wrong price."
+    },
+    {
+     "point": "Attaching the full record",
+     "detail": "The final posted record should attach the valuation calculation so all seven checks and the overall outcome read together as one."
+    }
+   ],
+   "by": "gemini:gemini-4-hydrogen"
+  },
+  "fce47583133590ca": {
+   "lead": "All three bots pass VeriSign on business economics, and Review Bot agrees. High asset returns, consistent owner earnings, low stock-based pay, and customer-funded operations all support the pass.",
+   "points": [
+    {
+     "point": "Why equity ratios are blank",
+     "detail": "Return on equity and return on tangible equity could not be worked out because share buybacks kept book equity, assets minus liabilities, below zero in all ten years."
+    },
+    {
+     "point": "Customer prepayments fund operations",
+     "detail": "Return on invested capital could not be worked out because customer prepayments keep debt plus equity minus cash below zero in 10 of 10 years, which the automated data counts as a strength rather than a gap."
+    },
+    {
+     "point": "Strong return on assets",
+     "detail": "Return on assets, profit compared with total assets, never breaks down and stands at 38.7% against a peer 75th percentile of 1.6%, clearing this check cleanly."
+    },
+    {
+     "point": "Consistent record versus peers",
+     "detail": "VeriSign fell below the peer median in zero of ten years, comfortably under the ceiling of two."
+    },
+    {
+     "point": "Reliable owner earnings",
+     "detail": "Owner earnings, the cash owners could take out each year, were positive in 10 of 10 years, against a peer median share of 28.6%, and the balance-sheet check passes."
+    },
+    {
+     "point": "No loss years, solid cash",
+     "detail": "There were no loss years, and cash conversion, cash generated relative to reported profit, of 1.0 times clears a rule that fails only firms both under 0.5 times and below the peer 25th percentile of 1.1 times."
+    },
+    {
+     "point": "Small one-off tax item",
+     "detail": "A 2020 tax benefit equaled 7.9% of that year's net income, staying below the 10% limit for one-off items."
+    },
+    {
+     "point": "Payouts funded without new debt",
+     "detail": "VeriSign paid out $4,994.5 million while debt fell $1.9 million, showing no pattern of debt-funded payouts."
+    },
+    {
+     "point": "Modest stock pay and capitalization",
+     "detail": "Stock-based pay is 7.7% of owner earnings versus a peer median of 58.0%, and only $0.9 million of costs were capitalized onto the balance sheet rather than expensed right away."
+    },
+    {
+     "point": "Pass confirmed",
+     "detail": "With every economic check cleared and the missing equity ratios explained by prepayments and buybacks, the pass stands."
+    }
+   ],
+   "by": "gemini:gemini-4-helium"
+  }
+ }
+}
