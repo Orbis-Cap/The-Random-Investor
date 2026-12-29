@@ -8,16 +8,16 @@
   "made": "2026-12-24T12:32Z"
  },
  "ledger/index.json": {
-  "sha256": "c161f2decd4ab63f73763eddd627de0d3f296482a087fc0342c8fbf34ec884b7",
-  "made": "2026-12-28T00:05Z"
+  "sha256": "a1bd0d8ec8aaf61a55187209afe592761b5f6a317afdfb1068d1442f6faef716",
+  "made": "2026-12-29T00:39Z"
  },
  "ledger/tri-record.html": {
-  "sha256": "e006508f54e8316878eeeba43269b4bfd6eaa8904dd909737bfeff4eeb9cb810",
-  "made": "2026-12-28T00:05Z"
+  "sha256": "b7524b7ef3f21fda5740b15b8d92d86bb0b0351434efd354bed5f96597313b43",
+  "made": "2026-12-29T00:39Z"
  },
  "site.json": {
-  "sha256": "782a49bb72d3205df20678de84fcbaac175ebb65fb36914732aeaa11367c14cd",
-  "made": "2026-12-28T23:50Z"
+  "sha256": "c9c6db676e815fde81674cbff6c6a3ab57bffd9a543f1dd9fdcb3a3a4dad3010",
+  "made": "2026-12-29T00:39Z"
  },
  "trades-random.csv": {
   "sha256": "f4b15cc3aa323aeb098698d061ca65b4fff4f87eb757403ac20c53a6d037488d",
