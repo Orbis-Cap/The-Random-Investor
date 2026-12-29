@@ -1,0 +1,902 @@
+{
+ "source": "research/CIK0001014473/2026-12-23-review.json",
+ "bot": "Review Bot",
+ "role": "review",
+ "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen",
+ "written": "2026-12-29T08:54Z",
+ "note": "Plain-words retelling of Review Bot's own working (house style). The calls are the research file's.",
+ "needs_check": true,
+ "tests": {
+  "understand": "Pass. VeriSign runs a single, straightforward business operating the .com and .net domain registries on recurring prepaid registrations. Profit depends on clear drivers: registration volume, renewal rates, and regulated price increases. Substantially all revenue comes from existing contracts with presumptive renewal, while the .web arbitration carries zero current revenue. An owner can expect much the same service ten years from now.",
+  "balance": "Pass. VeriSign carries more net debt than cash-rich peers, yet clears the severe recession test with room to spare. Net debt sits at 1.5 years of owner earnings, while interest cover reaches 14.6 times, well ahead of the peer median. Nothing matures in the near term, and cash plus short-term Treasuries already exceeds the next bond maturity. Diluted shares fell 13.2% in recent years.",
+  "predict": "Pass. VeriSign delivered ten straight years of rising revenue and operating income, without a single revenue drop or losing year. Average operating income rose 47.1% from the opening stretch to the latest, while the typical peer dipped into the red. Its core registry contracts carry presumptive or automatic renewal, preventing a sudden cliff. Key risks involve cyber threats, operations, and regulation rather than boom-and-bust cycles.",
+  "management": "Pass. The governance and accounting record shows no restatements, no material control weaknesses, no big write-downs, and no questionable related-party deals. Management made zero acquisitions in five years, explained its buybacks and new dividend clearly, and avoided recurring adjusted-profit headlines. Pay ties to operating income growth and shareholder returns, with ownership rules in place. Insider selling stayed modest at 0.3% of shares.",
+  "moat": "Pass. Exclusive contracts to run the .com and .net registries give VeriSign a durable competitive advantage. It raised wholesale prices and lifted renewal rates, though domain volume dipped 2% before rebounding the next year. Gross margin averaged 85.5% against a 71.3% peer median, widening over time. Its top registrar supplies 31% of revenue, yet customers would simply transfer to another seller.",
+  "economics": "Pass. VeriSign produces unusually high returns on assets while tying up very little capital. Because buybacks turned equity negative, return on assets is the right yardstick, averaging 38.7% against a 1.6% peer top quarter. It generated positive owner earnings in all 10 years, with stock-based pay taking just 7.7% of them. No debt funded recent payouts, though distributions exceeded owner earnings and drew down existing cash reserves."
+ },
+ "long": {
+  "understand": [
+   {
+    "point": "One plain business",
+    "detail": "VeriSign acts as a single internet registry operator managing the .com and .net domain lists through recurring prepaid registrations."
+   },
+   {
+    "point": "Core questions answered directly",
+    "detail": "The business section and management's discussion spell out what the company sells, who buys it, why customers pay, and its main costs."
+   },
+   {
+    "point": "Three clear profit drivers",
+    "detail": "Management's discussion identifies registration volume, customer renewal rates, and regulated wholesale price increases as the main engines behind earnings."
+   },
+   {
+    "point": "Single reportable business line",
+    "detail": "The notes to the financial statements confirm VeriSign operates only one reportable segment, leaving no hidden sidelines or confusing divisions to dissect."
+   },
+   {
+    "point": "Recurring contract revenue base",
+    "detail": "Substantially all revenue flows from existing agreements that carry presumptive renewal, meaning contracts are expected to continue rather than start from scratch."
+   },
+   {
+    "point": "Arbitration holds zero revenue",
+    "detail": "An ongoing arbitration over the .web domain name involves zero current revenue, keeping that legal dispute away from today's core cash flow."
+   },
+   {
+    "point": "Steady decade outlook",
+    "detail": "The registry business should provide the same basic service ten years from now, with no material blank spots left unexplained in the filings."
+   },
+   {
+    "point": "The tollbooth stays simple",
+    "detail": "Every business on the web still needs a street address, and VeriSign quietly collects rent on the main avenue without inventing new plumbing."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Net debt above cash-rich peers",
+    "detail": "Net debt, meaning total borrowings minus cash, equals 1.5 years of owner earnings, above the peer median and bottom quarter of 0.0 years and top quarter of 1.2 years because many peers hold net cash."
+   },
+   {
+    "point": "Clears severe recession stress test",
+    "detail": "Under a severe downturn scenario, net debt stays well inside the three-year limit, stressed interest cover remains at 7.3 times against a three-times floor, and stressed cash covers upcoming two-year maturities."
+   },
+   {
+    "point": "Strong interest coverage cushion",
+    "detail": "Interest cover, operating profit divided by interest expense, stands at 14.6 times, placing in the 79th percentile far above the peer median of 3.0 times, bottom quarter of 0.8 times, and top quarter of 7.9 times."
+   },
+   {
+    "point": "Zero debt due soon",
+    "detail": "VeriSign has $0 of debt maturing within the next two years, so cash on hand plus one year of owner earnings clears that window with ease."
+   },
+   {
+    "point": "Well-spaced bond maturity schedule",
+    "detail": "Long-term debt sits at $550.0 million due in 2027, $750.0 million due in 2031, and $500.0 million due in 2032, avoiding a sudden refinancing wall."
+   },
+   {
+    "point": "Liquidity tops the first bond",
+    "detail": "Cash and Treasury securities maturing inside one year total $580.5 million, already exceeding the entire $550.0 million bond coming due in 2027."
+   },
+   {
+    "point": "No solvency or covenant warnings",
+    "detail": "The financial statements contain no going-concern warning about the company's survival and show no breach of any lender agreement."
+   },
+   {
+    "point": "Steady reduction in share count",
+    "detail": "Diluted shares, counting every share claim including employee grants, declined 13.2% over the past three years, giving continuing owners a larger slice of the business."
+   },
+   {
+    "point": "Borrowing kept on a leash",
+    "detail": "Carrying modest debt is harmless when the next bill is years away and the money to pay it is already sitting in Treasury bills."
+   }
+  ],
+  "predict": [
+   {
+    "point": "Unbroken ten-year earnings streak",
+    "detail": "VeriSign delivered ten consecutive years of rising revenue and operating income, meaning core business profit before interest and taxes never went backward."
+   },
+   {
+    "point": "No turnaround or structural upheaval",
+    "detail": "The business is neither a turnaround story nor a recent spin-off, and it does not face a patent cliff that would break its record."
+   },
+   {
+    "point": "Presumptive renewal protects key contracts",
+    "detail": "Although the .com and .net agreements expire within five years, the risk section notes presumptive renewal and the business section notes an auto-renewing Cooperative Agreement, removing near-expiry concern."
+   },
+   {
+    "point": "Perfect profitability outpaces industry peers",
+    "detail": "Operating income was positive in all ten years, or 100.0%, beating the peer top quarter of 92.5%, the peer median (middle competitor) of 58.0%, and the bottom quarter of 11.0%."
+   },
+   {
+    "point": "Zero revenue drops from peak",
+    "detail": "VeriSign never suffered a revenue decline, posting a 0.0% worst fall from peak that matched the peer median and best quarter while a quarter of peers fell 22.0% or more."
+   },
+   {
+    "point": "Operational risks rather than cycles",
+    "detail": "The risk section flags cyber threats, system interruptions, loss of rights, pricing challenges, and regulation, rather than rapid industry change or commodity and interest-rate cycles."
+   },
+   {
+    "point": "Peer losses do not disqualify",
+    "detail": "Even though the middle competitor posted negative operating income in at least one year, VeriSign avoids penalty because its own business does not face rapid industry change or cyclical swings."
+   },
+   {
+    "point": "Solid multi-year operating profit growth",
+    "detail": "Comparing the latest three-year average to the first three-year average, operating income grew 47.1%, comfortably positive though below the peer median gain of 99.0% and top quarter of 190.0%, while the bottom quarter fell 32.0%."
+   },
+   {
+    "point": "Modest growth traded for steadiness",
+    "detail": "Yearly revenue growth over the ten-year window averaged 4.2%, trailing the peer median of 13.0%, the bottom quarter of 6.0%, and the top quarter of 24.0%."
+   },
+   {
+    "point": "Steady tortoise outlasts flashy hares",
+    "detail": "Growing sales at 4.2% a year may look unhurried beside peers at 13.0%, yet ten straight years without a loss or revenue dip is the kind of dullness an owner can live with."
+   }
+  ],
+  "management": [
+   {
+    "point": "Clean five-year accounting record",
+    "detail": "The company filed no financial restatements over the past 5 years, leaving its reported earnings free of accounting reversals."
+   },
+   {
+    "point": "Effective internal financial controls",
+    "detail": "The annual report confirms that internal controls over financial reporting remained effective with no material weaknesses uncovered."
+   },
+   {
+    "point": "Clean related-party deal record",
+    "detail": "The proxy statement reports no related-party transactions above $120k since January 2025, noting only a $100k consulting fee to a former chief financial officer below thresholds."
+   },
+   {
+    "point": "No disclosed enforcement actions",
+    "detail": "The legal section of the annual report lists no enforcement actions by the Securities and Exchange Commission and notes only arbitration involving a competitor."
+   },
+   {
+    "point": "Regulatory releases not reviewed",
+    "detail": "Outside litigation releases from the Securities and Exchange Commission were not collected for this review, so that external check remains absent from the record."
+   },
+   {
+    "point": "Pay stayed aligned with returns",
+    "detail": "The record shows no year in which chief executive officer pay rose while shareholder returns fell more than 25%, avoiding a classic red flag for owners."
+   },
+   {
+    "point": "Plain reported profit headlines",
+    "detail": "Management avoids recurring headlines built around adjusted profits, which strip out chosen costs, letting owners judge the business on standard accounting earnings."
+   },
+   {
+    "point": "No acquisitions or write-downs",
+    "detail": "The company completed zero acquisitions in 5 years, so no purchase exceeding 10% of assets suffered a write-down above 25% of its value."
+   },
+   {
+    "point": "Capital allocation matches strategy",
+    "detail": "Management's discussion explains share buybacks that offset dilution of ownership and newly started dividend payments, matching its stated strategy with no acquisitions to explain."
+   },
+   {
+    "point": "No bad result years recorded",
+    "detail": "The company recorded no bad result years requiring excuses, yet management still provides context around its performance."
+   },
+   {
+    "point": "No specific goals laid out",
+    "detail": "The filings do not lay out specific management goals beforehand, leaving owners without firm yardsticks to measure future promises against results."
+   },
+   {
+    "point": "Pay tied to per-share results",
+    "detail": "Performance share units, stock awards earned by meeting targets, track compound annual operating income growth and total shareholder return, meaning price gains plus dividends, alongside share ownership guidelines."
+   },
+   {
+    "point": "Modest insider selling activity",
+    "detail": "Insiders sold only 0.3% of shares, well below the 1% threshold for heavy selling during buybacks, while directors bought 166 shares."
+   },
+   {
+    "point": "Quiet stewardship beats loud promises",
+    "detail": "Zero acquisitions, plain profit reporting, and modest insider sales look dull beside flashy empires, yet dull books rarely hide nasty surprises for long-term owners."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Exclusive contract tollbooth",
+    "detail": "VeriSign is the sole operator of the .com and .net web address registries under long-term agreements carrying presumptive renewal, the right to keep renewing the contracts, as stated in the annual report."
+   },
+   {
+    "point": "Long contract runway",
+    "detail": "The company operates under core agreements running through 2030, 2029, and 2032, giving owners unusual visibility into future revenue streams without needing to win competitive bids every year."
+   },
+   {
+    "point": "Higher renewal rates",
+    "detail": "The renewal rate, the share of existing web addresses that customers keep each cycle, climbed from 72.2% to 75.4%, showing steady loyalty across the installed base."
+   },
+   {
+    "point": "Wholesale pricing power",
+    "detail": "Wholesale fees charged to registrars, the middlemen selling web addresses, rose 7% for .com and 10% for .net; the domain base dipped briefly after those hikes before rebounding."
+   },
+   {
+    "point": "Customer-funded business model",
+    "detail": "Total debt plus equity minus cash has stayed negative for 10 years, meaning upfront customer cash pays for operations so owners tie up little capital of their own."
+   },
+   {
+    "point": "Exceptional gross margins",
+    "detail": "Over 10 years, gross margin, the share of sales left after direct costs, averaged 85.5% against a peer middle of 71.3%, ranking at the 89th percentile; peers spanned 49% to 77%."
+   },
+   {
+    "point": "Margins moving upward",
+    "detail": "Gross margin improved 2.6 percentage points versus its 10-year average, beating the middle competitor's 1.8 percentage point rise; competitors ranged from a 3.4 percentage point rise to a 0.7 percentage point decline."
+   },
+   {
+    "point": "Operating margin dominance",
+    "detail": "Operating margin, the share of sales left after all operating costs, averaged 65% over 10 years, versus a middle competitor loss of 0.2%, with peers ranging from a 27% loss to 7.4%."
+   },
+   {
+    "point": "Two unmeasured data gaps",
+    "detail": "Market share and years of return on invested capital, profit earned on money put into the business, above peers were missing from the filings, without weakening the four independent pillars."
+   },
+   {
+    "point": "Manageable customer concentration",
+    "detail": "The largest registrar brings 31% of revenue, yet end users would transfer to another seller rather than drop their web addresses, keeping this reliance from posing a real profit threat."
+   },
+   {
+    "point": "Key regulatory and cyber risks",
+    "detail": "The risk section cites cyberattacks, pricing caps, and government regulation as main concerns, but describes no rival technology expected to replace the core domain name system, the internet's address book, within 10 years."
+   },
+   {
+    "point": "One landlord on main street",
+    "detail": "When every shop on the web's main street rents its sign from one landlord with automatic renewals, raising the rent slowly rarely empties the block."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Extraordinary returns on assets",
+    "detail": "Over 10 years, VeriSign averaged a 38.7% return on assets, sitting at the 100th percentile compared with the peer top quarter of 1.6%, median of -0.9%, and bottom quarter of -6.0%."
+   },
+   {
+    "point": "Equity-based gauges not meaningful",
+    "detail": "Return on equity, return on invested capital, and return on tangible equity cannot be meaningfully calculated because share buybacks and customer-funded operations leave equity negative."
+   },
+   {
+    "point": "Asset returns replace equity gauges",
+    "detail": "Because total assets always stay positive, return on assets serves as the proper substitute whenever negative equity breaks standard equity-based profit measures."
+   },
+   {
+    "point": "Peer equity returns for context",
+    "detail": "Although VeriSign has no meaningful return on equity figure, peers show a median of -5.2%, a bottom quarter of -23.0%, and a top quarter of 5.2%."
+   },
+   {
+    "point": "Peer capital and tangible returns",
+    "detail": "Peers show a median return on invested capital of 0.1%, bottom quarter of -22.0%, and top quarter of 8.9%, while tangible equity returns run from -14.0% to 14.0% around a -1.3% median."
+   },
+   {
+    "point": "Unbroken streak against peer median",
+    "detail": "VeriSign stayed above the peer median return on assets in every single year, falling below it in 0 of 10 years against a limit of 2 or fewer."
+   },
+   {
+    "point": "Consistent positive owner earnings",
+    "detail": "Owner earnings, the cash owners could take out each year, stayed positive in 10 of 10 years at 100%, versus the peer median of 28.6%, bottom quarter of 18.0%, and top quarter of 87.0%."
+   },
+   {
+    "point": "Companion financial check holds up",
+    "detail": "The companion check required alongside these profit measures shows no issue, reinforcing the overall economics conclusion without raising a conflicting warning."
+   },
+   {
+    "point": "No large one-off profit gains",
+    "detail": "VeriSign recorded no one-off gain exceeding 10% of net income, with the 2020 tax benefit reaching 7.9%, showing returns did not lean on unusual accounting windfalls."
+   },
+   {
+    "point": "Zero losses in five years",
+    "detail": "Over the latest 5 years, VeriSign posted 0 losing years, demonstrating steady earning power without swings into the red."
+   },
+   {
+    "point": "Modest yet acceptable cash conversion",
+    "detail": "Latest 5-year cash conversion, owner earnings divided by net income, stood at 1.0 times, below the peer median of 1.5, bottom quarter of 1.1, and top quarter of 1.7, yet well above the 0.5 floor."
+   },
+   {
+    "point": "Low stock-based pay dilution",
+    "detail": "Stock-based pay, a real cost to owners, took 7.7% of owner earnings over the latest 5 years, far below the peer median of 58.0%, 25th percentile of 24.0%, and 75th percentile of 210.0%."
+   },
+   {
+    "point": "No debt-funded shareholder payouts",
+    "detail": "Share buybacks and dividends over the latest 5 years were 0% funded by debt, meaning shareholder payouts did not rely on borrowed funds."
+   },
+   {
+    "point": "Negative equity for good reason",
+    "detail": "Negative equity often scares off a cautious reader, yet here it simply reflects share buybacks and customers funding a business that needs almost no capital to earn high returns."
+   }
+  ]
+ },
+ "gaps": {},
+ "sources": {
+  "understand": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 1 (Business)",
+    "page": 3,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 7 (Management's discussion)",
+    "page": 26,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 1 (Business)",
+    "page": 4,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 7 (Management's discussion)",
+    "page": 28,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 7 (Management's discussion)",
+    "page": 27,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 8 (Financial statements)",
+    "page": 41,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   }
+  ],
+  "moat": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 7 (Management's discussion)",
+    "page": 27,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 7 (Management's discussion)",
+    "page": 25,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 8 (Financial statements)",
+    "page": 50,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 8 (Financial statements)",
+    "page": 51,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 1A (Risk factors)",
+    "page": 13,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-02-05",
+    "where": "Financial statements: sales for 2023 to 2025; cost of sales for 2023 to 2025; operating profit for 2023 to 2025",
+    "page": 33,
+    "pages": [
+     33
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-02-13",
+    "where": "Financial statements: sales for 2022; cost of sales for 2022; operating profit for 2022",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447325000006/vrsn-20241231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-02-15",
+    "where": "Financial statements: sales for 2021; cost of sales for 2021; operating profit for 2021",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447324000006/vrsn-20231231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2023-02-17",
+    "where": "Financial statements: sales for 2020; cost of sales for 2020; operating profit for 2020",
+    "page": 30,
+    "pages": [
+     30
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447323000005/vrsn-20221231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2022-02-18",
+    "where": "Financial statements: sales for 2019; cost of sales for 2019; operating profit for 2019",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447322000007/vrsn-20211231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-02-19",
+    "where": "Financial statements: sales for 2018; cost of sales for 2018; operating profit for 2018",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447321000005/vrsn-20201231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-02-14",
+    "where": "Financial statements: sales for 2017; cost of sales for 2017; operating profit for 2017",
+    "page": 34,
+    "pages": [
+     34
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447320000006/vrsn-20191231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-02-15",
+    "where": "Financial statements: sales for 2016; cost of sales for 2016; operating profit for 2016",
+    "page": 43,
+    "pages": [
+     43
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447319000005/vrsn-20181231x10k.htm"
+   }
+  ],
+  "economics": [
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 7 (Management's discussion)",
+    "page": 26,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 8 (Financial statements)",
+    "page": 40,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-02-05",
+    "where": "Financial statements: profit or loss for 2023 to 2025; owners' equity for 2024 and 2025; depreciation for 2023 to 2025; spending on property and equipment for 2023 to 2025",
+    "page": 33,
+    "pages": [
+     33
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-02-13",
+    "where": "Financial statements: profit or loss for 2022; owners' equity for 2023; depreciation for 2022; spending on property and equipment for 2022",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447325000006/vrsn-20241231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-02-15",
+    "where": "Financial statements: profit or loss for 2021; owners' equity for 2022; depreciation for 2021; spending on property and equipment for 2021",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447324000006/vrsn-20231231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2023-02-17",
+    "where": "Financial statements: profit or loss for 2020; owners' equity for 2021; depreciation for 2020; spending on property and equipment for 2020",
+    "page": 30,
+    "pages": [
+     30
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447323000005/vrsn-20221231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2022-02-18",
+    "where": "Financial statements: profit or loss for 2019; owners' equity for 2020; depreciation for 2019; spending on property and equipment for 2019",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447322000007/vrsn-20211231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-02-19",
+    "where": "Financial statements: profit or loss for 2018; owners' equity for 2019; depreciation for 2018; spending on property and equipment for 2018",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447321000005/vrsn-20201231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-02-14",
+    "where": "Financial statements: profit or loss for 2017; owners' equity for 2018; depreciation for 2017; spending on property and equipment for 2017",
+    "page": 34,
+    "pages": [
+     34
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447320000006/vrsn-20191231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-02-15",
+    "where": "Financial statements: profit or loss for 2016; owners' equity for 2017; depreciation for 2016; spending on property and equipment for 2016",
+    "page": 43,
+    "pages": [
+     43
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447319000005/vrsn-20181231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2018-02-16",
+    "where": "Financial statements: owners' equity for 2016",
+    "page": 45,
+    "pages": [
+     45
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447318000018/vrsn-20171231x10k.htm"
+   }
+  ],
+  "management": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 9A (Controls and procedures)",
+    "page": 57,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Proxy statement filed 2026-04-10",
+    "where": "Certain Relationships and Related Transactions, p. 22",
+    "page": 22,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000013/vrsn-20260409.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 7 (Management's discussion)",
+    "page": 30,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Proxy statement filed 2026-04-10",
+    "where": "Outstanding Equity Awards, p. 35",
+    "page": 35,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000013/vrsn-20260409.htm"
+   },
+   {
+    "label": "Proxy statement filed 2026-04-10",
+    "where": "Results of 2025 Say on Pay Vote, p. 25",
+    "page": 25,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000013/vrsn-20260409.htm"
+   },
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-02-05",
+    "where": "Financial statements: share count for 2023 to 2025",
+    "page": 33,
+    "pages": [
+     33
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-02-13",
+    "where": "Financial statements: share count for 2022",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447325000006/vrsn-20241231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-02-15",
+    "where": "Financial statements: share count for 2021",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447324000006/vrsn-20231231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2023-02-17",
+    "where": "Financial statements: share count for 2020",
+    "page": 30,
+    "pages": [
+     30
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447323000005/vrsn-20221231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2022-02-18",
+    "where": "Financial statements: share count for 2019",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447322000007/vrsn-20211231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-02-19",
+    "where": "Financial statements: share count for 2018",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447321000005/vrsn-20201231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-02-14",
+    "where": "Financial statements: share count for 2017",
+    "page": 34,
+    "pages": [
+     34
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447320000006/vrsn-20191231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-02-15",
+    "where": "Financial statements: share count for 2016",
+    "page": 43,
+    "pages": [
+     43
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447319000005/vrsn-20181231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2011-02-24",
+    "where": "Financial statements: money spent buying businesses for 2008; write-downs of past purchases for 2008",
+    "page": 74,
+    "pages": [
+     74
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000119312511045196/d10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2010-02-26",
+    "where": "Financial statements: write-downs of past purchases for 2007, 2009",
+    "page": 79,
+    "pages": [
+     79
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000119312510043162/d10k.htm"
+   }
+  ],
+  "balance": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 7 (Management's discussion)",
+    "page": 30,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 7 (Management's discussion)",
+    "page": 25,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-02-05",
+    "where": "Financial statements: debt for 2024 and 2025; cash for 2024 and 2025; short-term investments for 2024 and 2025; operating profit for 2023 to 2025; interest paid for 2023 to 2025; profit or loss for 2023 to 2025; depreciation for 2023 to 2025; spending on property and equipment for 2023 to 2025; share count for 2023 to 2025",
+    "page": 33,
+    "pages": [
+     33
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-02-13",
+    "where": "Financial statements: debt for 2023; cash for 2023; short-term investments for 2023; operating profit for 2022; interest paid for 2022; profit or loss for 2022; depreciation for 2022; spending on property and equipment for 2022; share count for 2022",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447325000006/vrsn-20241231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-02-15",
+    "where": "Financial statements: debt for 2022; cash for 2022; short-term investments for 2022; operating profit for 2021; interest paid for 2021; profit or loss for 2021; depreciation for 2021; spending on property and equipment for 2021; share count for 2021",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447324000006/vrsn-20231231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2023-02-17",
+    "where": "Financial statements: debt for 2021; cash for 2021; short-term investments for 2021; operating profit for 2020; interest paid for 2020; profit or loss for 2020; depreciation for 2020; spending on property and equipment for 2020; share count for 2020",
+    "page": 30,
+    "pages": [
+     30
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447323000005/vrsn-20221231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2022-02-18",
+    "where": "Financial statements: debt for 2020; cash for 2020; short-term investments for 2020; operating profit for 2019; interest paid for 2019; profit or loss for 2019; depreciation for 2019; spending on property and equipment for 2019; share count for 2019",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447322000007/vrsn-20211231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-02-19",
+    "where": "Financial statements: debt for 2019; cash for 2019; short-term investments for 2019; operating profit for 2018; interest paid for 2018; profit or loss for 2018; depreciation for 2018; spending on property and equipment for 2018; share count for 2018",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447321000005/vrsn-20201231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-02-14",
+    "where": "Financial statements: debt for 2018; cash for 2018; short-term investments for 2018; operating profit for 2017; interest paid for 2017; profit or loss for 2017; depreciation for 2017; spending on property and equipment for 2017; share count for 2017",
+    "page": 34,
+    "pages": [
+     34
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447320000006/vrsn-20191231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-02-15",
+    "where": "Financial statements: debt for 2017; cash for 2017; short-term investments for 2017; operating profit for 2016; interest paid for 2016; profit or loss for 2016; depreciation for 2016; spending on property and equipment for 2016; share count for 2016",
+    "page": 43,
+    "pages": [
+     43
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447319000005/vrsn-20181231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2018-02-16",
+    "where": "Financial statements: debt for 2016; cash for 2016; short-term investments for 2016",
+    "page": 45,
+    "pages": [
+     45
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447318000018/vrsn-20171231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2014-02-21",
+    "where": "Financial statements: debt for 2012 and 2013",
+    "page": 61,
+    "pages": [
+     61
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447314000006/vrsn-20131231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2013-02-28",
+    "where": "Financial statements: debt for 2011",
+    "page": 54,
+    "pages": [
+     54
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447313000006/vrsn-20121231x10k.htm"
+   }
+  ],
+  "predict": [
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 1A (Risk factors)",
+    "page": 13,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 1 (Business)",
+    "page": 6,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 1 (Business)",
+    "page": 7,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (10-K) for 2025, filed 2026-02-05",
+    "where": "Item 7 (Management's discussion)",
+    "page": 25,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-02-05",
+    "where": "Financial statements: operating profit for 2023 to 2025; sales for 2023 to 2025",
+    "page": 33,
+    "pages": [
+     33
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-02-13",
+    "where": "Financial statements: operating profit for 2022; sales for 2022",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447325000006/vrsn-20241231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-02-15",
+    "where": "Financial statements: operating profit for 2021; sales for 2021",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447324000006/vrsn-20231231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2023-02-17",
+    "where": "Financial statements: operating profit for 2020; sales for 2020",
+    "page": 30,
+    "pages": [
+     30
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447323000005/vrsn-20221231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2022-02-18",
+    "where": "Financial statements: operating profit for 2019; sales for 2019",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447322000007/vrsn-20211231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-02-19",
+    "where": "Financial statements: operating profit for 2018; sales for 2018",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447321000005/vrsn-20201231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-02-14",
+    "where": "Financial statements: operating profit for 2017; sales for 2017",
+    "page": 34,
+    "pages": [
+     34
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447320000006/vrsn-20191231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-02-15",
+    "where": "Financial statements: operating profit for 2016; sales for 2016",
+    "page": 43,
+    "pages": [
+     43
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447319000005/vrsn-20181231x10k.htm"
+   }
+  ]
+ }
+}
