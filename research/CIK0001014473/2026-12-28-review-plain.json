@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001014473/2026-12-28-review.json",
- "model": "openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3.5-super-vl:free, openrouter:recursive/flint-v1.1:free",
- "written": "2026-12-29T12:58Z",
+ "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3.5-super-vl:free, openrouter:recursive/flint-v1.1:free",
+ "written": "2026-12-29T23:29Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
@@ -131,6 +131,28 @@
    {
     "point": "Governance tight",
     "detail": "Say‑on‑pay support is high, with clawbacks and performance‑based awards for executives."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Spaced-out debt maturities",
+    "detail": "Only $550.0 million is due in 2027; other notes wait until 2031 and June 2032, beside an unused $200.0 million credit line."
+   },
+   {
+    "point": "Manageable net debt",
+    "detail": "Net debt of $1.2 billion equals 1.5 years of average owner earnings, the cash owners could take out each year."
+   },
+   {
+    "point": "Comfortable interest cover",
+    "detail": "Operating profit covers annual interest 14.6 times, well ahead of the typical peer at 3.0 times, giving owners room to breathe."
+   },
+   {
+    "point": "Quiet risks to note",
+    "detail": "The risk section flags no full insurance for major cyber outages, and full off-balance-sheet commitment terms were unavailable to review."
+   },
+   {
+    "point": "Shrinking shares, clean ledger",
+    "detail": "VeriSign shrank its share count 13.2% over three years with no pension shortfall, retiring stock rather than passing a tin cup."
    }
   ]
  },
