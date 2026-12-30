@@ -807,38 +807,41 @@ def price_working(t7, kind=None):
     if not t7 or t7.get("result") not in ("pass", "fail"):
         return ""
     pct = lambda x: f"{x * 100:.1f}%"
-    L = ["Decided by TRI's script, not by the bots (research rules, section 2, Test 7): the rule is to pass only if the share "
-         "price is at or below a conservative value per share AND the price multiple is at or below the cheapest quarter of "
-         "comparable companies. Explain what these numbers mean, in your own way of thinking; keep the call as it is."]
+    L = ["This heading is worked out by TRI's own fixed price formula, the same for every company; the bots don't make this call. "
+         "To be met, the share price must be at or below a conservative value a share AND the price must be no more times a "
+         "year's owner earnings than the cheapest quarter of comparable companies. Explain in your own way of thinking what "
+         "these numbers mean for an owner, using only these numbers; don't say whether the heading is met, as the page shows it."]
     if t7.get("base_owner_earnings"):
         L.append(f"Starting point: owner earnings averaged {_money(t7['base_owner_earnings'])} a year over the last five years.")
     if t7.get("growth_used") is not None:
         L.append("Growth assumed for the next ten years: " + pct(t7["growth_used"]) + " a year"
-                 + (f" ({t7.get('growth_note')}; the company's own ten-year growth was {pct(t7['growth_company'])}" if t7.get("growth_company") is not None else "")
-                 + (f", the competitors' median {pct(t7['growth_peer_median'])})" if t7.get("growth_peer_median") is not None else ")" if t7.get("growth_company") is not None else "")
+                 + (f" (the lower of the company's own ten-year growth, {pct(t7['growth_company'])}" if t7.get("growth_company") is not None else "")
+                 + (f", and the competitors' median, {pct(t7['growth_peer_median'])})" if t7.get("growth_peer_median") is not None else ")" if t7.get("growth_company") is not None else "")
                  + ", then no growth at all after year ten.")
     if t7.get("discount_rate"):
         L.append(f"Each future year's owner earnings are discounted at {pct(t7['discount_rate'])}, the ten-year U.S. Treasury yield on {t7.get('as_of')}.")
     if t7.get("diluted_shares") and t7.get("conservative_value_per_share"):
         L.append(f"Divided over {_money(t7['diluted_shares'], '')} diluted shares, that gives a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
     if t7.get("price"):
+        ms = t7.get("margin_of_safety")
         L.append(f"The share price on {t7.get('as_of')} was ${t7['price']:,.2f}, "
                  + ("at or below" if t7.get("price_at_or_below_value") else "above") + " that value"
-                 + (f": a margin of safety of {pct(t7['margin_of_safety'])}" if isinstance(t7.get("margin_of_safety"), (int, float)) and t7["margin_of_safety"] >= 0
-                    else f": {pct(-t7['margin_of_safety'])} above the value, so no margin of safety" if isinstance(t7.get("margin_of_safety"), (int, float)) else "") + ".")
-        L.append(f"For the first half of the rule to pass, the price would have to be ${t7['conservative_value_per_share']:,.2f} or less."
-                 if t7.get("conservative_value_per_share") else "")
+                 + (f": a margin of safety of {pct(ms)}" if isinstance(ms, (int, float)) and ms >= 0
+                    else f": {pct(-ms)} above it, so there is no margin of safety" if isinstance(ms, (int, float)) else "") + ".")
+        if t7.get("conservative_value_per_share") and not t7.get("price_at_or_below_value"):
+            L.append(f"The price would have to come down to ${t7['conservative_value_per_share']:,.2f} or less for the first half to be met.")
     if t7.get("price_multiple"):
-        L.append(f"Price multiple: the price is {t7['price_multiple']:.1f} times a year's owner earnings per share; the cheapest quarter of "
+        L.append(f"Price multiple: the price is {t7['price_multiple']:.1f} times a year's owner earnings a share; the cheapest quarter of "
                  + (f"{t7['peer_multiples_n']} comparable companies" if t7.get("peer_multiples_n") else "comparable companies")
-                 + (f" was at {t7['peer_multiple_p25']:.1f} times or less" if t7.get("peer_multiple_p25") else "")
-                 + (", so this half " + ("passes." if t7.get("multiple_at_or_below_peer_p25") else "fails.")))
+                 + (f" were at {t7['peer_multiple_p25']:.1f} times or less" if t7.get("peer_multiple_p25") else "")
+                 + (", so this half is met." if t7.get("multiple_at_or_below_peer_p25") else ", so this half is not met."))
     for m in t7.get("missing") or []:
-        L.append(f"Missing: {m}")
-    L.append(f"Result: {t7['result'].upper()}.")
+        L.append(f"Not available: {m}")
+    L.append("Both halves are met, so the price leaves a margin of safety." if t7["result"] == "pass"
+             else "At least one half is not met, so the price leaves no margin of safety today.")
     if kind == "review":
-        L.append("This is a review of a company already held: the price says only whether to buy more today. It is never a reason "
-                 "to sell (research rules, section 3); the six business tests decide Keep or Sell.")
+        L.append("The company is already owned, so the price only says whether to buy more today. It is never a reason to sell; "
+                 "the six business headings decide whether to keep it.")
     return "\n".join(x for x in L if x)
 
 
@@ -887,7 +890,7 @@ def _price_test(path, r, have):
         return []
     for t in have:
         if t["id"] == 7:
-            if "Decided by TRI's script" not in t["reasoning"]:
+            if "fixed price formula" not in t["reasoning"]:
                 t["reasoning"] = text + "\n" + t["reasoning"]
             return []
     return [dict(id=7, key=TESTS[6], name=NAMES[6], result=t7["result"], reasoning=text, missing=list(t7.get("missing") or []),
