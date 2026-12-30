@@ -1030,13 +1030,22 @@ function openCompany(id, as_is = false) {
 const doneNote = list => list?.length ? ` The AI behind each part: ${esc(list.map(x => `${x.part} (${andList([...new Set((x.by || []).map(TRI_ENTRY.model))])})`).join(", "))}.` : "";
 // A review judges the business only (price is never a reason to sell, protocol section 3): it says Keep or Sell, never Pass
 const reviewChip = r => r === "pass" ? '<span class="chip pass">Keep</span>' : r === "fail" ? '<span class="chip fail">Sell</span>' : '<span class="chip wait">Not run</span>';
+// Critic 130: the page counts only the bots whose answer is in the verdict, and names any that gave none
+const NUM_WORD = ["no", "one", "two", "three", "four", "five"], ALL_BOTS = ["Warren Bot", "Munger Bot", "Abacus Bot", "Review Bot"];
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const botsWho = list => !Array.isArray(list) ? "the bots" : list.length === ALL_BOTS.length ? "the four bots" : `${NUM_WORD[list.length] || list.length} bot${list.length === 1 ? "" : "s"} (${esc(andList(list))}; ${esc(andList(ALL_BOTS.filter(b => !list.includes(b))))} gave no answer)`;
+const botsAbout = list => { const say = {"Warren Bot": "Warren Bot thinks like Warren Buffett", "Munger Bot": "Munger Bot like Charlie Munger", "Abacus Bot": "Abacus Bot is purely mechanical"},
+  lens = (Array.isArray(list) ? list : ALL_BOTS).filter(b => say[b]), parts = lens.map(b => say[b]);
+  if (lens[0] && lens[0] !== "Warren Bot") parts[0] = parts[0].replace(" like ", " thinks like ");
+  if ((Array.isArray(list) ? list : ALL_BOTS).includes("Review Bot")) parts.push(`Review Bot checks the other ${lens.length === 1 ? "bot" : NUM_WORD[lens.length]}`);
+  return parts.length ? `: ${andList(parts)}` : ""; };
 const mergedAi = p => p.ai || (p.owner && p.ai_review ? {...p.ai_review, kind: "review"} : null);
 function botReviewBlock(p) {
   const V = p.ai_review; if (!V || mergedAi(p) === V || !p.ai) return "";
   const rows = CRITERIA.filter(([k]) => k !== "valuation").map(([k, t]) =>
     `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs"><p class="note">Loading…</p></div></article>`).join("");
   return `<section class="verdict bot-review"><h4 class="sub-h">The bots' latest review</h4>
-    <p class="note">On ${esc(shortDate(V.date))} the four bots looked at this company again with its newest filings: Warren Bot thinks like Warren Buffett, Munger Bot like Charlie Munger, Abacus Bot is purely mechanical, and Review Bot checks the other three. Their overall call: ${reviewChip(V.result)}${V.result === "pass" && V.tests?.valuation === "fail" ? ": the business still passes, but the price is too high to buy more today" : ""}. It is advice; my decisions are the ones that count.${V.old_rules ? ` This review used an earlier version of my research rules (${esc(V.old_rules.version)}; today's is ${esc(V.old_rules.now)}), so a heading may rest on a rule that has since changed. It will be researched again under today's rules.` : ""}${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
+    <p class="note">On ${esc(shortDate(V.date))} ${botsWho(V.bots)} looked at this company again with its newest filings${botsAbout(V.bots)}. Their overall call: ${reviewChip(V.result)}${V.result === "pass" && V.tests?.valuation === "fail" ? ": the business still passes, but the price is too high to buy more today" : ""}. It is advice; my decisions are the ones that count.${V.old_rules ? ` This review used an earlier version of my research rules (${esc(V.old_rules.version)}; today's is ${esc(V.old_rules.now)}), so a heading may rest on a rule that has since changed. It will be researched again under today's rules.` : ""}${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
     <div class="vs">${rows}</div></section>`;
 }
 function fillBotReview(r) {
@@ -1083,7 +1092,7 @@ function verdictBlock(p) {
   const head = `<div class="verdict-head">
     <div class="vh-calls">${RV ? `<span class="vs-v"><small>AI's latest review</small>${reviewChip(A?.result)}</span>` : mini("AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${RV ? "" : flag(p.agreement)}</div>
     <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
-    <p class="note">${A && !RV ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}${!A || RV ? ", before any AI verdict was made" : ""}. ` : "Nothing is bought until I decide. "}${A && !RV ? oldRules(A) : ""}${RV ? `The four bots reviewed it on ${esc(shortDate(RV.date))} with its newest filings; their calls and full review are below. It is advice; my decision is the one that counts. ` : ""}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
+    <p class="note">${A && !RV ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}${!A || RV ? ", before any AI verdict was made" : ""}. ` : "Nothing is bought until I decide. "}${A && !RV ? oldRules(A) : ""}${RV ? `${cap(botsWho(RV.bots))} reviewed it on ${esc(shortDate(RV.date))} with its newest filings; their calls and full review are below. It is advice; my decision is the one that counts. ` : ""}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
   const runs = String(A?.model || "").split(",").filter(Boolean).length, still = A?.calibrated === false ? ", still being tested on past companies" : "";
   const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">${A.done_by?.length ? `${doneNote(A.done_by)}${still ? ` ${models.length > 1 ? "These models are" : "This model is"} still being tested on past companies.` : ""}` : models.length > 1
     ? `Judged by ${esc(andList(models))}${still}.`
@@ -1121,7 +1130,7 @@ function votesHtml(votes) {
   return `<span class="vs-runs-h">The AI was asked ${n}:</span> ` + votes.map((v, i) => `<span class="run ${v === "fail" ? "fail" : "pass"}">${ord[i]} ${v === "fail" ? "Fail" : "Pass"}</span>`).join("");
 }
 /* Protocol 0e: each bot's own call and one-liner, then what the Review Bot made of it. */
-const BOT_ABOUT = {"Warren Bot": "thinks like Warren Buffett", "Munger Bot": "thinks like Charlie Munger", "Abacus Bot": "purely mechanical: numbers, rules, base rates", "Review Bot": "checks the other three against the evidence and the rules"};
+const BOT_ABOUT = {"Warren Bot": "thinks like Warren Buffett", "Munger Bot": "thinks like Charlie Munger", "Abacus Bot": "purely mechanical: numbers, rules, base rates", "Review Bot": "checks the other bots against the evidence and the rules"};
 /* Every source is kept, grouped by document: one line per document, with each place in it and its pages
    ("Annual report for 2025: Business, p. 3, 4; Management's discussion, p. 26 to 28"). */
 function srcItems(list) {
@@ -1185,7 +1194,7 @@ function botsHtml(bots, rb, numbers) {
   if (rb) {
     const status = rb.disputed ? "Still disagrees with this call after the questions ran out." :
       rb.changed ? `Questioned it${rb.questions > 1 ? ` (${rb.questions} questions)` : ""}, and the call was corrected before it agreed.` :
-      rb.questions ? `Asked ${rb.questions > 1 ? rb.questions + " questions" : "a question"}, was satisfied by the answer${rb.questions > 1 ? "s" : ""}, and agreed.` : "Checked the other three and agreed.";
+      rb.questions ? `Asked ${rb.questions > 1 ? rb.questions + " questions" : "a question"}, was satisfied by the answer${rb.questions > 1 ? "s" : ""}, and agreed.` : `Checked the other ${bots.length === 1 ? "bot" : NUM_WORD[bots.length] || bots.length} and agreed.`;
     const ex = (rb.exchange || []).length ? `<details class="vs-why"><summary>Every question it asked, and the answers</summary><ol class="rb-ex">${rb.exchange.map(e => `<li><p class="rb-round">${e.final ? "Final look" : "Round " + esc(e.round)}</p>${e.pending ? '<p class="note">Part of this round hasn&#39;t been put into plain words yet.</p>' : ""}${(e.questions_f || []).map(q => `<div class="rb-q"><p class="rb-l">Question</p>${fmtBlock(q)}</div>`).join("")}${(e.answers || []).map(a => `<div class="rb-a"><p class="rb-l">Answer${a.accepted ? " (accepted, call corrected)" : ""}</p>${fmtBlock(a.reply_f)}</div>`).join("")}</li>`).join("")}</ol></details>` : "";
     const own = rb.plain && (rb.long || []).length ? body(rb) : rb.assessment_f ? `<details class="vs-why" open><summary>Its review</summary><div class="vs-text">${fmtBlock(rb.assessment_f)}</div></details>${srcFold(rb.sources)}`
       : rb.assessment_pending ? '<p class="note">Its full review hasn&#39;t been put into plain words yet.</p>' : "";

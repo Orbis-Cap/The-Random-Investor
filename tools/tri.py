@@ -151,7 +151,7 @@ def to_site(res, evs, sample, as_of, head, data):
                                           for (x, b), said in zip(lots[1:], told[1:])]} if len(lots) > 1 else {}),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=base.get("model"), protocol=base.get("protocol"), old_rules=old_rules(base.get("protocol")), result=base.get("result"), date=base["date"],
-                                  calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, asked=base.get("asked"), pasted=base.get("pasted"),
+                                  calibrated=base.get("calibrated"), source=base.get("source", "job"), tests=ai_t, bots=bots_answered(base), asked=base.get("asked"), pasted=base.get("pasted"),
                                   rerun_reason=plain_reason(base.get("rerun_reason")), review=base.get("review"), done_by=base.get("done_by"),
                                   revised={k: v["revised_from"] for k, v in base["tests"].items() if isinstance(v, dict) and v.get("revised_from")},
                                   replaced=replaced_verdicts(evs, cid, base),
@@ -280,7 +280,7 @@ def latest_review(evs, cid, name=None):
     if not v:
         return None
     return dict(date=v["date"], result=v.get("result"), model=v.get("model"), protocol=v.get("protocol"), old_rules=old_rules(v.get("protocol")), calibrated=v.get("calibrated"),
-                tests=ai_results(v), review=v.get("review"), done_by=v.get("done_by"), research=research_detail(cid, v, name))
+                tests=ai_results(v), review=v.get("review"), done_by=v.get("done_by"), bots=bots_answered(v), research=research_detail(cid, v, name))
 
 
 def summary_by_rule(tests, overall, t7=None, kind=None):
@@ -370,6 +370,18 @@ def agreement(ver, dec):
 
 RESEARCH_OUT = {}   # id -> detail, written to site/data/research/ so the main data file stays small
 BOTS = {"buffett": "Warren Bot", "munger": "Munger Bot", "mechanical": "Abacus Bot"}   # protocol section 0e; the reviewer is "Review Bot"
+
+
+def bots_answered(ver):
+    """The bots whose answer is in a verdict, in page order, so the page never credits a bot that gave none (critic 130).
+    None when the verdict has no research file to tell (samples, older entries): the page then names no count."""
+    f = ver.get("file")
+    if not f or not os.path.exists(os.path.join(ROOT, f)):
+        return None
+    r = json.load(open(os.path.join(ROOT, f)))
+    roles = {run.get("role") for run in (r.get("runs") or ([r["run"]] if r.get("run") else [])) if run.get("tests")}
+    out = [BOTS[k] for k in BOTS if k in roles]
+    return out + (["Review Bot"] if r.get("review") else [])
 
 
 def research_detail(cid, ver, name=None):

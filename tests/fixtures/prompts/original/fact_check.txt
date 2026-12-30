@@ -1,0 +1,6 @@
+STAND-IN for the fact_check prompt.
+{{COMPANY}}
+{{FACTS}}
+{{FILINGS}}
+{{STATEMENTS}}
+Reply with JSON: "problems" "id" "why"

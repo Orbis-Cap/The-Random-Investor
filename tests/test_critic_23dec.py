@@ -156,3 +156,15 @@ def test_review_headline_keeps_the_rule_even_with_an_ai_summary():
         assert s["points"]   # the AI's own points stay
     finally:
         tri.RESEARCH_OUT.clear()
+
+
+def test_the_page_credits_only_the_bots_that_answered(tmp_path, monkeypatch):
+    """Critic 130: "the four bots" and "the other three" only when all of them answered; otherwise the page names who did."""
+    import tri
+    monkeypatch.setattr(tri, "ROOT", str(tmp_path))
+    run = lambda role: dict(role=role, tests=[dict(id="1", result="pass")])
+    json.dump(dict(runs=[run("buffett"), run("mechanical"), dict(role="munger", tests=[])], review={"rounds": 1}), open(tmp_path / "r.json", "w"))
+    assert tri.bots_answered(dict(file="r.json")) == ["Warren Bot", "Abacus Bot", "Review Bot"]
+    assert tri.bots_answered(dict(file="none.json")) is None
+    js = open(os.path.join(ROOT, "site", "js", "app.js")).read()
+    assert "the four bots looked" not in js and "Checked the other three" not in js and "botsWho(V.bots)" in js
