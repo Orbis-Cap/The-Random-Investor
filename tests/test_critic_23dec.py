@@ -141,3 +141,18 @@ def test_write_ups_save_as_they_go_only_when_asked(monkeypatch):
     monkeypatch.setenv("TRI_SAVE_PROGRESS", "1")
     plain.save_progress("Warren Bot, CIK1")
     assert calls and calls[0][0][-1] == "research" and "Warren Bot, CIK1" in calls[0][0][-2]
+
+
+def test_review_headline_keeps_the_rule_even_with_an_ai_summary():
+    """Critic 134: VeriSign's 28 Dec review showed the AI's "passes every test" headline though the price test failed."""
+    import tri
+    vrsn = "research/CIK0001014473/2026-12-28-review.json"
+    if not os.path.exists(os.path.join(ROOT, vrsn)):   # the test record is set aside at Go live
+        return
+    try:
+        name = tri.research_detail("CIK0001014473", dict(file=vrsn, date="2026-12-28", kind="review"))
+        s = tri.RESEARCH_OUT[name]["plain_summary"]
+        assert s["headline"].startswith("Keep: it passes the six tests on the business") and "every test" not in s["headline"]
+        assert s["points"]   # the AI's own points stay
+    finally:
+        tri.RESEARCH_OUT.clear()
