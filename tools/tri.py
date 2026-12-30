@@ -641,11 +641,32 @@ def hold_back(tests, path):
                         holder.pop(x, None)
                     holder["held"] = "unchecked"
         return True
+    # A heading written again whose new lines still wait for their check shows its earlier, checked version meanwhile
+    swapped = set()
+    for who in ("buffett", "munger", "mechanical", "review"):
+        try:
+            prev = json.load(open(_pl.bot_file(path, who), encoding="utf-8")).get("previous") or {}
+        except (OSError, ValueError):
+            continue
+        for k, pv in prev.items():
+            ids = {i for i in waiting if i.startswith(f"{who}.{k}.")}
+            t = tests.get(k)
+            holder = t and (t.get("review_bot") if who == "review" else next((b for b in t.get("bots", []) if b.get("role") == who), None))
+            if ids and holder is not None:
+                ok = lambda x: not _pl.claim_problems(_pl.reader_tidy(f"{x.get('point', '')}: {x.get('detail', '')}"), facts)
+                keep_long = [x for x in pv.get("long") or [] if ok(x)]   # a line a rule now proves wrong stays out of the old version too
+                holder.update(plain=pv.get("tests") if not _pl.claim_problems(pv.get("tests") or "", facts) else None,
+                              long=keep_long, missing=pv.get("gaps") or [])
+                if len(keep_long) < len(pv.get("long") or []):
+                    holder["held"] = True
+                waiting = waiting - {i for i in st if i.startswith(f"{who}.{k}.")}
+                swapped.add(f"{who}.{k}.")
     out = {k for k, v in _pl.held_back(path).items() if k in st and v.get("sha") == _pl._sha(st[k])}
     flagged = set(out)
     out |= waiting   # new or changed lines no AI has checked yet wait; what an AI checked is shown
     ai = set(out)
     out |= {k for k, t in st.items() if _pl.claim_problems(t, facts)}
+    out = {k for k in out if not any(k.startswith(p) for p in swapped)}   # the new lines aren't shown, so their faults aren't either
     summary = False
     for sid in sorted(out, key=lambda x: -int(x.rsplit(".", 1)[1]) if ".long." in x else 0):
         bits = sid.split(".")
@@ -717,6 +738,16 @@ def bot_plain(f, who, k):
     except (OSError, ValueError):
         return {}
     out = {}
+    prev = (d.get("previous") or {}).get(k)
+    if prev and not (d.get("tests") or {}).get(k):   # being written again: the earlier, fact-checked version stays until then,
+        sys.path.insert(0, os.path.join(ROOT, "jobs"))   # without any line a rule now proves wrong
+        import plain as _pl
+        facts = _pl.facts_for(os.path.join(ROOT, f))
+        bad = lambda t: _pl.claim_problems(_pl.reader_tidy(t), facts)
+        long = [x for x in prev.get("long") or [] if not bad(f"{x.get('point', '')}: {x.get('detail', '')}")]
+        d = {**d, "tests": {k: None if bad(prev.get("tests") or "") else prev.get("tests")}, "long": {k: long}, "gaps": {k: prev.get("gaps")}}
+        if len(long) < len(prev.get("long") or []):
+            out["held"] = True
     for src, dst in (("tests", "plain"), ("long", "long"), ("gaps", "missing"), ("sources", "sources")):
         v = (d.get(src) or {}).get(k)
         if v:
