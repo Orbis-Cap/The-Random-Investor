@@ -1,8 +1,8 @@
 {
  "source": "research/CIK0001014473/2026-12-28-review.json",
- "written": "2026-12-30T11:35Z",
- "checked_by": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "statements": 326,
+ "written": "2026-12-30T13:24Z",
+ "checked_by": null,
+ "statements": 370,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
  "flagged": {},
  "rewrite": {},
@@ -336,5 +336,5 @@
  },
  "tries": 2,
  "checker": "394a00c71189",
- "statements_sha": "3e715fc0c1edecf2"
+ "statements_sha": "dca89ffe4a15bfef"
 }
