@@ -302,6 +302,10 @@ def test_merger_and_fee_reminders(repo):
     assert not deadlines.merger_reviews([DRAW, BUY, merger], "2026-03-09")                  # only Random held it
     assert not deadlines.merger_reviews(evs + [dict(type="review", portfolio="wc", id="B", date="2026-03-20", result="hold")], "2026-04-05")
     assert [k for k, *_ in deadlines.reminders("2026-04-01", PARAMS)] == ["fees|2026-04"] and not deadlines.reminders("2026-05-01", PARAMS)
+    # the NVIDIA key ends on 30 June 2027: nothing before 15 June, then one reminder, the same one every day after
+    keys = lambda on: [(k, t) for k, t, _ in deadlines.reminders(on, PARAMS) if k.startswith("key|")]
+    one = [("key|NVIDIA_API_KEY|2027-06-30", "Replace the NVIDIA key: it ends on 30 June 2027")]
+    assert keys("2027-06-14") == [] and keys("2027-06-15") == keys("2027-06-30") == keys("2027-07-05") == one
 
 
 # ---------------------------------------------------------------- the workflows
