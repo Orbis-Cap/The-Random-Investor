@@ -90,6 +90,12 @@
    "sha256": "b07abac814e459bbdacb3af6d39bf520c6603d7b177f507701b9a366968af652",
    "from": "2026-12-26",
    "note": "Wording only: after Gemini and OpenRouter come NVIDIA's trial service, Cloudflare and Groq free plans (not Grok); a request is never cut to fit a service; one model through two services counts once. No test, step or threshold changed."
+  },
+  {
+   "version": "6.4",
+   "sha256": "5e812062647152f555ecf77f2c5e93faebccdb752505639d785eccaae5216804",
+   "from": "2026-12-30",
+   "note": "Wording only: under Valuation (Test 7, the script's) every bot and the Review Bot write their own view of the script's working after the verdict is fixed; the researchers still never see the price and the call is always the script's. No test, step or threshold changed."
   }
  ]
 }

@@ -790,6 +790,56 @@ def sources(path, tests=None):
 from prompts import BOT_NAMES   # noqa: E402  (each bot's prompt and voice: jobs/prompts.py, texts in the private repo)
 
 
+def price_working(t7, kind=None):
+    """Test 7 in words, as TRI's script worked it out (protocol section 2, Test 7): the working every bot's view under the
+    Valuation heading is written from (owner, 30 Dec: all four bots give their reasons there, Pass or Fail). The call is the
+    script's; the bots explain it in their own way of thinking and never change it. Only numbers the script produced."""
+    if not t7 or t7.get("result") not in ("pass", "fail"):
+        return ""
+    pct = lambda x: f"{x * 100:.1f}%"
+    L = ["Decided by TRI's script, not by the bots (research rules, section 2, Test 7): the rule is to pass only if the share "
+         "price is at or below a conservative value per share AND the price multiple is at or below the cheapest quarter of "
+         "comparable companies. Explain what these numbers mean, in your own way of thinking; keep the call as it is."]
+    if t7.get("base_owner_earnings"):
+        L.append(f"Starting point: owner earnings averaged {_money(t7['base_owner_earnings'])} a year over the last five years.")
+    if t7.get("growth_used") is not None:
+        L.append("Growth assumed for the next ten years: " + pct(t7["growth_used"]) + " a year"
+                 + (f" ({t7.get('growth_note')}; the company's own ten-year growth was {pct(t7['growth_company'])}" if t7.get("growth_company") is not None else "")
+                 + (f", the competitors' median {pct(t7['growth_peer_median'])})" if t7.get("growth_peer_median") is not None else ")" if t7.get("growth_company") is not None else "")
+                 + ", then no growth at all after year ten.")
+    if t7.get("discount_rate"):
+        L.append(f"Each future year's owner earnings are discounted at {pct(t7['discount_rate'])}, the ten-year U.S. Treasury yield on {t7.get('as_of')}.")
+    if t7.get("diluted_shares") and t7.get("conservative_value_per_share"):
+        L.append(f"Divided over {_money(t7['diluted_shares'], '')} diluted shares, that gives a conservative value of ${t7['conservative_value_per_share']:,.2f} a share.")
+    if t7.get("price"):
+        L.append(f"The share price on {t7.get('as_of')} was ${t7['price']:,.2f}, "
+                 + ("at or below" if t7.get("price_at_or_below_value") else "above") + " that value"
+                 + (f": a margin of safety of {pct(t7['margin_of_safety'])}" if isinstance(t7.get("margin_of_safety"), (int, float)) and t7["margin_of_safety"] >= 0
+                    else f": {pct(-t7['margin_of_safety'])} above the value, so no margin of safety" if isinstance(t7.get("margin_of_safety"), (int, float)) else "") + ".")
+        L.append(f"For the first half of the rule to pass, the price would have to be ${t7['conservative_value_per_share']:,.2f} or less."
+                 if t7.get("conservative_value_per_share") else "")
+    if t7.get("price_multiple"):
+        L.append(f"Price multiple: the price is {t7['price_multiple']:.1f} times a year's owner earnings per share; the cheapest quarter of "
+                 + (f"{t7['peer_multiples_n']} comparable companies" if t7.get("peer_multiples_n") else "comparable companies")
+                 + (f" was at {t7['peer_multiple_p25']:.1f} times or less" if t7.get("peer_multiple_p25") else "")
+                 + (", so this half " + ("passes." if t7.get("multiple_at_or_below_peer_p25") else "fails.")))
+    for m in t7.get("missing") or []:
+        L.append(f"Missing: {m}")
+    L.append(f"Result: {t7['result'].upper()}.")
+    if kind == "review":
+        L.append("This is a review of a company already held: the price says only whether to buy more today. It is never a reason "
+                 "to sell (research rules, section 3); the six business tests decide Keep or Sell.")
+    return "\n".join(x for x in L if x)
+
+
+def _t7(path, r):
+    try:
+        pack = json.load(open(os.path.join(os.path.dirname(path), r.get("pack_file") or "")))
+    except (OSError, ValueError, TypeError):
+        pack = {}
+    return pack.get("test7") or {}
+
+
 def bot_tests(path, who):
     """The tests one bot wrote: a research run (by its lens), or the Review Bot's own assessments."""
     r = json.load(open(path))
@@ -803,7 +853,7 @@ def bot_tests(path, who):
             if tid in comb and 1 <= tid <= 7:
                 out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=comb[tid]["result"], reasoning=a["assessment"] + figs.get(tid, ""), missing=[],
                                 evidence=[dict(doc=c.get("doc", ""), location=c.get("location", ""), quote=c.get("quote", "")) for c in a.get("checked") or []]))
-        return out
+        return out + _price_test(path, r, out)
     run = next((x for x in r.get("runs") or [] if x.get("role") == who), None)
     for t in (run or {}).get("tests") or []:
         try:
@@ -814,7 +864,24 @@ def bot_tests(path, who):
             out.append(dict(id=tid, key=TESTS[tid - 1], name=NAMES[tid - 1], result=t.get("result", "fail"),
                             reasoning=(t.get("reasoning", "") or "") + figs.get(tid, ""),
                             missing=[m for m in t.get("missing") or [] if not re.search(r"withheld", m, re.I)], evidence=t.get("evidence") or []))
-    return out
+    return out + (_price_test(path, r, out) if out else [])
+
+
+def _price_test(path, r, have):
+    """The Valuation heading for a bot whose research didn't work it (the price is the script's, and a review never judges
+    it): the script's working, so every bot gives its reasons there too (owner, 30 Dec). A bot's own Test 7 working, where
+    its run has one, is kept and only gets the script's figures added."""
+    t7 = _t7(path, r)
+    text = price_working(t7, r.get("kind"))
+    if not text:
+        return []
+    for t in have:
+        if t["id"] == 7:
+            if "Decided by TRI's script" not in t["reasoning"]:
+                t["reasoning"] = text + "\n" + t["reasoning"]
+            return []
+    return [dict(id=7, key=TESTS[6], name=NAMES[6], result=t7["result"], reasoning=text, missing=list(t7.get("missing") or []),
+                 evidence=[dict(doc="script", location="test7", quote=""), dict(doc="evidence pack", location="test7", quote="")], by_script=True)]
 
 
 def _figures_text(path, r):
@@ -1298,7 +1365,7 @@ def facts_for(path):
     desc = str(secs.get("item_1") or next((v for v in secs.values() if v), "") or "")
     return dict(span=span, sales_years=len(yrs("revenue")), first=(yrs(longest) or [None])[0], last=(yrs(longest) or [None])[-1],
                 interest_cover=ic if isinstance(ic, (int, float)) else None, history=h, metrics=m, description=desc,
-                name=(pack.get("company") or {}).get("name"), notes=pack.get("history_notes") or {})
+                name=(pack.get("company") or {}).get("name"), notes=pack.get("history_notes") or {}, test7=pack.get("test7") or {}, kind=r.get("kind"))
 
 
 def _ratio_by_year(h, top, bottom):
@@ -1484,6 +1551,9 @@ def facts_text(f):
         elif re.search(r"_3y$", k):
             label = label.replace(" 3y", ", over the last three years (not one year)")
         lines.append(f"{label}: {round(v, 4) if isinstance(v, float) else v}")
+    if price_working(f.get("test7"), f.get("kind")):
+        lines.append("The price test (Test 7), as TRI's script worked it out; the Valuation heading's call is this one:\n"
+                     + price_working(f.get("test7"), f.get("kind")))
     lines.append("Business description (the company's own words, the start of its annual report):\n" + re.sub(r"\s+", " ", f.get("description") or "(none)")[:6000])
     return "\n".join(lines)
 
