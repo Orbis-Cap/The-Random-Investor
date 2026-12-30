@@ -847,8 +847,12 @@ def price_working(t7, kind=None):
     pct = lambda x: f"{x * 100:.1f}%"
     L = ["This heading is worked out by TRI's own fixed price formula, the same for every company; the bots don't make this call. "
          "To be met, the share price must be at or below a conservative value a share AND the price must be no more times a "
-         "year's owner earnings than the cheapest quarter of comparable companies. Explain in your own way of thinking what "
-         "these numbers mean for an owner, using only these numbers; don't say whether the heading is met, as the page shows it."]
+         "year's owner earnings than the cheapest quarter of comparable companies. Don't retell the calculation (the page "
+         "shows it above your view); give your own judgement of it, in your own way of thinking: whether the growth assumed is "
+         "realistic for this business given what you found under the other headings (its volumes, prices, contracts, risks), "
+         "how much the value depends on that growth (the values at other growth rates below), whether the quality of the "
+         "business explains any of the gap to the price, and what would change your mind. Use only numbers given here or in "
+         "your findings below; don't say whether the heading is met, as the page shows it."]
     if t7.get("base_owner_earnings"):
         L.append(f"Starting point: owner earnings averaged {_money(t7['base_owner_earnings'])} a year over the last five years.")
     if t7.get("growth_used") is not None:
@@ -873,6 +877,7 @@ def price_working(t7, kind=None):
                  + (f"{t7['peer_multiples_n']} comparable companies" if t7.get("peer_multiples_n") else "comparable companies")
                  + (f" were at {t7['peer_multiple_p25']:.1f} times or less" if t7.get("peer_multiple_p25") else "")
                  + (", so this half is met." if t7.get("multiple_at_or_below_peer_p25") else ", so this half is not met."))
+    L += price_sensitivity(t7)
     for m in t7.get("missing") or []:
         L.append(f"Not available: {m}")
     L.append("Both halves are met, so the price leaves a margin of safety." if t7["result"] == "pass"
@@ -881,6 +886,27 @@ def price_working(t7, kind=None):
         L.append("The company is already owned, so the price only says whether to buy more today. It is never a reason to sell; "
                  "the six business headings decide whether to keep it.")
     return "\n".join(x for x in L if x)
+
+
+def price_sensitivity(t7):
+    """How much the conservative value moves with the growth assumed, worked out with the same formula (jobs/evidence.py
+    value_per_share): the value at no growth and at a few other rates, and the yearly growth the share price takes for
+    granted. Only arithmetic on the price test's own inputs."""
+    base, g, rate, sh, price = (t7.get(k) for k in ("base_owner_earnings", "growth_used", "discount_rate", "diluted_shares", "price"))
+    if not all(isinstance(x, (int, float)) and x for x in (base, rate, sh, price)) or not isinstance(g, (int, float)):
+        return []
+    import evidence
+    vps = lambda x: evidence.value_per_share(base, x, rate, sh)
+    rates = sorted({0.0, 0.03, round(g + 0.02, 3)} - {round(g, 3)})
+    out = ["At other growth rates the same formula gives: " + "; ".join(f"{x * 100:.1f}% a year, ${vps(x):,.2f} a share" for x in rates if vps(x)) + "."]
+    lo, hi = -0.5, 0.5
+    if vps(lo) < price < vps(hi):
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if vps(mid) < price else (lo, mid)
+        out.append(f"The share price of ${price:,.2f} equals the formula's value only if owner earnings grow about {lo * 100:.1f}% a year for "
+                   f"ten years (then not at all), against {g * 100:.1f}% assumed.")
+    return out
 
 
 def _t7(path, r):
@@ -926,12 +952,18 @@ def _price_test(path, r, have):
     text = price_working(t7, r.get("kind"))
     if not text:
         return []
+    own = [t for t in have if t["id"] in (2, 6, 3)]   # its own findings on the advantage, the future and the economics
+    if own:
+        text += "\nWhat you found under the other headings (your own research, for judging the growth and the gap):\n" + "\n".join(
+            f"{t['name']}: {re.sub(chr(10) + 'Figures:.*', '', t['reasoning'], flags=re.S)[:3500]}" for t in own)
+    gaps = ["Any forecast of future owner earnings: the filings report past years only, so the growth used is an assumption"] \
+        + [m for t in own for m in t.get("missing") or []][:5]
     for t in have:
         if t["id"] == 7:
             if "fixed price formula" not in t["reasoning"]:
                 t["reasoning"] = text + "\n" + t["reasoning"]
             return []
-    return [dict(id=7, key=TESTS[6], name=NAMES[6], result=t7["result"], reasoning=text, missing=list(t7.get("missing") or []),
+    return [dict(id=7, key=TESTS[6], name=NAMES[6], result=t7["result"], reasoning=text, missing=list(t7.get("missing") or []) + gaps,
                  evidence=[dict(doc="script", location="test7", quote=""), dict(doc="evidence pack", location="test7", quote="")], by_script=True)]
 
 
@@ -1005,6 +1037,31 @@ def _out_of_time():
 _T0 = time.time()
 
 
+def _new_basis(path, who, tests, best):
+    """A heading written from a working that has changed since (today: Valuation, when the price working gains new parts) is
+    written again. Until the new version has passed its fact check, the page keeps showing the old one, if an AI had checked
+    it (tri.hold_back reads "previous"); an old version no AI checked is not kept."""
+    try:
+        checked = json.load(open(check_file(path), encoding="utf-8")).get("checked") or {}
+    except (OSError, ValueError):
+        checked = {}
+    for t in tests:
+        if not t.get("by_script"):
+            continue
+        k, sha = t["key"], _sha(t["reasoning"])
+        if best["basis"].get(k) == sha:
+            continue
+        if k in best["tests"]:
+            ok = checked.get(f"{who}.{k}.short") == _sha(reader_tidy(best["tests"][k])) and all(
+                checked.get(f"{who}.{k}.long.{i}") == _sha(reader_tidy(f"{x.get('point', '')}: {x.get('detail', '')}"))
+                for i, x in enumerate(best["long"].get(k) or []))
+            if ok:
+                best.setdefault("previous", {})[k] = dict(tests=best["tests"][k], long=best["long"].get(k) or [], gaps=best["gaps"].get(k) or [])
+            for part in ("tests", "long", "gaps"):
+                best[part].pop(k, None)
+        best["basis"][k] = sha
+
+
 def write_bots(path, name=None, keep=True):
     """One plain file per bot: research/<id>/<date>-<kind>-plain-<lens|review>.json.
     Each heading is asked on its own (a short prompt the free models answer far more reliably than all seven at once),
@@ -1029,8 +1086,11 @@ def write_bots(path, name=None, keep=True):
         used_by = set()
         if keep and os.path.exists(out_path):
             old = json.load(open(out_path, encoding="utf-8"))
-            best = dict(tests=dict(old.get("tests") or {}), long=dict(old.get("long") or {}), gaps=dict(old.get("gaps") or {}))
+            best = dict(tests=dict(old.get("tests") or {}), long=dict(old.get("long") or {}), gaps=dict(old.get("gaps") or {}),
+                        **({"previous": old["previous"]} if old.get("previous") else {}), basis=dict(old.get("basis") or {}))
             used_by |= {m.strip() for m in str(old.get("model", "")).split(",") if m.strip()}
+        best.setdefault("basis", {})
+        _new_basis(path, who, tests, best)
         near = {}
         # First all of this bot's unwritten headings in one request (one answer usually covers them all); then each heading that is
         # still missing or failed a check is asked on its own, so a company costs a handful of requests, not dozens.
@@ -1479,8 +1539,22 @@ def claim_problems(text, facts=None):
                                                        r"|\bno interest (?:cost|expense|bill|payments?)\b|\bpays no interest\b|\bzero interest\b", t, re.I):
         errs.append(f"calls interest cover infinite or says there is no interest cost, but the figures give interest cover of "
                     f"{f['interest_cover']:.1f} times")
-    errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f) + _unequal_windows(t)
+    errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f) + _unequal_windows(t) + _multiple_median(t, f)
     return errs
+
+
+def _multiple_median(t, f):
+    """The price test compares the price multiple with the cheapest quarter of comparable companies, never their median
+    (30 Dec: "nearly double the peer median" passed the AI check for VeriSign, where 21.2 times is the cheapest quarter)."""
+    t7 = f.get("test7") or {}
+    pm, p25 = t7.get("price_multiple"), t7.get("peer_multiple_p25")
+    if not pm or not p25 or t7.get("peer_multiple_median"):
+        return []
+    says_multiple = re.search(rf"\b{pm:.1f}\b|\b{round(pm)}\s*(times|x)\b|\bmultiples?\b|times (a year's |annual )?owner earnings", t, re.I)
+    if says_multiple and re.search(r"\b(median|middle|typical|average) (peer|competitor|rival|comparable)|\b(peer|competitor|rival|comparable)s?'? (median|average)\b", t, re.I):
+        return [f"compares the price multiple ({pm:.1f} times) with the competitors' median, but the price test gives only the "
+                f"cheapest quarter of comparable companies ({p25:.1f} times or less), not a median"]
+    return []
 
 
 def _average_as_latest(t, f):

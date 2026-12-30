@@ -190,3 +190,18 @@ def test_every_bot_gives_its_reasons_under_valuation():
     assert rows[0]["met"] is False and rows[0]["rule"] == "at or below $282.23" and rows[1]["peer_top"] == "21.2 times"
     js = open(os.path.join(ROOT, "site", "js", "app.js")).read()
     assert 'CRITERIA.filter(([k]) => k !== "valuation")' not in js and "scriptWorking(t)" in js and "diff = !RV &&" in js
+
+
+def test_valuation_working_gives_each_bot_more_to_judge_and_catches_a_median_slip():
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
+    import plain
+    t7 = dict(base_owner_earnings=1.0e9, growth_used=0.065, discount_rate=0.1, diluted_shares=1.0e8, price=200.0,
+              price_multiple=21.2, peer_multiple_p25=12.0)
+    s = plain.price_sensitivity(t7)
+    assert s and "0.0% a year" in s[0] and any("equals the formula's value only if" in x for x in s)
+    f = {"test7": t7}
+    assert plain._multiple_median("The company's multiple is nearly double the peer median.", f)
+    assert not plain._multiple_median("The multiple is nearly double the cheapest quarter of peers.", f)
+    w = plain.price_working(dict(t7, result="fail", value_per_share=150.0), "review") or ""
+    assert "own judgement" in w and "script" not in w.lower()
