@@ -39,7 +39,7 @@ PINS = {
     "desk_question.txt": "2202da4ead5413e1324fb92de681ad47466a036099dffc2157f8b34b6ea41464",
     "desk_rephrase.txt": "5b4841432589b70c718773d5b14e3af946270f38bbfd63b12014d168e2efc1a9",
     "desk_styles.json": "e18c1dce9ccd80979a88a43252ec7006a9227425498bd0e39e2b583821555fbc",
-    "fact_check.txt": "e6bb534d60b46444bda81e8d80d1e18c857b7d21b187fd29ce449e028dc5ec53",
+    "fact_check.txt": "394a00c711893eef0dd43b28c2939f923c1f1971ab0d01d4e25e881008b05df3",
     "filing_news.txt": "dbadcff45100c8e3232358de7850e709937e1b2631ae29f9c50aa4a91d737bcd",
     "format.txt": "7774b09138e19e278d486a919ee8bdb5078ab856700811f1a9190e02be01fc5f",
     "house_rules.txt": "6dc41e6ff747cbbc680df6a5b4f0e2b02b8c6a2d2bc251eec3e7e1004d790919",
@@ -96,6 +96,7 @@ FIELDS = {
     "TASKS": "each unfinished part, with the exact prompt a free AI gets for it",
     "FACTS": "the company's yearly figures, the worked-out measures and the start of its business description",
     "STATEMENTS": "every statement of the four bots and the overall write-up, one per line with its id",
+    "FILINGS": "passages from the company's own filings and website that the bots read, the ones closest to each statement",
     "FILING": "the text of a foreign company's 6-K filing",
 }
 VERDICT_SHAPE = ['"tests"', '"agree"', '"objections"', '"assessment"', '"checked"', '"summary"']
@@ -127,7 +128,7 @@ _add("writeup_short", "The short write-up of the verdict", "The plain-words rete
 _add("format", "Format editor", "The format pass every text gets before it is posted", ["COMPANY", "HOUSE_RULES", "PARTS"], ["PARTS"],
      ['"items"', '"lead"', '"points"'])
 _add("fact_check", "Fact checker", "Reads every statement of the four bots and the overall write-up before it is published, and flags any "
-     "that contradicts the figures, the company's own account of itself or another bot", ["COMPANY", "FACTS", "STATEMENTS"], ["FACTS", "STATEMENTS"],
+     "that contradicts the figures, the company's filings, its own account of itself or another bot", ["COMPANY", "FACTS", "FILINGS", "STATEMENTS"], ["FACTS", "STATEMENTS"],
      ['"problems"', '"id"', '"why"'])
 _add("filing_news", "Foreign filings: what a 6-K reports", "Reads each 6-K a foreign holding files (jobs/edgar.py) and says whether it is "
      "routine, results, or news the owner must review; the word list in jobs/edgar.py is used when no AI answers", ["COMPANY", "FILING"], ["FILING"],

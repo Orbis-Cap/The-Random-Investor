@@ -226,3 +226,27 @@ def test_a_heading_keeps_its_true_sentences():
     t = "Fail. The company has under 5 years of usable history, and both years were losses. There is no steady earning power to price."
     assert plain.without_wrong_sentences(t, f) == "Fail. There is no steady earning power to price."
     assert plain.without_wrong_sentences("Fail. It has under 5 years of usable history.", f) == ""
+
+
+def test_the_checker_reads_the_filing_passages_closest_to_each_statement(tmp_path):
+    """Critic 132 (30 Dec): true lines were thrown out because the checker saw only the figures sheet. It now gets the
+    filing passages that hold each statement's numbers and rarer words; pages the research set aside stay out."""
+    filler = " ".join(f"Routine paragraph {i} about registrars, marketing and general matters." for i in range(40))
+    pack = dict(documents=dict(
+        annual_report=dict(sections=dict(item_1=filler + " As of December 31, 2025, we had 928 employees, of which 926 were full-time. " + filler,
+                                         item_7=filler + " We repurchased 3.4 million shares for an aggregate cost of $858.6 million in 2025. " + filler)),
+        proxy=dict(ownership="CEO: 6x Base Salary. D. James Bidzos holds 389,602 shares."),
+        company_website=dict(pages=[dict(text="The ATLAS distributed lookup system processes hundreds of billions of queries per day.")],
+                             not_used=["A page the research set aside: 777,777 widgets."])))
+    json.dump(pack, open(tmp_path / "2026-12-28-pack.json", "w"))
+    path = str(tmp_path / "2026-12-28-review.json")
+    json.dump(dict(pack_file="2026-12-28-pack.json", runs=[]), open(path, "w"))
+    json.dump(dict(tests=dict(understand="Pass. It has 928 employees."), long=dict(management=[
+        dict(point="Buybacks", detail="It bought back $858.6 million of shares in 2025."),
+        dict(point="Ownership", detail="The chief executive holds 389,602 shares under a six-times-salary rule."),
+        dict(point="Widgets", detail="It made 777,777 widgets.")])), open(plain.bot_file(path, "mechanical"), "w"))
+    x = plain.filing_excerpts(path)
+    for t in ("928 employees", "$858.6 million", "389,602", "6x Base Salary"):
+        assert t in x, t
+    assert "777,777" not in x and "annual report item 7" in x and "proxy ownership" in x
+    assert len(plain.filing_excerpts(path, limit=700)) <= 800   # a cap is kept, the best passage first
