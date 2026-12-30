@@ -1,6 +1,7 @@
 name: Weekly universe and draw
 # Draws happen whenever the owner asks (desk "Draw now", or run this with step=draw), at most one a
 # day. A daily run draws by itself once 7 days have passed with no draw (at least one a week, never 8 days apart).
+# On the test record (before Go live) the daily run draws nothing: only the owner's own request does.
 # The list of stocks is fetched live when the draw is asked for and fixed in the same push as the
 # request, before the random number exists. step=check is a dry run that records nothing.
 on:

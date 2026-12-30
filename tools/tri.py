@@ -256,6 +256,7 @@ def ai_basis(evs, cid, dec):
 def old_rules(protocol):
     """A verdict made under an earlier major version of the research rules, whose rules have since changed (protocol
     section 5): the version it used and the one in force now, so the page can say so. None when it used today's rules."""
+    sys.path.insert(0, os.path.join(ROOT, "jobs"))
     from common import PROTOCOL_VERSION as now
     try:
         v = tuple(int(x) for x in str(protocol).split(".")[:2])
