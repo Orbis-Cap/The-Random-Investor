@@ -2,8 +2,8 @@
  "source": "research/CIK0001014473/2026-12-28-review.json",
  "bot": "Abacus Bot",
  "role": "mechanical",
- "model": "cloudflare:@cf/openai/gpt-oss-120b, gemini:gemini-4-helium, gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:recursive/flint-v1.1:free",
- "written": "2026-12-30T13:29Z",
+ "model": "cloudflare:@cf/openai/gpt-oss-120b, gemini:gemini-4-helium, gemini:gemini-4-hydrogen, groq:qwen/qwen3.8-27b, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:recursive/flint-v1.1:free",
+ "written": "2026-12-30T14:23Z",
  "note": "Plain-words retelling of Abacus Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
@@ -12,7 +12,8 @@
   "understand": "Pass. Every part of VeriSign's domain registry business, single operating segment, and profit drivers is stated plainly in the annual report. The company runs authoritative directories for major internet domains and sells recurring multi-year subscriptions through registrars. Revenue is driven by new registrations, renewal rates, and fee increases, producing $1.7 billion in 2025 across 173.5 million active domains. A pending arbitration over a new domain involves no current revenue, so core operations remain clear.",
   "economics": "Pass. VeriSign earned a 38.7% average return on assets over the decade, ranking first among peers on customer-supplied capital. Asset returns beat the peer median in every single year, with no loss years and no one-off profit spikes. Owner earnings, the cash owners could take out each year, reached $834.1 million in 2025 without debt-funded payouts. Stock-based pay consumed only 7.7% of recent owner earnings, far below typical industry levels.",
   "management": "Pass. Financial controls are clean, reporting avoids adjusted numbers, and capital returns avoid acquisitions. VeriSign posted no restatements, no internal control weaknesses, and no acquisitions or goodwill write-downs recently. Chief executive pay grew alongside rising asset returns, while share count fell 27.2% over ten years. Insider sales totaled just 0.3% of diluted shares over 24 months, well below warning limits.",
-  "moat": "Pass. VeriSign holds exclusive registry contracts with measurable pricing power, high renewal rates, and gross margins well above peers. Its sole .com contract runs through November 30, 2030, with presumptive renewal. Gross margin averaged 85.5% against a 71% peer median, and customers funded operations every year."
+  "moat": "Pass. VeriSign holds exclusive registry contracts with measurable pricing power, high renewal rates, and gross margins well above peers. Its sole .com contract runs through November 30, 2030, with presumptive renewal. Gross margin averaged 85.5% against a 71% peer median, and customers funded operations every year.",
+  "valuation": "Fail. Share price $342.37 exceeds the conservative value $282.23, leaving no margin of safety. The price multiple of 41.0x is far above the cheapest‑quarter benchmark of 21.2x. Owner earnings assumptions and discount rate produce the $282.23 benchmark."
  },
  "long": {
   "balance": [
@@ -281,6 +282,40 @@
    {
     "point": "Steady hands and plain books",
     "detail": "When a business prints no restatements, buys nothing flashy, and trims its share count by 27.2% over 10 years, the ledger rarely needs an excuse."
+   }
+  ],
+  "valuation": [
+   {
+    "point": "Conservative value calculation",
+    "detail": "Owner earnings averaged $783.5 million over five years, growing at 6.5% for ten years, then flat, discounted at 5.0%."
+   },
+   {
+    "point": "Per share benchmark",
+    "detail": "Dividing the total value by 93.8 million diluted shares yields a conservative value of $282.23 per share."
+   },
+   {
+    "point": "Current price comparison",
+    "detail": "The share price on 2026-12-28 was $342.37, which is 21.3% higher than the calculated conservative value."
+   },
+   {
+    "point": "Margin of safety",
+    "detail": "Because the price exceeds the benchmark, there is no margin of safety for a new buyer at this level."
+   },
+   {
+    "point": "Price multiple check",
+    "detail": "The stock trades at 41.0 times owner earnings, while the cheapest quarter of peers trades at 21.2 times or less."
+   },
+   {
+    "point": "Peer comparison result",
+    "detail": "The company's multiple is nearly double the peer median, indicating a premium that the formula does not support."
+   },
+   {
+    "point": "Owner perspective",
+    "detail": "An owner paying $342.37 for a business worth $282.23 pays too much, leaving no cushion if earnings dip."
+   },
+   {
+    "point": "Existing holders note",
+    "detail": "The price test only applies to new purchases; it is never a reason for current owners to sell their shares."
    }
   ]
  },
