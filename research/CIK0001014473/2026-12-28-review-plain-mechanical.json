@@ -2,14 +2,16 @@
  "source": "research/CIK0001014473/2026-12-28-review.json",
  "bot": "Abacus Bot",
  "role": "mechanical",
- "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen",
- "written": "2026-12-29T23:29Z",
+ "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+ "written": "2026-12-30T00:17Z",
  "note": "Plain-words retelling of Abacus Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
   "understand": "Pass. VeriSign runs a single-segment internet registry whose customers, costs, and profit drivers are fully documented. It operates the authoritative directory for .com and .net domains, selling prepaid subscriptions through registrars. Revenue of $1.7 billion across 173.5 million active domains comes from registrations, renewals, and price increases, while .web arbitration involves zero revenue.",
   "moat": "Pass. VeriSign holds exclusive registry contracts delivering durable pricing power and high margins. Its .com contract runs through November 30, 2030, and fee hikes left domain volume intact. Its average gross margin of 85.5% beats the 71.0% peer median, while prepaid customer funding verifies the moat despite unmeasurable invested-capital returns.",
-  "predict": "Pass. VeriSign posted 10 straight years of rising revenue and operating profit under contracts with presumptive renewal. It is not a turnaround, and its .com and .net agreements face no near-term expiry risk. Operating profit stayed positive in 100.0% of years versus the 58.0% peer median, with no revenue declines and 47.1% multi-year profit growth."
+  "predict": "Pass. VeriSign posted 10 straight years of rising revenue and operating profit under contracts with presumptive renewal. It is not a turnaround, and its .com and .net agreements face no near-term expiry risk. Operating profit stayed positive in 100.0% of years versus the 58.0% peer median, with no revenue declines and 47.1% multi-year profit growth.",
+  "economics": "Pass. Return on assets at top peer percentile with no years below median, every year positive owner earnings, and cash conversion of one times. Fallback ROA of 38.7% beats negative peer median. Owner earnings grew from $472.2 million to $834.1 million. Stock-based compensation only 7.7% of owner earnings.",
+  "balance": "Pass. Net debt of 1.5 years of owner earnings passes the severe recession test with stressed interest cover of 7.3 times. Interest cover of 14.6 times beats the peer median. Cash plus one year of owner earnings covers debt due within two years comfortably. Diluted shares fell 13% in three years."
  },
  "long": {
   "understand": [
@@ -148,6 +150,40 @@
    {
     "point": "Dry bottom line",
     "detail": "A utility-like directory with a rising price schedule and automatic renewals behaves far more like an odometer than a rollercoaster."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Standard corporate solvency",
+    "detail": "The company is not a bank or insurer, so standard solvency rules apply."
+   },
+   {
+    "point": "Net debt to owner earnings",
+    "detail": "Net debt of $1.2 billion equals 1.5 years of five-year average owner earnings of $783.5 million, at the 73rd peer percentile."
+   },
+   {
+    "point": "Severe recession stress test",
+    "detail": "Under a 50% earnings shock, stressed interest cover is 7.3 times, and cash plus two years of stressed owner earnings covers the $550 million due within two years."
+   },
+   {
+    "point": "Interest coverage",
+    "detail": "Interest cover of 14.6 times far exceeds the peer median of 3.0 times, ranking at the 79th percentile."
+   },
+   {
+    "point": "Near-term debt coverage",
+    "detail": "Cash of $580.5 million plus one year of owner earnings covers the $550 million of debt due within two years comfortably."
+   },
+   {
+    "point": "Debt maturity profile",
+    "detail": "Longer-dated notes mature in 2031 ($750 million at 2.7%) and 2032 ($500 million issued in March 2025), backed by a $200 million undrawn credit facility maturing in 2028."
+   },
+   {
+    "point": "No covenant or going-concern issues",
+    "detail": "No going-concern warnings, covenant breaches, or dilutive share issuance; diluted shares fell 13.2% over three years."
+   },
+   {
+    "point": "Pension and lease commitments",
+    "detail": "Only a defined-contribution 401(k) plan with no pension deficit; detailed lease and purchase commitments not in the filing excerpt but liquidity affirmed sufficient."
    }
   ]
  },
