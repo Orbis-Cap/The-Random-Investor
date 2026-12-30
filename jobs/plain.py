@@ -1585,6 +1585,14 @@ def filing_excerpts(path, limit=150000):
 CHECK_WHO = ("buffett", "munger", "mechanical", "review")
 
 
+def _checker():
+    import prompts
+    return prompts.PINS.get("fact_check.txt", "")[:12]
+
+
+CHECKER = _checker()   # which fact checker made a check file: its pinned prompt
+
+
 def statements(path):
     """Every statement a visitor would read, with an id: <who>.<heading>.short / .long.<n>, plain.summary.<n>."""
     out = []
@@ -1746,7 +1754,7 @@ def check_needed(path):
     except (OSError, ValueError):
         return True
     return (not d.get("checked_by") or d.get("statements_sha") != _sha([s["text"] for s in st])
-            or bool(d.get("flagged")) and int(d.get("tries", 0)) < CHECK_TRIES)
+            or bool(d.get("flagged")) and (int(d.get("tries", 0)) < CHECK_TRIES or d.get("checker") != CHECKER))
 
 
 def check_state(path):
@@ -1778,7 +1786,9 @@ def check_and_rewrite(path, name=None):
     if not check_needed(path):
         return
     try:
-        tries = int(json.load(open(check_file(path), encoding="utf-8")).get("tries", 0))
+        d = json.load(open(check_file(path), encoding="utf-8"))
+        # a new fact checker (its prompt changed, e.g. 30 Dec when it began reading the filings) starts the tries afresh
+        tries = int(d.get("tries", 0)) if d.get("checker") == CHECKER else 0
     except (OSError, ValueError):
         tries = 0
     rounds = int(os.environ.get("TRI_CHECK_ROUNDS", "2"))
@@ -1821,6 +1831,7 @@ def _mark_check(path, tries):
     except (OSError, ValueError):
         return
     d["tries"] = tries
+    d["checker"] = CHECKER
     d["statements_sha"] = _sha([s["text"] for s in statements(path)])
     json.dump(d, open(fp, "w"), indent=1, ensure_ascii=False)
 
