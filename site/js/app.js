@@ -1042,7 +1042,7 @@ const botsAbout = list => { const say = {"Warren Bot": "Warren Bot thinks like W
 const mergedAi = p => p.ai || (p.owner && p.ai_review ? {...p.ai_review, kind: "review"} : null);
 function botReviewBlock(p) {
   const V = p.ai_review; if (!V || mergedAi(p) === V || !p.ai) return "";
-  const rows = CRITERIA.filter(([k]) => k !== "valuation").map(([k, t]) =>
+  const rows = CRITERIA.map(([k, t]) =>
     `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs"><p class="note">Loading…</p></div></article>`).join("");
   return `<section class="verdict bot-review"><h4 class="sub-h">The bots' latest review</h4>
     <p class="note">On ${esc(shortDate(V.date))} ${botsWho(V.bots)} looked at this company again with its newest filings${botsAbout(V.bots)}. Their overall call: ${reviewChip(V.result)}${V.result === "pass" && V.tests?.valuation === "fail" ? ": the business still passes, but the price is too high to buy more today" : ""}. It is advice; my decisions are the ones that count.${V.old_rules ? ` This review used an earlier version of my research rules (${esc(V.old_rules.version)}; today's is ${esc(V.old_rules.now)}), so a heading may rest on a rule that has since changed. It will be researched again under today's rules.` : ""}${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
@@ -1052,7 +1052,7 @@ function fillBotReview(r) {
   const box = $("#coBody .bot-review"); if (!box) return;
   for (const [k, t] of Object.entries(r.tests || {})) {
     const runs = box.querySelector(`.vs-row[data-k="${k}"] .vs-runs`); if (!runs) continue;
-    runs.innerHTML = (t.bots || []).length ? botsHtml(t.bots, t.review_bot, t.numbers) : votesHtml(t.votes || []);
+    runs.innerHTML = scriptWorking(t) + ((t.bots || []).length ? botsHtml(t.bots, t.review_bot, t.numbers, t.by_script) : votesHtml(t.votes || []));
   }
 }
 /* The AI's verdict and the owner's decision side by side. The owner's decision is final; the AI's
@@ -1070,7 +1070,8 @@ function verdictBlock(p) {
   const RV = A?.kind === "review" ? A : null;
   const mini = (who, r) => `<span class="vs-v"><small>${who}</small>${r ? chip(r) : `<span class="chip wait">${!O ? "Waiting" : who.startsWith("AI") ? "Not run" : "No call"}</span>`}</span>`;
   const rows = CRITERIA.map(([k, t]) => {
-    const ai = A?.tests?.[k], mine = O ? (O.tests?.[k] || (RV ? null : ai)) : null, diff = O && ai && mine && ai !== mine;
+    // "I changed it" only where I decided after seeing the AI's call; a review made after my decision can't have been changed by me
+    const ai = A?.tests?.[k], mine = O ? (O.tests?.[k] || (RV ? null : ai)) : null, diff = !RV && O && ai && mine && ai !== mine;
     const one = (p.criteria?.[k] || [])[1] || "";
     return `<article class="vs-row${diff ? " diff" : ""}" data-k="${k}">
       <header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5><span class="vs-tag" hidden></span></div>
@@ -1179,7 +1180,9 @@ function numbersHtml(rows) {
 }
 /* Protocol 0e: each bot's full view under each heading: verdict and plain words, the long version,
    what the filings didn't show and numbered sources; then the Review Bot's own review and every question it asked. */
-function botsHtml(bots, rb, numbers) {
+// Valuation is the script's price test (research rules, section 2, Test 7): its working step by step, then each bot's own view of it
+const scriptWorking = t => t.by_script && (t.script_working || []).length ? `<p class="note">This heading is decided by my script from the price, not by the bots, so every bot shows the same call. Each bot gives its own view of it below.</p><details class="vs-why"><summary>How the script worked it out</summary><ul class="long">${t.script_working.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : "";
+function botsHtml(bots, rb, numbers, byScript) {
   const call = r => `<span class="run ${r === "fail" ? "fail" : "pass"}">${r === "fail" ? "Fail" : "Pass"}</span>`;
   const plain = t => { if (!t) return ""; const [first, ...rest] = t.split(/(?<=[.?])\s+/); return `<p class="bot-plain"><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`; };
   // Until the plain long version is written (busy free models), the format editor's plain retelling of the bot's working is
@@ -1192,7 +1195,7 @@ function botsHtml(bots, rb, numbers) {
   const one = b => `<div class="bot"><div class="bot-head"><span class="bot-n" title="${esc(BOT_ABOUT[b.bot] || "")}">${esc(b.bot)}</span> <small class="note">${esc(BOT_ABOUT[b.bot] || "")}</small> ${call(b.result)}</div>${b.plain ? "" : b.one_liner ? `<p class="bot-t">${esc(b.one_liner)}</p>` : ""}${body(b)}</div>`;
   let rv = "";
   if (rb) {
-    const status = rb.disputed ? "Still disagrees with this call after the questions ran out." :
+    const status = byScript ? "Its view of the script's price test." : rb.disputed ? "Still disagrees with this call after the questions ran out." :
       rb.changed ? `Questioned it${rb.questions > 1 ? ` (${rb.questions} questions)` : ""}, and the call was corrected before it agreed.` :
       rb.questions ? `Asked ${rb.questions > 1 ? rb.questions + " questions" : "a question"}, was satisfied by the answer${rb.questions > 1 ? "s" : ""}, and agreed.` : `Checked the other ${bots.length === 1 ? "bot" : NUM_WORD[bots.length] || bots.length} and agreed.`;
     const ex = (rb.exchange || []).length ? `<details class="vs-why"><summary>Every question it asked, and the answers</summary><ol class="rb-ex">${rb.exchange.map(e => `<li><p class="rb-round">${e.final ? "Final look" : "Round " + esc(e.round)}</p>${e.pending ? '<p class="note">Part of this round hasn&#39;t been put into plain words yet.</p>' : ""}${(e.questions_f || []).map(q => `<div class="rb-q"><p class="rb-l">Question</p>${fmtBlock(q)}</div>`).join("")}${(e.answers || []).map(a => `<div class="rb-a"><p class="rb-l">Answer${a.accepted ? " (accepted, call corrected)" : ""}</p>${fmtBlock(a.reply_f)}</div>`).join("")}</li>`).join("")}</ol></details>` : "";
@@ -1226,7 +1229,7 @@ function fillResearch(p, r) {
     }
     if (t.held) row.querySelector(".vs-plain").insertAdjacentHTML("beforeend", heldNote(t));
     const runs = row.querySelector(".vs-runs");
-    if ((t.bots || []).length) { runs.hidden = false; runs.innerHTML = botsHtml(t.bots, t.review_bot, t.numbers); }
+    if ((t.bots || []).length) { runs.hidden = false; runs.innerHTML = scriptWorking(t) + botsHtml(t.bots, t.review_bot, t.numbers, t.by_script); }
     else if ((t.votes || []).length) { runs.hidden = false; runs.innerHTML = votesHtml(t.votes); }
     // Only the checked plain bullets reach a visitor. The AI's raw working stays in the downloadable record.
     const long = (t.long || []).length ? `<ul class="long">${t.long.map(x => `<li><b>${esc(String(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(x.detail)}</li>`).join("")}</ul>` : "";
