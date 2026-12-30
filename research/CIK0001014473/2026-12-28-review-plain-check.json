@@ -1,260 +1,159 @@
 {
  "source": "research/CIK0001014473/2026-12-28-review.json",
- "written": "2026-12-30T09:21Z",
- "checked_by": null,
+ "written": "2026-12-30T09:54Z",
+ "checked_by": "gemini:gemini-4-helium",
  "statements": 320,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
  "flagged": {
-  "buffett.moat.long.8": {
-   "why": "The statement says gross margin beat the peer median gain (2.6 percentage points versus 1.8 points) while ranking at the 37th percentile among 19 peers, which contradicts basic percentile order because beating the median places a company above the 50th percentile.",
+  "plain.summary.1": {
+   "why": "The statement says the exclusive .com and .net registry agreements run through 2030, but the annual report (Item 1 and Item 1A) shows only the .com agreement runs through November 30, 2030, while the .net agreement expires on June 30 or July 1, 2029.",
+   "kind": "company",
+   "by": "gemini:gemini-4-helium",
+   "sha": "8259e684b8f0e8c5"
+  },
+  "plain.management.short": {
+   "why": "The statement says payouts drew down existing cash balances rather than adding net debt, but drawing down cash directly raises net debt (total debt minus cash): total debt stayed at $1.8 billion (down $1.9 million over five years) while cash and marketable securities fell from $1.2 billion in 2021 to $580.5 million in 2025, increasing net debt from about $0.6 billion to $1.2 billion.",
    "kind": "figures",
    "by": "gemini:gemini-4-helium",
-   "sha": "a833d63a3ded4b5f"
+   "sha": "6ebe17fec4be889b"
   },
   "buffett.economics.long.6": {
-   "why": "The statement says VeriSign lifted net income steadily from $440.6 million in 2016 to $825.7 million in 2025, omitting that net income fell in 2021 (to $784.8 million), 2022 (to $673.8 million), and 2024 (to $785.7 million).",
-   "kind": "figures",
+   "why": "The statement says net income rose steadily from $440.6 million in 2016 to $825.7 million in 2025, omitting three annual declines in the figures: from $814.9 million in 2020 to $784.8 million in 2021, down again to $673.8 million in 2022, and from $817.6 million in 2023 to $785.7 million in 2024.",
+   "kind": "one-sided",
    "by": "gemini:gemini-4-helium",
    "sha": "db88e2c1b9679e84"
   },
-  "buffett.management.long.7": {
-   "why": "The statement reports 2025 share repurchases as $858.6 million, whereas the figures list 2025 buybacks as $881.6 million, a $23.0 million difference that is not explained.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "02e4c2c6bd2531c4"
-  },
-  "buffett.management.long.13": {
-   "why": "The statement reports a late 2025 dividend reinvestment insider filing by Mr. Armstrong, a person and filing event that appear nowhere in the figures, business description, or any other statement.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "35ff5882a43649b3"
-  },
-  "munger.understand.long.3": {
-   "why": "The statement gives a headcount of 928 employees in 2025, a figure that appears nowhere in the figures, business description, or any other statement.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "7d729db1378ea491"
-  },
-  "munger.moat.long.8": {
-   "why": "The statement says gross margin beat the 1.8-point peer median gain (rising 2.6 percentage points above its 10-year average) yet ranked at the 37th percentile, which cannot both be true because beating the median requires being above the 50th percentile.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "e9674a4ecb95cfbf"
-  },
-  "munger.management.long.3": {
-   "why": "The statement cites a six-times-salary ownership rule and says the CEO holds 389,602 shares, facts that appear nowhere in the figures, business description, or any other statement.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "e241b2f76cda2ca1"
-  },
-  "munger.management.long.7": {
-   "why": "The statement says Berkshire Hathaway is excluded as an outside holder, naming a specific shareholder not mentioned in the figures, business description, or any other statement.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "aaaa066e42abc12e"
-  },
   "munger.management.long.8": {
-   "why": "The statement says management funded shareholder payouts from owner earnings, omitting that five-year payouts ($5.0 billion) exceeded five-year owner earnings ($3.9 billion), with the roughly $1.1 billion gap covered by drawing down cash reserves.",
+   "why": "The statement says management funded shareholder payouts from owner earnings, omitting that five-year payouts of $4,994.5 million ($5.0 billion) exceeded five-year owner earnings of $3,917.5 million ($3.9 billion) by over $1.0 billion, with cash reserves dropping from $1.2 billion in 2021 to $580.5 million in 2025.",
    "kind": "one-sided",
    "by": "gemini:gemini-4-helium",
    "sha": "0451c7a9f673d853"
   },
-  "munger.balance.long.3": {
-   "why": "The statement specifies an interest rate of 4.8% on the 2027 notes, a coupon rate that appears nowhere in the figures, business description, or any other statement.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "538d6ac2be20e2b1"
-  },
-  "munger.predict.long.1": {
-   "why": "The statement gives the .net registry agreement expiry as June 30, 2029, contradicting mechanical.moat.long.0 and mechanical.predict.long.1, which give July 1, 2029 (buffett.moat.long.1 and buffett.predict.long.1 note that sources differ by one day, and neither the figures nor the business description settle it).",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-helium",
-   "sha": "190652e96e1d1145"
-  },
-  "munger.predict.long.3": {
-   "why": "The statement calls the 22% peer revenue drop the top-quarter drop, contradicting buffett.predict.long.4 and mechanical.predict.long.3, which report that 22% was the bottom-quarter drop while the top quarter had 0% drop.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-helium",
-   "sha": "b61700941c92a731"
-  },
   "mechanical.understand.long.0": {
-   "why": "The statement says VeriSign provides back-end services for .cc and .edu, contradicting the business description, which states that VeriSign operates the authoritative directory for .cc and provides back-end systems only for .edu.",
+   "why": "The statement says VeriSign provides back-end services for .cc and .edu, whereas the annual report (Item 1) says VeriSign operates the authoritative directory for .cc under an agreement with Cocos (Keeling) Islands and provides technical or back-end services only for .edu.",
    "kind": "company",
    "by": "gemini:gemini-4-helium",
    "sha": "96983dce4400c5ff"
   },
-  "mechanical.understand.long.4": {
-   "why": "The statement lists 2025 expenses of $103.6 million for research and development, $235.7 million for selling, general, and administrative overhead, and $244.6 million for total pay, none of which appear in the figures, business description, or any other statement.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "3b4b795dec675c6f"
-  },
-  "mechanical.understand.long.5": {
-   "why": "The statement lists 2025 expenses of $50.2 million for equipment and software and $47.8 million for registry fees, neither of which appears in the figures, business description, or any other statement.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "8cd13a88c61c4965"
-  },
   "mechanical.moat.short": {
-   "why": "The statement says fee hikes left domain volume intact, omitting that .com and .net domain volume fell 2.0% in 2024 (from 172.7 million to 169.0 million), the year the price increases took effect, before rebounding in 2025 (see buffett.moat.long.6).",
+   "why": "The statement says fee hikes left domain volume intact, omitting that the annual report (Item 7) shows .com and .net domain name registrations fell 2% in 2024, from 172.7 million at year-end 2023 to 169.0 million at year-end 2024, before recovering to 173.5 million in 2025.",
    "kind": "one-sided",
    "by": "gemini:gemini-4-helium",
    "sha": "741956ed95df6681"
   },
-  "mechanical.moat.long.0": {
-   "why": "The statement gives the .net contract expiry as July 1, 2029, contradicting munger.predict.long.1 and review.predict.long.0, which give June 30, 2029 (buffett.moat.long.1 notes that sources differ by one day, and neither the figures nor the business description settle it).",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-helium",
-   "sha": "2fc8ee6caae449f2"
-  },
   "mechanical.moat.long.3": {
-   "why": "The statement says the 2024 wholesale price hikes on .com and .net held without losing domain volume, omitting that domain volume declined 2.0% in 2024 from 172.7 million to 169.0 million before growing in 2025 (see buffett.moat.long.6).",
+   "why": "The statement says the 2024 wholesale price hikes on .com and .net held without losing domain volume, omitting that the annual report (Item 7) shows the .com and .net domain name base declined 2% in 2024, from 172.7 million to 169.0 million, before rebounding to 173.5 million in 2025.",
    "kind": "one-sided",
    "by": "gemini:gemini-4-helium",
    "sha": "1fed769eea44583f"
   },
-  "mechanical.moat.long.5": {
-   "why": "The statement names proprietary ATLAS lookup software, a system name that does not appear in the figures, business description, or any other statement.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "63feac908b35c2ed"
-  },
-  "mechanical.economics.short": {
-   "why": "The statement refers to VeriSign's 38.7% asset return without calling it an average, whereas 38.7% is the ten-year average return on assets and not the latest year's return (given elsewhere as 62.3% in 2025).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "70e82fe704aa1a62"
-  },
-  "mechanical.economics.long.7": {
-   "why": "The statement says the company is free of leverage, contradicting the figures, which show $1.8 billion in total debt and $1.2 billion in net debt (1.5 years of five-year average owner earnings).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "1c4e15019aaa76fb"
-  },
   "mechanical.economics.long.10": {
-   "why": "The statement reports five-year cash conversion as 100.0%, whereas the figures give 1.0077 (100.8%).",
+   "why": "The statement says five-year cash conversion averaged 100.0%, whereas the figures give five-year cash conversion as 1.0077 (100.8%, or 101% rounded to the nearest whole percent).",
    "kind": "figures",
    "by": "gemini:gemini-4-helium",
    "sha": "3030191730b534b5"
   },
+  "mechanical.economics.long.11": {
+   "why": "The statement says capitalized software and stock pay in property and equipment totaled $0.9 million in 2025, whereas the annual report's Note 9 stock-based compensation table reports $0.9 million solely as capitalized stock-based compensation, with no capitalized software included in that figure.",
+   "kind": "company",
+   "by": "gemini:gemini-4-helium",
+   "sha": "e5f45f689a2c953a"
+  },
   "mechanical.management.long.5": {
-   "why": "The statement says buybacks cut shares by 27.2% over 10 years without debt funding and gives 2025 buybacks as $858.6 million, but the figures show debt rose from $1.2 billion in 2016 to $1.8 billion in 2017–2025 (while cash fell from $1.8 billion to $580.5 million) and list 2025 buybacks as $881.6 million.",
+   "why": "The statement says buybacks cut diluted shares by 27.2% over ten years without debt funding, but the figures show total debt rose from $1.2 billion in 2016 to $1.8 billion in 2017 through 2025; debt fell by $1.9 million only over the last five years, not ten.",
    "kind": "figures",
    "by": "gemini:gemini-4-helium",
    "sha": "1882889a1e98bb37"
   },
-  "mechanical.management.long.8": {
-   "why": "The statement reports 187 insider trading reports over 24 months, a count that appears nowhere in the figures, business description, or any other statement.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "a9ebf756362df1f7"
-  },
   "mechanical.management.long.9": {
-   "why": "The statement reports 24-month sale shares for four executives (30.6% for the chief executive, 38.3% for strategy, 9.1% for finance, and 31.4% for legal), none of which appear in the figures, business description, or any other statement.",
-   "kind": "unsupported",
+   "why": "The statement calls the officer who sold 38.3% of holdings the strategy chief, whereas the annual report (Item 1) and the Form 4 records identify Danny R. McPherson (who sold 16,256 shares, or 38.3% of his holdings) as Executive Vice President, Technology and Chief Security Officer.",
+   "kind": "company",
    "by": "gemini:gemini-4-helium",
    "sha": "2cd3dba8834bdac2"
   },
-  "mechanical.predict.long.1": {
-   "why": "The statement gives the .net agreement expiry as July 1, 2029, contradicting munger.predict.long.1 and review.predict.long.0, which give June 30, 2029 (buffett.predict.long.1 notes that sources differ by one day, and neither the figures nor the business description settle it).",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-helium",
-   "sha": "1dc8020a74ce8de6"
-  },
   "review.moat.long.0": {
-   "why": "The statement describes .net, .cc, and .edu as back-end operations, contradicting the business description, which says VeriSign operates the authoritative directory for .net and .cc and only provides technical back-end systems for .edu.",
+   "why": "The statement refers to .net, .cc, and .edu back-end operations, whereas the annual report (Item 1) states VeriSign operates the authoritative directory for .net and .cc and provides back-end services only for .edu.",
    "kind": "company",
    "by": "gemini:gemini-4-helium",
    "sha": "bc892656660f4968"
   },
   "review.moat.long.4": {
-   "why": "The statement says the wholesale price hikes occurred across a growing base, omitting that domain volume declined 2.0% in 2024 (from 172.7 million to 169.0 million), the year those increases took effect, before rebounding in 2025 (see buffett.moat.long.6).",
+   "why": "The statement says VeriSign raised wholesale prices for .com and .net across a growing base, omitting that in 2024—when both price increases took effect—the .com and .net domain name base actually shrank 2%, from 172.7 million at year-end 2023 to 169.0 million at year-end 2024 (annual report Item 7), before growing again in 2025.",
    "kind": "one-sided",
    "by": "gemini:gemini-4-helium",
    "sha": "7006042a17a992d8"
   },
+  "review.moat.long.6": {
+   "why": "The statement says recent gross margin expanded 2.6% above its ten-year average and compares it to 1.8% peer expansion, confusing percent with percentage points: the gain is 2.6 percentage points (from 85.5% to 88.2%), whereas 2.6% higher relatively would be about 87.8%.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "d21a0161041d95a6"
+  },
+  "review.moat.long.8": {
+   "why": "The statement claims there is no technological threat to registries, omitting that the annual report (Item 1) warns that alternative namespaces, new technologies, and AI may increase competitive pressure, and that only 35,000 of 60,707 characters of the risk factors section (Item 1A) were available for review.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-helium",
+   "sha": "66c192ea6dad923e"
+  },
   "review.economics.short": {
-   "why": "The statement presents 38.7% return on assets without identifying it as the ten-year average (2025 was 62.3%), and says owner earnings funded $5.0 billion in payouts without adding net debt, even though five-year owner earnings were only $3.9 billion and cash fell from $1.2 billion in 2021 to $580.5 million in 2025 with debt flat at $1.8 billion, roughly doubling net debt.",
+   "why": "The statement says owner earnings funded $5.0 billion in payouts without adding net debt, which is wrong on both counts: five-year owner earnings were only $3.9 billion ($3,917.5 million), over $1.0 billion short of $4,994.5 million in payouts, and while gross debt fell $1.9 million, cash dropped from $1.2 billion in 2021 to $580.5 million in 2025, raising net debt from about $0.6 billion to $1.2 billion.",
    "kind": "figures",
    "by": "gemini:gemini-4-helium",
    "sha": "ec4424d5cc6bf489"
   },
   "review.economics.long.8": {
-   "why": "The statement says $4,994.5 million in five-year payouts were never borrowed because total debt shrank by $1.9 million, omitting that five-year owner earnings were only $3,917.5 million and the roughly $1.1 billion gap came from drawing down cash (from $1.2 billion in 2021 to $580.5 million in 2025).",
+   "why": "The statement says $4,994.5 million in five-year payouts were never borrowed because total debt shrank by $1.9 million, omitting that five-year owner earnings were only $3,917.5 million ($3.9 billion), so over $1.0 billion exceeded owner earnings and drew down cash balances (from $1.2 billion in 2021 to $580.5 million in 2025).",
    "kind": "one-sided",
    "by": "gemini:gemini-4-helium",
    "sha": "408fcfd298b3fd62"
   },
-  "review.predict.long.0": {
-   "why": "The statement gives the .net contract expiry as June 30, 2029, contradicting mechanical.moat.long.0 and mechanical.predict.long.1, which give July 1, 2029 (buffett.predict.long.1 notes that sources differ by one day, and neither the figures nor the business description settle it).",
-   "kind": "another bot",
+  "review.balance.long.1": {
+   "why": "The statement says that under a severe recession scenario with operating income halved, net debt stays below three years of earnings; dividing net debt ($1,207.7 million) by stressed owner earnings ($391.75 million) yields 3.08 years, which is above three years.",
+   "kind": "figures",
    "by": "gemini:gemini-4-helium",
-   "sha": "38e797f5092d9970"
+   "sha": "248341217a973b94"
   }
  },
  "rewrite": {
-  "buffett.moat": [
-   "Expanding margins versus peers: Gross margin rose 2.6 percentage points above its ten-year average, beating the peer median gain of 1.8 points (top quarter rose 3.4 points, bottom quarter fell 0.7 poi -> The statement says gross margin beat the peer median gain (2.6 percentage points versus 1.8 points) while ranking at the 37th percentile among 19 peers, which contradicts basic percentile order because beating the median places a company above the 50th percentile."
+  "plain.summary": [
+   "Exclusive .com/.net registry agreements through 2030 with presumptive renewal. -> The statement says the exclusive .com and .net registry agreements run through 2030, but the annual report (Item 1 and Item 1A) shows only the .com agreement runs through November 30, 2030, while the .net agreement expires on June 30 or July 1, 2029."
+  ],
+  "plain.management": [
+   "Pass. Managers keep the books clean, avoid flashy deals, and return cash to owners instead of empire building. Diluted shares fell 13.2% in three years while payouts drew down existing cash balances r -> The statement says payouts drew down existing cash balances rather than adding net debt, but drawing down cash directly raises net debt (total debt minus cash): total debt stayed at $1.8 billion (down $1.9 million over five years) while cash and marketable securities fell from $1.2 billion in 2021 to $580.5 million in 2025, increasing net debt from about $0.6 billion to $1.2 billion."
   ],
   "buffett.economics": [
-   "Ten years without losses: VeriSign recorded zero annual net losses over the latest five years and full decade, lifting net income steadily from $440.6 million in 2016 to $825.7 million in 2025. -> The statement says VeriSign lifted net income steadily from $440.6 million in 2016 to $825.7 million in 2025, omitting that net income fell in 2021 (to $784.8 million), 2022 (to $673.8 million), and 2024 (to $785.7 million)."
-  ],
-  "buffett.management": [
-   "Buyback program expanding: Authority raised to $1.5 billion in July 2025; 2025 repurchased 3.4 million shares at $252.42 average ($858.6 million), 2024 bought 6.6 million at $183.84 ($1.21 billion), $ -> The statement reports 2025 share repurchases as $858.6 million, whereas the figures list 2025 buybacks as $881.6 million, a $23.0 million difference that is not explained.",
-   "Minor filing delay immaterial: One late insider trading reports for a 2025 dividend reinvestment by Mr. Armstrong is administrative only. -> The statement reports a late 2025 dividend reinvestment insider filing by Mr. Armstrong, a person and filing event that appear nowhere in the figures, business description, or any other statement."
-  ],
-  "munger.understand": [
-   "Mostly fixed cost base: Main costs are staff pay for 928 employees in 2025, equipment depreciation, network delivery costs, and fees paid to ICANN, the global naming body. -> The statement gives a headcount of 928 employees in 2025, a figure that appears nowhere in the figures, business description, or any other statement."
-  ],
-  "munger.moat": [
-   "Widening margin gap: Latest gross margin rose 2.6 percentage points above its 10-year average, beating the 1.8 point peer median gain and the weakest quarter's 0.7 point drop, while trailing the stron -> The statement says gross margin beat the 1.8-point peer median gain (rising 2.6 percentage points above its 10-year average) yet ranked at the 37th percentile, which cannot both be true because beating the median requires being above the 50th percentile."
+   "Ten years without losses: VeriSign recorded zero annual net losses over the latest five years and full decade, lifting net income steadily from $440.6 million in 2016 to $825.7 million in 2025. -> The statement says net income rose steadily from $440.6 million in 2016 to $825.7 million in 2025, omitting three annual declines in the figures: from $814.9 million in 2020 to $784.8 million in 2021, down again to $673.8 million in 2022, and from $817.6 million in 2023 to $785.7 million in 2024."
   ],
   "munger.management": [
-   "Incentives linked to long-term performance: Pay depends on multi-year operating profit growth and relative shareholder returns, backed by 93% investor pay support and a six-times-salary ownership rule -> The statement cites a six-times-salary ownership rule and says the CEO holds 389,602 shares, facts that appear nowhere in the figures, business description, or any other statement.",
-   "Restrained insider selling during buybacks: Officers and directors sold just 284,904 shares, or 0.3% of diluted shares, with no insider selling half their stake, while Berkshire Hathaway is excluded a -> The statement says Berkshire Hathaway is excluded as an outside holder, naming a specific shareholder not mentioned in the figures, business description, or any other statement.",
-   "Kept commitments on capital returns: Management delivered on registry contract renewals, funded shareholder payouts from owner earnings, and raised the quarterly dividend 5.2% in February 2026. -> The statement says management funded shareholder payouts from owner earnings, omitting that five-year payouts ($5.0 billion) exceeded five-year owner earnings ($3.9 billion), with the roughly $1.1 billion gap covered by drawing down cash reserves."
-  ],
-  "munger.balance": [
-   "Cash covers near-term debt maturities: Cash and short-term Treasuries of $580.5 million cover all $550.0 million of 4.8% notes due 2027 without even counting incoming annual owner earnings. -> The statement specifies an interest rate of 4.8% on the 2027 notes, a coupon rate that appears nowhere in the figures, business description, or any other statement."
-  ],
-  "munger.predict": [
-   "Presumptively renewable core registry contracts: While registry and government agreements expire on June 30, 2029 and November 30, 2030, they carry \"presumptive\" renewal rights unless VeriSign commits -> The statement gives the .net registry agreement expiry as June 30, 2029, contradicting mechanical.moat.long.0 and mechanical.predict.long.1, which give July 1, 2029 (buffett.moat.long.1 and buffett.predict.long.1 note that sources differ by one day, and neither the figures nor the business description settle it).",
-   "Zero revenue declines over decade: Annual sales climbed steadily from $1.1 billion in 2016 to $1.7 billion in 2025 with a 0.0% worst drop, matching the peer median against a 22% top-quarter drop. -> The statement calls the 22% peer revenue drop the top-quarter drop, contradicting buffett.predict.long.4 and mechanical.predict.long.3, which report that 22% was the bottom-quarter drop while the top quarter had 0% drop."
+   "Kept commitments on capital returns: Management delivered on registry contract renewals, funded shareholder payouts from owner earnings, and raised the quarterly dividend 5.2% in February 2026. -> The statement says management funded shareholder payouts from owner earnings, omitting that five-year payouts of $4,994.5 million ($5.0 billion) exceeded five-year owner earnings of $3,917.5 million ($3.9 billion) by over $1.0 billion, with cash reserves dropping from $1.2 billion in 2021 to $580.5 million in 2025."
   ],
   "mechanical.understand": [
-   "Core directory service: VeriSign operates the authoritative directory for .com, .net, and .name domains, alongside back-end services for .cc and .edu and Root Zone Maintainer duties. -> The statement says VeriSign provides back-end services for .cc and .edu, contradicting the business description, which states that VeriSign operates the authoritative directory for .cc and provides back-end systems only for .edu.",
-   "Overhead and compensation breakdown: Research and development cost $103.6 million and selling, general, and administrative overhead cost $235.7 million in 2025, led by $244.6 million in total pay. -> The statement lists 2025 expenses of $103.6 million for research and development, $235.7 million for selling, general, and administrative overhead, and $244.6 million for total pay, none of which appear in the figures, business description, or any other statement.",
-   "Additional expense line items: Other major expenses in 2025 included $69.7 million in stock-based pay, $50.2 million for equipment and software, $47.8 million in registry fees, and $31.2 million in de -> The statement lists 2025 expenses of $50.2 million for equipment and software and $47.8 million for registry fees, neither of which appears in the figures, business description, or any other statement."
+   "Core directory service: VeriSign operates the authoritative directory for .com, .net, and .name domains, alongside back-end services for .cc and .edu and Root Zone Maintainer duties. -> The statement says VeriSign provides back-end services for .cc and .edu, whereas the annual report (Item 1) says VeriSign operates the authoritative directory for .cc under an agreement with Cocos (Keeling) Islands and provides technical or back-end services only for .edu."
   ],
   "mechanical.moat": [
-   "Pass. VeriSign holds exclusive registry contracts delivering durable pricing power and high margins. Its .com contract runs through November 30, 2030, and fee hikes left domain volume intact. Its aver -> The statement says fee hikes left domain volume intact, omitting that .com and .net domain volume fell 2.0% in 2024 (from 172.7 million to 169.0 million), the year the price increases took effect, before rebounding in 2025 (see buffett.moat.long.6).",
-   "Exclusive registry contract rights: VeriSign holds sole registry contracts for .com through November 30, 2030, .net through July 1, 2029, and Root Zone Maintainer duties through October 20, 2032. -> The statement gives the .net contract expiry as July 1, 2029, contradicting munger.predict.long.1 and review.predict.long.0, which give June 30, 2029 (buffett.moat.long.1 notes that sources differ by one day, and neither the figures nor the business description settle it).",
-   "Verified wholesale pricing power: Wholesale price hikes of 7.0% on .com to $10.26 in September 2024 and 10.0% on .net to $10.91 in February 2024 held without losing domain volume. -> The statement says the 2024 wholesale price hikes on .com and .net held without losing domain volume, omitting that domain volume declined 2.0% in 2024 from 172.7 million to 169.0 million before growing in 2025 (see buffett.moat.long.6).",
-   "Independent technical infrastructure: Supplier dependence stays low because VeriSign runs proprietary Shared Registration System and ATLAS lookup software over redundant equipment from multiple vendor -> The statement names proprietary ATLAS lookup software, a system name that does not appear in the figures, business description, or any other statement."
+   "Pass. VeriSign holds exclusive registry contracts delivering durable pricing power and high margins. Its .com contract runs through November 30, 2030, and fee hikes left domain volume intact. Its aver -> The statement says fee hikes left domain volume intact, omitting that the annual report (Item 7) shows .com and .net domain name registrations fell 2% in 2024, from 172.7 million at year-end 2023 to 169.0 million at year-end 2024, before recovering to 173.5 million in 2025.",
+   "Verified wholesale pricing power: Wholesale price hikes of 7.0% on .com to $10.26 in September 2024 and 10.0% on .net to $10.91 in February 2024 held without losing domain volume. -> The statement says the 2024 wholesale price hikes on .com and .net held without losing domain volume, omitting that the annual report (Item 7) shows the .com and .net domain name base declined 2% in 2024, from 172.7 million to 169.0 million, before rebounding to 173.5 million in 2025."
   ],
   "mechanical.economics": [
-   "Pass. VeriSign leads peers on asset returns, generates positive owner earnings yearly, and converts profits into cash. Buybacks made equity and invested capital negative, so return on assets serves as -> The statement refers to VeriSign's 38.7% asset return without calling it an average, whereas 38.7% is the ten-year average return on assets and not the latest year's return (given elsewhere as 62.3% in 2025).",
-   "Steady balance sheet footing: Separate checks on debt levels, interest coverage, and upcoming debt maturities all came out cleanly, leaving the company free of leverage or repayment pressure. -> The statement says the company is free of leverage, contradicting the figures, which show $1.8 billion in total debt and $1.2 billion in net debt (1.5 years of five-year average owner earnings).",
-   "Solid cash conversion ratio: Cash conversion, meaning owner earnings divided by net income, averaged 100.0% over the latest 5 years, ranking at the 17th percentile of 6 peers (median 150.0%, lower qua -> The statement reports five-year cash conversion as 100.0%, whereas the figures give 1.0077 (100.8%)."
+   "Solid cash conversion ratio: Cash conversion, meaning owner earnings divided by net income, averaged 100.0% over the latest 5 years, ranking at the 17th percentile of 6 peers (median 150.0%, lower qua -> The statement says five-year cash conversion averaged 100.0%, whereas the figures give five-year cash conversion as 1.0077 (100.8%, or 101% rounded to the nearest whole percent).",
+   "Low stock-based pay burden: Stock-based pay, a real cost to owners, took 7.7% of 5-year owner earnings, lowest among 8 peers (median 58.0%, lower quarter 24.0%, top quarter 210.0%); capitalized softwa -> The statement says capitalized software and stock pay in property and equipment totaled $0.9 million in 2025, whereas the annual report's Note 9 stock-based compensation table reports $0.9 million solely as capitalized stock-based compensation, with no capitalized software included in that figure."
   ],
   "mechanical.management": [
-   "Long-term share count reduction: Buybacks cut diluted shares by 27.2% over 10 years without debt funding, including $858.6 million spent on 3.4 million shares in 2025 with $1.1 billion authorized. -> The statement says buybacks cut shares by 27.2% over 10 years without debt funding and gives 2025 buybacks as $858.6 million, but the figures show debt rose from $1.2 billion in 2016 to $1.8 billion in 2017–2025 (while cash fell from $1.8 billion to $580.5 million) and list 2025 buybacks as $881.6 million.",
-   "Modest executive insider selling: Across 187 insider trading reports over 24 months, insiders bought 166 shares and sold 284,904 shares, or 0.3% of diluted shares, with no executive selling half their -> The statement reports 187 insider trading reports over 24 months, a count that appears nowhere in the figures, business description, or any other statement.",
-   "Individual officer sale shares: Within those 24 months, the chief executive sold 30.6% of holdings, the strategy chief sold 38.3%, the finance chief sold 9.1%, and the legal chief sold 31.4%. -> The statement reports 24-month sale shares for four executives (30.6% for the chief executive, 38.3% for strategy, 9.1% for finance, and 31.4% for legal), none of which appear in the figures, business description, or any other statement."
-  ],
-  "mechanical.predict": [
-   "Presumptive and automatic contract renewals: Although .com and .net agreements run to November 30, 2030, and July 1, 2029, both carry presumptive renewal rights, and the Department of Commerce agreeme -> The statement gives the .net agreement expiry as July 1, 2029, contradicting munger.predict.long.1 and review.predict.long.0, which give June 30, 2029 (buffett.predict.long.1 notes that sources differ by one day, and neither the figures nor the business description settle it)."
+   "Long-term share count reduction: Buybacks cut diluted shares by 27.2% over 10 years without debt funding, including $858.6 million spent on 3.4 million shares in 2025 with $1.1 billion authorized. -> The statement says buybacks cut diluted shares by 27.2% over ten years without debt funding, but the figures show total debt rose from $1.2 billion in 2016 to $1.8 billion in 2017 through 2025; debt fell by $1.9 million only over the last five years, not ten.",
+   "Individual officer sale shares: Within those 24 months, the chief executive sold 30.6% of holdings, the strategy chief sold 38.3%, the finance chief sold 9.1%, and the legal chief sold 31.4%. -> The statement calls the officer who sold 38.3% of holdings the strategy chief, whereas the annual report (Item 1) and the Form 4 records identify Danny R. McPherson (who sold 16,256 shares, or 38.3% of his holdings) as Executive Vice President, Technology and Chief Security Officer."
   ],
   "review.moat": [
-   "Exclusive registry rights until 2030: VeriSign serves as the sole registry operator for .com through November 30, 2030, alongside .net, .cc, and .edu back-end operations and two root servers. -> The statement describes .net, .cc, and .edu as back-end operations, contradicting the business description, which says VeriSign operates the authoritative directory for .net and .cc and only provides technical back-end systems for .edu.",
-   "Demonstrated price increases on domains: The company raised wholesale prices from $9.59 to $10.26 for .com names and from $9.92 to $10.91 for .net names across a growing base. -> The statement says the wholesale price hikes occurred across a growing base, omitting that domain volume declined 2.0% in 2024 (from 172.7 million to 169.0 million), the year those increases took effect, before rebounding in 2025 (see buffett.moat.long.6)."
+   "Exclusive registry rights until 2030: VeriSign serves as the sole registry operator for .com through November 30, 2030, alongside .net, .cc, and .edu back-end operations and two root servers. -> The statement refers to .net, .cc, and .edu back-end operations, whereas the annual report (Item 1) states VeriSign operates the authoritative directory for .net and .cc and provides back-end services only for .edu.",
+   "Demonstrated price increases on domains: The company raised wholesale prices from $9.59 to $10.26 for .com names and from $9.92 to $10.91 for .net names across a growing base. -> The statement says VeriSign raised wholesale prices for .com and .net across a growing base, omitting that in 2024—when both price increases took effect—the .com and .net domain name base actually shrank 2%, from 172.7 million at year-end 2023 to 169.0 million at year-end 2024 (annual report Item 7), before growing again in 2025.",
+   "Expanding margin profitability trend: Recent gross margin expanded 2.6% above its ten-year average, outpacing the 1.8% margin expansion posted by the median competitor. -> The statement says recent gross margin expanded 2.6% above its ten-year average and compares it to 1.8% peer expansion, confusing percent with percentage points: the gain is 2.6 percentage points (from 85.5% to 88.2%), whereas 2.6% higher relatively would be about 87.8%.",
+   "No technological threat to registries: Filings identify no new technology replacing domain registries, and price caps only limit annual fee hikes rather than harming the business. -> The statement claims there is no technological threat to registries, omitting that the annual report (Item 1) warns that alternative namespaces, new technologies, and AI may increase competitive pressure, and that only 35,000 of 60,707 characters of the risk factors section (Item 1A) were available for review."
   ],
   "review.economics": [
-   "Pass. Buybacks and customer prepayments make equity and invested capital negative, so profitability is measured using return on assets. VeriSign earns a 38.7% return on assets against a 1.6% top-quart -> The statement presents 38.7% return on assets without identifying it as the ten-year average (2025 was 62.3%), and says owner earnings funded $5.0 billion in payouts without adding net debt, even though five-year owner earnings were only $3.9 billion and cash fell from $1.2 billion in 2021 to $580.5 million in 2025 with debt flat at $1.8 billion, roughly doubling net debt.",
-   "Payouts funded without debt: Buybacks and dividends returned $4,994.5 million to shareholders over five years while total debt actually shrank by $1.9 million, proving payouts were never borrowed. -> The statement says $4,994.5 million in five-year payouts were never borrowed because total debt shrank by $1.9 million, omitting that five-year owner earnings were only $3,917.5 million and the roughly $1.1 billion gap came from drawing down cash (from $1.2 billion in 2021 to $580.5 million in 2025)."
+   "Pass. Buybacks and customer prepayments make equity and invested capital negative, so profitability is measured using return on assets. VeriSign earns a 38.7% return on assets against a 1.6% top-quart -> The statement says owner earnings funded $5.0 billion in payouts without adding net debt, which is wrong on both counts: five-year owner earnings were only $3.9 billion ($3,917.5 million), over $1.0 billion short of $4,994.5 million in payouts, and while gross debt fell $1.9 million, cash dropped from $1.2 billion in 2021 to $580.5 million in 2025, raising net debt from about $0.6 billion to $1.2 billion.",
+   "Payouts funded without debt: Buybacks and dividends returned $4,994.5 million to shareholders over five years while total debt actually shrank by $1.9 million, proving payouts were never borrowed. -> The statement says $4,994.5 million in five-year payouts were never borrowed because total debt shrank by $1.9 million, omitting that five-year owner earnings were only $3,917.5 million ($3.9 billion), so over $1.0 billion exceeded owner earnings and drew down cash balances (from $1.2 billion in 2021 to $580.5 million in 2025)."
   ],
-  "review.predict": [
-   "Presumptive renewal on key contracts: Although .com expires November 30, 2030 and .net expires June 30, 2029, both contracts carry presumptive renewal rights unless VeriSign breaches its terms. -> The statement gives the .net contract expiry as June 30, 2029, contradicting mechanical.moat.long.0 and mechanical.predict.long.1, which give July 1, 2029 (buffett.predict.long.1 notes that sources differ by one day, and neither the figures nor the business description settle it)."
+  "review.balance": [
+   "Strong resilience under severe stress: Under a severe recession scenario with operating income halved, interest remains covered 7.3 times and net debt stays below three years of earnings. -> The statement says that under a severe recession scenario with operating income halved, net debt stays below three years of earnings; dividing net debt ($1,207.7 million) by stressed owner earnings ($391.75 million) yields 3.08 years, which is above three years."
   ]
  },
  "checked": {
@@ -269,6 +168,36 @@
   "plain.moat.long.2": "860c38ce231a3cc3",
   "plain.moat.long.3": "f3d63737b46fb055",
   "plain.moat.long.4": "869136f35e61fd75",
+  "plain.economics.short": "ce1daae4aa885c3d",
+  "plain.economics.long.0": "38217333029cbc8c",
+  "plain.economics.long.1": "a7aad88f66420ef3",
+  "plain.economics.long.2": "d4fc2e92d13fa467",
+  "plain.economics.long.3": "f570cc9ee2c2d755",
+  "plain.economics.long.4": "8679bc334bce570e",
+  "plain.management.short": "6ebe17fec4be889b",
+  "plain.management.long.0": "84aaf93bc2066d42",
+  "plain.management.long.1": "fb761252dd8fdd06",
+  "plain.management.long.2": "dfd1a4f4bfa11a7a",
+  "plain.management.long.3": "2d0d2c078278a907",
+  "plain.management.long.4": "5e40766d31c25d44",
+  "plain.balance.short": "595deb5afb4d6f50",
+  "plain.balance.long.0": "3878545934afe398",
+  "plain.balance.long.1": "7fbbe0fdd58cad5f",
+  "plain.balance.long.2": "57bff20b3954196f",
+  "plain.balance.long.3": "bd1ae9c396582db8",
+  "plain.balance.long.4": "8dd30ff2aea9280a",
+  "plain.predict.short": "9cf1e7fca9054f48",
+  "plain.predict.long.0": "83b49df7321d43e7",
+  "plain.predict.long.1": "d49efd8df7dd9326",
+  "plain.predict.long.2": "cc61bc3ffc87645b",
+  "plain.predict.long.3": "bb66388332e8070b",
+  "plain.predict.long.4": "4b102ea4d3d4a9e4",
+  "plain.summary.0": "0804f2f4816cec9e",
+  "plain.summary.1": "8259e684b8f0e8c5",
+  "plain.summary.2": "52350dfbb51f1d3e",
+  "plain.summary.3": "9f97a711920a9b9d",
+  "plain.summary.4": "6a48f6fbc1d556ed",
+  "plain.summary.5": "c5011f23e68004a4",
   "buffett.understand.short": "8f3f4259047a3ff3",
   "buffett.understand.long.0": "f9623580d77d9526",
   "buffett.understand.long.1": "0a88bcc10f6f5593",
@@ -549,6 +478,7 @@
   "review.predict.long.6": "09b5c3ada20a5b29",
   "review.predict.long.7": "940e85b8b60eab7b"
  },
- "tries": 3,
+ "tries": 1,
+ "checker": "394a00c71189",
  "statements_sha": "228646cffef0e331"
 }

@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001014473/2026-12-28-review.json",
  "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:nvidia/nemotron-3.5-super-vl:free, openrouter:recursive/flint-v1.1:free",
- "written": "2026-12-30T09:45Z",
+ "written": "2026-12-30T10:06Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
@@ -10,7 +10,7 @@
   "balance": "Pass. Cash and short-term Treasuries cover every dollar of debt due over the next two years. Holding $580.5 million in cash and Treasuries tops the $550.0 million due within two years, and interest is covered 14.6 times. It wears both a belt and suspenders.",
   "predict": "Pass. Sales rose in every one of the past ten years without a single dip. Operating profit followed the same steady path, climbing 47.1% between the opening and closing three-year averages as revenue compounded 4.2% yearly. Slow, dependable footsteps beat erratic sprints across a wide valley.",
   "economics": "Pass. The company earns rich profits while needing very little equipment to stay running. Over ten years, return on assets, meaning profit on everything owned, averaged 38.7%. Last year it spent just $22.8 million on equipment, like a landlord collecting rent upfront who rarely buys paint.",
-  "management": "Pass. Managers keep the books clean, avoid flashy deals, and return cash to owners instead of empire building. Diluted shares fell 13.2% in three years while payouts drew down existing cash balances rather than adding net debt. Return on assets never fell 25% when chief executive pay rose, like careful caretakers tending a quiet orchard."
+  "management": "Pass. Managers keep spotless books, avoid flashy deals, and return spare cash to owners. They trimmed the share count 13.2% over three years, keeping total debt steady while drawing down cash. Like careful caretakers of a corner shop, they tend the counter rather than chasing shiny new storefronts."
  },
  "tags": {
   "understand": "Plain as a street directory",
@@ -21,14 +21,14 @@
   "predict": "Never a down year."
  },
  "summary": {
-  "headline": "Pass. VeriSign passes all six tests as an exclusive, capital-light domain registry with predictable, customer-funded earnings.",
+  "headline": "Pass. VeriSign clears all six business tests as a simple, profitable internet toll bridge with disciplined managers.",
   "points": [
-   "Exclusive .com/.net registry agreements through 2030 with presumptive renewal.",
-   "Ten-year average gross margin 85.5% and return on assets 38.7%.",
-   "Revenue grew every year for a decade; owner earnings positive all ten years.",
-   "Management returns cash via buybacks and dividends without acquisitions or added debt."
+   "VeriSign holds exclusive .com and .net domain rights with presumptive renewal, backing 85.5% average gross margins.",
+   "Return on assets averaged 38.7%, while annual revenue never fell once over the past decade.",
+   "Cash and Treasury securities of $580.5 million alone cover the $550.0 million of debt due soon.",
+   "Managers made no acquisitions in five years and returned cash through buybacks and a new dividend."
   ],
-  "closer": "A toll bridge on the internet's main street, collecting rent in any weather."
+  "closer": "Owning the phone book of the internet beats guessing which shop opens next on Main Street."
  },
  "long": {
   "understand": [
@@ -139,24 +139,24 @@
   ],
   "management": [
    {
-    "point": "Clean books and controls",
-    "detail": "Zero accounting restatements occurred over ten years, and the auditor confirmed effective internal controls over financial reporting."
+    "point": "Spotless accounting record",
+    "detail": "Outside auditors backed effective internal controls, and the proxy statement shows no executive or director transactions over $120,000."
    },
    {
-    "point": "Buybacks and new dividend",
-    "detail": "The company spent $858.6 million on buybacks and $215.2 million on dividends in 2025, drawing down cash as multi-year payouts topped owner earnings."
+    "point": "No costly acquisitions",
+    "detail": "The last acquisition happened back in 2008 for $15.7 million, leaving no bloated deals or goodwill write-downs to regret."
    },
    {
-    "point": "No empire building",
-    "detail": "The last acquisition happened back in 2008, with no deals or asset write-downs recorded during the past five years."
+    "point": "Generous payouts, rising price",
+    "detail": "A quarterly dividend began in April 2025 alongside buybacks averaging $252.42 a share, making price discipline worth watching."
    },
    {
-    "point": "Aligned insider behavior",
-    "detail": "Over 24 months, insiders sold just 0.3% of diluted shares, and 93% of votes backed the pay plan."
+    "point": "Pay tied to results",
+    "detail": "Shareholders gave pay plans 93% support, and recent performance awards vested at just 64% of target, showing real accountability."
    },
    {
-    "point": "Price discipline to watch",
-    "detail": "Paying $252.42 per share for 2025 buybacks raises a fair question on price, since even good silverware loses luster if overpaid."
+    "point": "Staying in the same lane",
+    "detail": "Most bosses itch to buy bigger houses, yet these managers stayed in the same cottage and mailed the rent money home."
    }
   ]
  },
