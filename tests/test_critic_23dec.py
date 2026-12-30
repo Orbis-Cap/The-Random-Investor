@@ -205,3 +205,12 @@ def test_valuation_working_gives_each_bot_more_to_judge_and_catches_a_median_sli
     assert not plain._multiple_median("The multiple is nearly double the cheapest quarter of peers.", f)
     w = plain.price_working(dict(t7, result="fail", value_per_share=150.0), "review") or ""
     assert "own judgement" in w and "script" not in w.lower()
+
+
+def test_a_changed_working_never_rewrites_a_written_view():
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
+    import plain
+    best = dict(tests={"valuation": "old"}, long={"valuation": [{"point": "a", "detail": "b"}]}, gaps={}, basis={"valuation": "x"})
+    plain._new_basis("nowhere.json", "buffett", [dict(key="valuation", reasoning="new working", by_script=True)], best)
+    assert best["tests"]["valuation"] == "old" and best["basis"]["valuation"] == "x" and "previous" not in best
