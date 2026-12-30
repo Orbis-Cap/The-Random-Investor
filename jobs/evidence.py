@@ -1537,7 +1537,7 @@ def market_share(cik, sic, year, revenue):
                 frame.setdefault(k, v)
         if own is not None:
             frame[cik] = own
-        rows = sorted(((c, frame[c]) for c in pool if c in frame and frame[c] and frame[c] > 0), key=lambda r: (-r[1], c != cik))
+        rows = sorted(((c, frame[c]) for c in pool if c in frame and frame[c] and frame[c] > 0), key=lambda r: (-r[1], r[0] != cik))
         # One group can file twice (a parent and its listed subsidiary, e.g. Accenture plc and Accenture SCA, with the same
         # revenue to the dollar): count it once, or its share and the total are doubled.
         seen, kept = set(), []
