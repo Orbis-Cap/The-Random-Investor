@@ -377,7 +377,8 @@ def check_request(path, name=None):
     f = facts_for(path)
     lines = "\n".join(f"[{s['id']}] ({BOT_NAMES.get(s['who'], 'Overall write-up')}, {s['key']}"
                       + (f", call {str(s['call']).upper()}" if s.get("call") else "") + f") {s['text']}" for s in statements(path))
-    return prompts.render("fact_check", COMPANY=name or f.get("name") or "the company", FACTS=facts_text(f), STATEMENTS=lines)
+    return prompts.render("fact_check", COMPANY=name or f.get("name") or "the company", FACTS=facts_text(f), STATEMENTS=lines,
+                          FILINGS=filing_excerpts(path) or "(no filing text was collected for this company)")
 
 
 def _edits():
@@ -1485,6 +1486,100 @@ def facts_text(f):
         lines.append(f"{label}: {round(v, 4) if isinstance(v, float) else v}")
     lines.append("Business description (the company's own words, the start of its annual report):\n" + re.sub(r"\s+", " ", f.get("description") or "(none)")[:6000])
     return "\n".join(lines)
+
+
+_STOP = set("""about above after again against because been before being below between both could does doing during each
+every further having here into itself more most once only other over same should some such than that their theirs them then there
+these they this those through under until very were what when where which while whom with would years year company companys
+verisign""".split())
+
+
+def _passages(pack):
+    """The filing text the bots read, cut into passages of about 700 characters: the annual report's sections and segment
+    note, the proxy parts, the company website pages and documents the research used, and the insider trades summary.
+    Pages the research set aside (company_website.not_used) are left out, as the bots never read them."""
+    docs = (pack or {}).get("documents") or {}
+    out = []
+
+    def add(label, text):
+        text = re.sub(r"\s*\|\s*(\|\s*)+", " | ", re.sub(r"\s+", " ", str(text or ""))).strip()
+        for i in range(0, len(text), 600):
+            out.append((label, text[max(0, i - 100):i + 600]))
+    ar = docs.get("annual_report") or {}
+    for k, v in (ar.get("sections") or {}).items():
+        add(f"annual report {k.replace('_', ' ')}", v)
+    add("annual report segment note", ar.get("segment_note"))
+    for k in ("related_party", "summary_compensation", "ownership"):
+        add(f"proxy {k.replace('_', ' ')}", (docs.get("proxy") or {}).get(k))
+    web = docs.get("company_website") or {}
+
+    def walk(label, x):
+        if isinstance(x, str):
+            if len(x) > 80:
+                add(label, x)
+        elif isinstance(x, dict):
+            for k, v in x.items():
+                walk(label, v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(label, v)
+    for k in ("pages", "documents", "sections"):
+        walk("company website", web.get(k))
+    ins = docs.get("insider_trades_24m")
+    if ins:
+        add("insider trades, last 24 months (Form 4)", json.dumps(ins, ensure_ascii=False))
+    if docs.get("eight_k_items_10y"):
+        add("8-K reports, last 10 years (date and item numbers)", json.dumps(docs["eight_k_items_10y"]))
+    return [p for p in out if p[1]]
+
+
+def _num_keys(t):
+    """The numbers in a text, both as written and without thousands commas (858.6, 389,602 and 389602, 4.8)."""
+    out = set()
+    for m in re.findall(r"\d[\d,]*(?:\.\d+)?", t):
+        m = m.rstrip(",.")
+        if len(m.replace(",", "").replace(".", "")) >= 2 or "." in m:
+            out.add(m.replace(",", ""))
+    return out
+
+
+def filing_excerpts(path, limit=150000):
+    """For each statement, the filing passages most likely to settle it (critic 132, 30 Dec: the checker threw out true
+    lines, the $858.6 million of buybacks and the 928 employees, because it saw only the figures sheet). A passage scores
+    for each number and each rarer word it shares with the statement, rarer ones counting more (a bare year counts as a
+    word). Every statement's best passage goes in first, then each one's second best, shared passages once, up to limit
+    characters, and they are listed in filing order."""
+    import math
+    try:
+        r = json.load(open(path))
+        pack = json.load(open(os.path.join(os.path.dirname(path), r.get("pack_file") or "")))
+    except (OSError, ValueError, TypeError):
+        return ""
+    ps = _passages(pack)
+    if not ps:
+        return ""
+    year = re.compile(r"(19|20)\d\d$")
+    toks = []
+    for _, t in ps:
+        ws = set(w for w in re.findall(r"[a-z][a-z.]{3,}", t.lower()) if w not in _STOP)
+        toks.append(ws | {"#" + n for n in _num_keys(t) if not year.match(n)} | {n for n in _num_keys(t) if year.match(n)})
+    df = {}
+    for ws in toks:
+        for w in ws:
+            df[w] = df.get(w, 0) + 1
+    idf = {w: math.log(len(ps) / c) * (3 if w.startswith("#") else 1) for w, c in df.items()}
+    ranked = []
+    for s in statements(path):
+        sw = set(w for w in re.findall(r"[a-z][a-z.]{3,}", s["text"].lower()) if w not in _STOP)
+        sw |= {("" if year.match(n) else "#") + n for n in _num_keys(s["text"])}
+        scored = sorted(((sum(idf.get(w, 0) for w in sw & toks[i]), i) for i in range(len(ps))), reverse=True)
+        ranked.append([i for sc, i in scored[:3] if sc > 0])
+    keep, size = [], 0
+    for rank in range(3):
+        for best in ranked:
+            if rank < len(best) and best[rank] not in keep and size + len(ps[best[rank]][1]) <= limit:
+                keep.append(best[rank]); size += len(ps[best[rank]][1]) + 40
+    return "\n".join(f"({ps[i][0]}) {ps[i][1]}" for i in sorted(keep))
 
 
 CHECK_WHO = ("buffett", "munger", "mechanical", "review")
