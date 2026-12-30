@@ -888,6 +888,19 @@ def price_working(t7, kind=None):
     return "\n".join(x for x in L if x)
 
 
+LENS_READING = r"(Read as an owner of the whole business:|Inverted:|Tally and base rate:)"
+
+
+def _own_findings(reasoning, limit=3500):
+    """A heading's working cut to fit the Valuation prompt, keeping the researcher's own closing reading (lens_*.txt) whole."""
+    r = re.sub(r"\nFigures:.*", "", reasoning, flags=re.S)
+    m = re.search(LENS_READING, r)
+    if not m:
+        return r[:limit]
+    tail = r[m.start():]
+    return (r[:max(0, limit - len(tail))].rstrip() + " ... " + tail) if len(r) > limit else r
+
+
 def price_sensitivity(t7):
     """How much the conservative value moves with the growth assumed, worked out with the same formula (jobs/evidence.py
     value_per_share): the value at no growth and at a few other rates, and the yearly growth the share price takes for
@@ -955,7 +968,7 @@ def _price_test(path, r, have):
     own = [t for t in have if t["id"] in (2, 6, 3)]   # its own findings on the advantage, the future and the economics
     if own:
         text += "\nWhat you found under the other headings (your own research, for judging the growth and the gap):\n" + "\n".join(
-            f"{t['name']}: {re.sub(chr(10) + 'Figures:.*', '', t['reasoning'], flags=re.S)[:3500]}" for t in own)
+            f"{t['name']}: {_own_findings(t['reasoning'])}" for t in own)
     gaps = ["Any forecast of future owner earnings: the filings report past years only, so the growth used is an assumption"] \
         + [m for t in own for m in t.get("missing") or []][:5]
     for t in have:
