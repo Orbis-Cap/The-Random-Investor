@@ -1,52 +1,10 @@
 {
  "source": "research/CIK0001014473/2026-12-28-review.json",
- "written": "2026-12-30T09:01Z",
- "checked_by": "gemini:gemini-4-helium",
- "statements": 319,
+ "written": "2026-12-30T09:21Z",
+ "checked_by": null,
+ "statements": 320,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
  "flagged": {
-  "plain.economics.long.0": {
-   "why": "The statement says operating income stayed positive because customers prepay for domains, but customer prepayments explain cash funding and negative invested capital, not operating profit (which comes from revenue minus operating costs).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "fd60eac624827c45"
-  },
-  "plain.management.short": {
-   "why": "The statement says executive pay rose only when profits did too, but net income fell in 2022 (from $784.8 million to $673.8 million) and in 2024 (from $817.6 million to $785.7 million); the actual test checked whether return on assets dropped 25% in a year when CEO pay rose (see buffett.management.long.4 and review.management.long.3).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "883fd00ff569efbe"
-  },
-  "plain.management.long.2": {
-   "why": "The statement says buybacks and dividends return spare cash without debt, omitting that five-year payouts ($5.0 billion) exceeded five-year owner earnings ($3.9 billion) and the roughly $1.1 billion gap came from drawing down cash from $1.2 billion in 2021 to $580.5 million in 2025.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "a20e0e9934378f4f"
-  },
-  "plain.balance.long.0": {
-   "why": "The statement gives June 2032 as the maturity date for the 2032 notes, but the figures and the other statements only give the year 2032 with no month.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "b25668091439353c"
-  },
-  "plain.predict.long.3": {
-   "why": "The statement says the filings name no commodity price, interest cycle, or technology shift that can swing profits wildly, omitting that only 35,000 of 60,707 characters of the risk section were available to review (see buffett.predict.long.5 and review.predict.long.5).",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "aebdac25867ef794"
-  },
-  "plain.summary.1": {
-   "why": "The statement says VeriSign kept 85.5 cents of every sales dollar averaged over ten years, which describes gross margin (sales left after direct costs only, before operating costs, interest, and taxes), not net profit kept (the ten-year average operating margin is 64.9%, and 2025 net income is about half of sales).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "48716a06a2515b95"
-  },
-  "plain.summary.4": {
-   "why": "The statement says management cut shares by 13.2% in three years without added debt, omitting that cash fell from $980.4 million in 2022 to $580.5 million in 2025 as payouts over those three years exceeded owner earnings.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "d9db63dfc181c4e4"
-  },
   "buffett.moat.long.8": {
    "why": "The statement says gross margin beat the peer median gain (2.6 percentage points versus 1.8 points) while ranking at the 37th percentile among 19 peers, which contradicts basic percentile order because beating the median places a company above the 50th percentile.",
    "kind": "figures",
@@ -235,23 +193,6 @@
   }
  },
  "rewrite": {
-  "plain.economics": [
-   "Negative invested capital: Share repurchases kept book equity negative in all ten years, but operating income stayed positive because customers prepay for domains. -> The statement says operating income stayed positive because customers prepay for domains, but customer prepayments explain cash funding and negative invested capital, not operating profit (which comes from revenue minus operating costs)."
-  ],
-  "plain.management": [
-   "Pass. Managers buy back shares instead of empire building, and pay rose only when profits did too. They cut the share count by 13.2% in three years without borrowing more, and no accounting do-overs m -> The statement says executive pay rose only when profits did too, but net income fell in 2022 (from $784.8 million to $673.8 million) and in 2024 (from $817.6 million to $785.7 million); the actual test checked whether return on assets dropped 25% in a year when CEO pay rose (see buffett.management.long.4 and review.management.long.3).",
-   "Cash discipline: Share repurchases and a growing dividend return spare cash to owners without debt. -> The statement says buybacks and dividends return spare cash without debt, omitting that five-year payouts ($5.0 billion) exceeded five-year owner earnings ($3.9 billion) and the roughly $1.1 billion gap came from drawing down cash from $1.2 billion in 2021 to $580.5 million in 2025."
-  ],
-  "plain.balance": [
-   "Spaced-out debt maturities: Only $550.0 million is due in 2027; other notes wait until 2031 and June 2032, beside an unused $200.0 million credit line. -> The statement gives June 2032 as the maturity date for the 2032 notes, but the figures and the other statements only give the year 2032 with no month."
-  ],
-  "plain.predict": [
-   "No swing factors: The filings name no commodity price, interest cycle or technology shift that can swing profits wildly. -> The statement says the filings name no commodity price, interest cycle, or technology shift that can swing profits wildly, omitting that only 35,000 of 60,707 characters of the risk section were available to review (see buffett.predict.long.5 and review.predict.long.5)."
-  ],
-  "plain.summary": [
-   "It kept 85.5 cents of every sales dollar, averaged over ten years. -> The statement says VeriSign kept 85.5 cents of every sales dollar averaged over ten years, which describes gross margin (sales left after direct costs only, before operating costs, interest, and taxes), not net profit kept (the ten-year average operating margin is 64.9%, and 2025 net income is about half of sales).",
-   "Management cut shares by 13.2% in three years without added debt. -> The statement says management cut shares by 13.2% in three years without added debt, omitting that cash fell from $980.4 million in 2022 to $580.5 million in 2025 as payouts over those three years exceeded owner earnings."
-  ],
   "buffett.moat": [
    "Expanding margins versus peers: Gross margin rose 2.6 percentage points above its ten-year average, beating the peer median gain of 1.8 points (top quarter rose 3.4 points, bottom quarter fell 0.7 poi -> The statement says gross margin beat the peer median gain (2.6 percentage points versus 1.8 points) while ranking at the 37th percentile among 19 peers, which contradicts basic percentile order because beating the median places a company above the 50th percentile."
   ],
@@ -328,35 +269,6 @@
   "plain.moat.long.2": "860c38ce231a3cc3",
   "plain.moat.long.3": "f3d63737b46fb055",
   "plain.moat.long.4": "869136f35e61fd75",
-  "plain.economics.short": "0fed611e0a67d7d7",
-  "plain.economics.long.0": "fd60eac624827c45",
-  "plain.economics.long.1": "f823fe5b6c388b95",
-  "plain.economics.long.2": "d4195165553a536e",
-  "plain.economics.long.3": "22ebe79f9f4b8408",
-  "plain.economics.long.4": "88b57c0401fac16b",
-  "plain.management.short": "883fd00ff569efbe",
-  "plain.management.long.0": "694510b4f59caccd",
-  "plain.management.long.1": "cb6e9af59bb035b6",
-  "plain.management.long.2": "a20e0e9934378f4f",
-  "plain.management.long.3": "6af0623473cf8fb6",
-  "plain.balance.short": "687af5a66dd069cb",
-  "plain.balance.long.0": "b25668091439353c",
-  "plain.balance.long.1": "8c34894e4a1e5c47",
-  "plain.balance.long.2": "13758d2002d8bfde",
-  "plain.balance.long.3": "be9498c818bd7c5d",
-  "plain.balance.long.4": "a8f0fc76290625ec",
-  "plain.predict.short": "d40c9c45e9600a9b",
-  "plain.predict.long.0": "f5a06bb2b6339956",
-  "plain.predict.long.1": "e11a3c22a22472bc",
-  "plain.predict.long.2": "b28ae677dd60f337",
-  "plain.predict.long.3": "aebdac25867ef794",
-  "plain.predict.long.4": "dd096f47920272f6",
-  "plain.summary.0": "40b56286ab908c61",
-  "plain.summary.1": "48716a06a2515b95",
-  "plain.summary.2": "deb5f23257197a92",
-  "plain.summary.3": "2ee68b00e0a261e1",
-  "plain.summary.4": "d9db63dfc181c4e4",
-  "plain.summary.5": "15bc2c51e1ca9934",
   "buffett.understand.short": "8f3f4259047a3ff3",
   "buffett.understand.long.0": "f9623580d77d9526",
   "buffett.understand.long.1": "0a88bcc10f6f5593",
@@ -638,5 +550,5 @@
   "review.predict.long.7": "940e85b8b60eab7b"
  },
  "tries": 3,
- "statements_sha": "f70ca466c5a13dbd"
+ "statements_sha": "228646cffef0e331"
 }
