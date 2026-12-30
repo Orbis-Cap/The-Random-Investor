@@ -20,3 +20,10 @@ def no_backup_sources(monkeypatch):
 # The prompts live in the private repo (jobs/prompts.py). Tests use public stand-ins with the same parts, so no test needs
 # the private repo and no test log can show a real prompt. TRI_PROMPTS_DIR=<folder with original/> runs them on another set.
 os.environ.setdefault("TRI_PROMPTS_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "prompts"))
+
+
+@pytest.fixture(autouse=True)
+def no_live_research_queue(monkeypatch):
+    """Tests never ask GitHub whether a research run is going (plain.research_due does on Actions); the tests about that
+    rule set GITHUB_REPOSITORY and a fake run list themselves."""
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)

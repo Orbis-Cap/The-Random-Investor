@@ -1513,7 +1513,9 @@ def sic_members(prefix):
             try:
                 page = sec(f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&SIC={code}&owner=include&count=100&start={start}",
                            raw=True).decode("utf-8", "replace")
-            except Exception:
+            except Exception as e:
+                if start == 0:   # the list itself couldn't be read: say so, never "1 company, 100%" (critic 155)
+                    raise RuntimeError(f"the SEC's list of companies with industry code {code} could not be read ({type(e).__name__})")
                 break
             ciks = set(re.findall(r"CIK=(\d{4,10})", page))
             out.update(c.zfill(10) for c in ciks)
@@ -1528,7 +1530,9 @@ def market_share(cik, sic, year, revenue):
     SEC and tag revenue in XBRL are counted (foreign and private rivals are not), so it is a floor on concentration."""
     if not (sic and revenue and revenue > 0):
         return None
-    pool = sic_members(str(sic)[:4]) | {cik}
+    pool = sic_members(str(sic)[:4]) | {cik}   # raises when the SEC's list can't be read: market share is then a gap
+    if len(pool) < 2:
+        raise RuntimeError("no other company with this industry code was found, so no share can be worked out")
 
     def share_in(y, own=None):
         frame = {}
@@ -1582,7 +1586,11 @@ def peer_set(cik, sic, revenue, year, asof):
             frame.setdefault(k, v)
     tried, members, mets = set(), [], {}
     for level in (4, 3, 2):
-        pool = sic_members(str(sic)[:level])
+        try:
+            pool = sic_members(str(sic)[:level])
+        except RuntimeError as e:   # the peers come from the other levels; the pack's peer count shows how many were found
+            print(f"  peers: {e}", flush=True)
+            pool = set()
         cands = sorted((c for c in pool if c in frame and c != cik and c not in tried and 0.25 * revenue <= frame[c] <= 4 * revenue),
                        key=lambda c: abs(math.log(frame[c] / revenue)))
         for c in cands[:60]:

@@ -327,13 +327,14 @@ const validId = id => /^(?=.{3,40}$)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*$/.test(id)
 // ---------------------------------------------------------------- the AI for a retry (research.yml research_model / review_model)
 // The research job's own list of free models (research/models-in-use.json), not the "any free model" router. A chosen model is
 // used alone: if it is out of allowance the job stops and the desk says so; it never quietly uses another.
-const SPEC = /^(gemini|openrouter|nvidia|cloudflare|groq):[A-Za-z0-9._/:@-]{1,120}$/;   // every service the research job uses (critic 148)
+// Every service that can take a whole research request (critic 148); Groq takes 16,000 characters a request, so it is left off
+const SPEC = /^(gemini|openrouter|nvidia|cloudflare):[A-Za-z0-9._/:@-]{1,120}$/;
 async function researchModels() {
   try { const m = JSON.parse(await readMain("research/models-in-use.json") || "{}"); return (m.chain || []).filter(c => SPEC.test(c) && !c.endsWith("openrouter/free")); }
   catch { return []; }
 }
 // The model itself, whichever service reaches it ("openrouter:x/y:free" and "nvidia:x/y" are one model, as models.base_model)
-const modelOf = spec => String(spec || "").split(":").slice(1).join(":").replace(/:free$/, "");
+const modelOf = spec => String(spec || "").split(":").slice(1).join(":").replace(/:free$/, "").replace(/^@cf\//, "").split("/").pop().toLowerCase();
 export function retryChoice(b, list) {
   const pick = v => { v = String(v || "").trim(); return !v || v === "auto" ? "" : v; };
   const research_model = pick(b.research_model), review_model = pick(b.review_model);
