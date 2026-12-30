@@ -114,7 +114,7 @@ BACKUPS = {
                    fallback=["openai/gpt-oss-120b"]),
     "cloudflare": dict(key="CLOUDFLARE_API_TOKEN", needs=["CLOUDFLARE_ACCOUNT_ID"], json=False, max_tokens=16000, list=False,
                        base="https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1", max_chars=360000,
-                       prefer=[], fallback=["@cf/openai/gpt-oss-120b", "@cf/nvidia/nemotron-3-120b-a12b"]),
+                       prefer=[], fallback=["@cf/openai/gpt-oss-120b"]),   # @cf/nvidia/nemotron-3-120b-a12b: 410 Gone, 30 Dec
     "groq": dict(key="GROQ_API_KEY", base="https://api.groq.com/openai/v1", max_chars=16000, tpm=8000, json=True, list=True,
                  prefer=[r"gpt-oss-120b", r"qwen3", r"llama-4-maverick", r"kimi"], fallback=["openai/gpt-oss-120b"]),
 }
