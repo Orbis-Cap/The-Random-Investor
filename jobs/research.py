@@ -33,7 +33,7 @@ def evidence_pack(cid, date, price, comp=None):
     """Full protocol evidence pack (jobs/evidence.py, pack 2.0)."""
     import evidence
     c = comp or company(events(), cid)
-    return evidence.build(c["cik"], date, price, ticker=c.get("ticker"))
+    return evidence.build(c.get("cik"), date, price, ticker=c.get("ticker"))
 
 
 # ---------------------------------------------------------------- providers
