@@ -23,7 +23,8 @@ def test_rule_catches_the_critics_examples():
     assert not plain.claim_problems("It lost money in each of the last ten years.", NO_SALES)
 
 
-def test_rule_leaves_true_and_forward_looking_statements_alone():
+def test_rule_leaves_true_and_forward_looking_statements_alone(monkeypatch):
+    monkeypatch.setattr(plain, "_cut_absence", lambda t, f: []); monkeypatch.setattr(plain, "_machinery", lambda t: [])   # their own tests cover these
     f = dict(span=5, first="2021", last="2025")
     for t in ("Over the next ten years the business should look the same.", "Registrations run for one- to ten-year terms.",
               "A five-year average gross margin of 57.6%.", "Buffett asks where the business will be in ten years."):
@@ -62,6 +63,7 @@ def _copy(tmp_path, rel):
 
 
 def test_fact_check_flags_sends_back_and_the_page_holds_back(tmp_path, monkeypatch):
+    monkeypatch.setattr(plain, "_cut_absence", lambda t, f: []); monkeypatch.setattr(plain, "_machinery", lambda t: [])   # their own tests cover these
     p = _copy(tmp_path, VRSN)
     st = plain.statements(p)
     target = next(s for s in st if s["who"] == "buffett" and s["key"] == "economics" and ".long." in s["id"])
@@ -124,6 +126,7 @@ def test_published_pages_carry_no_contradiction_long_figure_or_jargon():
 
 def test_unchecked_write_ups_wait_and_are_retried(tmp_path, monkeypatch):
     """No AI could fact-check: nothing from the new write-ups is shown, no try is used, and the next run checks again."""
+    monkeypatch.setattr(plain, "_cut_absence", lambda t, f: []); monkeypatch.setattr(plain, "_machinery", lambda t: [])   # their own tests cover these
     p = _copy(tmp_path, VRSN)
     for fp in [plain.bot_file(p, "buffett"), p.replace(".json", "-plain.json")]:
         d = json.load(open(fp)); d["needs_check"] = True; json.dump(d, open(fp, "w"))
@@ -338,3 +341,20 @@ def test_research_that_used_its_tries_or_ran_today_no_longer_holds_the_ai_back(t
         json.dump(dict(waiting=rows), open(q, "w"))
         monkeypatch.setattr(plain, "_DUE", [])
         assert plain.research_due() is due
+
+
+
+
+
+def test_a_frozen_research_is_never_written_again_but_a_new_one_is(tmp_path, monkeypatch):
+    import json, os, plain
+    d = tmp_path / "research" / "CIK0000000001"
+    d.mkdir(parents=True)
+    (tmp_path / "research" / "no-rewrite.json").write_text(json.dumps({"ids": ["CIK0000000001/2026-12-28-review"]}))
+    monkeypatch.setattr(plain, "ROOT", str(tmp_path))
+    assert plain.no_rewrite() == {"CIK0000000001/2026-12-28-review"}
+    cid, f = "CIK0000000001", str(d / "2026-12-28-review.json")
+    frozen = plain.no_rewrite()
+    assert cid in frozen or f"{cid}/{os.path.basename(f)[:-5]}" in frozen
+    g = str(d / "2026-12-31-review.json")
+    assert not (cid in frozen or f"{cid}/{os.path.basename(g)[:-5]}" in frozen)

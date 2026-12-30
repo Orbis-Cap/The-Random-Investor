@@ -9,6 +9,8 @@ assert.deepEqual(retryChoice({}, list), { research_model: "", review_model: "" }
 assert.deepEqual(retryChoice({ research_model: "nvidia:a/b", review_model: "cloudflare:@cf/x/y" }, ["nvidia:a/b", "cloudflare:@cf/x/y"]),
   { research_model: "nvidia:a/b", review_model: "cloudflare:@cf/x/y" });
 assert.ok(retryChoice({ research_model: "nvidia:a/b", review_model: "openrouter:a/b:free" }, ["nvidia:a/b", "openrouter:a/b:free"]).error);
+assert.ok(retryChoice({ research_model: "cloudflare:@cf/openai/gpt-oss-120b", review_model: "nvidia:openai/gpt-oss-120b" }, ["cloudflare:@cf/openai/gpt-oss-120b", "nvidia:openai/gpt-oss-120b"]).error);
+assert.ok(retryChoice({ research_model: "groq:openai/gpt-oss-120b" }, ["groq:openai/gpt-oss-120b"]).error);   // never a whole company
 assert.deepEqual(retryChoice({ research_model: "auto", review_model: "openrouter:big-70b" }, list), { research_model: "", review_model: "openrouter:big-70b" });
 assert.match(retryChoice({ research_model: "gemini:g1", review_model: "gemini:g1" }, list).error, /different AI/);
 assert.match(retryChoice({ research_model: "gemini:other" }, list).error, /isn't on the research list/);

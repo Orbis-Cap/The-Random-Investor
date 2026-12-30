@@ -250,3 +250,26 @@ def test_rules_catch_the_wrong_lines_the_ai_check_passed():
     assert plain._steady_growth("Consistent owner earnings growth over the decade.", f)
     assert not plain._steady_growth("Owner earnings rose from 5 to 6.", f)
     assert "A2" in plain.lay_words("Its notes are rated A2 by Moody's.")
+
+
+def test_the_stored_verisign_evidence_shows_no_name_in_any_capitals_or_web_address():
+    """Critic 137 recheck: the first fix let 'Verisign', 'VERISIGN' and verisign.com through, and missed Cisco and Micron."""
+    import sys, os, json, re
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
+    import research
+    here = os.path.dirname(__file__)
+    pack = json.load(open(os.path.join(here, "..", "research", "CIK0001014473", "2026-12-28-pack.json")))
+    b = json.dumps(research.blind(pack))
+    assert not re.search(r"verisign", b, re.I)
+    assert not re.search(r"the Company[a-z]", b)
+    for name, text, gone, kept in [
+            ("Best Buy Co., Inc.", "Best Buy follows best practices; BEST BUY; bestbuy.com", r"best ?buy", "best practices"),
+            ("Target Corp", "Target ran targeted campaigns; TARGET; target.com", r"\bTarget\b|TARGET|target\.com", "targeted campaigns"),
+            ("Cisco Systems, Inc.", "Cisco, CISCO and cisco.com", r"cisco", None),
+            ("Micron Technology, Inc.", "Micron and MICRON chips", r"micron", None),
+            ("Apple Inc.", "Apple, APPLE, AppleCare and www.apple.com", r"apple", None),
+            ("INTEL CORP", "Intel, INTEL and ir@intel.com", r"intel", None)]:
+        out = research.blind({"company": {"name": name}, "documents": {"x": text}})["documents"]["x"]
+        assert not re.search(gone, out, re.I if kept is None else 0), (name, out)
+        assert kept is None or kept in out, (name, out)
+        assert not re.search(r"the Company[a-z]", out), (name, out)
