@@ -2,8 +2,8 @@
  "source": "research/CIK0001014473/2026-12-28-review.json",
  "bot": "Abacus Bot",
  "role": "mechanical",
- "model": "cloudflare:@cf/openai/gpt-oss-120b, gemini:gemini-4-helium, gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-30T11:10Z",
+ "model": "cloudflare:@cf/openai/gpt-oss-120b, gemini:gemini-4-helium, gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:recursive/flint-v1.1:free",
+ "written": "2026-12-30T12:54Z",
  "note": "Plain-words retelling of Abacus Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
@@ -12,7 +12,8 @@
   "understand": "Pass. Every part of VeriSign's domain registry business, single operating segment, and profit drivers is stated plainly in the annual report. The company runs authoritative directories for major internet domains and sells recurring multi-year subscriptions through registrars. Revenue is driven by new registrations, renewal rates, and fee increases, producing $1.7 billion in 2025 across 173.5 million active domains. A pending arbitration over a new domain involves no current revenue, so core operations remain clear.",
   "economics": "Pass. VeriSign earned a 38.7% average return on assets over the decade, ranking first among peers on customer-supplied capital. Asset returns beat the peer median in every single year, with no loss years and no one-off profit spikes. Owner earnings, the cash owners could take out each year, reached $834.1 million in 2025 without debt-funded payouts. Stock-based pay consumed only 7.7% of recent owner earnings, far below typical industry levels.",
   "management": "Pass. Financial controls are clean, reporting avoids adjusted numbers, and capital returns avoid acquisitions. VeriSign posted no restatements, no internal control weaknesses, and no acquisitions or goodwill write-downs recently. Chief executive pay grew alongside rising asset returns, while share count fell 27.2% over ten years. Insider sales totaled just 0.3% of diluted shares over 24 months, well below warning limits.",
-  "moat": "Pass. VeriSign holds exclusive registry contracts with measurable pricing power, high renewal rates, and gross margins well above peers. Its sole .com contract runs through November 30, 2030, with presumptive renewal. Gross margin averaged 85.5% against a 71% peer median, and customers funded operations every year."
+  "moat": "Pass. VeriSign holds exclusive registry contracts with measurable pricing power, high renewal rates, and gross margins well above peers. Its sole .com contract runs through November 30, 2030, with presumptive renewal. Gross margin averaged 85.5% against a 71% peer median, and customers funded operations every year.",
+  "valuation": "Fail. The share price of $342.37 exceeds the conservative value of $282.23 by 21.3%, leaving no margin of safety. The price multiple of 41.0 times owner earnings is nearly double the cheapest peer quarter."
  },
  "long": {
   "balance": [
@@ -281,6 +282,44 @@
    {
     "point": "Steady hands and plain books",
     "detail": "When a business prints no restatements, buys nothing flashy, and trims its share count by 27.2% over 10 years, the ledger rarely needs an excuse."
+   }
+  ],
+  "valuation": [
+   {
+    "point": "Baseline earnings",
+    "detail": "Owner earnings, the cash the owners could take out each year, averaged $783.5 million a year over the last five years."
+   },
+   {
+    "point": "Growth assumption",
+    "detail": "Growth assumed for the next ten years was 6.5% a year, the lower of the company's own ten-year growth of 6.5% and the competitors' median of 7.1%, then no growth at all after year ten."
+   },
+   {
+    "point": "Discounting method",
+    "detail": "Each future year's owner earnings were discounted at 5.0%, the ten-year United States Treasury yield, the interest rate on a ten-year government bond, on December 28, 2026, meaning the future earnings were reduced to today."
+   },
+   {
+    "point": "Share count",
+    "detail": "Diluted shares, a share count after standard adjustments, numbered 93.8 million, and the conservative value, a value that does not meet the required price test, was $282.23 a share."
+   },
+   {
+    "point": "Share price comparison",
+    "detail": "The share price on December 28, 2026 was $342.37, above the conservative value by 21.3%, and margin of safety, the amount by which price falls below the conservative value, was absent."
+   },
+   {
+    "point": "Price target",
+    "detail": "The price would have to come down to $282.23 or less for the first half to be met."
+   },
+   {
+    "point": "Multiple comparison",
+    "detail": "The price was 41.0 times a year's owner earnings a share, while the cheapest quarter of 6 comparable companies was at 21.2 times or less, so this half is not met."
+   },
+   {
+    "point": "Overall result",
+    "detail": "At least one half is not met, so the price leaves no margin of safety today."
+   },
+   {
+    "point": "Ownership purpose",
+    "detail": "The company is already owned, so the price only says whether to buy more today, and it is never a reason to sell, while the six business headings decide whether to keep it."
    }
   ]
  },
@@ -843,6 +882,92 @@
    {
     "label": "Annual report (10-K) filed 2019-02-15",
     "where": "Financial statements: operating profit for 2016; sales for 2016",
+    "page": 43,
+    "pages": [
+     43
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447319000005/vrsn-20181231x10k.htm"
+   }
+  ],
+  "valuation": [
+   {
+    "label": "Financial statements, annual report (10-K) for 2025",
+    "where": "Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-02-05",
+    "where": "Financial statements: profit or loss for 2023 to 2025; depreciation for 2023 to 2025; spending on property and equipment for 2023 to 2025; share count for 2023 to 2025",
+    "page": 33,
+    "pages": [
+     33
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-02-13",
+    "where": "Financial statements: profit or loss for 2022; depreciation for 2022; spending on property and equipment for 2022; share count for 2022",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447325000006/vrsn-20241231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-02-15",
+    "where": "Financial statements: profit or loss for 2021; depreciation for 2021; spending on property and equipment for 2021; share count for 2021",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447324000006/vrsn-20231231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2023-02-17",
+    "where": "Financial statements: profit or loss for 2020; depreciation for 2020; spending on property and equipment for 2020; share count for 2020",
+    "page": 30,
+    "pages": [
+     30
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447323000005/vrsn-20221231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2022-02-18",
+    "where": "Financial statements: profit or loss for 2019; depreciation for 2019; spending on property and equipment for 2019; share count for 2019",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447322000007/vrsn-20211231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-02-19",
+    "where": "Financial statements: profit or loss for 2018; depreciation for 2018; spending on property and equipment for 2018; share count for 2018",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447321000005/vrsn-20201231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-02-14",
+    "where": "Financial statements: profit or loss for 2017; depreciation for 2017; spending on property and equipment for 2017; share count for 2017",
+    "page": 34,
+    "pages": [
+     34
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447320000006/vrsn-20191231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-02-15",
+    "where": "Financial statements: profit or loss for 2016; depreciation for 2016; spending on property and equipment for 2016; share count for 2016",
     "page": 43,
     "pages": [
      43
