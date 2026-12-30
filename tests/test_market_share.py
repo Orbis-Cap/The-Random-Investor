@@ -23,3 +23,13 @@ def test_a_code_fault_in_part_of_the_evidence_alerts_the_owner(monkeypatch):
     evidence.part_failed("market share", NameError("c"), "CIK1")
     evidence.part_failed("market share", TimeoutError("busy"), "CIK1")   # a busy source isn't a fault in the code
     assert said == ["Part of the evidence failed: market share"]
+
+
+def test_a_failed_sec_list_is_a_gap_not_a_monopoly(monkeypatch):
+    """Critic 155: a list that couldn't be read gave '100%, rank 1 of 1 company'."""
+    def boom(*a, **k):
+        raise OSError("503")
+    monkeypatch.setattr(evidence, "sec", boom)
+    import pytest
+    with pytest.raises(RuntimeError):
+        evidence.market_share("A", "7370", 2025, 300.0)

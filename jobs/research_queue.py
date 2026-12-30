@@ -29,7 +29,8 @@ RETRY_UTC = "08:30"   # the daily run (research-retry.yml): Gemini's free allowa
 MAX_AUTO_TRIES = 5   # automatic tries per company; after that only the desk's button starts one
 REQUESTS = os.path.join(ROOT, "requests", "research")
 ACTIVE = ("queued", "in_progress", "waiting", "requested", "pending")
-SPEC = re.compile(r"(gemini|openrouter):[A-Za-z0-9._/:-]{1,120}")
+# Every service that can take a whole research request (Groq takes 16,000 characters a request, so never a whole company)
+SPEC = re.compile(r"(gemini|openrouter|nvidia|cloudflare):[A-Za-z0-9._/:@-]{1,120}")
 
 
 def model_choice(req):
@@ -43,7 +44,8 @@ def model_choice(req):
         elif not SPEC.fullmatch(v):
             return None
         out[k] = v
-    if out["research_model"] and out["review_model"] and out["research_model"].split(":", 1)[1] == out["review_model"].split(":", 1)[1]:
+    import models   # one model through two services is one model (critic 148 recheck: Cloudflare and Groq gpt-oss-120b)
+    if out["research_model"] and out["review_model"] and models.base_model(out["research_model"]) == models.base_model(out["review_model"]):
         return None
     return out
 

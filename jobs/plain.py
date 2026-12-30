@@ -24,12 +24,12 @@ from common import ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 TESTS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
 NAMES = ["Understandability", "Durable advantage", "Business economics", "Management", "Balance sheet", "Predictability", "Valuation"]
-JARGON = [r"\bsteps? \d", r"\bitem \d", r"\b(8|10)-[kq]\b", r"\bmethod [abc]\b", r"(?<!rated )(?<!moody's )(?<!an )\b[abc]\d\b(?! (?:rating|credit|senior|notes))", r"\bxbrl\b", r"\bpeer_\w+",
+JARGON = [r"\bsteps? \d", r"\bitem \d", r"\b(8|10)-[kq]\b", r"\bmethod [abc]\b",  r"\bxbrl\b", r"\bpeer_\w+",
           r"\b\w+_\w+\b", r"\bsection \d", r"\bP\d\b", r"\btest \d", r"\bdef 14a\b", r"\bsic\b", r"\bcik\b"]
 # How the sausage is made never reaches a visitor: no scripts, packs, field names, JSON, protocol sections
 # or talk about the AI itself. The reader should meet the company, not the machinery.
-INTERNALS = [r"\bscripts?\b", r"\b(evidence )?packs?\b", r"\bjson\b", r"(?<!clinical )(?<!trial )(?<!study )(?<!treatment )(?<!internet )(?<!network )(?<!communications )(?<!security )(?<!dosing )\bprotocol\b(?! (?:for|of) (?:the )?(?:trial|study|treatment|patients))", r"\bschema\b", r"\b(?:data |json |the |a )fields?\b(?! (?:of|in) (?:oil|gas|medicine|study|work|business))|\bfield names?\b",
-             r"\bobject\b", r"\bnull\b", r"\bthe (ai|model|researcher|reviewer)\b", r"\bcalibrat\w*", r"\bworking threshold\b",
+INTERNALS = [r"\bscripts?\b", r"\b(?:evidence|research|data) packs?\b|\bthe pack(?:'s)?\b(?! of)", r"\bjson\b", r"\b(?:the research|tri's|our|research) protocol\b|\bthe protocol(?=(?:'s)? (?:needs|requires|says|asks|rules?|demands|allows|sets|calls|test|threshold|minimum)\b)|\bprotocol (?:section|rule|step|version)s?\b|\bsection \d\w* of the protocol\b", r"\bschema\b", r"\b(?:data|json|pack|record) fields?\b|\bfield names?\b",
+             r"\bjson objects?\b", r"\bnull\b", r"\bthe (ai|model|researcher|reviewer)\b", r"\bcalibrat\w*", r"\bworking threshold\b",
              r"\brule \d", r"\bshown as (zero|0)\b", r"\bcount (is|was )?shown\b", r"[{}\[\]<>|=]", r"\w:\s*[\"“]", r"\b(result|reason|missing):",
              r"\b(true|false)\b", r"\bdata (set|point)s?\b"]
 # The verdict sits beside the heading already; a bullet that says it again is filler.
@@ -114,10 +114,18 @@ def research_due():
                 rows = {r["id"]: r for r in json.load(open(research_queue.QUEUE, encoding="utf-8")).get("waiting") or []}
             except (OSError, ValueError):
                 rows = {}
-            due = [w for w in research_queue.waiting(events())
-                   if int((rows.get(w["id"]) or {}).get("auto", 0)) < research_queue.MAX_AUTO_TRIES
-                   and today not in ((rows.get(w["id"]) or {}).get("tries") or [])]
-            _DUE.append(bool(due) or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
+            auto = [w for w in research_queue.waiting(events())
+                    if int((rows.get(w["id"]) or {}).get("auto", 0)) < research_queue.MAX_AUTO_TRIES]
+            # The queue starts one research run a day (research_queue.plan). It is due while a run is going (it may take hours,
+            # critic 141 recheck) or while today's run hasn't started; once today's has run, other waiting companies wait for
+            # tomorrow and don't hold the AIs all day (critic 142 recheck).
+            runs = research_queue.research_runs() if os.environ.get("GITHUB_REPOSITORY") else None
+            if runs is None:
+                tried = any(today in ((rows.get(w["id"]) or {}).get("tries") or []) for w in auto)
+                due = bool(auto) and not tried
+            else:
+                due = any(r[0] in research_queue.ACTIVE for r in runs) or (bool(auto) and not any(r[1] == today for r in runs))
+            _DUE.append(due or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
         except Exception as e:   # can't tell: keep Gemini and OpenRouter for the research, the safe side
             print(f"  research waiting? couldn't tell ({e}); Gemini and OpenRouter are kept for it", flush=True)
             _DUE.append(True)
@@ -1256,9 +1264,18 @@ def share_pct(x):
     return f"{v:.1f}".replace(".0", "") if f"{v:.1f}".endswith(".0") else f"{v:.1f}"
 
 
+RATING_NEAR = r"\b(rat(e|es|ed|ing|ings)|moody'?s|fitch|s&p|standard (&|and) poor'?s|credit|grade|upgrad\w*|downgrad\w*|outlook|notes|bonds?|debt|investment[- ]grade)\b"
+
+
+def _is_rating(t, m):
+    """A1 to C9 near a word about credit is a credit rating ("Moody's rates the debt A2", "A3 rated", "upgraded to A2"),
+    kept as written (critic 144); elsewhere it is one of the method's questions."""
+    return bool(re.search(RATING_NEAR, t[max(0, m.start() - 45):m.start()], re.I) or re.match(r"\s*(\(|rated|rating|/|,\s*(stable|negative|positive))", t[m.end():], re.I))
+
+
 def lay_words(text):
     """The machinery words of a text swapped for plain ones (see lay_format); used for short lines too, such as the gaps."""
-    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    t = re.sub(r"[\s\u00a0\u202f\u2009\u2007]+", " ", str(text or "")).strip()   # a narrow space hid "Test 5" from the clean-up
     if not t:
         return t
     t = t.replace("**", "").replace("__", "").replace("`", "")
@@ -1269,7 +1286,8 @@ def lay_words(text):
     t = re.sub(r"\bItem (\d+[A-Ca-c]?)(?:\.\d+)?\b(?: \(?(?:risk factors|MD&A|management's discussion(?: and analysis)?|financial statements|"
                r"controls(?: and procedures)?|legal proceedings|business)\)?)?", lambda m: ITEM_WORDS.get(m.group(1).lower(), "the annual report"), t)
     # A1 to C5 are the method's questions; a credit rating ("rated A2", "an A2 rating", Moody's A2) is left as written (critic 144)
-    t = re.sub(r"(?<!rated )(?<!Moody's )(?<!an )(?<!of )\b([A-C])([1-9])\b(?! (?:rating|credit|senior|notes|by|from|\(?stable|\(?negative|\(?positive))", lambda m: "the " + ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"][int(m.group(2)) - 1] + " answer", t)
+    t = re.sub(r"\b([A-C])([1-9])\b", lambda m: m.group(0) if _is_rating(t, m) else
+               "the " + ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"][int(m.group(2)) - 1] + " answer", t)
     t = re.sub(r"\bTest (\d)\b", lambda m: f"the {NAMES[int(m.group(1)) - 1].lower()} heading" if 1 <= int(m.group(1)) <= 7 else "this heading", t)
     t = re.sub(r"\b[Ss]tep \d+'s\b", "The", t)
     t = re.sub(r"\s*\b(?:for|in|at|under) steps? \d+(?:\s*(?:and|to|-|,)\s*\d+)*", "", t)
@@ -1292,7 +1310,7 @@ def lay_words(text):
     t = re.sub(r"\bthe block's\b", "their", t)
     t = re.sub(r"\bfall row\b", "change in margin", t)
     t = re.sub(r"\bthe combined text\b", "the combined write-up", t)
-    t = re.sub(r"\b(?:the )?(?:evidence )?pack\b", "the figures", t)
+    t = re.sub(r"\b(?:the )?(?:evidence|research|data) pack\b|\bthe pack\b(?! of)", "the figures", t)   # never a battery pack (critic 144)
     t = re.sub(r"\brubric's\b", "rules'", t)
     t = re.sub(r"\brubric\b", "rules", t)
     t = re.sub(r"\b(all three|the three|three|the) runs\b", lambda m: m.group(1) + " bots", t)
@@ -1491,7 +1509,8 @@ def facts_for(path):
     return dict(span=span, sales_years=len(yrs("revenue")), first=(yrs(longest) or [None])[0], last=(yrs(longest) or [None])[-1],
                 interest_cover=ic if isinstance(ic, (int, float)) else None, history=h, metrics=m, description=desc,
                 name=(pack.get("company") or {}).get("name"), notes=pack.get("history_notes") or {}, test7=pack.get("test7") or {}, kind=r.get("kind"),
-                figures=[x for x in pack.get("figures") or [] if isinstance(x, dict)])
+                figures=[x for x in pack.get("figures") or [] if isinstance(x, dict)],
+                cut=sorted(k for k, v in secs.items() if "[…cut at" in str(v or "")))
 
 
 def _ratio_by_year(h, top, bottom):
@@ -1554,7 +1573,8 @@ def claim_problems(text, facts=None):
                                                        r"|\bno interest (?:cost|expense|bill|payments?)\b|\bpays no interest\b|\bzero interest\b", t, re.I):
         errs.append(f"calls interest cover infinite or says there is no interest cost, but the figures give interest cover of "
                     f"{f['interest_cover']:.1f} times")
-    errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f) + _unequal_windows(t) + _multiple_median(t, f) + _margin_direction(t, f) + _peer_figure(t, f) + _steady_growth(t, f)
+    errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f) + _unequal_windows(t) + _multiple_median(t, f) + _margin_direction(t, f) + _peer_figure(t, f) + _steady_growth(t, f) + _against_quartile(t) \
+        + _cut_absence(t, f) + _machinery(t)
     return errs
 
 
@@ -1608,8 +1628,9 @@ def _peer_figure(t, f):
         return []
     errs = []
     for m in re.finditer(r"(?:against|versus|vs\.?|compared with|than)\s+(?:an?\s+|the\s+)?(-?\d+(?:\.\d+)?)\s*%\s+(?:for|among|at|across)\s+(?:its\s+|the\s+)?"
-                         r"(?:peers|competitors|rivals|comparable companies)\b", t, re.I):
-        y = abs(float(m.group(1)))
+                         r"(?:peers|competitors|rivals|comparable companies)\b"
+                         r"|\b(?:peer|competitor|rival)s?'?\s+(?:figure|rate|level|number|share|margin|median|average)\s+(?:of|at|was|is|stood at)\s+(-?\d+(?:\.\d+)?)\s*%", t, re.I):
+        y = abs(float(m.group(1) or m.group(2)))
         if not any(abs(y - q) < 0.06 for q in pool):
             errs.append(f"gives {y:g}% as the competitors' figure, but no competitor figure in the comparisons is {y:g}%")
     return errs
@@ -1622,10 +1643,51 @@ def _steady_growth(t, f):
     down = [b for a, b in zip(ys, ys[1:]) if isinstance(oe[a], (int, float)) and isinstance(oe[b], (int, float)) and oe[b] < oe[a]]
     if not down:
         return []
-    if re.search(r"\b(consistent|steady|unbroken|uninterrupted|every year|each year|year after year|without a break)\b[^.;]{0,40}\bowner earnings\b[^.;]{0,25}\b(growth|grew|rose|rising|increas\w*)"
-                 r"|\bowner earnings\b[^.;]{0,25}\b(grew|rose|increased|climbed)\b[^.;]{0,15}\b(every|each) year"
-                 r"|\b(consistent|steady|unbroken)\s+owner earnings growth", t, re.I):
+    for m in re.finditer(r"\b(consistent|steady|steadily|unbroken|uninterrupted|every year|each year|year after year|without a break)\b[^.;]{0,40}\bowner earnings\b[^.;]{0,25}\b(growth|grew|rose|rising|increas\w*)"
+                         r"|\bowner earnings\b[^.;]{0,25}\b(grew|rose|increased|climbed|rising|growing)\b[^.;]{0,15}\b((every|each) year|steadily|consistently|without a break|year after year)"
+                         r"|\bowner earnings\b[^.;]{0,10}\b(steadily|consistently)\s+(grew|rose|increased|climbed)"
+                         r"|\b(consistent|steady|unbroken)\s+owner earnings growth", t, re.I):
+        if re.search(r"\b(not|no|never|nor|without|lacks?|isn't|wasn't|doesn't|didn't|n't)\b[^.;]{0,25}$", t[:m.start()], re.I):
+            continue   # "does not show consistent owner earnings growth" says the true thing
         return [f"says owner earnings grew steadily, but they fell in {', '.join(down)}"]
+    return []
+
+
+def _against_quartile(t):
+    """A figure called above (or below) a competitors' mark that the numbers put on the other side (critic 138 recheck:
+    "1.0, above the 0.5 floor and the peer 25th percentile of 1.1")."""
+    num = r"(-?\d+(?:\.\d+)?)\s*(%|times|x)?"
+    mark = r"(?:peer|competitor|rival)s?'?\s+(?:median|average|(?:25th|75th) percentile|top quarter|bottom quarter|lowest quarter|highest quarter)"
+    errs = []
+    any_ = r"(?:[^.;]|\.(?=\d))"
+    for m in re.finditer(rf"(?<![\w.]){num}(?![\d.]*\s*(?:years?|days?|months?)\b)(?:[^.;\d]){{0,40}}?\b(above|below|higher than|lower than|beat\w*|exceed\w*)\b((?:(?!\b(?:above|below|despite|while|but|though|although|its own|first|average|years?)\b){any_}){{0,50}}?)\b{mark}\s*(?:of|at|was|is|stood at|:|,)?\s*(?:about|around|roughly|nearly|only|just)?\s*{num}", t, re.I):
+        x, ux, word, y, uy = float(m.group(1)), (m.group(2) or "").lower(), m.group(3).lower(), float(m.group(5)), (m.group(6) or "").lower()
+        if ux != uy and ux and uy:
+            continue
+        up = word in ("above", "higher than") or word.startswith(("beat", "exceed"))
+        if (up and x < y) or (not up and x > y):
+            errs.append(f"says {x:g} is {word} the competitors' mark of {y:g}, but it is {'below' if up else 'above'} it")
+    return errs
+
+
+def _cut_absence(t, f):
+    """A risk section the bots got only part of can't show that something is absent (critic 139); nor is how much of it
+    was given a reader's business ("35,000 of 60,707 characters")."""
+    errs = []
+    if "item_1a" in (f.get("cut") or []) and re.search(
+            r"\b(no|none of the|not a single|never)\b[^.;]{0,40}\brisk (factor|section)s?\b[^.;]{0,60}\b(names?|cites?|mentions?|describes?|shows?)"
+            r"|\brisk (factor|section)s?\b[^.;]{0,60}\b(names?|cites?|mentions?|describes?|shows?)\s+no\b"
+            r"|\bno (rival|replacement|substitute|new) technolog\w*[^.;]{0,30}\b(was |is )?(named|cited|mentioned|described)", t, re.I):
+        errs.append("says the risk section names no such threat, but only part of the risk section was read")
+    if re.search(r"\b\d[\d,]* of [\d,]+ characters\b", t, re.I):
+        errs.append("talks about how many characters of a filing were read, which is not about the company")
+    return errs
+
+
+def _machinery(t):
+    """How the figures were made, not the company: a part of the evidence that failed, or a heading by number."""
+    if re.search(r"\b(?:market[- ]share )?block (?:errored|failed)\b|\bmarket[- ]share block\b|\berrored\b", t, re.I):
+        return ["talks about a part of the evidence that failed to be worked out, which is not about the company"]
     return []
 
 
@@ -1771,8 +1833,7 @@ def facts_text(f):
 
 _STOP = set("""about above after again against because been before being below between both could does doing during each
 every further having here into itself more most once only other over same should some such than that their theirs them then there
-these they this those through under until very were what when where which while whom with would years year company companys
-verisign""".split())
+these they this those through under until very were what when where which while whom with would years year company companys""".split())
 
 
 def _passages(pack):
@@ -1840,9 +1901,12 @@ def filing_excerpts(path, limit=150000, keys=None):
     if not ps:
         return ""
     year = re.compile(r"(19|20)\d\d$")
+    # the company's own name is in nearly every passage, so it says nothing about which one fits (it was a fixed word list
+    # with one company's name in it, critic 145)
+    stop = _STOP | set(re.findall(r"[a-z][a-z.]{3,}", str((pack.get("company") or {}).get("name") or "").lower()))
     toks = []
     for _, t in ps:
-        ws = set(w for w in re.findall(r"[a-z][a-z.]{3,}", t.lower()) if w not in _STOP)
+        ws = set(w for w in re.findall(r"[a-z][a-z.]{3,}", t.lower()) if w not in stop)
         toks.append(ws | {"#" + n for n in _num_keys(t) if not year.match(n)} | {n for n in _num_keys(t) if year.match(n)})
     df = {}
     for ws in toks:
@@ -1853,7 +1917,7 @@ def filing_excerpts(path, limit=150000, keys=None):
     for s in statements(path):
         if keys is not None and s["key"] not in keys:
             continue
-        sw = set(w for w in re.findall(r"[a-z][a-z.]{3,}", s["text"].lower()) if w not in _STOP)
+        sw = set(w for w in re.findall(r"[a-z][a-z.]{3,}", s["text"].lower()) if w not in stop)
         sw |= {("" if year.match(n) else "#") + n for n in _num_keys(s["text"])}
         scored = sorted(((sum(idf.get(w, 0) for w in sw & toks[i]), i) for i in range(len(ps))), reverse=True)
         ranked.append([i for sc, i in scored[:3] if sc > 0])
@@ -2395,6 +2459,15 @@ def format_pass(path, name=None, keep=True):
     print(f"wrote {os.path.relpath(out_path, ROOT)} ({len([x for x in items if x['key'] in store])} of {len(items)} texts formatted by AI; the rest by rule)", flush=True)
 
 
+def no_rewrite():
+    """Companies whose write-ups the owner froze (research/no-rewrite.json; owner, 30 Dec 2026: "dont go for AI rewrite"
+    for VeriSign). No job writes, formats or fact-checks them again; rule checks still hide a wrong line at build."""
+    try:
+        return set(json.load(open(os.path.join(ROOT, "research", "no-rewrite.json"), encoding="utf-8")).get("ids") or [])
+    except (OSError, ValueError):
+        return set()
+
+
 def missing(redo=False):
     """Research files of recorded verdicts whose plain-words file is missing or incomplete."""
     out, newest = [], {}
@@ -2409,7 +2482,10 @@ def missing(redo=False):
             newest[key] = (rank, f)
     # Only the newest entry and the newest review of each company are on the page; an older one, replaced since, is never
     # written again (a run once spent its whole time on a replaced review and never reached the new one).
+    frozen = no_rewrite()
     for f in sorted(f for _, f in newest.values()):
+        if os.path.basename(os.path.dirname(f)) in frozen:   # the owner said no AI rewrite: never written or checked again by a job
+            continue
         if redo or incomplete(f) or bots_incomplete(f) or format_incomplete(f) or check_needed(f) or stuck(f):   # a partial file (a busy day for the models) is filled in, never left half done
             out.append(f)
     return out

@@ -504,6 +504,8 @@ def _review_problem(ans, kind):
             return f"test {i} isn't in the asked format"
         if not t["agree"] and not any(isinstance(o, dict) and str(o.get("detail", "")).strip() for o in t.get("objections") or []):
             return f"test {i} disagrees but gives no objection"
+        if t["agree"] and any(isinstance(o, dict) and str(o.get("detail", "")).strip() for o in t.get("objections") or []):
+            return f"test {i} says it agrees but lists an objection"   # critic 136 recheck: the objection was dropped
         if len(str(t.get("assessment", "")).split()) < 30:
             return f"test {i} has no written assessment"
     return None

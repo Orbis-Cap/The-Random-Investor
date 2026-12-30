@@ -348,11 +348,29 @@ def no_market_data(text):
     return re.sub(r"(?i)\b(https?://\S+|www\.\S+)", "[web address]", "\n".join(out))
 
 
+_WEB = r"(?:https?://|www\.)\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|io|co|us|info|biz|ai|tv)\b\S*"
+
+
 def _ordinary_word(w, pack):
-    """The first word of a company's name is also an ordinary word in its own filings ("best practices", "target
-    customers", "under the agreement"): then only the full name is hidden, never that word alone (critic 137)."""
-    text = json.dumps(pack, ensure_ascii=False)
-    return re.search(r"(?<![\w])" + re.escape(w.lower()) + r"(?![\w])", text) is not None
+    """The company's name, or its first word, is also an ordinary word in its own filings ("best practices", "target
+    customers", "under the agreement"): then it is hidden only where it starts with a capital ("Target", "TARGET"), never
+    in lower case (critic 137). Web and email addresses don't count as ordinary use ("verisign.com")."""
+    text = re.sub(_WEB, " ", json.dumps(pack, ensure_ascii=False), flags=re.I)
+    return w.lower() in COMMON or re.search(r"(?<![\w])" + re.escape(w.lower()) + r"(?![\w])", text) is not None
+
+
+def _name_pattern(w, ordinary):
+    """A name in any capitals ("VeriSign", "Verisign", "VERISIGN"), also as the start of a brand written as one word
+    ("AppleCare"), never inside an ordinary word ("Targeted", "Bestow"). An ordinary word is matched only capitalised."""
+    out = []
+    for k, c in enumerate(w):
+        if c.isalpha():
+            out.append(c.upper() if ordinary and k == 0 else f"[{c.lower()}{c.upper()}]")
+        elif c.isspace():
+            out.append(r"\s+")
+        else:
+            out.append(re.escape(c))
+    return re.compile(r"(?<![\w])" + "".join(out) + r"(?![a-z])")
 
 
 def blind(pack):
@@ -370,7 +388,7 @@ def blind(pack):
         base = re.sub(r"\s*/\w+/?$", "", base)
         phrases.update({n.strip(), base.strip()})
         first = re.split(r"[\s,.&-]+", base.strip())[0]
-        if len(first) > 3 and first.lower() not in COMMON and not _ordinary_word(first, pack):
+        if len(first) > 3 and first.lower() not in COMMON:
             phrases.add(first)
     tickers = {t for t in ([co.get("ticker")] + list(co.get("tickers") or [])) if t and len(t) >= 3}
     b = json.loads(json.dumps(pack))
@@ -407,10 +425,15 @@ def blind(pack):
     if "filings" in b:   # pack 1.x
         b["filings"] = [dict(doc=f["doc"], date=f["date"]) for f in b.get("filings") or []]
     pats = []
+    phrases = {w for w in phrases if w}
+    # A web or email address that holds the name goes whole ("www.verisign.com", "ir@apple.com")
+    stems = sorted({re.sub(r"[^a-z0-9]", "", w.lower()) for w in phrases if len(re.sub(r"[^a-z0-9]", "", w.lower())) >= 4}, key=len, reverse=True)
+    if stems:
+        labels = {t.lower() for t in [co.get("ticker")] + list(co.get("tickers") or []) if t}   # "gm.com": a host named by the ticker
+        hit = lambda u: any(x in re.sub(r"[^a-z0-9]", "", u.lower()) for x in stems) or bool(labels & set(re.split(r"[^a-z0-9-]+", u.lower())))
+        pats.append((re.compile(r"(?:" + _WEB + r")", re.I), lambda m: "[web address]" if hit(m.group(0)) else m.group(0)))
     for w in sorted(phrases, key=len, reverse=True):
-        tail = "" if len(w) >= 5 else r"(?![\w])"      # long names also hide brand prefixes ("AppleCare")
-        # A one-word name is hidden only as written, capitalised: "Target" but not "target" (critic 137, "best practices")
-        pats.append(re.compile(r"(?<![\w])" + re.escape(w) + tail, re.I if re.search(r"\s", w) else 0))
+        pats.append(_name_pattern(w, not re.search(r"\s", w) and _ordinary_word(w, pack)))
     for t in sorted(tickers, key=len, reverse=True):
         pats.append(re.compile(r"(?<![\w$])" + re.escape(t) + r"(?![\w])"))
     # Short tickers too (GE, F, T): whole word, case-sensitive.
@@ -426,7 +449,7 @@ def blind(pack):
         if isinstance(o, str):
             for p in pats:
                 o = p[0].sub(p[1], o) if isinstance(p, tuple) else p.sub("the Company", o)
-            return o
+            return re.sub(r"\b([Tt])he the Company\b", r"\1he Company", o)   # "The Home Depot" -> "The Company"
         if isinstance(o, dict):
             return {k: scrub(v) for k, v in o.items()}
         if isinstance(o, list):
@@ -645,7 +668,7 @@ ROLES = ("buffett", "munger", "mechanical")
 def chosen(var):
     import re
     spec = os.environ.get(var, "").strip()
-    return spec if re.fullmatch(r"(gemini|openrouter|nvidia|cloudflare|groq):[A-Za-z0-9._/:@-]{1,120}", spec) else None   # critic 148
+    return spec if re.fullmatch(r"(gemini|openrouter|nvidia|cloudflare):[A-Za-z0-9._/:@-]{1,120}", spec) else None   # critic 148 (no Groq: 16k a request)
 
 
 def _model(spec):
