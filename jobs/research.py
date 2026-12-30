@@ -95,7 +95,10 @@ def _post(url, body, headers, tries=None):
     import urllib.error
     who = body.get("model") or url.rsplit("/", 1)[-1].split(":")[0]
     for n in range(tries):
-        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json",
+                                     # Groq's front door refuses Python's default User-Agent (403, "error code: 1010", 30 Dec); a plain
+                                     # name of our own, never the SEC contact address, goes to the AI services
+                                     "User-Agent": "TRI-research/1.0", **headers})
         try:
             with urllib.request.urlopen(req, timeout=300) as r:
                 out = json.loads(r.read())

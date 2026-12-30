@@ -241,7 +241,7 @@ def test_backup_services_switch_on_with_their_key_and_come_in_the_owners_order(m
     monkeypatch.setattr(models, "openrouter_ranked", lambda: ["openrouter:o"])
     monkeypatch.setattr(models, "ROOT", tempfile.mkdtemp())
     assert models.choose()["chain"] == ["gemini:g", "openrouter:o", "nvidia:moonshotai/kimi-k3.1-pro", "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
-                                        "cloudflare:@cf/openai/gpt-oss-120b", "cloudflare:@cf/nvidia/nemotron-3-120b-a12b",
+                                        "cloudflare:@cf/openai/gpt-oss-120b",
                                         "groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b"]
     assert models.base_url("cloudflare") == "https://api.cloudflare.com/client/v4/accounts/acct/ai/v1"
     assert set(models.BACKUPS) == {"nvidia", "cloudflare", "groq"}   # no paid service (no Grok, no Mistral)
