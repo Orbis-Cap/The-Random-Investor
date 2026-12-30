@@ -348,6 +348,13 @@ def no_market_data(text):
     return re.sub(r"(?i)\b(https?://\S+|www\.\S+)", "[web address]", "\n".join(out))
 
 
+def _ordinary_word(w, pack):
+    """The first word of a company's name is also an ordinary word in its own filings ("best practices", "target
+    customers", "under the agreement"): then only the full name is hidden, never that word alone (critic 137)."""
+    text = json.dumps(pack, ensure_ascii=False)
+    return re.search(r"(?<![\w])" + re.escape(w.lower()) + r"(?![\w])", text) is not None
+
+
 def blind(pack):
     """Protocol rule 6: the researcher sees no name, ticker, price or market data.
     Names become "the Company" / "Peer n"; the price and every price-based number are removed and
@@ -357,11 +364,13 @@ def blind(pack):
     names = [n for n in [co.get("name")] + list(co.get("former_names") or []) if n]
     phrases = set()
     for n in names:
-        base = re.sub(r"[,.]?\s+(inc|corp|corporation|co|company|ltd|limited|plc|n\.?v|s\.?a|holdings?|group|/\w+/?)\.?$", "", n.strip(), flags=re.I)
+        base = n.strip()
+        for _ in range(3):   # "Best Buy Co., Inc." -> "Best Buy"
+            base = re.sub(r"[,.]?\s+(inc|corp|corporation|co|company|ltd|limited|plc|n\.?v|s\.?a|holdings?|group|/\w+/?)\.?$", "", base, flags=re.I)
         base = re.sub(r"\s*/\w+/?$", "", base)
         phrases.update({n.strip(), base.strip()})
         first = re.split(r"[\s,.&-]+", base.strip())[0]
-        if len(first) > 3 and first.lower() not in COMMON:
+        if len(first) > 3 and first.lower() not in COMMON and not _ordinary_word(first, pack):
             phrases.add(first)
     tickers = {t for t in ([co.get("ticker")] + list(co.get("tickers") or [])) if t and len(t) >= 3}
     b = json.loads(json.dumps(pack))
@@ -400,7 +409,8 @@ def blind(pack):
     pats = []
     for w in sorted(phrases, key=len, reverse=True):
         tail = "" if len(w) >= 5 else r"(?![\w])"      # long names also hide brand prefixes ("AppleCare")
-        pats.append(re.compile(r"(?<![\w])" + re.escape(w) + tail, re.I))
+        # A one-word name is hidden only as written, capitalised: "Target" but not "target" (critic 137, "best practices")
+        pats.append(re.compile(r"(?<![\w])" + re.escape(w) + tail, re.I if re.search(r"\s", w) else 0))
     for t in sorted(tickers, key=len, reverse=True):
         pats.append(re.compile(r"(?<![\w$])" + re.escape(t) + r"(?![\w])"))
     # Short tickers too (GE, F, T): whole word, case-sensitive.
@@ -635,7 +645,7 @@ ROLES = ("buffett", "munger", "mechanical")
 def chosen(var):
     import re
     spec = os.environ.get(var, "").strip()
-    return spec if re.fullmatch(r"(gemini|openrouter):[A-Za-z0-9._/:-]{1,120}", spec) else None
+    return spec if re.fullmatch(r"(gemini|openrouter|nvidia|cloudflare|groq):[A-Za-z0-9._/:@-]{1,120}", spec) else None   # critic 148
 
 
 def _model(spec):

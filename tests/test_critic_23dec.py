@@ -224,3 +224,29 @@ def test_the_valuation_working_keeps_each_bots_own_closing_reading_whole():
     out = plain._own_findings(r, limit=1000)
     assert out.endswith("Inverted: the ways it could go wrong are few; yes.") and len(out) <= 1010
     assert plain._own_findings("short working") == "short working"
+
+
+def test_hiding_a_name_leaves_ordinary_words_alone():
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
+    import research
+    x = research.blind({"company": {"name": "Best Buy Co., Inc."}, "documents": {"x": "Best Buy follows best practices."}})
+    assert x["documents"]["x"] == "the Company follows best practices."
+    x = research.blind({"company": {"name": "Target Corp"}, "documents": {"x": "Target sells to target customers."}})
+    assert x["documents"]["x"] == "the Company sells to target customers."
+
+
+def test_rules_catch_the_wrong_lines_the_ai_check_passed():
+    """Critic 138: a margin's direction, a company figure given as the competitors', and 'steady' growth with falls."""
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
+    import plain
+    f = dict(figures=[dict(metric="gross_margin_fall_from_10y_avg", value=-0.026, peer_median=-0.018, peer_p25=-0.034, peer_p75=0.0065)],
+             history=dict(owner_earnings={"2016": 5, "2017": 4, "2018": 6}))
+    assert plain._margin_direction("The margin fell 2.6% from its ten-year average.", f)
+    assert not plain._margin_direction("Gross margin expanded 2.6% above its 10-year average.", f)
+    assert plain._peer_figure("The renewal rate is 75.4% against 72.2% for peers.", f)
+    assert not plain._peer_figure("Gross margin rose against 1.8% for peers.", f)
+    assert plain._steady_growth("Consistent owner earnings growth over the decade.", f)
+    assert not plain._steady_growth("Owner earnings rose from 5 to 6.", f)
+    assert "A2" in plain.lay_words("Its notes are rated A2 by Moody's.")
