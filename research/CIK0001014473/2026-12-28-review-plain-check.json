@@ -1,11 +1,40 @@
 {
  "source": "research/CIK0001014473/2026-12-28-review.json",
- "written": "2026-12-30T13:24Z",
- "checked_by": null,
+ "written": "2026-12-30T13:31Z",
+ "checked_by": "gemini:gemini-4-helium",
  "statements": 370,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
- "flagged": {},
- "rewrite": {},
+ "flagged": {
+  "buffett.valuation.short": {
+   "why": "The statement says 41.0 times owner earnings \"sits well above comparable companies,\" but the price test only gives the cheapest quarter of the 6 comparable companies (21.2 times or less) and does not state the multiples for the rest of the peer group.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-helium",
+   "sha": "b1eb77f1ca4dd36d"
+  },
+  "munger.valuation.long.10": {
+   "why": "The statement says \"Paying $342.37 for $282.23 of conservative value at 41.0 times owner earnings is like paying nearly twice the rack price,\" whereas the price test shows $342.37 is 21.3% above $282.23, not nearly twice; it is the 41.0 times multiple that is nearly twice the cheapest quarter of comparable companies (21.2 times or less), which this sentence does not mention.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "2c3b3c8f9bb7add9"
+  },
+  "mechanical.valuation.long.3": {
+   "why": "The statement defines the $282.23 conservative value as \"a value that does not meet the required price test,\" whereas the price test states that $282.23 is the benchmark value that would meet the first half if the share price came down to it or less, and it is the $342.37 share price that fails the test.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "9e4b5a430293b7e2"
+  }
+ },
+ "rewrite": {
+  "buffett.valuation": [
+   "Fail. The market price of $342.37 sits 21.3% above a conservative value of $282.23, leaving no cushion for error. At 41.0 times annual owner earnings, the cash owners could keep, the price sits well a -> The statement says 41.0 times owner earnings \"sits well above comparable companies,\" but the price test only gives the cheapest quarter of the 6 comparable companies (21.2 times or less) and does not state the multiples for the rest of the peer group."
+  ],
+  "munger.valuation": [
+   "A hard rule on price: Paying $342.37 for $282.23 of conservative value at 41.0 times owner earnings is like paying nearly twice the rack price for a sturdy coat, which says plenty about today's price  -> The statement says \"Paying $342.37 for $282.23 of conservative value at 41.0 times owner earnings is like paying nearly twice the rack price,\" whereas the price test shows $342.37 is 21.3% above $282.23, not nearly twice; it is the 41.0 times multiple that is nearly twice the cheapest quarter of comparable companies (21.2 times or less), which this sentence does not mention."
+  ],
+  "mechanical.valuation": [
+   "Share count: Diluted shares, a share count after standard adjustments, numbered 93.8 million, and the conservative value, a value that does not meet the required price test, was $282.23 a share. -> The statement defines the $282.23 conservative value as \"a value that does not meet the required price test,\" whereas the price test states that $282.23 is the benchmark value that would meet the first half if the share price came down to it or less, and it is the $342.37 share price that fails the test."
+  ]
+ },
  "checked": {
   "plain.understand.short": "e36a55b9e32d2a4d",
   "plain.understand.long.0": "86236dbcafe69863",
@@ -332,9 +361,53 @@
   "review.predict.long.4": "f16ea5b156a0e32e",
   "review.predict.long.5": "56a976bafda5224a",
   "review.predict.long.6": "09b5c3ada20a5b29",
-  "review.predict.long.7": "940e85b8b60eab7b"
+  "review.predict.long.7": "940e85b8b60eab7b",
+  "review.valuation.long.10": "88ea15a3117e1bdc",
+  "review.valuation.long.2": "96d8d41c822aa2ec",
+  "mechanical.valuation.long.6": "d077dd36dc0623b8",
+  "munger.valuation.long.1": "ce3e2bc19a78e699",
+  "mechanical.valuation.long.0": "1e8ffbe7cfcb47c4",
+  "buffett.valuation.short": "b1eb77f1ca4dd36d",
+  "buffett.valuation.long.3": "7bdfec678df12379",
+  "munger.valuation.long.7": "63018e3d43ec5eb9",
+  "munger.valuation.long.9": "57c2fa5f94d478c3",
+  "mechanical.valuation.long.5": "6a7ccc6637d6f3d6",
+  "review.valuation.long.6": "2c45eb69ad1d47bc",
+  "buffett.valuation.long.8": "88001508de4f75ec",
+  "munger.valuation.long.6": "e95c5e6b2a7e3f38",
+  "buffett.valuation.long.0": "882ae61071866fa9",
+  "munger.valuation.short": "100afe507a5abe3e",
+  "munger.valuation.long.5": "ab18d836f3d3743a",
+  "review.valuation.long.7": "8c9139982b1ff779",
+  "mechanical.valuation.long.4": "ad022cff36da3a52",
+  "review.valuation.long.8": "60a09617b2373236",
+  "review.valuation.long.9": "8d5ebce4251f064c",
+  "buffett.valuation.long.2": "7d05a05ccb1204e2",
+  "buffett.valuation.long.1": "73bc2609963bd084",
+  "buffett.valuation.long.7": "7750e013e09d5cd6",
+  "mechanical.valuation.long.7": "b03993dff3b2abaa",
+  "review.valuation.long.1": "cdf536d96edac834",
+  "review.valuation.short": "407d5c386b1157f5",
+  "buffett.valuation.long.5": "8226c533fe118f05",
+  "review.valuation.long.5": "5fe80b029c52a1d3",
+  "mechanical.valuation.short": "9695724702c963d3",
+  "review.valuation.long.3": "c9b306238effa0c9",
+  "buffett.valuation.long.6": "ad32c835e03a05a2",
+  "mechanical.valuation.long.3": "9e4b5a430293b7e2",
+  "mechanical.valuation.long.2": "6cd3ca7070d35018",
+  "mechanical.valuation.long.8": "9dcdc9525da17700",
+  "munger.valuation.long.8": "7488aa6210d1db9d",
+  "munger.valuation.long.2": "2edbcdcfdd0423b6",
+  "munger.valuation.long.0": "e29bd2f6f093346b",
+  "buffett.valuation.long.4": "ab9655c7fdd7e695",
+  "mechanical.valuation.long.1": "982658904744a400",
+  "munger.valuation.long.4": "36787600441efa30",
+  "review.valuation.long.4": "121c2798812919e3",
+  "munger.valuation.long.3": "019e274184c9adb0",
+  "review.valuation.long.0": "4a79aef24328224c",
+  "munger.valuation.long.10": "2c3b3c8f9bb7add9"
  },
- "tries": 2,
+ "tries": 3,
  "checker": "394a00c71189",
  "statements_sha": "dca89ffe4a15bfef"
 }

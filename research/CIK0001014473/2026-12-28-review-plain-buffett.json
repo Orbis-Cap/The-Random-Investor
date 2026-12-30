@@ -2,8 +2,8 @@
  "source": "research/CIK0001014473/2026-12-28-review.json",
  "bot": "Warren Bot",
  "role": "buffett",
- "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-30T13:29Z",
+ "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen, nvidia:nvidia/nemotron-3-ultra-550b-a55b, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+ "written": "2026-12-30T14:03Z",
  "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
@@ -13,7 +13,7 @@
   "moat": "Pass. VeriSign runs an exclusive toll booth on the internet's main street as sole operator of the .com registry. Its 85.5% average gross margin towers over peers, backed by 173.5 million active domains and upfront customer payments. Registrar concentration and fee caps warrant watching, yet uprooting the internet's address book looks difficult.",
   "management": "Pass. Management acts like quiet caretakers, keeping clean books, avoiding acquisitions, and returning cash through buybacks and a new dividend. VeriSign reported no accounting restatements, no material control weaknesses, and no acquisitions in recent years. Buybacks cut diluted shares by 13.2% over three years while insiders sold just 0.3% of diluted shares. Rising executive pay and buying back stock above $252 per share are the main points to watch.",
   "economics": "Pass. The business collects cash upfront, needs little capital, and turns nearly all profit into owner earnings. Return on assets averages 38.7% over ten years, far above the peer median of -0.9%. Owner earnings were positive every year, and stock-based pay consumes just 7.7% of owner earnings versus a peer median of 58%. No net losses in five years; buybacks are funded from operating cash, not debt.",
-  "valuation": "Fail. The market price of $342.37 sits 21.3% above a conservative value of $282.23, leaving no cushion for error. At 41.0 times annual owner earnings, the cash owners could keep, the price sits well above comparable companies. Because the company is already owned, this price only speaks to adding shares today and is never a reason to sell."
+  "valuation": "Fail. The share price of $342.37 exceeds the conservative value of $282.23 by a fifth. The price is 41.0 times owner earnings; the cheapest quarter of peers are at 21.2 times or less. No margin of safety exists."
  },
  "long": {
   "predict": [
@@ -335,39 +335,39 @@
   "valuation": [
    {
     "point": "Owner earnings average",
-    "detail": "Owner earnings averaged $783.5 million a year over the last five years."
+    "detail": "Owner earnings averaged $783.5 million yearly over five years."
    },
    {
-    "point": "Growth rate assumed",
-    "detail": "Growth for the next ten years is set at 6.5%, the lower of the company's 6.5% and peers' 7.1% median."
+    "point": "Growth assumption",
+    "detail": "Growth assumed at 6.5% yearly for ten years, then zero."
    },
    {
-    "point": "Discount rate used",
-    "detail": "Future earnings are discounted at 5.0%, the ten-year Treasury yield on December 28, 2026."
+    "point": "Discount rate",
+    "detail": "Future earnings discounted at 5.0%, the ten-year Treasury yield."
    },
    {
-    "point": "Conservative value per share",
-    "detail": "Divided over 93.8 million diluted shares, the conservative value comes to $282.23 a share."
+    "point": "Conservative value",
+    "detail": "Conservative value reaches $282.23 a share on 93.8 million shares."
    },
    {
-    "point": "Share price comparison",
-    "detail": "The share price of $342.37 on December 28, 2026 is 21.3% above that value."
+    "point": "Price comparison",
+    "detail": "Share price of $342.37 exceeds value by 21.3%, no margin."
    },
    {
-    "point": "Price multiple versus peers",
-    "detail": "The price is 41.0 times a year's owner earnings, while the cheapest quarter of peers trade at 21.2 times or less."
+    "point": "Price multiple",
+    "detail": "Price at 41.0 times owner earnings exceeds cheapest quarter at 21.2 times."
    },
    {
-    "point": "Margin of safety absent",
-    "detail": "At least one half of the test is not met, so there is no margin of safety today."
+    "point": "Margin of safety",
+    "detail": "At least one half unmet, so price leaves no margin of safety."
    },
    {
-    "point": "Ownership context noted",
-    "detail": "The company is already owned, so the price only signals whether to buy more, not to sell."
+    "point": "Ownership context",
+    "detail": "Company already owned; price only guides whether to buy more today."
    },
    {
-    "point": "Price above value",
-    "detail": "A price above value is a toll too high for a patient owner."
+    "point": "Toll bridge priced high",
+    "detail": "A toll bridge priced above its worth still collects tolls, but buyers wait."
    }
   ]
  },
