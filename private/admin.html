@@ -1719,7 +1719,7 @@ const byTicker = t => D.picks.filter(p => p.ticker === t || (p.old_tickers || []
 // [kind, title pattern: ticker first, then the date]
 const REM = [["Decisions", /^(?:-?\d+ of \d+ days left to decide|Decision still open after \d+ days): (\S+) \(drawn (\S+)\)/], ["Reviews", /^(?:Annual review due|Event review due|Quarterly report to read|Merger review (?:due|overdue)|Review (?:due|overdue)): (\S+)(?:.*?\((?:by )?(\d{4}-\d\d-\d\d)\))?/],
   ["Company news", /^Corporate event check: (\S+) \((\S+)\)/], ["Price jumps", /^Price jump for (\S+) on (\S+) with/], ["Stored prices", /^Stored prices of (\S+) need/], ["Price checks", /^Price check: (\S+) differs/],
-  ["Jobs", /^(?:.+ (?:failed on|missed its) |The live site|Live prices failing)/], ["Comments", /^Comments are waiting/], ["Research", /^Research for (\S+) stopped/]];
+  ["Jobs", /^(?:.+ (?:failed on|missed its) |The live site|Live prices failing)/], ["Comments", /^Comments are waiting/], ["Research", /^Research for (\S+) stopped/], ["Keys", /^Replace the .+ key: it ends on /]];
 function remRead(r) {   // what a reminder is about, whether it looks settled, and what its button opens
   const [kind, rx] = REM.find(([, rx]) => rx.test(r.title)) || ["Other", null], [, t, day] = rx ? rx.exec(r.title) : [], p = t && byTicker(t), held = p && allHeld.some(h => h.id === p.id), inWc = p && wcHeld.some(h => h.id === p.id);
   const from = /filed (\d{4}-\d\d-\d\d)|on (\d{4}-\d\d-\d\d)/.exec(r.body), since = kind === "Reviews" ? (from && (from[1] || from[2])) || day : day;

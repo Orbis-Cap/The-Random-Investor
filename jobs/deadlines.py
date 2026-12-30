@@ -6,12 +6,16 @@ when all 30 have passed. Each reminder is sent once; sent ones are remembered in
 
 More reminders: a Warren-Charlie holding received in a stock merger, or drawn again (M1), is reviewed within 30 days
 (portfolio mechanics, M7); a Warren-Charlie holding that cuts its dividend is due an event review (R2); and the SEC and FINRA fee rates are looked up again each January, April and October, when they
-usually change.
+usually change. A key that runs out (KEY_ENDS) is announced two weeks before.
 """
 import datetime as dt, json, os
 from common import ROOT, company, events, happened, held, issue_once, ledger, load_json, prune_reviews_due, review_due, save_text, today
 
 WINDOW, WARN = 30, 7
+# The keys with a last day: (the secret in GitHub Actions, whose it is, where a new one is made, the last day).
+# After replacing one, put its new last day here, and the next reminder follows by itself.
+KEY_ENDS = [("NVIDIA_API_KEY", "NVIDIA", "https://build.nvidia.com", "2027-06-30")]
+KEY_WARN = 15
 
 
 def pending(evs, on):
@@ -118,6 +122,14 @@ def reminders(on, params):
                     f"the holding with no new money (M1), not a new decision. Run the research job for {r['id']} (kind: review) if you "
                     "want the AIs' view, then record the review on the owner desk with \"Chance drew it again\"."))
     d = dt.date.fromisoformat(on)
+    for secret, name, where, last in KEY_ENDS:
+        end = dt.date.fromisoformat(last)
+        if (end - d).days <= KEY_WARN:
+            out.append((f"key|{secret}|{last}", f"Replace the {name} key: it ends on {end.day} {end:%B %Y}",
+                        f"1. Make a new key at {where}.\n2. Save it as the secret {secret} at "
+                        f"https://github.com/Orbis-Cap/The-Random-Investor/settings/secrets/actions (open {secret}, Update).\n"
+                        "3. Ask Claude to put the new last day in jobs/deadlines.py, so that the next reminder comes in time.\n"
+                        f"Until it is replaced, the jobs skip {name} and go on with the other AI services."))
     quarter = {1: "January", 4: "April", 10: "October"}.get(d.month)
     if quarter:
         out.append((f"fees|{d.year}-{d.month:02d}", f"Check the SEC and FINRA fee rates ({quarter} {d.year})",
