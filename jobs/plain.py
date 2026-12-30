@@ -28,7 +28,7 @@ JARGON = [r"\bsteps? \d", r"\bitem \d", r"\b(8|10)-[kq]\b", r"\bmethod [abc]\b",
           r"\b\w+_\w+\b", r"\bsection \d", r"\bP\d\b", r"\btest \d", r"\bdef 14a\b", r"\bsic\b", r"\bcik\b"]
 # How the sausage is made never reaches a visitor: no scripts, packs, field names, JSON, protocol sections
 # or talk about the AI itself. The reader should meet the company, not the machinery.
-INTERNALS = [r"\bscripts?\b", r"\b(?:evidence|research|data) packs?\b|\bthe pack(?:'s)?\b(?! of)", r"\bjson\b", r"\b(?:the research|tri's|our|research) protocol\b|\bthe protocol(?=(?:'s)? (?:needs|requires|says|asks|rules?|demands|allows|sets|calls|test|threshold|minimum)\b)|\bprotocol (?:section|rule|step|version)s?\b|\bsection \d\w* of the protocol\b", r"\bschema\b", r"\b(?:data|json|pack|record) fields?\b|\bfield names?\b",
+INTERNALS = [r"\bscripts?\b", r"\b(?:evidence|research|data) packs?\b|\bthe pack(?:'s)?\b(?! of)", r"\bjson\b", r"\b(?:the research|tri's|our|research) protocol\b|(?<=\bthe )protocol(?=(?:'s)? (?:needs|requires|says|asks|rules?|demands|allows|sets|calls|test|threshold|minimum)\b)|\bprotocol (?:section|rule|step|version)s?\b|\bsection \d\w* of the protocol\b", r"\bschema\b", r"\b(?:data|json|pack|record) fields?\b|\bfield names?\b",
              r"\bjson objects?\b", r"\bnull\b", r"\bthe (ai|model|researcher|reviewer)\b", r"\bcalibrat\w*", r"\bworking threshold\b",
              r"\brule \d", r"\bshown as (zero|0)\b", r"\bcount (is|was )?shown\b", r"[{}\[\]<>|=]", r"\w:\s*[\"“]", r"\b(result|reason|missing):",
              r"\b(true|false)\b", r"\bdata (set|point)s?\b"]
