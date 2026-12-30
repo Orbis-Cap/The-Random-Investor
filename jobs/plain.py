@@ -114,18 +114,10 @@ def research_due():
                 rows = {r["id"]: r for r in json.load(open(research_queue.QUEUE, encoding="utf-8")).get("waiting") or []}
             except (OSError, ValueError):
                 rows = {}
-            auto = [w for w in research_queue.waiting(events())
-                    if int((rows.get(w["id"]) or {}).get("auto", 0)) < research_queue.MAX_AUTO_TRIES]
-            # The queue starts one research run a day (research_queue.plan). It is due while a run is going (it may take hours,
-            # critic 141 recheck) or while today's run hasn't started; once today's has run, other waiting companies wait for
-            # tomorrow and don't hold the AIs all day (critic 142 recheck).
-            runs = research_queue.research_runs() if os.environ.get("GITHUB_REPOSITORY") else None
-            if runs is None:
-                tried = any(today in ((rows.get(w["id"]) or {}).get("tries") or []) for w in auto)
-                due = bool(auto) and not tried
-            else:
-                due = any(r[0] in research_queue.ACTIVE for r in runs) or (bool(auto) and not any(r[1] == today for r in runs))
-            _DUE.append(due or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
+            due = [w for w in research_queue.waiting(events())
+                   if int((rows.get(w["id"]) or {}).get("auto", 0)) < research_queue.MAX_AUTO_TRIES
+                   and today not in ((rows.get(w["id"]) or {}).get("tries") or [])]
+            _DUE.append(bool(due) or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
         except Exception as e:   # can't tell: keep Gemini and OpenRouter for the research, the safe side
             print(f"  research waiting? couldn't tell ({e}); Gemini and OpenRouter are kept for it", flush=True)
             _DUE.append(True)
