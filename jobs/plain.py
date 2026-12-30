@@ -1038,28 +1038,13 @@ _T0 = time.time()
 
 
 def _new_basis(path, who, tests, best):
-    """A heading written from a working that has changed since (today: Valuation, when the price working gains new parts) is
-    written again. Until the new version has passed its fact check, the page keeps showing the old one, if an AI had checked
-    it (tri.hold_back reads "previous"); an old version no AI checked is not kept."""
-    try:
-        checked = json.load(open(check_file(path), encoding="utf-8")).get("checked") or {}
-    except (OSError, ValueError):
-        checked = {}
+    """Record which working each formula heading (today: Valuation) was written from. OWNER (30 Dec 2026): "dont go for AI
+    rewrite": a heading already written is never written again because its working or the instructions changed since;
+    better instructions apply to companies written after the change. (tri.bot_plain still shows a "previous" version if a
+    file carries one.)"""
     for t in tests:
-        if not t.get("by_script"):
-            continue
-        k, sha = t["key"], _sha(t["reasoning"])
-        if best["basis"].get(k) == sha:
-            continue
-        if k in best["tests"]:
-            ok = checked.get(f"{who}.{k}.short") == _sha(reader_tidy(best["tests"][k])) and all(
-                checked.get(f"{who}.{k}.long.{i}") == _sha(reader_tidy(f"{x.get('point', '')}: {x.get('detail', '')}"))
-                for i, x in enumerate(best["long"].get(k) or []))
-            if ok:
-                best.setdefault("previous", {})[k] = dict(tests=best["tests"][k], long=best["long"].get(k) or [], gaps=best["gaps"].get(k) or [])
-            for part in ("tests", "long", "gaps"):
-                best[part].pop(k, None)
-        best["basis"][k] = sha
+        if t.get("by_script"):
+            best["basis"].setdefault(t["key"], _sha(t["reasoning"]))
 
 
 def write_bots(path, name=None, keep=True):
