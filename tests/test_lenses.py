@@ -61,7 +61,7 @@ class Lenses(unittest.TestCase):
             if model == "g0":
                 raise urllib.error.HTTPError("u", 429, "busy", {}, None)
             if "review another AI" in prompt:
-                return json.dumps({"tests": [{"id": i, "agree": True, "objections": []} for i in range(1, 8)], "summary": "ok"})
+                return json.dumps({"tests": [{"id": i, "agree": True, "objections": [], "assessment": " ".join(["checked"] * 40)} for i in range(1, 8)], "summary": "ok"})
             return json.dumps(a_run())
         old = (research.ask, research.check, models.choose, models.capable)
         research.ask, research.check = fake_ask, lambda *a, **k: []
@@ -87,7 +87,7 @@ class Lenses(unittest.TestCase):
             tries.append(model)
             if len(tries) == 1:
                 raise RuntimeError("429")
-            return json.dumps({"tests": [{"id": i, "agree": True, "objections": []} for i in range(1, 8)], "summary": "ok"})
+            return json.dumps({"tests": [{"id": i, "agree": True, "objections": [], "assessment": " ".join(["checked"] * 40)} for i in range(1, 8)], "summary": "ok"})
         runs = [dict(a_run(), role=r) for r in research.ROLES]
         combo = research.combine(runs, {"test7": {"result": "pass"}}, "entry")
         old = models.capable; models.capable = lambda m: True

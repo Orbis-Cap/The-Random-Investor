@@ -5,6 +5,10 @@ process.env.ADMIN_PASSWORD = "x".repeat(20);
 const { retryChoice, promptProblems } = await import("../api/admin.js");
 const list = ["gemini:g1", "openrouter:big-70b"];
 assert.deepEqual(retryChoice({}, list), { research_model: "", review_model: "" });
+// critic 148: NVIDIA, Cloudflare and Groq can be chosen too; one model through two services is still one model
+assert.deepEqual(retryChoice({ research_model: "nvidia:a/b", review_model: "cloudflare:@cf/x/y" }, ["nvidia:a/b", "cloudflare:@cf/x/y"]),
+  { research_model: "nvidia:a/b", review_model: "cloudflare:@cf/x/y" });
+assert.ok(retryChoice({ research_model: "nvidia:a/b", review_model: "openrouter:a/b:free" }, ["nvidia:a/b", "openrouter:a/b:free"]).error);
 assert.deepEqual(retryChoice({ research_model: "auto", review_model: "openrouter:big-70b" }, list), { research_model: "", review_model: "openrouter:big-70b" });
 assert.match(retryChoice({ research_model: "gemini:g1", review_model: "gemini:g1" }, list).error, /different AI/);
 assert.match(retryChoice({ research_model: "gemini:other" }, list).error, /isn't on the research list/);

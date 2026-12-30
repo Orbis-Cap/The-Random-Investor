@@ -863,7 +863,7 @@ def rule_words(metric, rule):
         return "Not used for this company: " + r.split(":", 1)[-1].strip().split(";")[0].strip()
     if r.lower().startswith("context"):
         rest = re.sub(r"^context( only| for [^:;]*)?[:;]?\s*", "", r, flags=re.I)
-        return "Background, not a pass mark" + (": " + rest if rest else "")
+        return "Background, not a pass mark" + (": " + __import__("plain").lay_words(rest) if rest else "")   # "Test 5 (step 4)" never reaches a reader
     if base in AS_CHANGE:
         return "A fall no bigger than the competitors' median fall"
     if base in RULE_SAID:

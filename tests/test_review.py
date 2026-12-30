@@ -16,11 +16,11 @@ def check(run, kind, corpus=None):   # stand-in for research.check: a Fail must 
 
 
 def agree():
-    return {"tests": [{"id": i, "agree": True, "objections": []} for i in range(1, 8)], "summary": "fine"}
+    return {"tests": [{"id": i, "agree": True, "objections": [], "assessment": " ".join(["checked"] * 40)} for i in range(1, 8)], "summary": "fine"}
 
 
 def objecting(tid, detail="Figure is wrong."):
-    r = agree(); r["tests"][tid - 1] = {"id": tid, "agree": False, "objections": [{"kind": "wrong_figure", "detail": detail, "where": "history"}]}
+    r = agree(); r["tests"][tid - 1] = {"id": tid, "agree": False, "objections": [{"kind": "wrong_figure", "detail": detail, "where": "history"}], "assessment": " ".join(["checked"] * 40)}
     return r
 
 
@@ -145,3 +145,12 @@ class TestReview(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSilenceIsNotAgreement(unittest.TestCase):
+    def test_an_empty_or_reasonless_review_is_not_counted(self):
+        import outside
+        self.assertTrue(outside._review_problem({}, "review"))
+        self.assertTrue(outside._review_problem({"tests": [{"id": i, "agree": False, "objections": []} for i in range(1, 7)]}, "review"))
+        self.assertTrue(outside._review_problem({"tests": [{"id": i, "agree": True, "objections": []} for i in range(1, 7)]}, "review"))
+        self.assertIsNone(outside._review_problem(agree(), "review"))

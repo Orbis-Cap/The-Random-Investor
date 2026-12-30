@@ -289,7 +289,11 @@ def test_write_ups_leave_openrouter_to_waiting_research(monkeypatch):
         plain._ask("openrouter", "z-ai/glm-5.3:free", "x"); assert False
     except RuntimeError as e:
         assert "kept for the research" in str(e)
-    assert plain._ask("gemini", "g", "x") == {"ok": 1}
+    try:
+        plain._ask("gemini", "g", "x"); assert False   # critic 141: Gemini too, the researchers' first AI
+    except RuntimeError as e:
+        assert "kept for the research" in str(e)
+    assert plain._ask("nvidia", "n", "x") == {"ok": 1}
     monkeypatch.setattr(plain, "_DUE", [False])
     assert plain._ask("openrouter", "z-ai/glm-5.3:free", "x") == {"ok": 1}
 
@@ -318,3 +322,19 @@ def test_only_new_headings_are_checked_again(tmp_path, monkeypatch):
     d = json.load(open(plain.check_file(path)))
     assert seen["keys"] == {"valuation"} and set(d["checked"]) == set(st) and "mechanical.moat.long.0" in d["flagged"]
     assert plain.check_scope(path) is None
+
+
+def test_research_that_used_its_tries_or_ran_today_no_longer_holds_the_ai_back(tmp_path, monkeypatch):
+    """Critic 142: a company past its automatic tries kept the write-ups off OpenRouter for days."""
+    import datetime, research_queue, common
+    q = tmp_path / "q.json"
+    monkeypatch.setattr(research_queue, "QUEUE", str(q))
+    monkeypatch.setattr(research_queue, "waiting", lambda evs: [dict(id="CIK1"), dict(id="CIK2")])
+    monkeypatch.setattr(common, "events", lambda *a, **k: [])
+    monkeypatch.setattr(plain, "ROOT", str(tmp_path))
+    today = datetime.date.today().isoformat()
+    for rows, due in (([dict(id="CIK1", auto=5, tries=["x"] * 5), dict(id="CIK2", auto=1, tries=[today])], False),
+                      ([dict(id="CIK1", auto=5, tries=[]), dict(id="CIK2", auto=2, tries=["2026-01-01"])], True)):
+        json.dump(dict(waiting=rows), open(q, "w"))
+        monkeypatch.setattr(plain, "_DUE", [])
+        assert plain.research_due() is due
