@@ -278,3 +278,17 @@ def test_a_busy_or_slow_model_is_dropped_after_two_failures(monkeypatch):
         except Exception:
             pass
     assert "nvidia:kimi" in plain._DEAD
+
+
+def test_write_ups_leave_openrouter_to_waiting_research(monkeypatch):
+    """Hourly write-ups must not spend OpenRouter's 50 a day while research waits for its Review Bot."""
+    import research
+    monkeypatch.setattr(plain, "_DEAD", set()); monkeypatch.setattr(research, "ask", lambda *a: '{"ok": 1}')
+    monkeypatch.setattr(plain, "_DUE", [True])
+    try:
+        plain._ask("openrouter", "z-ai/glm-5.3:free", "x"); assert False
+    except RuntimeError as e:
+        assert "kept for the research" in str(e)
+    assert plain._ask("gemini", "g", "x") == {"ok": 1}
+    monkeypatch.setattr(plain, "_DUE", [False])
+    assert plain._ask("openrouter", "z-ai/glm-5.3:free", "x") == {"ok": 1}
