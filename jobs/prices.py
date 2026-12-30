@@ -308,14 +308,17 @@ def waiting_buys(evs):
                 draws.append(e)
     # The owner's Pass buys at the first close after it is recorded (buy_session), once Test 7 is re-run by the script
     # at that price (M2). A Test 7 fail at that close means no buy, noted.
-    done = lambda e: (e["type"] == "buy" and e["portfolio"] == "wc") or (e["type"] == "note" and e.get("topic") == "test7_recheck")
+    # Order on the record, not the date, says what a buy or note answered: a Pass recorded the same day a price
+    # recheck turned down an earlier one is a new decision, and waits for its own close.
+    done = lambda e: (e["type"] == "buy" and e["portfolio"] == "wc") or (e["type"] == "note" and e.get("topic") == "test7_recheck"
+                                                                          and not e.get("review_seq"))
     wc_held, last_done, latest = held(evs, "wc"), {}, {}
-    for e in evs:
+    for i, e in enumerate(evs):
         if done(e):
-            last_done[e["id"]] = max(e["date"], last_done.get(e["id"], ""))
+            last_done[e["id"]] = e.get("seq", i)
         elif e["type"] == "owner_decision":
-            latest[e["id"]] = e                    # only the owner's newest word on a company counts
-    passes = [e for cid, e in latest.items() if e["decision"] == "pass" and cid not in wc_held and last_done.get(cid, "") < e["date"]]
+            latest[e["id"]] = (e, e.get("seq", i))   # only the owner's newest word on a company counts
+    passes = [e for cid, (e, at) in latest.items() if e["decision"] == "pass" and cid not in wc_held and last_done.get(cid, -1) < at]
     return draws, passes
 
 

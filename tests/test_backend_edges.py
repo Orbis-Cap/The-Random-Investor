@@ -197,6 +197,13 @@ def test_only_the_newest_decision_buys():
     assert prices.waiting_buys([dec(1, "pass", "2026-03-03"), dec(2, "fail", "2026-03-04")])[1] == []
 
 
+def test_a_pass_recorded_the_day_a_recheck_said_no_still_buys():
+    dec = lambda seq, date: dict(type="owner_decision", seq=seq, id="A", decision="pass", date=date)
+    no = dict(type="note", seq=2, id="A", topic="test7_recheck", date="2026-03-04")
+    assert prices.waiting_buys([dec(1, "2026-03-03"), no])[1] == []
+    assert [e["seq"] for e in prices.waiting_buys([dec(1, "2026-03-03"), no, dec(3, "2026-03-04")])[1]] == [3]
+
+
 def test_a_buy_that_never_finds_a_price_is_reported(repo, monkeypatch):
     told = []
     monkeypatch.setattr(prices, "issue_once", lambda t, b, **k: told.append(b) or True)

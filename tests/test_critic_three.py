@@ -266,3 +266,16 @@ def test_debt_due_within_two_years_from_the_annual_report():
     got, why = due("We have $800 million of notes due 2030 and a $700 million term loan.", 2025, 1500e6)
     assert got is None and "only" in why            # debt with no readable date: missing, never nil
     assert due("Nothing about debt here.", 2025, 900e6)[0] is None
+
+
+def test_a_company_without_an_sec_number_gets_an_empty_pack_not_a_crash(monkeypatch):
+    import evidence, common, urllib.request
+
+    def offline(*a, **k):
+        raise OSError("404 offline")
+    monkeypatch.setattr(evidence, "sec", lambda url, raw=False: evidence._cache[url] if url in evidence._cache else offline())
+    monkeypatch.setattr(evidence, "get", offline, raising=False)
+    monkeypatch.setattr(common, "get", offline)
+    monkeypatch.setattr(urllib.request, "urlopen", offline)
+    p = evidence.build(None, "2026-12-30", 10.0, ticker="ZZZQX")
+    assert p["years_of_history"] == 0 and p["company"]["ticker"] == "ZZZQX"   # every figure missing: a Fail, said so
