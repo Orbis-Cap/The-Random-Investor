@@ -12,9 +12,9 @@ const REPO = process.env.TRI_DATA_REPO || "Orbis-Cap/TRI-private";
 const EDIT_BRANCH = process.env.TRI_COMMENTS_BRANCH || "comments";
 export const PINS = {
   "research_task.txt": "8d04fb3cc5ccbd975e4933ac89835650142018e95d01ab9dfeb0493aa946bbbd",
-  "lens_buffett.txt": "4fadbc9e51931ac9b52fcf2272a8882fc318caacfe39e0ccab6bcffdc7a7ace5",
-  "lens_munger.txt": "58b31ae1528c6fc75dddee6b3277ef72755b561cf32b80a23f1cb066e867b8c2",
-  "lens_mechanical.txt": "27faec02bd59a0235e2566facc5ee907dbbf73697c6fb009897587a9d1bc27a2",
+  "lens_buffett.txt": "8217ff38cddadc3c07e7e488ed921699df410e3169b1af33c02bf02f915e4afa",
+  "lens_munger.txt": "3d55ba55f1b035d815818d5512a190a3b12e11ecd5ebe319985a2b05e366a78d",
+  "lens_mechanical.txt": "a56771dd5d1f07972fbd56b39d239257cdf59aac3973ba4734a89a1d29ffb269",
   "moderator.txt": "cc60c92b462a1debfd318b82815be3fd1676f647b3c1662c97c08e59ace2a0db",
   "desk_question.txt": "2202da4ead5413e1324fb92de681ad47466a036099dffc2157f8b34b6ea41464",
   "desk_rephrase.txt": "5b4841432589b70c718773d5b14e3af946270f38bbfd63b12014d168e2efc1a9",
