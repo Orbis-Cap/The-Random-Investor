@@ -3,7 +3,7 @@
  "bot": "Munger Bot",
  "role": "munger",
  "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen, groq:qwen/qwen3.8-27b, nvidia:nvidia/nemotron-3-ultra-550b-a55b, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-30T14:12Z",
+ "written": "2026-12-30T15:42Z",
  "note": "Plain-words retelling of Munger Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
@@ -311,7 +311,14 @@
    }
   ]
  },
- "gaps": {},
+ "gaps": {
+  "valuation": [
+   "Any forecast of future owner earnings: the filings report past years only, so the growth used is an assumption"
+  ]
+ },
+ "basis": {
+  "valuation": "74b2822fecbd8700"
+ },
  "sources": {
   "understand": [
    {
