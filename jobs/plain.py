@@ -95,6 +95,9 @@ def _own_note(spec, part, key, errs):
         OWN_NOTES.append((part, key, "; ".join(errs[:3])))
 
 
+_SLOW = {}
+
+
 def _ask(prov, model, text):
     """Ask once; a model that answers 429 (out of quota, after research.ask's own waits) or 400 is skipped for the rest of this
     run. When every model is out, _out_of_time() turns true, so every loop stops asking and saves the clean parts so far."""
@@ -114,6 +117,13 @@ def _ask(prov, model, text):
         # 401/403: the key is refused or a paid service's balance is empty
         if re.search(r"\b(429|400|401|402|403|404)\b|Too Many Requests|Bad Request|Payment Required|Not Found|Forbidden|Unauthorized", str(e)):
             _DEAD.add(spec)
+        # busy or too slow (503 after research.ask's own waits, a read that timed out after 5 minutes): twice in a run and the
+        # model is not asked again, so one stuck service can't eat the run's time (30 Dec: four short Valuation views waited
+        # on a busy Gemini and a timing-out NVIDIA model)
+        elif re.search(r"\b(500|502|503|504)\b|timed out|Service Unavailable|Gateway", str(e)):
+            _SLOW[spec] = _SLOW.get(spec, 0) + 1
+            if _SLOW[spec] >= 2:
+                _DEAD.add(spec)
         raise
     return out if isinstance(out, dict) else {}
 
