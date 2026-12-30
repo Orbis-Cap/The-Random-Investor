@@ -2156,9 +2156,21 @@ def part_failed(part, e, cik):
 
 
 def build(cik, date, price=None, ticker=None):
+    if not cik:
+        # A listed share with no SEC number of its own: the SEC's ticker list may know it; if not, there is nothing
+        # filed to read, so the pack is built empty and the research ends in a Fail for missing evidence, not a crash.
+        try:
+            cik = {v["ticker"].upper(): v["cik_str"] for v in sec("https://www.sec.gov/files/company_tickers.json").values()}.get(str(ticker or "").upper())
+        except Exception:
+            cik = None
+    if not cik:
+        cik = "0000000000"
+        _cache[f"https://data.sec.gov/submissions/CIK{cik}.json"] = {"name": ticker or "", "filings": {"recent": {}}, "no_sec_number": True}
     cik = str(cik).zfill(10)
     sub = submissions(cik)
     try:
+        if sub.get("no_sec_number"):
+            raise LookupError("404: no SEC number")
         facts = sec(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
     except Exception as e:
         if "404" not in str(e):

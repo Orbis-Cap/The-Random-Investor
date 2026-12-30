@@ -589,8 +589,11 @@ function renderPortfolios() {
   const rJ = since(R, R.ret, "u"), wJ = since(WC, WC.ret, "u"), sJ = since(WC, WC.bret, "ub"), jvc = rJ != null && wJ != null ? wJ - rJ : null;
   // Under three years a lead says little: that is the shortest test Buffett himself accepted for an investor
   const early = common && (dnum(AS_OF) - dnum(common)) / 864e5 < 3 * 365.25, best = Math.max(rJ, wJ), worst = Math.min(rJ, wJ);
+  // Nor does a lead from a handful of companies: below about ten holdings one company's luck decides it (Evans and
+  // Archer, 1968, found most of a single stock's own risk gone only by ten to fifteen)
+  const firms = P => new Set(P.pos.map(x => x.id)).size + olderCount(P), few = Math.min(firms(R), firms(WC));
   const versus = sJ == null ? "" : `The S&amp;P 500 made ${pctFmt(sJ)}, ${best < sJ ? "more than both" : worst > sJ ? "less than both" : `less than ${wJ > rJ ? "Warren–Charlie" : "Random"} and more than ${wJ > rJ ? "Random" : "Warren–Charlie"}`}. `;
-  const verdict = early ? "It is too early to call: under three years, a lead is mostly luck." : Math.abs(jvc) < 0.0005 ? "So far, judgment and chance are level." : jvc > 0 ? "So far, judgment is ahead of chance." : "So far, chance is ahead of judgment.";
+  const verdict = early ? "It is too early to call: under three years, a lead is mostly luck." : few < 10 ? `It is too early to call: with ${few === 1 ? "one company" : `${few} companies`} in ${firms(WC) <= firms(R) ? "Warren–Charlie" : "Random"} so far, a lead is mostly one company's luck.` : Math.abs(jvc) < 0.0005 ? "So far, judgment and chance are level." : jvc > 0 ? "So far, judgment is ahead of chance." : "So far, chance is ahead of judgment.";
   $("#jvc").innerHTML = jvc == null ? "" : `<b>Judgment vs Chance: ${ppFmt(jvc)}</b> · since ${esc(shortDate(common))}, when both were invested: Warren–Charlie ${pctFmt(wJ)} against Random ${pctFmt(rJ)}. ${versus}${verdict}`;
   $("#pfSubWc").textContent = sub(WC);
   heroNow(R, WC);

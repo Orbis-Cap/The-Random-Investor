@@ -27,8 +27,11 @@ export function letterDraft(year, site, files) {
     L.push(`- ${name}: ${pct(end.value_per_unit / start.value_per_unit - 1)} in ${y}, against ${pct(end.spy_per_unit / start.spy_per_unit - 1)} for the S&P 500. Since the start: ` +
       `${pct(end.value_per_unit - 1)}, against ${pct(end.spy_per_unit - 1)}. At the end of the year it was worth ${usd(end.value, 0)}, with ${usd(end.cash, 0)} of that in Cash. Trading costs in ${y}: ${usd(costs, 2)}.`);
   }
-  const drawn = site.picks.filter(p => inYear(p.date)), passed = drawn.filter(p => p.decision === "pass");
-  L.push("", "## What chance handed me", "", `- Companies drawn in ${y}: ${drawn.length}. Passed all seven tests: ${passed.length}${passed.length ? ` (${passed.map(p => p.ticker).join(", ")})` : ""}.`,
+  // Every draw in the year: a company's first draw and any later one (a company drawn again is judged again)
+  const drawn = site.picks.flatMap(p => [{ id: p.id, ticker: p.ticker, date: p.date, decision: p.decision },
+    ...(p.redraws || []).map(r => ({ id: p.id, ticker: r.ticker || p.ticker, date: r.date, decision: r.decision, again: true }))]).filter(p => inYear(p.date));
+  const passed = drawn.filter(p => p.decision === "pass"), again = drawn.filter(p => p.again);
+  L.push("", "## What chance handed me", "", `- Companies drawn in ${y}: ${drawn.length}${again.length ? `, ${again.length} of them drawn before (${again.map(p => p.ticker).join(", ")})` : ""}. Passed all seven tests: ${passed.length}${passed.length ? ` (${passed.map(p => p.ticker).join(", ")})` : ""}.`,
     "", "[Why each Pass passed, in plain words. Verdict first.]", "", "## Sales and mistakes", "");
   const sold = site.stats.mistakes.filter(m => inYear(m.date));
   for (const m of sold) L.push(`- ${m.ticker}, ${m.date}: ${m.text || "sold."}${m.notes.map(n => ` Lesson: ${n.lesson}`).join("")}`);
