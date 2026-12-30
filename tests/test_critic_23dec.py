@@ -1,6 +1,6 @@
 import os
 """Critic faults 69, 72, 86, 87 and 88 (23 Dec 2026)."""
-import json, os, sys
+import json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "jobs"), os.path.join(ROOT, "tools")]
 import plain, models  # noqa: E402
@@ -178,9 +178,12 @@ def test_every_bot_gives_its_reasons_under_valuation():
               conservative_value_per_share=282.23, price=342.37, price_at_or_below_value=False, margin_of_safety=-0.213,
               price_multiple=40.99, peer_multiple_p25=21.2, peer_multiples_n=6, multiple_at_or_below_peer_p25=False, missing=[])
     w = plain.price_working(t7, "review")
-    for x in ("Decided by TRI's script", "$783.5 million", "6.5%", "5.0%", "$282.23", "$342.37", "21.3% above", "41.0 times", "21.2 times",
-              "Result: FAIL", "never a reason to sell"):
+    for x in ("TRI's own fixed price formula", "$783.5 million", "6.5%", "5.0%", "$282.23", "$342.37", "21.3% above", "41.0 times", "21.2 times",
+              "no margin of safety today", "never a reason to sell"):
         assert x in w, x
+    # the words a long version may not use (the machinery, the verdict word, section numbers) are not put in its mouth
+    body = w.split("\n", 1)[1]
+    assert not re.search(plain.VERDICT_WORD, body, re.I) and not any(re.search(p, body, re.I) for p in plain.INTERNALS + plain.JARGON)
     assert plain.price_working({}, None) == ""
     import tri
     rows = tri.price_rows(t7)
