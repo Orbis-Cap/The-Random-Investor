@@ -3,7 +3,7 @@
  "bot": "Abacus Bot",
  "role": "mechanical",
  "model": "cloudflare:@cf/openai/gpt-oss-120b, gemini:gemini-4-helium, gemini:gemini-4-hydrogen, groq:qwen/qwen3.8-27b, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:recursive/flint-v1.1:free",
- "written": "2026-12-30T14:23Z",
+ "written": "2026-12-30T15:42Z",
  "note": "Plain-words retelling of Abacus Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
@@ -319,7 +319,14 @@
    }
   ]
  },
- "gaps": {},
+ "gaps": {
+  "valuation": [
+   "Any forecast of future owner earnings: the filings report past years only, so the growth used is an assumption"
+  ]
+ },
+ "basis": {
+  "valuation": "dd701985dda85b52"
+ },
  "sources": {
   "understand": [
    {
