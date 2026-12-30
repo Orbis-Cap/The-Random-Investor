@@ -355,3 +355,17 @@ def test_a_running_research_keeps_the_ai_until_it_ends(monkeypatch):
         monkeypatch.setattr(research_queue, "research_runs", lambda r=runs: r)
         monkeypatch.setattr(plain, "_DUE", [])
         assert plain.research_due() is due
+
+
+def test_a_frozen_research_is_never_written_again_but_a_new_one_is(tmp_path, monkeypatch):
+    import json, os, plain
+    d = tmp_path / "research" / "CIK0000000001"
+    d.mkdir(parents=True)
+    (tmp_path / "research" / "no-rewrite.json").write_text(json.dumps({"ids": ["CIK0000000001/2026-12-28-review"]}))
+    monkeypatch.setattr(plain, "ROOT", str(tmp_path))
+    assert plain.no_rewrite() == {"CIK0000000001/2026-12-28-review"}
+    cid, f = "CIK0000000001", str(d / "2026-12-28-review.json")
+    frozen = plain.no_rewrite()
+    assert cid in frozen or f"{cid}/{os.path.basename(f)[:-5]}" in frozen
+    g = str(d / "2026-12-31-review.json")
+    assert not (cid in frozen or f"{cid}/{os.path.basename(g)[:-5]}" in frozen)

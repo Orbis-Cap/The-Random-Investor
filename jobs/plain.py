@@ -2484,7 +2484,10 @@ def missing(redo=False):
     # written again (a run once spent its whole time on a replaced review and never reached the new one).
     frozen = no_rewrite()
     for f in sorted(f for _, f in newest.values()):
-        if os.path.basename(os.path.dirname(f)) in frozen:   # the owner said no AI rewrite: never written or checked again by a job
+        cid = os.path.basename(os.path.dirname(f))
+        # the owner said no AI rewrite: a frozen company ("CIK…") or one frozen research ("CIK…/2026-12-28-review", so a new
+        # research of that company, which the owner asked for, is still written up) is never written or checked again
+        if cid in frozen or f"{cid}/{os.path.basename(f)[:-5]}" in frozen:
             continue
         if redo or incomplete(f) or bots_incomplete(f) or format_incomplete(f) or check_needed(f) or stuck(f):   # a partial file (a busy day for the models) is filled in, never left half done
             out.append(f)
