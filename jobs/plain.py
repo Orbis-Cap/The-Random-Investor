@@ -96,6 +96,22 @@ def _own_note(spec, part, key, errs):
 
 
 _SLOW = {}
+_DUE = []
+
+
+def research_due():
+    """Research waiting for the free AIs (a drawn company with no verdict yet, or a Retry press on the desk). While any is
+    waiting, the write-ups leave OpenRouter's 50 free requests a day alone, so the Review Bot, which needs a model other than
+    the researchers' Gemini, still has them (30 Dec: write-ups now run every hour). The other services are used as before."""
+    if not _DUE:
+        try:
+            import research_queue
+            from common import events
+            _DUE.append(bool(research_queue.waiting(events())) or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
+        except Exception as e:   # can't tell: keep OpenRouter for the research, the safe side
+            print(f"  research waiting? couldn't tell ({e}); OpenRouter is kept for it", flush=True)
+            _DUE.append(True)
+    return _DUE[0]
 
 
 def _ask(prov, model, text):
@@ -110,6 +126,8 @@ def _ask(prov, model, text):
         return own["reply"] if isinstance(own["reply"], dict) else {}
     if spec in _DEAD:
         raise RuntimeError("skipped: out of quota earlier in this run")
+    if prov == "openrouter" and research_due():
+        raise RuntimeError("skipped: OpenRouter's daily free requests are kept for the research waiting to run (the Review Bot needs them)")
     try:
         out = research.parse_json(research.ask(prov, model, text))
     except Exception as e:
