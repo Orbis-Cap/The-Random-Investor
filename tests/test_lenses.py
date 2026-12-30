@@ -79,6 +79,28 @@ class Lenses(unittest.TestCase):
             research.ask, research.check, models.choose, models.capable = old
             research.DEAD.clear(); research.BUSY.clear(); os.environ["TRI_BEST_TRIES"] = "5"
 
+    def test_a_model_that_times_out_twice_is_not_asked_by_the_later_bots(self):
+        calls = []
+
+        def fake_ask(prov, model, prompt):
+            calls.append(model)
+            if model == "slow":
+                raise TimeoutError("The read operation timed out")
+            return json.dumps(a_run())
+        old = (research.ask, research.check, models.choose, models.capable)
+        research.ask, research.check = fake_ask, lambda *a, **k: []
+        models.choose = lambda: {"chain": ["nvidia:slow", "cloudflare:quick"]}
+        models.capable = lambda m: True
+        os.environ["TRI_PAUSE"] = "0"; os.environ["TRI_BEST_TRIES"] = "1"
+        research.DEAD.clear(); research.BUSY.clear(); research.SLOW.clear()
+        try:
+            runs, used = research.run_models("P", "entry", with_specs=True)
+            self.assertEqual(used, ["cloudflare:quick"] * 3)
+            self.assertEqual(calls.count("slow"), 2)   # two timeouts for the first bot, then never again
+        finally:
+            research.ask, research.check, models.choose, models.capable = old
+            research.DEAD.clear(); research.BUSY.clear(); research.SLOW.clear(); os.environ["TRI_BEST_TRIES"] = "5"
+
     def test_reviewer_gets_a_second_pass_when_all_are_busy(self):
         import review as rv
         tries = []

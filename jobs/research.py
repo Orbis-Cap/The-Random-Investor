@@ -685,6 +685,7 @@ def with_role(prompt, role):
 
 DEAD = set()   # models that refused this job for good (no access, not found); skipped for the rest of the job
 BUSY = set()   # models that were busy (429) during the runs: skipped for the later runs, but the reviewer may still try them
+SLOW = {}   # model -> reads that timed out this job; two and it is skipped like a busy one
 
 
 def run_models(prompt, kind, with_specs=False, st=None):
@@ -746,6 +747,12 @@ def run_models(prompt, kind, with_specs=False, st=None):
                         BUSY.add(spec); break
                 except Exception as e:
                     print(f"  {spec} attempt {attempt + 1} failed: {e}", flush=True)
+                    # a read that timed out twice (5 minutes each) won't answer the next bot either: it is skipped for the rest
+                    # of this run (VeriSign, 30 Dec: one model's 6 timeouts cost 30 of the run's 75 minutes)
+                    if re.search(r"timed out", str(e)):
+                        SLOW[spec] = SLOW.get(spec, 0) + 1
+                        if SLOW[spec] >= 2:
+                            BUSY.add(spec); break
             if ok:
                 break
         for run, spec in (partial if st is not None and outside.missing_tests(st, role) else []):
