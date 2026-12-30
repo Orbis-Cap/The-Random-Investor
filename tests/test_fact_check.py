@@ -250,3 +250,16 @@ def test_the_checker_reads_the_filing_passages_closest_to_each_statement(tmp_pat
         assert t in x, t
     assert "777,777" not in x and "annual report item 7" in x and "proxy ownership" in x
     assert len(plain.filing_excerpts(path, limit=700)) <= 800   # a cap is kept, the best passage first
+
+
+def test_a_new_fact_checker_gets_its_own_tries(tmp_path, monkeypatch):
+    """30 Dec: VeriSign's old checker had used its 3 tries on false flags; the new one (reads the filings) starts afresh."""
+    path = str(tmp_path / "x-review.json")
+    json.dump(dict(runs=[]), open(path, "w"))
+    json.dump(dict(tests=dict(understand="Pass. Fine.")), open(plain.bot_file(path, "mechanical"), "w"))
+    key = plain.check_key(path)
+    json.dump(dict(checked_by="gemini:x", statements_sha=key, flagged={"mechanical.understand.short": {"why": "x"}}, tries=3),
+              open(plain.check_file(path), "w"))
+    assert plain.check_needed(path)
+    d = json.load(open(plain.check_file(path))); d["checker"] = plain.CHECKER; json.dump(d, open(plain.check_file(path), "w"))
+    assert not plain.check_needed(path)
