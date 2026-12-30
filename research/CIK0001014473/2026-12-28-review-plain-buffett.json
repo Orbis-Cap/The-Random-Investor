@@ -3,7 +3,7 @@
  "bot": "Warren Bot",
  "role": "buffett",
  "model": "gemini:gemini-4-helium, gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-30T10:15Z",
+ "written": "2026-12-30T12:32Z",
  "note": "Plain-words retelling of Warren Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
@@ -12,7 +12,8 @@
   "balance": "Pass. VeriSign carries modest debt after cash, yet cash on hand already exceeds all debt coming due soon. Net debt of $1.2 billion equals 1.5 years of average owner earnings, the cash owners could take out yearly. Operating profit covers interest 14.6 times, and even halved profits would leave interest covered 7.3 times. With no covenant breaches and a shrinking share count, the balance sheet stands firm.",
   "moat": "Pass. VeriSign runs an exclusive toll booth on the internet's main street as sole operator of the .com registry. Its 85.5% average gross margin towers over peers, backed by 173.5 million active domains and upfront customer payments. Registrar concentration and fee caps warrant watching, yet uprooting the internet's address book looks difficult.",
   "management": "Pass. Management acts like quiet caretakers, keeping clean books, avoiding acquisitions, and returning cash through buybacks and a new dividend. VeriSign reported no accounting restatements, no material control weaknesses, and no acquisitions in recent years. Buybacks cut diluted shares by 13.2% over three years while insiders sold just 0.3% of diluted shares. Rising executive pay and buying back stock above $252 per share are the main points to watch.",
-  "economics": "Pass. The business collects cash upfront, needs little capital, and turns nearly all profit into owner earnings. Return on assets averages 38.7% over ten years, far above the peer median of -0.9%. Owner earnings were positive every year, and stock-based pay consumes just 7.7% of owner earnings versus a peer median of 58%. No net losses in five years; buybacks are funded from operating cash, not debt."
+  "economics": "Pass. The business collects cash upfront, needs little capital, and turns nearly all profit into owner earnings. Return on assets averages 38.7% over ten years, far above the peer median of -0.9%. Owner earnings were positive every year, and stock-based pay consumes just 7.7% of owner earnings versus a peer median of 58%. No net losses in five years; buybacks are funded from operating cash, not debt.",
+  "valuation": "Fail. The market price of $342.37 sits 21.3% above a conservative value of $282.23, leaving no cushion for error. At 41.0 times annual owner earnings, the cash owners could keep, the price sits well above comparable companies. Because the company is already owned, this price only speaks to adding shares today and is never a reason to sell."
  },
  "long": {
   "predict": [
@@ -329,6 +330,44 @@
    {
     "point": "Tollhouse on digital main street",
     "detail": "Like a corner tollbooth whose customers pay before crossing and rarely wear out the pavement, VeriSign turns modest upkeep into generous cash for owners."
+   }
+  ],
+  "valuation": [
+   {
+    "point": "Owner earnings average",
+    "detail": "Owner earnings averaged $783.5 million a year over the last five years."
+   },
+   {
+    "point": "Growth rate assumed",
+    "detail": "Growth for the next ten years is set at 6.5%, the lower of the company's 6.5% and peers' 7.1% median."
+   },
+   {
+    "point": "Discount rate used",
+    "detail": "Future earnings are discounted at 5.0%, the ten-year Treasury yield on December 28, 2026."
+   },
+   {
+    "point": "Conservative value per share",
+    "detail": "Divided over 93.8 million diluted shares, the conservative value comes to $282.23 a share."
+   },
+   {
+    "point": "Share price comparison",
+    "detail": "The share price of $342.37 on December 28, 2026 is 21.3% above that value."
+   },
+   {
+    "point": "Price multiple versus peers",
+    "detail": "The price is 41.0 times a year's owner earnings, while the cheapest quarter of peers trade at 21.2 times or less."
+   },
+   {
+    "point": "Margin of safety absent",
+    "detail": "At least one half of the test is not met, so there is no margin of safety today."
+   },
+   {
+    "point": "Ownership context noted",
+    "detail": "The company is already owned, so the price only signals whether to buy more, not to sell."
+   },
+   {
+    "point": "Price above value",
+    "detail": "A price above value is a toll too high for a patient owner."
    }
   ]
  },
@@ -879,6 +918,92 @@
    {
     "label": "Annual report (10-K) filed 2019-02-15",
     "where": "Financial statements: operating profit for 2016; sales for 2016",
+    "page": 43,
+    "pages": [
+     43
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447319000005/vrsn-20181231x10k.htm"
+   }
+  ],
+  "valuation": [
+   {
+    "label": "Financial statements, annual report (10-K) for 2025",
+    "where": "Item 8; earlier years from earlier annual reports, as filed with the SEC (XBRL)",
+    "page": null,
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Worked out by TRI from the company's own reported figures",
+    "where": "",
+    "page": null,
+    "url": null
+   },
+   {
+    "label": "Annual report (10-K) filed 2026-02-05",
+    "where": "Financial statements: profit or loss for 2023 to 2025; depreciation for 2023 to 2025; spending on property and equipment for 2023 to 2025; share count for 2023 to 2025",
+    "page": 33,
+    "pages": [
+     33
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447326000006/vrsn-20251231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2025-02-13",
+    "where": "Financial statements: profit or loss for 2022; depreciation for 2022; spending on property and equipment for 2022; share count for 2022",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447325000006/vrsn-20241231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2024-02-15",
+    "where": "Financial statements: profit or loss for 2021; depreciation for 2021; spending on property and equipment for 2021; share count for 2021",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447324000006/vrsn-20231231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2023-02-17",
+    "where": "Financial statements: profit or loss for 2020; depreciation for 2020; spending on property and equipment for 2020; share count for 2020",
+    "page": 30,
+    "pages": [
+     30
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447323000005/vrsn-20221231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2022-02-18",
+    "where": "Financial statements: profit or loss for 2019; depreciation for 2019; spending on property and equipment for 2019; share count for 2019",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447322000007/vrsn-20211231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2021-02-19",
+    "where": "Financial statements: profit or loss for 2018; depreciation for 2018; spending on property and equipment for 2018; share count for 2018",
+    "page": 32,
+    "pages": [
+     32
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447321000005/vrsn-20201231.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2020-02-14",
+    "where": "Financial statements: profit or loss for 2017; depreciation for 2017; spending on property and equipment for 2017; share count for 2017",
+    "page": 34,
+    "pages": [
+     34
+    ],
+    "url": "https://www.sec.gov/Archives/edgar/data/1014473/000101447320000006/vrsn-20191231x10k.htm"
+   },
+   {
+    "label": "Annual report (10-K) filed 2019-02-15",
+    "where": "Financial statements: profit or loss for 2016; depreciation for 2016; spending on property and equipment for 2016; share count for 2016",
     "page": 43,
     "pages": [
      43
