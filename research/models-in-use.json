@@ -1,0 +1,20 @@
+{
+ "source": "auto",
+ "chain": [
+  "gemini:gemini-4-neon",
+  "gemini:gemini-4-hydrogen",
+  "gemini:gemini-4-helium",
+  "gemini:gemini-4-carbon",
+  "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+  "openrouter:z-ai/glm-5.3:free",
+  "openrouter:google/gemma-4-31b-it:free",
+  "openrouter:openrouter/free",
+  "nvidia:moonshotai/kimi-k3.1-pro",
+  "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+  "cloudflare:@cf/openai/gpt-oss-120b",
+  "groq:openai/gpt-oss-120b",
+  "groq:qwen/qwen3.8-27b"
+ ],
+ "top_gemini": "gemini:gemini-4-neon",
+ "top_openrouter": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+}
