@@ -945,6 +945,12 @@ class DrawOnRequest(unittest.TestCase):
         try:
             draw.happened = lambda: [dict(type="draw", seq=1, date=old, id="A")]
             self.assertIsNone(draw.request("weekly"))            # a draw 3 days ago meets the weekly minimum
+            draw.happened, mode = (lambda: []), draw.staging
+            try:
+                draw.staging = lambda: True
+                self.assertIsNone(draw.request("weekly"))        # a test record is never given a company by itself
+            finally:
+                draw.staging = mode
             draw.happened = lambda: [dict(type="draw", seq=1, date=d, id="A")]
             self.assertIsNone(draw.request("owner"))             # one a day at most
             draw.happened = lambda: [req]

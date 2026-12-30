@@ -151,6 +151,8 @@ def request(kind="owner"):
     if any(e["type"] == "draw" and e["date"] == d for e in evs) and os.environ.get("TRI_FORCE") != "1":
         print("already drawn today; nothing to do"); return None
     if kind == "weekly":
+        if staging():   # a test record gets a new company only when the owner asks for one; the weekly minimum is a rule of the live record
+            print("test record: no automatic draw; Draw now on the desk still works"); return None
         week_ago = (dt.date.fromisoformat(d) - dt.timedelta(days=7)).isoformat()
         if any(e["type"] == "draw" and e["date"] > week_ago for e in evs):
             print("a draw already happened in the past 7 days; the weekly minimum is met"); return None
