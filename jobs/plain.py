@@ -399,14 +399,34 @@ def format_request(name, items):
     return fmt_prompt(name or "the company", items)
 
 
-def check_request(path, name=None):
-    """The fact check of every statement a visitor would read."""
+def check_request(path, name=None, keys=None):
+    """The fact check of every statement a visitor would read, or of every statement under these headings (keys)."""
     import prompts
     f = facts_for(path)
     lines = "\n".join(f"[{s['id']}] ({BOT_NAMES.get(s['who'], 'Overall write-up')}, {s['key']}"
-                      + (f", call {str(s['call']).upper()}" if s.get("call") else "") + f") {s['text']}" for s in statements(path))
+                      + (f", call {str(s['call']).upper()}" if s.get("call") else "") + f") {s['text']}"
+                      for s in statements(path) if keys is None or s["key"] in keys)
     return prompts.render("fact_check", COMPANY=name or f.get("name") or "the company", FACTS=facts_text(f), STATEMENTS=lines,
-                          FILINGS=filing_excerpts(path) or "(no filing text was collected for this company)")
+                          FILINGS=filing_excerpts(path, keys=keys) or "(no filing text was collected for this company)")
+
+
+def check_scope(path):
+    """The headings a fact check needs to read: those holding a line no AI has read in its present words, when an AI has
+    already checked the rest (30 Dec: after four new Valuation views, a check of all 370 lines, 260,000 characters, was too
+    big for every service left that day; the 44 new lines alone fit). Every bot's lines under those headings are read
+    together, so two bots that contradict each other there are still caught. None = read everything."""
+    try:
+        prev = json.load(open(check_file(path), encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    checked = prev.get("checked") or {}
+    if not checked:
+        return None
+    st = statements(path)
+    todo = [x for x in st if checked.get(x["id"]) != _sha(x["text"])]
+    if not todo or len(todo) * 2 > len(st):
+        return None
+    return {x["key"] for x in todo}
 
 
 def _edits():
@@ -1644,7 +1664,7 @@ def _num_keys(t):
     return out
 
 
-def filing_excerpts(path, limit=150000):
+def filing_excerpts(path, limit=150000, keys=None):
     """For each statement, the filing passages most likely to settle it (critic 132, 30 Dec: the checker threw out true
     lines, the $858.6 million of buybacks and the 928 employees, because it saw only the figures sheet). A passage scores
     for each number and each rarer word it shares with the statement, rarer ones counting more (a bare year counts as a
@@ -1671,6 +1691,8 @@ def filing_excerpts(path, limit=150000):
     idf = {w: math.log(len(ps) / c) * (3 if w.startswith("#") else 1) for w, c in df.items()}
     ranked = []
     for s in statements(path):
+        if keys is not None and s["key"] not in keys:
+            continue
         sw = set(w for w in re.findall(r"[a-z][a-z.]{3,}", s["text"].lower()) if w not in _STOP)
         sw |= {("" if year.match(n) else "#") + n for n in _num_keys(s["text"])}
         scored = sorted(((sum(idf.get(w, 0) for w in sw & toks[i]), i) for i in range(len(ps))), reverse=True)
@@ -1749,8 +1771,11 @@ def fact_check(path, name=None):
         e = claim_problems(s["text"], f)
         if e:
             flagged[s["id"]] = dict(why="; ".join(e), kind="figures", by="rule")
-    prompt = check_request(path, name)
-    ids = {s["id"] for s in st}
+    keys = check_scope(path)
+    prompt = check_request(path, name, keys)
+    ids = {s["id"] for s in st if keys is None or s["key"] in keys}
+    if keys is not None:
+        print(f"fact check: only the headings with new or changed lines: {', '.join(sorted(keys))} ({len(ids)} of {len(st)} lines)", flush=True)
     by, own = None, _OWN.get((path, "check"))
     if own and own.get("key") != [check_key(path)]:   # the texts changed after the file was made
         _own_note(own["spec"], "check", (own.get("key") or [""])[0], ["the write-ups changed since that file was made; download the new one"])
@@ -1778,8 +1803,14 @@ def fact_check(path, name=None):
         prev = json.load(open(check_file(path), encoding="utf-8"))
     except (OSError, ValueError):
         prev = {}
-    if by:   # every statement an AI has read, by its text: what is unchanged later still counts as checked
+    if by and keys is None:   # every statement an AI has read, by its text: what is unchanged later still counts as checked
         checked = {k: _sha(t) for k, t in text_of.items()}
+    elif by:   # only some headings were read: those lines are checked now, the rest keep their earlier check and its flags
+        checked = {k: v for k, v in (prev.get("checked") or {}).items() if k in text_of and _sha(text_of[k]) == v}
+        checked.update({k: _sha(text_of[k]) for k in ids})
+        for k, v in (prev.get("flagged") or {}).items():
+            if v.get("by") != "rule" and k in text_of and k not in ids and v.get("sha") == _sha(text_of[k]):
+                flagged.setdefault(k, v)
     else:
         # no AI answered: an AI's check of these very statements is never replaced by a rule-only one (VeriSign, 26 Dec)
         if prev.get("checked_by") and prev.get("statements_sha") == check_key(path):
