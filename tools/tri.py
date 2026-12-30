@@ -1272,7 +1272,7 @@ def write_draw(evs, out, sample):
             req = None
     draws = [e for e in evs if e["type"] == "draw" and (e.get("seed") or {}).get("round")]   # drand draws only; test entries have none
     last = draws[-1] if draws else None
-    d = dict(sample=sample, open=None, last=None)
+    d = dict(sample=sample, open=None, last=None, unchecked=sum(1 for e in evs if e["type"] == "draw" and not (e.get("seed") or {}).get("round")))
     if req:
         d["open"] = dict(seq=req["seq"], requested_at=req["requested_at"], round=req["round"],
                          round_at=dt.datetime.fromtimestamp(DRAND_GENESIS + (req["round"] - 1) * DRAND_PERIOD, dt.timezone.utc).isoformat().replace("+00:00", "Z"),

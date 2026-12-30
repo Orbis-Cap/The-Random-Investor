@@ -278,7 +278,9 @@ const chainCheck = async (full = true) => {
 };
 $("#run").onclick = () => chainCheck(true);
 const D = window.TRI_DRAW, out = $("#drawres");
-if (!D || !D.last) { $("#redo").disabled = true; out.innerHTML = `<p class="note">No draw on the record yet.</p>`; }
+// A company put on the record by hand (a test entry) has no public random number, so there is no draw to work out again
+const NODRAW = D && D.unchecked ? `${D.unchecked === 1 ? "The company" : `The ${D.unchecked} companies`} on the record so far ${D.unchecked === 1 ? "was" : "were"} added by hand for the test run, without a public random number, so there is no draw to check yet.` : "No company has been drawn yet.";
+if (!D || !D.last) { $("#redo").disabled = true; out.innerHTML = `<p class="note">${esc(NODRAW)}</p>`; }
 const drawCheck = async () => {
   const l = D.last, u = l.universe || {}, rows = [], ok = (good, text) => rows.push(`<li class="${good ? "" : "x"}">${text}</li>`);
   out.className = "result"; out.textContent = "Working it out…";
@@ -306,7 +308,7 @@ const drawCheck = async () => {
 $("#redo").onclick = drawCheck;
 // The answers at the top: every check runs as the page opens
 chainCheck(false);
-if (D && D.last) drawCheck(); else ans("a-draw", null, "No company has been drawn yet.");
+if (D && D.last) drawCheck(); else ans("a-draw", null, esc(NODRAW));
 { const c = pr.find(p => p.bitcoin), w = pr[0], test = pr.some(p => p.dir === "proofs/test-run");
   ans("a-date", c ? true : null, (c ? `No. Everything up to entry ${esc(c.seq)} was stamped into Bitcoin${c.block_time ? ` on ${esc(day(c.block_time))}` : ""}.` + (c.seq < (V.events || 0) - 1 ? " Newer entries get their stamp within a day." : "")
     : w ? "The first stamp is waiting for Bitcoin, which takes a few hours." : "No stamps yet. The first is made within a day of the first entry, and confirmed by Bitcoin a few hours later.") + (test ? ' <span class="note">(These stamps are for the test record, a full rehearsal.)</span>' : ""));

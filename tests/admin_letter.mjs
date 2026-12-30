@@ -12,6 +12,9 @@ assert.match(d, /Random Portfolio: −10\.0% in 2025, against \+10\.0% for the S
 assert.match(d, /Warren–Charlie Portfolio: it held nothing in 2025/); assert.match(d, /Companies drawn in 2025: 1\. Passed all seven tests: 0\./);
 assert.match(d, /AAA, 2025-06-02: Sold because .* Lesson: Read the debt note\./); assert.match(d, /sold 1 holding from/); assert.match(d, /BBB, turned down in 2025: \+50\.0% since, against not known/);
 assert.match(letterProblem(d), /fill in/);
+// A company drawn a second time is in that year's letter too
+const again = { ...site, picks: [{ ...site.picks[0], redraws: [{ date: "2025-09-01", ticker: "AAA", decision: "pass" }] }, site.picks[1]] };
+assert.match(letterDraft(2025, again, files), /Companies drawn in 2025: 2, 1 of them drawn before \(AAA\)\. Passed all seven tests: 1 \(AAA\)\./);
 assert.deepEqual(letterYears(site, new Date("2026-12-22T00:00:00Z")), ["2025"]);
 
 // Without the sign-in, neither the list of years nor a draft is given out

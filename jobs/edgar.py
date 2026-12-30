@@ -258,10 +258,28 @@ def main():
     seen = load_json(STATE, {})
     evs = happened()
     wc, rnd = held(evs, "wc"), held(evs, "random")
+    sec_ids = None
     for cid in sorted(wc | rnd):
         c = company(evs, cid)
         if not c.get("cik"):
-            print(f"{cid}: no SEC number, not watched"); continue
+            # A share listed without an SEC number of its own (some foreign receipts, trusts): it may get one later,
+            # so the SEC's ticker list is looked up each run; until then the owner is told once to follow its news by hand.
+            if sec_ids is None:
+                try:
+                    sec_ids = {v["ticker"].upper(): str(v["cik_str"]).zfill(10) for v in get("https://www.sec.gov/files/company_tickers.json").values()}
+                except (OSError, ValueError, KeyError, AttributeError) as ex:
+                    print(f"SEC ticker list not reachable ({ex}); tried again on the next run")
+                    sec_ids = {}
+            found = sec_ids.get(str(c.get("ticker") or "").upper())
+            if not found:
+                issue_once(f"Filings not watched: {c.get('ticker') or cid} has no SEC number",
+                           f"{c.get('name') or c.get('ticker')} ({cid}) is held but files nothing with the SEC under a number of its own, "
+                           "so no filing can open a review or corporate event check. Follow its news by hand (its own website and "
+                           "home-market filings) and record anything that happens on the owner desk. Close this issue once it has an "
+                           "SEC number: the watch then starts by itself.", label="review", state="open")
+                continue
+            c = dict(c, cik=found)
+            print(f"{cid}: SEC number {found} found by ticker; watched")
         try:
             r = get(f"https://data.sec.gov/submissions/CIK{int(c['cik']):010d}.json")["filings"]["recent"]
         except (OSError, ValueError, KeyError) as ex:
