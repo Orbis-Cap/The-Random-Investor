@@ -510,9 +510,17 @@ def research_detail(cid, ver, name=None):
         elif v.get("plain") and not any(x in v["plain"] for x in (engine.usd(t7["price"]), f"{t7['price']:,.2f}")):
             first, _, rest = v["plain"].partition(" ")
             v["plain"] = f"{first} {line} {rest}".strip()
+    # The overall summary: the write-up's own, else one made by rule. A review's headline always comes from the rule (Keep or
+    # Sell, and whether the price allows buying more), since a review judges the business and the AI's headline may say
+    # "passes every test" when the price test failed (critic 134); the AI's points and closer stay.
+    kind = ver.get("kind") or r.get("kind")
+    by_rule = summary_by_rule(tests, ver.get("result") or comb.get("overall"), ver.get("test7") or pack.get("test7"), kind)
+    summary = (not summary_held and plain.get("summary")) or by_rule
+    if kind == "review" and isinstance(summary, dict) and isinstance(by_rule, dict) and summary is not by_rule:
+        summary = {**summary, "headline": by_rule["headline"]}
     # The researcher worked blind; a reader sees the real names, and no markdown
     readable = for_readers(dict(summaries=summaries, tests=tests, disagreements=comb.get("disagreements", []),
-                                plain_summary=(not summary_held and plain.get("summary")) or summary_by_rule(tests, ver.get("result") or comb.get("overall"), ver.get("test7") or pack.get("test7"), ver.get("kind") or r.get("kind")), review=r.get("review")), f, r, pack, name)
+                                plain_summary=summary, review=r.get("review")), f, r, pack, name)
     readable = _pl.reader_tidy_all(readable)   # figures rounded the way people say them, terms of art in plain words
     name = out_name
     old = pack.get("figures_run_to") or {}   # told to the bots in the figures; a reader is told the same, at the top
