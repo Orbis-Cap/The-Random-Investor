@@ -214,3 +214,13 @@ def test_a_changed_working_never_rewrites_a_written_view():
     best = dict(tests={"valuation": "old"}, long={"valuation": [{"point": "a", "detail": "b"}]}, gaps={}, basis={"valuation": "x"})
     plain._new_basis("nowhere.json", "buffett", [dict(key="valuation", reasoning="new working", by_script=True)], best)
     assert best["tests"]["valuation"] == "old" and best["basis"]["valuation"] == "x" and "previous" not in best
+
+
+def test_the_valuation_working_keeps_each_bots_own_closing_reading_whole():
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
+    import plain
+    r = "Step 1 passes. " * 400 + "Inverted: the ways it could go wrong are few; yes."
+    out = plain._own_findings(r, limit=1000)
+    assert out.endswith("Inverted: the ways it could go wrong are few; yes.") and len(out) <= 1010
+    assert plain._own_findings("short working") == "short working"
