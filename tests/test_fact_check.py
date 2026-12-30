@@ -263,3 +263,18 @@ def test_a_new_fact_checker_gets_its_own_tries(tmp_path, monkeypatch):
     assert plain.check_needed(path)
     d = json.load(open(plain.check_file(path))); d["checker"] = plain.CHECKER; json.dump(d, open(plain.check_file(path), "w"))
     assert not plain.check_needed(path)
+
+
+def test_a_busy_or_slow_model_is_dropped_after_two_failures(monkeypatch):
+    """30 Dec: a run waited on a busy Gemini and a timing-out NVIDIA model; twice in a run and they are skipped."""
+    import research
+    monkeypatch.setattr(plain, "_DEAD", set()); monkeypatch.setattr(plain, "_SLOW", {})
+    def boom(prov, model, text):
+        raise TimeoutError("The read operation timed out")
+    monkeypatch.setattr(research, "ask", boom)
+    for _ in range(2):
+        try:
+            plain._ask("nvidia", "kimi", "x")
+        except Exception:
+            pass
+    assert "nvidia:kimi" in plain._DEAD
