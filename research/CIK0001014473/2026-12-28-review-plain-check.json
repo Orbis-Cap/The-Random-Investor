@@ -1,28 +1,10 @@
 {
  "source": "research/CIK0001014473/2026-12-28-review.json",
- "written": "2026-12-29T23:37Z",
- "checked_by": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "statements": 318,
+ "written": "2026-12-30T00:17Z",
+ "checked_by": null,
+ "statements": 319,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
  "flagged": {
-  "buffett.understand.long.3": {
-   "why": "The statement claims total 2025 costs of $535.6 million, but revenue of $1.7 billion minus operating profit of $1.1 billion implies total costs of $600 million.",
-   "kind": "figures",
-   "by": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-   "sha": "ccdf81db294f3eea"
-  },
-  "buffett.management.long.7": {
-   "why": "The statement says VeriSign spent $858.6 million on buybacks in 2025, but the figures show buybacks of $881.6 million in 2025.",
-   "kind": "figures",
-   "by": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-   "sha": "93aaefb7a3e5430c"
-  },
-  "buffett.management.long.11": {
-   "why": "The statement claims share count fell from 128.8 million to 93.8 million without adding net debt, but net debt increased from negative $0.6 billion (net cash) in 2016 to positive $1.2 billion in 2025.",
-   "kind": "figures",
-   "by": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-   "sha": "ca2acffc1e200af2"
-  },
   "mechanical.economics.long.8": {
    "why": "The statement says operating income increased in every single year, but the figures show operating profit was $1.1 billion in both 2024 and 2025, with no increase in 2025.",
    "kind": "figures",
@@ -35,47 +17,22 @@
    "by": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
    "sha": "1882889a1e98bb37"
   },
-  "mechanical.balance.long.1": {
-   "why": "The statement claims net debt stays below 3.0 years of owner earnings under stress, but net debt of $1.2 billion divided by stressed owner earnings of $391.8 million equals 3.06 years.",
-   "kind": "figures",
-   "by": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-   "sha": "18e6ca21bdca6c2d"
-  },
   "review.balance.long.1": {
    "why": "The statement claims net debt stays below three years of earnings under severe stress, but net debt of $1.2 billion divided by halved owner earnings of $391.8 million equals 3.06 years.",
    "kind": "figures",
    "by": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
    "sha": "248341217a973b94"
-  },
-  "buffett.balance.long.2": {
-   "why": "The statement says net debt stays well under three years under stress, but net debt of $1.2 billion divided by stressed owner earnings of $391.8 million equals 3.06 years.",
-   "kind": "figures",
-   "by": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-   "sha": "0889a42fae413bfd"
   }
  },
  "rewrite": {
-  "buffett.understand": [
-   "Fixed costs and expense breakdown: Total 2025 costs of $535.6 million comprised $244.6 million in staff pay, $69.7 million in stock awards, $50.2 million for equipment, $47.8 million in registry fees, -> The statement claims total 2025 costs of $535.6 million, but revenue of $1.7 billion minus operating profit of $1.1 billion implies total costs of $600 million."
-  ],
-  "buffett.management": [
-   "Substantial buyback program expanded: After raising buyback authority to $1.5 billion in July 2025, VeriSign spent $858.6 million buying 3.4 million shares at $252.42 in 2025 and $1.2 billion buying 6 -> The statement says VeriSign spent $858.6 million on buybacks in 2025, but the figures show buybacks of $881.6 million in 2025.",
-   "Shrinking shares and price discipline: Buybacks shrank diluted shares by 13.2% over three years, and from 128.8 million in 2016 to 93.8 million in 2025 without adding net debt, though paying above $25 -> The statement claims share count fell from 128.8 million to 93.8 million without adding net debt, but net debt increased from negative $0.6 billion (net cash) in 2016 to positive $1.2 billion in 2025."
-  ],
   "mechanical.economics": [
    "Real profits without windfalls: Operating income increased in every single year of the period, and a 2020 tax benefit of $64.7 million equaled just 7.9% of $814.9 million in net income, below the 10%  -> The statement says operating income increased in every single year, but the figures show operating profit was $1.1 billion in both 2024 and 2025, with no increase in 2025."
   ],
   "mechanical.management": [
    "Long-term share count reduction: Buybacks cut diluted shares by 27.2% over 10 years without debt funding, including $858.6 million spent on 3.4 million shares in 2025 with $1.1 billion authorized. -> The statement says $858.6 million was spent on buybacks in 2025, but the figures show buybacks of $881.6 million in 2025."
   ],
-  "mechanical.balance": [
-   "Surviving severe recession stress test: Because net debt exceeded the peer median, VeriSign underwent a stress test, holding net debt below 3.0 years and keeping stressed interest cover at 7.3 times v -> The statement claims net debt stays below 3.0 years of owner earnings under stress, but net debt of $1.2 billion divided by stressed owner earnings of $391.8 million equals 3.06 years."
-  ],
   "review.balance": [
    "Strong resilience under severe stress: Under a severe recession scenario with operating income halved, interest remains covered 7.3 times and net debt stays below three years of earnings. -> The statement claims net debt stays below three years of earnings under severe stress, but net debt of $1.2 billion divided by halved owner earnings of $391.8 million equals 3.06 years."
-  ],
-  "buffett.balance": [
-   "Built to weather severe recessions: Even if owner earnings dropped in half to $391.8 million (below the $457.6 million trough in 2017), net debt stays well under three years and operating income halve -> The statement says net debt stays well under three years under stress, but net debt of $1.2 billion divided by stressed owner earnings of $391.8 million equals 3.06 years."
   ]
  },
  "checked": {
@@ -119,18 +76,6 @@
   "plain.summary.3": "2ee68b00e0a261e1",
   "plain.summary.4": "d9db63dfc181c4e4",
   "plain.summary.5": "15bc2c51e1ca9934",
-  "buffett.understand.short": "cf0cc3eb8ea6b899",
-  "buffett.understand.long.0": "8f44891df10f1a29",
-  "buffett.understand.long.1": "73b0d88be9ca2719",
-  "buffett.understand.long.2": "3402d0fc8a0c7d99",
-  "buffett.understand.long.3": "ccdf81db294f3eea",
-  "buffett.understand.long.4": "470c7175c1c26555",
-  "buffett.understand.long.5": "915b50202850e4d7",
-  "buffett.understand.long.6": "61a8780569dd0c8e",
-  "buffett.understand.long.7": "b3593d4708cd8f39",
-  "buffett.understand.long.8": "ec1a8a781bce4d6e",
-  "buffett.understand.long.9": "61959aa0c5ffa6c8",
-  "buffett.understand.long.10": "182b92370616141f",
   "buffett.moat.short": "8e9b991d4a5db8a3",
   "buffett.moat.long.0": "92f0d6fe9229278b",
   "buffett.moat.long.1": "bbb1f36033e0b158",
@@ -160,33 +105,6 @@
   "buffett.economics.long.10": "7b6863ad18269c82",
   "buffett.economics.long.11": "d0445f1137f77fec",
   "buffett.economics.long.12": "cc3f7e0f3d81fcbd",
-  "buffett.management.short": "53467e02cc3b881d",
-  "buffett.management.long.0": "ff43e10c708810c1",
-  "buffett.management.long.1": "c65d9d5eb3eba4ff",
-  "buffett.management.long.2": "8ed419d0193b86fc",
-  "buffett.management.long.3": "73d5c3d0e97e4a79",
-  "buffett.management.long.4": "7582b91bbe3329f3",
-  "buffett.management.long.5": "f43ac5753f4ed684",
-  "buffett.management.long.6": "34ed65ee1f803ba4",
-  "buffett.management.long.7": "93aaefb7a3e5430c",
-  "buffett.management.long.8": "1eb847d367898f92",
-  "buffett.management.long.9": "1c5f9b59cf94d8f6",
-  "buffett.management.long.10": "5b7b9d1ed49e1350",
-  "buffett.management.long.11": "ca2acffc1e200af2",
-  "buffett.management.long.12": "829c296178bbc89f",
-  "buffett.management.long.13": "71e823d155ebe14b",
-  "buffett.balance.short": "d2208a7d943916db",
-  "buffett.balance.long.0": "44fe811693c40063",
-  "buffett.balance.long.1": "0854729b05ea07ca",
-  "buffett.balance.long.2": "0889a42fae413bfd",
-  "buffett.balance.long.3": "892dbb26df84c629",
-  "buffett.balance.long.4": "215bdd148543483d",
-  "buffett.balance.long.5": "f3f470069401029f",
-  "buffett.balance.long.6": "02c8ce4fa86df942",
-  "buffett.balance.long.7": "0bbfbc3f3adf7ae7",
-  "buffett.balance.long.8": "8035ab44e94324c4",
-  "buffett.balance.long.9": "1b019f2309a7a26f",
-  "buffett.balance.long.10": "112423f94ce77c75",
   "buffett.predict.short": "5b6d411c56604941",
   "buffett.predict.long.0": "b2a020682cac72b7",
   "buffett.predict.long.1": "75253961ac830c2d",
@@ -316,16 +234,6 @@
   "mechanical.management.long.8": "a9ebf756362df1f7",
   "mechanical.management.long.9": "2cd3dba8834bdac2",
   "mechanical.management.long.10": "8396e0368fc4ab8c",
-  "mechanical.balance.short": "1a7db87d6917e4be",
-  "mechanical.balance.long.0": "1aed0952c19dd258",
-  "mechanical.balance.long.1": "18e6ca21bdca6c2d",
-  "mechanical.balance.long.2": "5a7d091aa4e53623",
-  "mechanical.balance.long.3": "a34712970930fcd5",
-  "mechanical.balance.long.4": "d742b1d3771c28f2",
-  "mechanical.balance.long.5": "9f69bbe2bd5242d5",
-  "mechanical.balance.long.6": "30c4214002b0a720",
-  "mechanical.balance.long.7": "696c52e6dfa75dc1",
-  "mechanical.balance.long.8": "984ddc67abcaeb78",
   "mechanical.predict.short": "5171c4465deccbb2",
   "mechanical.predict.long.0": "8cf14d709af4929e",
   "mechanical.predict.long.1": "1dc8020a74ce8de6",
@@ -399,5 +307,5 @@
   "review.predict.long.7": "940e85b8b60eab7b"
  },
  "tries": 2,
- "statements_sha": "816496f6f5a21718"
+ "statements_sha": "f70ca466c5a13dbd"
 }
