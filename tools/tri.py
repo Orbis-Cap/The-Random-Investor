@@ -416,6 +416,21 @@ def research_detail(cid, ver, name=None):
                 tests[k].setdefault("bots", []).append(dict(bot=BOTS[role], role=role, result=t.get("result"), one_liner=t.get("one_liner", ""),
                                                             working=t.get("reasoning", ""),
                                                             model=(models[n] if n < len(models) else "") or ""))
+    # Valuation is the script's price test (Test 7), and a review never judges it; every bot still gives its reasons there
+    # (owner, 30 Dec), written from the script's working, so the heading gets the same full layout as the other six
+    try:
+        _pk = json.load(open(os.path.join(ROOT, os.path.dirname(f), r.get("pack_file") or ""))) if r.get("pack_file") else {}
+    except (OSError, ValueError):
+        _pk = {}
+    _t7 = ver.get("test7") or _pk.get("test7") or {}
+    if _t7.get("result") in ("pass", "fail"):
+        v = tests.setdefault(TEST_KEYS[6], dict(result=_t7["result"], one_liner="", reasoning="", votes=[], missing=list(_t7.get("missing") or [])))
+        v["by_script"] = True
+        have = {b["role"] for b in v.get("bots", [])}
+        for n, run in enumerate(runs):
+            if run.get("role") in BOTS and run.get("tests") and run["role"] not in have:
+                v.setdefault("bots", []).append(dict(bot=BOTS[run["role"]], role=run["role"], result=_t7["result"], one_liner="",
+                                                     model=(models[n] if n < len(models) else "") or ""))
     # Each bot's full write-up: the plain
     # short version, the long version, what the filings didn't show and numbered sources, from research/..-plain-<bot>.json
     for k, t in tests.items():
@@ -432,6 +447,13 @@ def research_detail(cid, ver, name=None):
             tests[k]["review_bot"] = dict(questions=asked, disputed=tid in (rv.get("disputed") or []), changed=tid in (rv.get("changed") or []),
                                           model=rv.get("reviewer") or "", **bot_plain(f, "review", k),
                                           exchange=review_exchange(rv, tid), **({"assessment": asses[str(tid)]["assessment"]} if str(tid) in asses else {}))
+    if tests.get(TEST_KEYS[6], {}).get("by_script"):   # a bot's view of the price test not written yet says so, never a blank box
+        v = tests[TEST_KEYS[6]]
+        for b in v.get("bots", []):
+            if not b.get("long") and not b.get("working"):
+                b["long_pending"] = True
+        if v.get("review_bot") and not v["review_bot"].get("plain"):
+            v["review_bot"]["assessment_pending"] = True
     pack = {}
     try:
         pack = json.load(open(os.path.join(ROOT, os.path.dirname(f), r.get("pack_file") or ""))) if r.get("pack_file") else {}
@@ -439,8 +461,14 @@ def research_detail(cid, ver, name=None):
         pass
     for k in tests:   # the numbers behind each heading: the company against its competitors, the same table for every bot
         rows = numbers_table(pack, TEST_KEYS.index(k) + 1)
+        if k == TEST_KEYS[6] and not rows:
+            rows = price_rows(_t7)
         if rows:
             tests[k]["numbers"] = rows
+    if TEST_KEYS[6] in tests and _t7.get("result") in ("pass", "fail"):   # how the script worked out the price test, step by step
+        sys.path.insert(0, os.path.join(ROOT, "jobs"))
+        import plain as _pw
+        tests[TEST_KEYS[6]]["script_working"] = [x for x in _pw.price_working(_t7, ver.get("kind") or r.get("kind")).split("\n")[1:] if x]
     summaries = [dict(model=(models[i] if i < len(models) else "") or "", text=(run.get("overall") or {}).get("summary", ""))
                  for i, run in enumerate(runs) if (run.get("overall") or {}).get("summary")]
     pf = os.path.join(ROOT, re.sub(r"\.json$", "-plain.json", f))
@@ -518,8 +546,8 @@ def research_detail(cid, ver, name=None):
         line = (f"The share price, {engine.usd(t7['price'])}, was {'at or below' if t7.get('price_at_or_below_value') else 'above'} "
                 f"a conservative value of {engine.usd(t7['conservative_value_per_share'])} a share.")
         v = tests.get(TEST_KEYS[6])
-        if v is None:
-            tests[TEST_KEYS[6]] = dict(result=t7["result"], plain=f"{t7['result'].capitalize()}. {line}", from_rule=True)
+        if v is None or not v.get("plain"):
+            tests.setdefault(TEST_KEYS[6], dict(result=t7["result"])).update(plain=f"{t7['result'].capitalize()}. {line}", from_rule=True)
         elif v.get("plain") and not any(x in v["plain"] for x in (engine.usd(t7["price"]), f"{t7['price']:,.2f}")):
             first, _, rest = v["plain"].partition(" ")
             v["plain"] = f"{first} {line} {rest}".strip()
@@ -825,6 +853,29 @@ def rule_words(metric, rule):
     r = r.replace(" AND ", " and ").replace("survives_severe_recession == true", "it survives a severe recession")
     r = re.sub(r"\s*\((owner's rule|TRI working rule|TRI working threshold|step 1 passes on [^)]*)\)", "", r)
     return r[:1].upper() + r[1:]
+
+
+def price_rows(t7):
+    """The price test's own numbers, in the same table as the other headings (it has no competitors' figure rows)."""
+    if not t7 or t7.get("result") not in ("pass", "fail"):
+        return []
+    usd = lambda x: f"${x:,.2f}"
+    out = []
+    if t7.get("price") and t7.get("conservative_value_per_share"):
+        out.append(dict(name="Share price against a conservative value a share", value=usd(t7["price"]), peer_median=None, peer_top=None,
+                        rule=f"at or below {usd(t7['conservative_value_per_share'])}", met=bool(t7.get("price_at_or_below_value")), context=False))
+    if t7.get("price_multiple"):
+        out.append(dict(name="Price as a multiple of a year's owner earnings a share", value=f"{t7['price_multiple']:.1f} times", peer_median=None,
+                        peer_top=f"{t7['peer_multiple_p25']:.1f} times" if t7.get("peer_multiple_p25") else None,
+                        rule="at or below the cheapest quarter of comparable companies", met=bool(t7.get("multiple_at_or_below_peer_p25")), context=False))
+    if t7.get("growth_used") is not None:
+        out.append(dict(name="Yearly growth assumed for ten years", value=f"{t7['growth_used'] * 100:.1f}%",
+                        peer_median=f"{t7['growth_peer_median'] * 100:.1f}%" if t7.get("growth_peer_median") is not None else None, peer_top=None,
+                        rule="the lower of the company's own growth and its competitors' median", met=None, context=True))
+    if t7.get("discount_rate"):
+        out.append(dict(name="Discount rate (ten-year U.S. Treasury yield)", value=f"{t7['discount_rate'] * 100:.1f}%", peer_median=None, peer_top=None,
+                        rule="the yield on the judging date", met=None, context=True))
+    return out
 
 
 def numbers_table(pack, n):

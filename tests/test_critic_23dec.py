@@ -168,3 +168,22 @@ def test_the_page_credits_only_the_bots_that_answered(tmp_path, monkeypatch):
     assert tri.bots_answered(dict(file="none.json")) is None
     js = open(os.path.join(ROOT, "site", "js", "app.js")).read()
     assert "the four bots looked" not in js and "Checked the other three" not in js and "botsWho(V.bots)" in js
+
+
+def test_every_bot_gives_its_reasons_under_valuation():
+    """Owner, 30 Dec: Valuation shows all four bots' reasons, Pass or Fail. The call is the script's price test; each bot's
+    view is written from the script's working, and a review says the price never decides Keep or Sell."""
+    t7 = dict(result="fail", as_of="2026-12-28", base_owner_earnings=783.5e6, growth_used=0.065, growth_company=0.065, growth_peer_median=0.071,
+              growth_note="lower of the company's and the peer median growth", discount_rate=0.0502, diluted_shares=93.8e6,
+              conservative_value_per_share=282.23, price=342.37, price_at_or_below_value=False, margin_of_safety=-0.213,
+              price_multiple=40.99, peer_multiple_p25=21.2, peer_multiples_n=6, multiple_at_or_below_peer_p25=False, missing=[])
+    w = plain.price_working(t7, "review")
+    for x in ("Decided by TRI's script", "$783.5 million", "6.5%", "5.0%", "$282.23", "$342.37", "21.3% above", "41.0 times", "21.2 times",
+              "Result: FAIL", "never a reason to sell"):
+        assert x in w, x
+    assert plain.price_working({}, None) == ""
+    import tri
+    rows = tri.price_rows(t7)
+    assert rows[0]["met"] is False and rows[0]["rule"] == "at or below $282.23" and rows[1]["peer_top"] == "21.2 times"
+    js = open(os.path.join(ROOT, "site", "js", "app.js")).read()
+    assert 'CRITERIA.filter(([k]) => k !== "valuation")' not in js and "scriptWorking(t)" in js and "diff = !RV &&" in js
