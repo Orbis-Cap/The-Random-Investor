@@ -9,7 +9,6 @@
  "tests": {
   "understand": "Pass. VeriSign runs a simple domain name registry, operating the core directory for .com, .net, and .name web addresses. Registrars pay upfront for reliable online access, with profits driven by new names, renewals, and permitted price rises. Pending .web arbitration affects zero current revenue, and major contracts carry presumptive renewal rights.",
   "management": "Pass. VeriSign shows clean financial controls, no accounting restatements, and no big acquisitions or write-downs in five years. Regulatory enforcement releases were not collected, though the annual report shows only ordinary claims and the .web dispute. Executive pay tracks operating profit and stock returns, while insider sales stayed at 0.3% of diluted shares.",
-  "balance": "Pass. VeriSign carries $1.2 billion in net debt, or 1.5 years of owner earnings, above a debt-free peer median. Operating profit covers interest 14.6 times, and $580.5 million in cash and Treasuries covers its upcoming debt maturities. Though the commitments note was absent, share count fell and the business easily survives a severe recession.",
   "moat": "Pass. VeriSign operates the sole .com registry through November 30, 2030, backed by expected renewals, fee increases, and customer prepayments. Its ten-year average gross margin of 85.5% beats the 71.3% peer median, and margins widened faster than peers. Its largest customer brings under half of revenue, and no substitute technology threatens the registries.",
   "economics": "Pass. Buybacks and customer prepayments make equity and invested capital negative, so profitability is measured using return on assets. VeriSign earns a 38.7% return on assets against a 1.6% top-quarter peer mark, with no loss years. Owner earnings stayed positive in all ten years, funding $5.0 billion in payouts without adding net debt.",
   "predict": "Pass. Operating profit stayed positive in all ten years with zero revenue drops from peak, showing remarkable steadiness. Though the .com and .net agreements expire within five years, both carry presumptive renewal rights unless breached. Operating profit grew 47.1%, trailing peers, and the available risk section was partly cut off without showing cyclical swings."
@@ -89,40 +88,6 @@
    {
     "point": "Minding the store without empire-building",
     "detail": "Skipping splashy deals since 2008 while handing spare cash back to owners shows a rare taste for quiet stewardship."
-   }
-  ],
-  "balance": [
-   {
-    "point": "Manageable net debt against earnings",
-    "detail": "VeriSign holds $1.2 billion in net debt, equal to 1.5 years of five-year average owner earnings versus a peer median of 0.0 years."
-   },
-   {
-    "point": "Strong resilience under severe stress",
-    "detail": "Under a severe recession scenario with operating income halved, interest remains covered 7.3 times and net debt stays below three years of earnings."
-   },
-   {
-    "point": "Stressed cash flow beats downturns",
-    "detail": "Two years of halved owner earnings at $391.8 million annually, below 2017's $457.6 million low, plus cash easily covers $550.0 million due within two years."
-   },
-   {
-    "point": "Wide interest coverage over peers",
-    "detail": "Interest cover, meaning operating income divided by interest cost, stands at 14.6 times compared with a peer median of 3.0 times."
-   },
-   {
-    "point": "Cash exceeds near-term debt maturity",
-    "detail": "Cash and Treasury securities totaling $580.5 million already exceed the 2027 notes before adding a single dollar of ongoing owner earnings."
-   },
-   {
-    "point": "Long maturities and clean covenants",
-    "detail": "Remaining debt maturities stretch out to 2031 and 2032 with no covenant breaches or going-concern warnings, while diluted shares fell 13.2% over three years."
-   },
-   {
-    "point": "Simple retirement plan and gap",
-    "detail": "Employee retirement obligations are limited to a 401(k) plan with a $6.4 million match, though the commitments note was absent from available filings."
-   },
-   {
-    "point": "Cash drawer outweighs the mortgage",
-    "detail": "Keeping more cash in the vault than what comes due next means the lender never holds the upper hand."
    }
   ],
   "moat": [
