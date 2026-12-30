@@ -22,7 +22,7 @@ export const JOBS = [
     does: "The research bots judge the seven tests, and the Review Bot questions them." },
   { key: "retry", file: "research-retry.yml", title: "Research retry (once a day, after the free AI allowances reset)", group: "ai", name: "Research retry", crons: ["30 8 * * *"], times: "Every day",
     does: "Starts again the research that stopped when the free AIs ran out, one company a day.", ask: "Look for waiting research now? If one company is waiting and none was tried today, its research starts and uses the free AI allowance.", run: () => ({}) },
-  { key: "plain", file: "plain.yml", title: "Plain words for AI verdicts", group: "ai", name: "Plain-words write-ups", crons: ["5 8 * * *", "0 23 * * *"], times: "Twice a day: just after the free AI allowance resets, and at night",
+  { key: "plain", file: "plain.yml", title: "Plain words for AI verdicts", group: "ai", name: "Plain-words write-ups", crons: ["5 * * * *"], times: "Every hour, until every write-up is written and fact-checked; an hour with nothing to do ends at once",
     does: "Retells the AI verdicts in plain words for the company pages, for any that still lack it.", ask: "Write the missing write-ups now? It uses the free AI allowance, which research may need today.", run: () => ({}) },
   { key: "ownfiles", file: "own-ai-files.yml", title: "Files for my own AI", group: "ai", name: "Files for my own AI", crons: [], times: "After each write-up run, and whenever a prompt or the code changes",
     does: "Makes the downloads for my own AI again, so they carry the prompts the free AIs get now. It asks no AI.", run: () => ({}) },
