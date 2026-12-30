@@ -9,9 +9,6 @@
  "tests": {
   "understand": "Pass. VeriSign runs a simple domain name registry, operating the core directory for .com, .net, and .name web addresses. Registrars pay upfront for reliable online access, with profits driven by new names, renewals, and permitted price rises. Pending .web arbitration affects zero current revenue, and major contracts carry presumptive renewal rights.",
   "management": "Pass. VeriSign shows clean financial controls, no accounting restatements, and no big acquisitions or write-downs in five years. Regulatory enforcement releases were not collected, though the annual report shows only ordinary claims and the .web dispute. Executive pay tracks operating profit and stock returns, while insider sales stayed at 0.3% of diluted shares.",
-  "moat": "Pass. VeriSign operates the sole .com registry through November 30, 2030, backed by expected renewals, fee increases, and customer prepayments. Its ten-year average gross margin of 85.5% beats the 71.3% peer median, and margins widened faster than peers. Its largest customer brings under half of revenue, and no substitute technology threatens the registries.",
-  "economics": "Pass. Buybacks and customer prepayments make equity and invested capital negative, so profitability is measured using return on assets. VeriSign earns a 38.7% return on assets against a 1.6% top-quarter peer mark, with no loss years. Owner earnings stayed positive in all ten years, funding $5.0 billion in payouts without adding net debt.",
-  "predict": "Pass. Operating profit stayed positive in all ten years with zero revenue drops from peak, showing remarkable steadiness. Though the .com and .net agreements expire within five years, both carry presumptive renewal rights unless breached. Operating profit grew 47.1%, trailing peers, and the available risk section was partly cut off without showing cyclical swings.",
   "balance": "Pass. VeriSign carries $1.2 billion in net debt, or 1.5 years of owner earnings, above a debt-free peer median. Operating profit covers interest 14.6 times, and $580.5 million in cash and Treasuries covers its upcoming debt maturities. Though the commitments note was absent, share count fell and the business easily survives a severe recession."
  },
  "long": {
@@ -89,128 +86,6 @@
    {
     "point": "Minding the store without empire-building",
     "detail": "Skipping splashy deals since 2008 while handing spare cash back to owners shows a rare taste for quiet stewardship."
-   }
-  ],
-  "moat": [
-   {
-    "point": "Exclusive registry rights until 2030",
-    "detail": "VeriSign serves as the sole registry operator for .com through November 30, 2030, alongside .net, .cc, and .edu back-end operations and two root servers."
-   },
-   {
-    "point": "Missing market share and returns",
-    "detail": "Market-share comparisons could not be compiled and peer return rankings were missing, so durability was judged through contracts, renewals, and pricing power."
-   },
-   {
-    "point": "Long contracts with presumptive renewal",
-    "detail": "Key registry agreements extend to 2029, 2030, and 2032, carrying presumptive or automatic renewal provisions that keep the core franchise intact."
-   },
-   {
-    "point": "Rising renewals and steady prepayments",
-    "detail": "Domain renewal rates improved to 75.4% from 72.2%, and customers prepaid for services in all ten years on record."
-   },
-   {
-    "point": "Demonstrated price increases on domains",
-    "detail": "The company raised wholesale prices from $9.59 to $10.26 for .com names and from $9.92 to $10.91 for .net names across a growing base."
-   },
-   {
-    "point": "Superior gross margins over peers",
-    "detail": "Gross margin, the share of sales left after direct delivery costs, averaged 85.5% over ten years against a 71.3% peer median."
-   },
-   {
-    "point": "Expanding margin profitability trend",
-    "detail": "Recent gross margin expanded 2.6% above its ten-year average, outpacing the 1.8% margin expansion posted by the median competitor."
-   },
-   {
-    "point": "Manageable largest registrar concentration",
-    "detail": "The largest single registrar accounts for 31% of revenue, below half, and underlying domain owners would simply transfer to other registrars."
-   },
-   {
-    "point": "No technological threat to registries",
-    "detail": "Filings identify no new technology replacing domain registries, and price caps only limit annual fee hikes rather than harming the business."
-   },
-   {
-    "point": "One narrow toll bridge online",
-    "detail": "Owning the only official ticket booth for .com addresses leaves every website owner paying the toll year after year."
-   }
-  ],
-  "economics": [
-   {
-    "point": "Buybacks erased book equity",
-    "detail": "Return on equity and return on tangible equity, which compare profit to shareholder book value, cannot be calculated because share buybacks kept book equity below zero in all ten years."
-   },
-   {
-    "point": "Customers fund the business",
-    "detail": "Return on invested capital, measuring profit against debt and equity minus cash, is also undefined because customer prepayments kept that base below zero for ten straight years, an operational strength."
-   },
-   {
-    "point": "Strong return on assets",
-    "detail": "VeriSign instead relies on return on assets, profit divided by total assets, which averaged 38.7% and far outperformed the top quarter of peers at 1.6%."
-   },
-   {
-    "point": "Consistent peer outperformance",
-    "detail": "Across a full ten-year stretch, annual return on assets never once dropped below the peer middle value, well within the two-year allowance."
-   },
-   {
-    "point": "Steady owner earnings",
-    "detail": "Owner earnings, the cash owners could take out each year, remained positive in all ten years compared with a peer middle rate of 28.6%."
-   },
-   {
-    "point": "Healthy balance sheet",
-    "detail": "A clean balance sheet and zero loss years during the latest five-year period confirm durable profitability without financial strain."
-   },
-   {
-    "point": "Reliable cash conversion",
-    "detail": "Cash conversion, owner earnings divided by net income, averaged 1.0 over five years, clearing the standard that flags only firms below both 0.5 and the bottom peer quarter of 1.1."
-   },
-   {
-    "point": "Minimal one-off accounting items",
-    "detail": "Reported profits stayed clean because a 2020 tax benefit represented just 7.9% of that year's net income, below the 10.0% cutoff, while capitalized expenses totaled only $0.9 million."
-   },
-   {
-    "point": "Payouts funded without debt",
-    "detail": "Buybacks and dividends returned $4,994.5 million to shareholders over five years while total debt actually shrank by $1.9 million, proving payouts were never borrowed."
-   },
-   {
-    "point": "Restrained stock-based pay",
-    "detail": "Stock-based pay, a real dilution cost to owners, consumed just 7.7% of owner earnings over five years against a peer middle share of 58.0%."
-   },
-   {
-    "point": "Cash before the bill",
-    "detail": "Collecting customer cash upfront while shrinking debt and handing back $4,994.5 million leaves owners sitting beside a well-stocked cash register."
-   }
-  ],
-  "predict": [
-   {
-    "point": "Presumptive renewal on key contracts",
-    "detail": "Although .com expires November 30, 2030 and .net expires June 30, 2029, both contracts carry presumptive renewal rights unless VeriSign breaches its terms."
-   },
-   {
-    "point": "Automatic government cooperative agreement renewal",
-    "detail": "The Cooperative Agreement renews automatically unless the Department of Commerce gives 120 days' notice, avoiding any turnaround, spin-off, or patent cliff."
-   },
-   {
-    "point": "Unbroken ten-year operating profit record",
-    "detail": "Operating income was positive in all ten years on record, outperforming the peer top-quarter mark of 92.5% and the 58.0% peer median."
-   },
-   {
-    "point": "Zero peak-to-trough revenue declines",
-    "detail": "VeriSign suffered a 0.0% worst revenue drop from peak across the decade, matching the peer median of zero revenue contraction."
-   },
-   {
-    "point": "No cyclical commodity or rate swings",
-    "detail": "Although the median peer posted a yearly operating loss, VeriSign's risk factors do not link results to commodity, interest-rate, or technology swings."
-   },
-   {
-    "point": "Partially incomplete risk section text",
-    "detail": "The risk section available for review stopped at 35,000 of 60,707 characters, though the visible portion addressed the main risk categories."
-   },
-   {
-    "point": "Steady profit and revenue compounding",
-    "detail": "Operating income grew 47.1% over the window alongside 4.2% annual revenue growth, clearing steady-growth standards despite trailing the 98.9% peer median profit gain."
-   },
-   {
-    "point": "Clockwork renewals beat flashy sprints",
-    "detail": "Modest 4.2% yearly growth may not win races, yet collecting steady annual fees without a single down year beats chasing fads."
    }
   ],
   "balance": [

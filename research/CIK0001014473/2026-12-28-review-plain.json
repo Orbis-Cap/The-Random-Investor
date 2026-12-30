@@ -1,16 +1,16 @@
 {
  "source": "research/CIK0001014473/2026-12-28-review.json",
- "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3.5-super-vl:free, openrouter:recursive/flint-v1.1:free",
- "written": "2026-12-30T08:52Z",
+ "model": "gemini:gemini-4-helium, openrouter:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:nvidia/nemotron-3.5-super-vl:free, openrouter:recursive/flint-v1.1:free",
+ "written": "2026-12-30T09:11Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
   "understand": "Pass. The business is as plain as a town street directory, except it charges annual rent for every storefront name worldwide.",
-  "balance": "Pass. Cash and short-term securities cover all debt due in two years, and interest is covered more than seven times even in a stress test. It owes $1.2 billion net but holds $580.5 million in ready cash. Like a homeowner with the mortgage paid ahead and the spare key under the mat.",
-  "predict": "Pass. Revenue rose every year for ten years through pandemic, inflation and higher rates, with no annual drop. Operating income climbed from $686.6 million to $1.1 billion over the same stretch. Like a toll bridge that collects more each year, rain or shine.",
   "moat": "Pass. An exclusive toll booth on the internet's main street with a ten-year average gross margin of 85.5% is hard to replicate. The .com and .net registry agreements run for years, and the company keeps most of the domain value. It is a toll bridge that owns the bridge.",
-  "management": "Pass. Managers buy back shares instead of empire building, and pay rose only when profits did too. They cut the share count by 13.2% in three years without borrowing more, and no accounting do-overs marred five years. Like a careful gardener who trims rather than grafts.",
-  "economics": "Pass. The company earns a ten-year average return on assets of 38.7% and keeps owner earnings positive for ten straight years. It collects cash upfront and needs almost no equipment."
+  "balance": "Pass. Cash and short-term Treasuries cover every dollar of debt due over the next two years. Holding $580.5 million in cash and Treasuries tops the $550.0 million due within two years, and interest is covered 14.6 times. It wears both a belt and suspenders.",
+  "predict": "Pass. Sales rose in every one of the past ten years without a single dip. Operating profit followed the same steady path, climbing 47.1% between the opening and closing three-year averages as revenue compounded 4.2% yearly. Slow, dependable footsteps beat erratic sprints across a wide valley.",
+  "economics": "Pass. The company earns rich profits while needing very little equipment to stay running. Over ten years, return on assets, meaning profit on everything owned, averaged 38.7%. Last year it spent just $22.8 million on equipment, like a landlord collecting rent upfront who rarely buys paint.",
+  "management": "Pass. Managers keep the books clean, avoid flashy deals, and return cash to owners instead of empire building. Diluted shares fell 13.2% in three years while payouts drew down existing cash balances rather than adding net debt. Return on assets never fell 25% when chief executive pay rose, like careful caretakers tending a quiet orchard."
  },
  "tags": {
   "understand": "Plain as a street directory",
@@ -21,14 +21,14 @@
   "predict": "Never a down year."
  },
  "summary": {
-  "headline": "Pass. VeriSign passes every test because it runs a simple, exclusive internet name registry that throws off cash and needs almost no capital.",
+  "headline": "Pass. VeriSign passes all six tests as an exclusive, capital-light domain registry with predictable, customer-funded earnings.",
   "points": [
-   "It kept 85.5 cents of every sales dollar, averaged over ten years.",
-   "It earns 38.7 cents of profit for every dollar of assets, averaged over ten years.",
-   "Revenue rose every year for ten years without a drop.",
-   "Management cut shares by 13.2% in three years without added debt."
+   "Exclusive .com/.net registry agreements through 2030 with presumptive renewal.",
+   "Ten-year average gross margin 85.5% and return on assets 38.7%.",
+   "Revenue grew every year for a decade; owner earnings positive all ten years.",
+   "Management returns cash via buybacks and dividends without acquisitions or added debt."
   ],
-  "closer": "A toll bridge that collects rent, prints cash, and buys back its own tickets."
+  "closer": "A toll bridge on the internet's main street, collecting rent in any weather."
  },
  "long": {
   "understand": [
@@ -47,28 +47,6 @@
    {
     "point": "Homespun corner shop",
     "detail": "\"We operate the authoritative directory\" like a corner shop that rents its front door year after year, keeping lights on without new walls."
-   }
-  ],
-  "predict": [
-   {
-    "point": "Unbroken growth",
-    "detail": "Revenue increased in all ten years, compounding at 4.2% annually through good times and bad."
-   },
-   {
-    "point": "Steady profit",
-    "detail": "Operating income was positive every year, rising from $686.6 million to $1,121.0 million."
-   },
-   {
-    "point": "Contracts renew",
-    "detail": "The .com and .net registry deals run to 2030 and 2029 and renew unless the company seriously breaches."
-   },
-   {
-    "point": "No swing factors",
-    "detail": "The filings name no commodity price, interest cycle or technology shift that can swing profits wildly."
-   },
-   {
-    "point": "Last line",
-    "detail": "A toll bridge that never had a bad year, even in a storm."
    }
   ],
   "moat": [
@@ -95,64 +73,90 @@
   ],
   "economics": [
    {
-    "point": "Negative invested capital",
-    "detail": "Share repurchases kept book equity negative in all ten years, but operating income stayed positive because customers prepay for domains."
+    "point": "Real cash profits",
+    "detail": "Owner earnings, the yearly cash left after upkeep, stayed positive all decade, climbing from $472.2 million in 2016 to $834.1 million in 2025."
    },
    {
-    "point": "Return on assets",
-    "detail": "The ten-year average return on assets was 38.7%, far above the peer median, and it never fell below the peer median."
+    "point": "Negative capital structure",
+    "detail": "Heavy buybacks pushed book equity negative, and upfront customer prepayments cover working needs; operating profits simply reflect sales far exceeding running costs."
    },
    {
-    "point": "Owner earnings",
-    "detail": "Owner earnings were positive in all ten years, climbing from $472.2 million in 2016 to $834.1 million in 2025."
+    "point": "Modest cash upkeep",
+    "detail": "Filings combine upkeep and growth spending, yet total equipment outlays stayed modest and five-year owner earnings equaled 100.8% of net income."
    },
    {
-    "point": "Cash conversion",
-    "detail": "Owner earnings divided by net income over the latest five years was 100.8%, showing profits turned into cash owners could take out."
+    "point": "Small stock pay",
+    "detail": "Employee stock pay consumed just 7.7% of five-year owner earnings, compared with a 58.0% median at similar software and programming firms."
    },
    {
-    "point": "Payouts vs earnings",
-    "detail": "Five-year payouts exceeded five-year owner earnings, but the gap came from drawing down cash, not from debt."
-   }
-  ],
-  "management": [
-   {
-    "point": "Clean books",
-    "detail": "No restatements in five years and effective internal controls are affirmed by auditors."
-   },
-   {
-    "point": "No empire building",
-    "detail": "Zero acquisitions and no goodwill impairments in the past five years."
-   },
-   {
-    "point": "Cash discipline",
-    "detail": "Share repurchases and a growing dividend return spare cash to owners without debt."
-   },
-   {
-    "point": "Governance tight",
-    "detail": "Say‑on‑pay support is high, with clawbacks and performance‑based awards for executives."
+    "point": "No need for bank loans",
+    "detail": "With zero net losses in ten years and $1.1 billion in 2025 operating cash flow, this resembles a landlord collecting rent in January."
    }
   ],
   "balance": [
    {
+    "point": "Light net debt",
+    "detail": "Total debt of $1.8 billion less cash leaves $1.2 billion in net debt, equal to just 1.5 years of average owner earnings."
+   },
+   {
+    "point": "Recession stress test",
+    "detail": "Even if operating profit were cut in half, interest coverage would remain 7.3 times, comfortably above dangerous territory."
+   },
+   {
     "point": "Spaced-out debt maturities",
-    "detail": "Only $550.0 million is due in 2027; other notes wait until 2031 and June 2032, beside an unused $200.0 million credit line."
+    "detail": "Notes of $750.0 million mature in 2031 and $500.0 million in 2032, beside an unused $200.0 million credit line expiring in 2028."
    },
    {
-    "point": "Manageable net debt",
-    "detail": "Net debt of $1.2 billion equals 1.5 years of average owner earnings, the cash owners could take out each year."
+    "point": "What remains outside view",
+    "detail": "Full text of commitments and contingencies was unavailable, and no dedicated reserves or full insurance cover major cyber or outage losses."
    },
    {
-    "point": "Comfortable interest cover",
-    "detail": "Operating profit covers annual interest 14.6 times, well ahead of the typical peer at 3.0 times, giving owners room to breathe."
+    "point": "No emergency fundraising",
+    "detail": "With no pension shortfall and retiring shares instead of issuing new ones, lenders sleep soundly even while peers hoard extra cash."
+   }
+  ],
+  "predict": [
+   {
+    "point": "Ten straight profitable years",
+    "detail": "Operating income rose without a loss for a full decade, climbing from $686.6 million in 2016 to $1.1 billion in 2025."
    },
    {
-    "point": "Quiet risks to note",
-    "detail": "The risk section flags no full insurance for major cyber outages, and full off-balance-sheet commitment terms were unavailable to review."
+    "point": "Presumptive contract renewals",
+    "detail": "Agreements expire July 1, 2029 and November 30, 2030, yet presumptive renewal rights make non-renewal require a serious, uncured contract breach."
    },
    {
-    "point": "Shrinking shares, clean ledger",
-    "detail": "VeriSign shrank its share count 13.2% over three years with no pension shortfall, retiring stock rather than passing a tin cup."
+    "point": "Predictable price ceiling",
+    "detail": "A 7% yearly fee cap on the main domain in four of six years limits sudden windfalls while preserving steady, predictable revenue."
+   },
+   {
+    "point": "Partial risk review",
+    "detail": "Only 35,000 of 60,707 characters of the risk section were available, and that portion cites no commodity, rate cycle, or fast replacement threat."
+   },
+   {
+    "point": "Turtles outlast hares",
+    "detail": "Artificial intelligence and social media are noted as distant headwinds, yet a reliable directory beats flashy businesses that stumble whenever rates turn."
+   }
+  ],
+  "management": [
+   {
+    "point": "Clean books and controls",
+    "detail": "Zero accounting restatements occurred over ten years, and the auditor confirmed effective internal controls over financial reporting."
+   },
+   {
+    "point": "Buybacks and new dividend",
+    "detail": "The company spent $858.6 million on buybacks and $215.2 million on dividends in 2025, drawing down cash as multi-year payouts topped owner earnings."
+   },
+   {
+    "point": "No empire building",
+    "detail": "The last acquisition happened back in 2008, with no deals or asset write-downs recorded during the past five years."
+   },
+   {
+    "point": "Aligned insider behavior",
+    "detail": "Over 24 months, insiders sold just 0.3% of diluted shares, and 93% of votes backed the pay plan."
+   },
+   {
+    "point": "Price discipline to watch",
+    "detail": "Paying $252.42 per share for 2025 buybacks raises a fair question on price, since even good silverware loses luster if overpaid."
    }
   ]
  },
