@@ -1008,8 +1008,12 @@ def bots_incomplete(path):
         if not os.path.exists(f):
             return True
         d = json.load(open(f))
-        keys = {t["key"] for t in bot_tests(path, who)}
+        tests = bot_tests(path, who)
+        keys = {t["key"] for t in tests}
         if keys - set(d.get("tests") or {}) or keys - set(d.get("long") or {}):
+            return True
+        basis = d.get("basis") or {}   # a heading whose working has changed since it was written (see _new_basis)
+        if any(t.get("by_script") and basis.get(t["key"]) != _sha(t["reasoning"]) for t in tests):
             return True
     return False
 
