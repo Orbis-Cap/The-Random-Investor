@@ -228,8 +228,10 @@ def review(protocol, pack, combo, used, kind, chain, ask, parse, check, corpus, 
                 for spec in ([cur] if cur in candidates else []) + [c for c in candidates if c != cur]:
                     try:
                         rev = call(spec, text)
-                        if not isinstance(rev, dict) or not isinstance(rev.get("tests"), list):
-                            raise ValueError("not the review shape")
+                        import outside   # silence is not agreement: only a complete review counts (critic 136)
+                        why = outside._review_problem(rev, kind)
+                        if why:
+                            raise ValueError(f"an incomplete review ({why})")
                         return rev, spec
                     except Exception as e:
                         log(f"  reviewer {spec}: {e}")

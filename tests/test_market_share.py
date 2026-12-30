@@ -14,3 +14,12 @@ def test_market_share_is_worked_out(monkeypatch):
     assert m, m
     flat = repr(m)
     assert "0.3" in flat and "Company A" in flat
+
+
+def test_a_code_fault_in_part_of_the_evidence_alerts_the_owner(monkeypatch):
+    import common
+    said = []
+    monkeypatch.setattr(common, "issue_once", lambda title, body, **k: said.append(title) or True)
+    evidence.part_failed("market share", NameError("c"), "CIK1")
+    evidence.part_failed("market share", TimeoutError("busy"), "CIK1")   # a busy source isn't a fault in the code
+    assert said == ["Part of the evidence failed: market share"]

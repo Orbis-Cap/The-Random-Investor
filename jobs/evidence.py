@@ -1778,7 +1778,7 @@ def test7(m, h, price, date, peer_mets, peer_members, ticker=None, cik=None, kin
     oeps = base / shares if base and shares else None
     multiple = price / oeps if price and oeps and oeps > 0 else None
     peer_mult = []
-    for p in [p for p in peer_members if p.get("tickers")][:10]:
+    for p in [p for p in peer_members if p.get("tickers")]:   # every peer, as the rules say (critic 152: only the first 10 were priced)
         _, pm = peer_mets[p["cik"]]
         ph = peer_mets[p["cik"]][0]
         psh = ph["diluted_shares"].get(pm["years"][-1]) if pm["years"] else None
@@ -2059,8 +2059,9 @@ def ten_k_sections(cik, f):
         non_gaap_adjusted=find_snippets(secs["7"] or "", r"(adjusted|non-gaap|non gaap)\s+(net income|earnings|ebitda|operating income|eps)", width=200, limit=4),
     )
     # Generous, so a clause near the end of a long Item 1 (a contract's renewal terms, say) is never cut off.
-    # About 60k tokens in all, inside every model the chain allows (100k+ context).
-    budget = {"1": 45000, "1a": 35000, "3": 60000, "7": 60000, "9a": 6000}
+    # The whole risk section as a rule (critic 139: a bot read 35,000 of 60,707 characters and wrote as if it had read it
+    # all); about 80k tokens in all, inside every model the chain allows (128k+ context). A cut is marked "[…cut at …]".
+    budget = {"1": 45000, "1a": 100000, "3": 60000, "7": 60000, "9a": 6000}
     return dict(doc=f.get("form") if foreign else "10-K", filed=f["filingDate"], period=f.get("reportDate"), length=len(t),
                 labels=FOREIGN_LABEL.get(f.get("form", "")[:4]) if foreign else None,
                 sections={("item_" + k): clip(v, budget[k]) for k, v in secs.items()},
@@ -2139,6 +2140,21 @@ def clean(o):
 
 
 # ------------------------------------------------------------------ the pack
+# A fault in this code (not a busy or missing source) that leaves a part of the evidence out is reported to the owner
+# at once, as a GitHub issue per part (critic 135: market share failed silently for every company for a week).
+CODE_FAULTS = (NameError, TypeError, KeyError, IndexError, AttributeError, ValueError, ZeroDivisionError, UnboundLocalError)
+
+
+def part_failed(part, e, cik):
+    if not isinstance(e, CODE_FAULTS):
+        return
+    import common
+    common.issue_once(f"Part of the evidence failed: {part}",
+                      f"Building the evidence for {cik} stopped part-way through {part}: {type(e).__name__}: {str(e)[:300]}. "
+                      "The research carried on without it, so every company researched since gets no figure there until the code "
+                      "is fixed. Close this issue once it is fixed; a new one opens if it happens again.", label="review", state="open")
+
+
 def build(cik, date, price=None, ticker=None):
     cik = str(cik).zfill(10)
     sub = submissions(cik)
@@ -2172,6 +2188,7 @@ def build(cik, date, price=None, ticker=None):
         share = market_share(cik, sub.get("sic"), last, rev)
     except Exception as e:
         share = dict(error=f"market share could not be worked out: {str(e)[:120]}")
+        part_failed("market share", e, cik)
     ticker = ticker or (sub.get("tickers") or [None])[0]
     if price is None:
         price = close_price(ticker, date)
@@ -2275,6 +2292,7 @@ def build(cik, date, price=None, ticker=None):
         ins = insiders(cik, filings, date)
     except Exception as e:
         ins = dict(error=f"Form 4 filings could not be read: {str(e)[:120]}")
+        part_failed("insider trades (Form 4)", e, cik)
     shares_now = h["diluted_shares"].get(last)
     bb2 = sum(h["buybacks"].get(y) or 0 for y in yrs[-2:])
     sold_pct = (ins.get("open_market_sold_shares", 0) / shares_now) if shares_now and "error" not in ins else None

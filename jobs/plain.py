@@ -24,11 +24,11 @@ from common import ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 TESTS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
 NAMES = ["Understandability", "Durable advantage", "Business economics", "Management", "Balance sheet", "Predictability", "Valuation"]
-JARGON = [r"\bsteps? \d", r"\bitem \d", r"\b(8|10)-[kq]\b", r"\bmethod [abc]\b", r"\b[abc]\d\b", r"\bxbrl\b", r"\bpeer_\w+",
+JARGON = [r"\bsteps? \d", r"\bitem \d", r"\b(8|10)-[kq]\b", r"\bmethod [abc]\b", r"(?<!rated )(?<!moody's )(?<!an )\b[abc]\d\b(?! (?:rating|credit|senior|notes))", r"\bxbrl\b", r"\bpeer_\w+",
           r"\b\w+_\w+\b", r"\bsection \d", r"\bP\d\b", r"\btest \d", r"\bdef 14a\b", r"\bsic\b", r"\bcik\b"]
 # How the sausage is made never reaches a visitor: no scripts, packs, field names, JSON, protocol sections
 # or talk about the AI itself. The reader should meet the company, not the machinery.
-INTERNALS = [r"\bscripts?\b", r"\b(evidence )?packs?\b", r"\bjson\b", r"\bprotocol\b", r"\bschema\b", r"\bfield\b",
+INTERNALS = [r"\bscripts?\b", r"\b(evidence )?packs?\b", r"\bjson\b", r"(?<!clinical )(?<!trial )(?<!study )(?<!treatment )(?<!internet )(?<!network )(?<!communications )(?<!security )(?<!dosing )\bprotocol\b(?! (?:for|of) (?:the )?(?:trial|study|treatment|patients))", r"\bschema\b", r"\b(?:data |json |the |a )fields?\b(?! (?:of|in) (?:oil|gas|medicine|study|work|business))|\bfield names?\b",
              r"\bobject\b", r"\bnull\b", r"\bthe (ai|model|researcher|reviewer)\b", r"\bcalibrat\w*", r"\bworking threshold\b",
              r"\brule \d", r"\bshown as (zero|0)\b", r"\bcount (is|was )?shown\b", r"[{}\[\]<>|=]", r"\w:\s*[\"“]", r"\b(result|reason|missing):",
              r"\b(true|false)\b", r"\bdata (set|point)s?\b"]
@@ -100,16 +100,26 @@ _DUE = []
 
 
 def research_due():
-    """Research waiting for the free AIs (a drawn company with no verdict yet, or a Retry press on the desk). While any is
-    waiting, the write-ups leave OpenRouter's 50 free requests a day alone, so the Review Bot, which needs a model other than
-    the researchers' Gemini, still has them (30 Dec: write-ups now run every hour). The other services are used as before."""
+    """Research that will run today on the free AIs and hasn't yet: a drawn company with no verdict that still has automatic
+    tries left and hasn't been tried today, or a Retry press on the desk. While any is due, the write-ups leave Gemini (the
+    researchers' first AI) and OpenRouter's 50 free requests a day (the Review Bot's) alone, so the research gets them first
+    (critic 141). A company whose automatic tries are used up, or that was already tried today, no longer holds them back,
+    so the write-ups are never locked out for days (critic 142). Other services are used as before."""
     if not _DUE:
         try:
             import research_queue
             from common import events
-            _DUE.append(bool(research_queue.waiting(events())) or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
-        except Exception as e:   # can't tell: keep OpenRouter for the research, the safe side
-            print(f"  research waiting? couldn't tell ({e}); OpenRouter is kept for it", flush=True)
+            today = dt.date.today().isoformat() if "dt" in globals() else __import__("datetime").date.today().isoformat()
+            try:
+                rows = {r["id"]: r for r in json.load(open(research_queue.QUEUE, encoding="utf-8")).get("waiting") or []}
+            except (OSError, ValueError):
+                rows = {}
+            due = [w for w in research_queue.waiting(events())
+                   if int((rows.get(w["id"]) or {}).get("auto", 0)) < research_queue.MAX_AUTO_TRIES
+                   and today not in ((rows.get(w["id"]) or {}).get("tries") or [])]
+            _DUE.append(bool(due) or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
+        except Exception as e:   # can't tell: keep Gemini and OpenRouter for the research, the safe side
+            print(f"  research waiting? couldn't tell ({e}); Gemini and OpenRouter are kept for it", flush=True)
             _DUE.append(True)
     return _DUE[0]
 
@@ -126,8 +136,8 @@ def _ask(prov, model, text):
         return own["reply"] if isinstance(own["reply"], dict) else {}
     if spec in _DEAD:
         raise RuntimeError("skipped: out of quota earlier in this run")
-    if prov == "openrouter" and research_due():
-        raise RuntimeError("skipped: OpenRouter's daily free requests are kept for the research waiting to run (the Review Bot needs them)")
+    if prov in ("openrouter", "gemini") and research_due():
+        raise RuntimeError(f"skipped: {prov}'s free requests are kept for the research due today (it runs first)")
     try:
         out = research.parse_json(research.ask(prov, model, text))
     except Exception as e:
@@ -1258,7 +1268,8 @@ def lay_words(text):
     t = re.sub(r"\bstep-\d+ ", "", t)
     t = re.sub(r"\bItem (\d+[A-Ca-c]?)(?:\.\d+)?\b(?: \(?(?:risk factors|MD&A|management's discussion(?: and analysis)?|financial statements|"
                r"controls(?: and procedures)?|legal proceedings|business)\)?)?", lambda m: ITEM_WORDS.get(m.group(1).lower(), "the annual report"), t)
-    t = re.sub(r"\b([A-C])([1-9])\b", lambda m: "the " + ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"][int(m.group(2)) - 1] + " answer", t)
+    # A1 to C5 are the method's questions; a credit rating ("rated A2", "an A2 rating", Moody's A2) is left as written (critic 144)
+    t = re.sub(r"(?<!rated )(?<!Moody's )(?<!an )(?<!of )\b([A-C])([1-9])\b(?! (?:rating|credit|senior|notes|by|from|\(?stable|\(?negative|\(?positive))", lambda m: "the " + ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"][int(m.group(2)) - 1] + " answer", t)
     t = re.sub(r"\bTest (\d)\b", lambda m: f"the {NAMES[int(m.group(1)) - 1].lower()} heading" if 1 <= int(m.group(1)) <= 7 else "this heading", t)
     t = re.sub(r"\b[Ss]tep \d+'s\b", "The", t)
     t = re.sub(r"\s*\b(?:for|in|at|under) steps? \d+(?:\s*(?:and|to|-|,)\s*\d+)*", "", t)
@@ -1382,6 +1393,11 @@ def reader_tidy(text):
     t = re.sub(r"\b(up|rose|rises|grew|grows|increased|higher|gained)( by)? \+\s?(?=\$?\d)", r"\1\2 ", t)
     for pat, w in PLAIN_TERMS:
         t = re.sub(pat, w, t)
+    # Names of the comparison table's rows are machinery (critic 146): "the returns-above-peers row is a data gap"
+    t = re.sub(r"\b(?:a |the )?(?:labelled |labeled )?data gaps?\b", "a gap in the figures", t)
+    t = re.sub(r"\b[Tt]he ([a-z]+(?:-[a-z]+){1,4}) row\b", lambda m: "The comparison of " + m.group(1).replace("-", " ").replace("peers", "competitors'")
+               if m.group(0)[0] == "T" else "the comparison of " + m.group(1).replace("-", " ").replace("peers", "competitors'"), t)
+    t = re.sub(r"\bis a gap in the figures\b", "has a gap in the figures", t)
     t = re.sub(r"\b([Tt]he) the\b", r"\1", t)
     t = no_repeats(t)
     t = re.sub(r"((?:^|(?<!e\.g)(?<!i\.e)[.?!]\s+))(performance share|share award|return on|management's|restatement|the risk|the business|the legal|the controls|the financial|insider trading|pre-set)",
@@ -1474,7 +1490,8 @@ def facts_for(path):
     desc = str(secs.get("item_1") or next((v for v in secs.values() if v), "") or "")
     return dict(span=span, sales_years=len(yrs("revenue")), first=(yrs(longest) or [None])[0], last=(yrs(longest) or [None])[-1],
                 interest_cover=ic if isinstance(ic, (int, float)) else None, history=h, metrics=m, description=desc,
-                name=(pack.get("company") or {}).get("name"), notes=pack.get("history_notes") or {}, test7=pack.get("test7") or {}, kind=r.get("kind"))
+                name=(pack.get("company") or {}).get("name"), notes=pack.get("history_notes") or {}, test7=pack.get("test7") or {}, kind=r.get("kind"),
+                figures=[x for x in pack.get("figures") or [] if isinstance(x, dict)])
 
 
 def _ratio_by_year(h, top, bottom):
@@ -1537,8 +1554,79 @@ def claim_problems(text, facts=None):
                                                        r"|\bno interest (?:cost|expense|bill|payments?)\b|\bpays no interest\b|\bzero interest\b", t, re.I):
         errs.append(f"calls interest cover infinite or says there is no interest cost, but the figures give interest cover of "
                     f"{f['interest_cover']:.1f} times")
-    errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f) + _unequal_windows(t) + _multiple_median(t, f)
+    errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f) + _unequal_windows(t) + _multiple_median(t, f) + _margin_direction(t, f) + _peer_figure(t, f) + _steady_growth(t, f)
     return errs
+
+
+_FELL = r"(?:fell|fallen|falling|dropped|declined|decreased|shrank|slipped|eroded|contracted|lower)"
+_ROSE = r"(?:rose|risen|rising|grew|grown|increased|expanded|widened|improved|climbed|higher|gained)"
+
+
+def _margin_direction(t, f):
+    """A margin's change from its 10-year average told the wrong way round (critic 138: "the margin fell 2.6%" where the
+    latest margin was 2.6 points ABOVE its average). The figure rows say which way it moved, for the company and its
+    competitors' median."""
+    errs = []
+    for row in f.get("figures") or []:
+        mt = str(row.get("metric", ""))
+        mm = re.match(r"(gross|operating)_margin_fall_from_10y_avg", mt)
+        if not mm or not isinstance(row.get("value"), (int, float)):
+            continue
+        name = mm.group(1)
+        for who, v in (("company", row["value"]), ("competitors' median", row.get("peer_median"))):
+            if not isinstance(v, (int, float)) or abs(v) < 0.002:
+                continue
+            pts = f"{abs(v) * 100:.1f}"
+            for sent in re.split(r"(?<=[.;])\s+", t):
+                if not re.search(rf"\bmargins?\b", sent, re.I) or not re.search(rf"(?<![\d.]){re.escape(pts)}\s*(%|percentage points?|points?)", sent):
+                    continue
+                if who == "company" and name not in sent.lower() and "margin" not in sent.lower():
+                    continue
+                near = re.search(rf"({_FELL}|{_ROSE})[^.;]{{0,40}}?(?<![\d.]){re.escape(pts)}\s*(%|percentage points?|points?)"
+                                 rf"|(?<![\d.]){re.escape(pts)}\s*(%|percentage points?|points?)[^.;]{{0,15}}?({_FELL}|{_ROSE})", sent, re.I)
+                if not near:
+                    continue
+                word = next(g for g in near.groups() if g and re.fullmatch(rf"{_FELL}|{_ROSE}", g, re.I))
+                said_fell = re.fullmatch(_FELL, word, re.I) is not None
+                if said_fell != (v > 0):
+                    errs.append(f"says the {'competitors' + chr(39) + ' median ' if who != 'company' else ''}{name} margin {word} {pts}, "
+                                f"but it {'fell' if v > 0 else 'rose'} {pts} points against its 10-year average")
+    return list(dict.fromkeys(errs))
+
+
+def _peer_figure(t, f):
+    """A figure called the competitors' that no competitor figure matches (critic 138: "75.4% against 72.2% for peers", where
+    72.2% is the company's own figure of a year earlier). Only for "X% against/versus Y% for peers" forms, and only when Y
+    matches none of the competitors' figures (median, quarters) in any row."""
+    pool = set()
+    for row in f.get("figures") or []:
+        for k in ("peer_median", "peer_p25", "peer_p75"):
+            v = row.get(k)
+            if isinstance(v, (int, float)):
+                pool |= {abs(round(v * 100, 1)), abs(round(v, 1)), abs(round(v * 100)), abs(round(v))}   # a fall is said as a positive number
+    if not pool:
+        return []
+    errs = []
+    for m in re.finditer(r"(?:against|versus|vs\.?|compared with|than)\s+(?:an?\s+|the\s+)?(-?\d+(?:\.\d+)?)\s*%\s+(?:for|among|at|across)\s+(?:its\s+|the\s+)?"
+                         r"(?:peers|competitors|rivals|comparable companies)\b", t, re.I):
+        y = abs(float(m.group(1)))
+        if not any(abs(y - q) < 0.06 for q in pool):
+            errs.append(f"gives {y:g}% as the competitors' figure, but no competitor figure in the comparisons is {y:g}%")
+    return errs
+
+
+def _steady_growth(t, f):
+    """Owner earnings called steady or consistent in their growth when they fell in some years (critic 138)."""
+    oe = (f.get("history") or {}).get("owner_earnings") or {}
+    ys = sorted(oe)
+    down = [b for a, b in zip(ys, ys[1:]) if isinstance(oe[a], (int, float)) and isinstance(oe[b], (int, float)) and oe[b] < oe[a]]
+    if not down:
+        return []
+    if re.search(r"\b(consistent|steady|unbroken|uninterrupted|every year|each year|year after year|without a break)\b[^.;]{0,40}\bowner earnings\b[^.;]{0,25}\b(growth|grew|rose|rising|increas\w*)"
+                 r"|\bowner earnings\b[^.;]{0,25}\b(grew|rose|increased|climbed)\b[^.;]{0,15}\b(every|each) year"
+                 r"|\b(consistent|steady|unbroken)\s+owner earnings growth", t, re.I):
+        return [f"says owner earnings grew steadily, but they fell in {', '.join(down)}"]
+    return []
 
 
 def _multiple_median(t, f):

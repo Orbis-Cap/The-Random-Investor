@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 const REPO = process.env.TRI_DATA_REPO || "Orbis-Cap/TRI-private";
 const EDIT_BRANCH = process.env.TRI_COMMENTS_BRANCH || "comments";
 export const PINS = {
-  "research_task.txt": "8d04fb3cc5ccbd975e4933ac89835650142018e95d01ab9dfeb0493aa946bbbd",
+  "research_task.txt": "5cbb15692cd0e9a34b0cf1900444e9046897bbe8a83071a2aa9c16aad6c9a9b7",
   "lens_buffett.txt": "8217ff38cddadc3c07e7e488ed921699df410e3169b1af33c02bf02f915e4afa",
   "lens_munger.txt": "3d55ba55f1b035d815818d5512a190a3b12e11ecd5ebe319985a2b05e366a78d",
   "lens_mechanical.txt": "a56771dd5d1f07972fbd56b39d239257cdf59aac3973ba4734a89a1d29ffb269",
