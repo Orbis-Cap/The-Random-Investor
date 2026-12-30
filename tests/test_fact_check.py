@@ -292,3 +292,29 @@ def test_write_ups_leave_openrouter_to_waiting_research(monkeypatch):
     assert plain._ask("gemini", "g", "x") == {"ok": 1}
     monkeypatch.setattr(plain, "_DUE", [False])
     assert plain._ask("openrouter", "z-ai/glm-5.3:free", "x") == {"ok": 1}
+
+
+def test_only_new_headings_are_checked_again(tmp_path, monkeypatch):
+    """30 Dec: four new Valuation views made the whole check too big for the services left; only those headings are read,
+    every other line keeps its earlier AI check and flags."""
+    path = str(tmp_path / "x-review.json")
+    json.dump(dict(runs=[]), open(path, "w"))
+    long = [dict(point="Point one here", detail="A plain detail sentence about the business today.")]
+    json.dump(dict(tests=dict(understand="Pass. Old.", moat="Pass. Old.", economics="Pass. Old.", valuation="Fail. New."),
+                   long=dict(understand=long, moat=long, economics=long)), open(plain.bot_file(path, "mechanical"), "w"))
+    st = {s["id"]: s["text"] for s in plain.statements(path)}
+    old = {k: plain._sha(v) for k, v in st.items() if ".valuation." not in k}
+    json.dump(dict(checked_by="gemini:x", checked=old, flagged={"mechanical.moat.long.0": dict(why="old flag", by="gemini:x", sha=old["mechanical.moat.long.0"])}),
+              open(plain.check_file(path), "w"))
+    assert plain.check_scope(path) == {"valuation"}
+    seen = {}
+    monkeypatch.setattr(plain, "check_request", lambda p, n=None, keys=None: seen.setdefault("keys", keys) or "x")
+    monkeypatch.setattr(plain, "_with_own", lambda p, w, chain: ["gemini:g"])
+    monkeypatch.setattr(plain, "_ask", lambda prov, model, text: {"problems": []})
+    monkeypatch.setattr(plain, "TRI_PAUSE", 0, raising=False); monkeypatch.setenv("TRI_PAUSE", "0")
+    import models
+    monkeypatch.setattr(models, "choose", lambda: {"chain": ["gemini:g"]})
+    plain.fact_check(path)
+    d = json.load(open(plain.check_file(path)))
+    assert seen["keys"] == {"valuation"} and set(d["checked"]) == set(st) and "mechanical.moat.long.0" in d["flagged"]
+    assert plain.check_scope(path) is None
