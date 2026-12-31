@@ -502,7 +502,8 @@ def research_detail(cid, ver, name=None):
     fmt = lambda txt: _store.get(_pl.fmt_key(txt))
     def where(w):   # "Item 1 (Business)" -> "Business" (the name once, never "Business (Business)")
         w = re.sub(r"\bItem (\d+[A-Ca-c]?)\b", lambda m: _pl.ITEM_NAMES.get(m.group(1).lower(), "Item " + m.group(1)), str(w))
-        return re.sub(r"^(.+?) \((.+?)\)$", lambda m: m.group(1) if m.group(1).lower() == m.group(2).lower() or m.group(2).lower() in m.group(1).lower() else m.group(0), w.strip())
+        # each place of a list on its own ("Item 1 (Business), Item 7 (MD&A)", VeriSign 31 Dec)
+        return re.sub(r"([^,()]+?) \(([^()]+?)\)", lambda m: m.group(1) if m.group(1).strip().lower() == m.group(2).lower() or m.group(2).lower() in m.group(1).lower() else m.group(0), w.strip())
     for t in tests.values():
         t["missing"] = [g for g in (_pl.lay_words(m) for m in t.get("missing") or []) if not RAW_WORDS.search(g)]
         for holder in [t] + t.get("bots", []) + ([t["review_bot"]] if t.get("review_bot") else []):
