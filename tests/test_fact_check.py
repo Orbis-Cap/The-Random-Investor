@@ -358,3 +358,32 @@ def test_a_frozen_research_is_never_written_again_but_a_new_one_is(tmp_path, mon
     assert cid in frozen or f"{cid}/{os.path.basename(f)[:-5]}" in frozen
     g = str(d / "2026-12-31-review.json")
     assert not (cid in frozen or f"{cid}/{os.path.basename(g)[:-5]}" in frozen)
+
+
+def test_a_check_too_big_for_every_ai_is_done_heading_by_heading(tmp_path, monkeypatch):
+    """31 Dec, VeriSign: nobody took the whole 244,000-character check; each heading alone is small enough."""
+    path = str(tmp_path / "x-review.json")
+    json.dump(dict(runs=[]), open(path, "w"))
+    long = [dict(point="Point one here", detail="A plain detail sentence about the business today.")]
+    json.dump(dict(tests=dict(understand="Pass. A.", moat="Pass. B.", economics="Pass. C."),
+                   long=dict(understand=long, moat=long, economics=long)), open(plain.bot_file(path, "mechanical"), "w"))
+    st = {s["id"]: s for s in plain.statements(path)}
+    monkeypatch.setattr(plain, "check_request", lambda p, n=None, keys=None: "ALL" if keys is None else "ONE:" + ",".join(sorted(keys)))
+    monkeypatch.setattr(plain, "_with_own", lambda p, w, chain: chain)
+    moat = next(k for k, s in st.items() if s["key"] == "moat")
+
+    def ask(prov, model, text):
+        if text == "ALL":
+            raise RuntimeError("empty answer")
+        if text == "ONE:economics":
+            raise RuntimeError("busy")
+        return {"problems": [{"id": moat, "kind": "figures", "why": "wrong"}] if text == "ONE:moat" else []}
+    monkeypatch.setattr(plain, "_ask", ask); monkeypatch.setenv("TRI_PAUSE", "0")
+    import models
+    monkeypatch.setattr(models, "choose", lambda: {"chain": ["nvidia:n"]})
+    plain.fact_check(path)
+    d = json.load(open(plain.check_file(path)))
+    assert d["checked_by"] == "nvidia:n"
+    assert {st[k]["key"] for k in d["checked"]} == {"understand", "moat"}   # economics waits for the next run
+    assert moat in d["flagged"]
+    assert plain.check_scope(path) == {"economics"}
