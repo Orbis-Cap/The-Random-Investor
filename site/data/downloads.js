@@ -3,7 +3,7 @@ window.TRI_DOWNLOADS={
  "data/ledger/2026.jsonl": "TRI-record-year-2026_2026-12-31_0434-UTC.jsonl",
  "data/ledger/index.json": "TRI-record-file-list_2026-12-31_0434-UTC.json",
  "data/ledger/tri-record.html": "TRI-record_2026-12-31_0434-UTC.html",
- "data/site.json": "TRI-site-data_2026-12-31_1353-UTC.json",
+ "data/site.json": "TRI-site-data_2026-12-31_1405-UTC.json",
  "data/trades-random.csv": "TRI-random-portfolio-trades_2026-12-30_0928-UTC.csv",
  "data/trades-wc.csv": "TRI-warren-charlie-portfolio-trades_2026-12-30_0928-UTC.csv",
  "data/values-random.csv": "TRI-random-portfolio-daily-values_2026-12-30_2221-UTC.csv",
