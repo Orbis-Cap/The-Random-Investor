@@ -60,8 +60,8 @@ assert.ok(tiingo() <= 1);
 a = await call({ symbols: "SPY" }); assert.ok(a.body.quotes.SPY.p);         // the by-hand check answers at any hour
 globalThis.Date = RealDate; process.chdir(home);
 
-// the key's old name still works, and the new one wins
-delete process.env.TIINGO_API_KEY; assert.deepEqual(usable({ ...cfg, live: ["tiingo"] }), []);
+// the key's old name still works, and the new one wins (both names cleared first: the rehearsal runs with the real keys set)
+delete process.env.TIINGO_API_KEY; delete process.env.PRICE_API_KEY; assert.deepEqual(usable({ ...cfg, live: ["tiingo"] }), []);
 process.env.PRICE_API_KEY = "tiingo-key"; assert.deepEqual(usable({ ...cfg, live: ["tiingo"] }), ["tiingo"]);
 process.env.TIINGO_API_KEY = "tiingo-key"; process.env.PRICE_API_KEY = "old";
 await quotesFor(["KO"], { get: net, cfg });   // net checks the key it is sent
