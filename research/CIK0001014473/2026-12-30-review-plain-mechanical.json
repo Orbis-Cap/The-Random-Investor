@@ -3,7 +3,7 @@
  "bot": "Abacus Bot",
  "role": "mechanical",
  "model": "groq:openai/gpt-oss-120b, nvidia:nvidia/nemotron-3-ultra-550b-a55b",
- "written": "2026-12-31T10:49Z",
+ "written": "2026-12-31T11:46Z",
  "note": "Plain-words retelling of Abacus Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
@@ -11,7 +11,9 @@
   "management": "Pass. No restatements, enforcement actions, material weaknesses, or related-party transactions. CEO pay rose 53% with high returns. Buybacks $7.6B, dividends $215M, no acquisitions. Insider selling small vs buybacks.",
   "balance": "Pass. Net debt $1.2B (1.5 years owner earnings), interest covered 14.6 times, cash covers near-term maturities. Survives severe recession test.",
   "moat": "Pass. Durable advantage proven by contractual renewal rights, root server role, and pricing power. Gross margin averages 85.5% in top percentile. Market share 4.1% grew from 3.9% and renewal rate 75.4%.",
-  "economics": "Pass. Ten-year average return on assets 38.7% (100th percentile), owner earnings positive every year, cash conversion 1.0, stock pay 7.7% of earnings."
+  "economics": "Pass. Ten-year average return on assets 38.7% (100th percentile), owner earnings positive every year, cash conversion 1.0, stock pay 7.7% of earnings.",
+  "predict": "Pass. All five steps met: no turnaround, spin-off, patent expiry, or contract expiry risk. Operating income profitable 10/10 years, worst revenue fall 0%, earning power up 47%. Base rate: registry model highly predictable.",
+  "understand": "Pass. All five understandability steps are satisfied. The business is clearly described: .com/.net registry services sold to registrars, driven by registrations, renewals, and price increases. Single segment, presumptive renewal, no hidden outcome risks. Renewal rate 75.4%, .com price up 7%, .net up 10%."
  },
  "long": {
   "valuation": [
@@ -222,6 +224,106 @@
    {
     "point": "Pricing actions taken",
     "detail": "The company raised .com prices by 7% in September 2024 and .net prices by 10% in February 2024 without losing domain volume, which grew 2.6% in 2025."
+   }
+  ],
+  "understand": [
+   {
+    "point": "Business described clearly",
+    "detail": "Filings state VeriSign operates the authoritative directory for .com, .net, .name, and .cc domains and provides back-end systems for .edu."
+   },
+   {
+    "point": "Customers identified",
+    "detail": "Registrars are the direct customers who register domain names on behalf of registrants, the end users."
+   },
+   {
+    "point": "Revenue drivers named",
+    "detail": "Management says revenue changes are driven by new registrations, renewal rates, and price increases."
+   },
+   {
+    "point": "Cost structure disclosed",
+    "detail": "Cost of revenues consists primarily of personnel, depreciation, operational costs, ICANN fees, support, facilities, equipment, telecom, and corporate overhead."
+   },
+   {
+    "point": "Single segment reported",
+    "detail": "The company has one reportable segment covering all operations."
+   },
+   {
+    "point": "No hidden revenue risks",
+    "detail": "No outcome the filings cannot show determines more than half of revenue or operating income, and .com/.net registry agreements have presumptive renewal."
+   },
+   {
+    "point": "Ten-year consistency shown",
+    "detail": "The same products have been sold to the same customer types for at least ten years."
+   },
+   {
+    "point": "Profit drivers stable",
+    "detail": "New registrations, renewal rates, and price increases have driven profits throughout the period."
+   },
+   {
+    "point": "No material unknowns",
+    "detail": "No pending approval, technology race, or supplier dependence could decide more than half of revenue."
+   },
+   {
+    "point": "Renewal rate reported",
+    "detail": "The renewal rate was 75.4% in the third quarter of 2025 versus 72.2% in the prior year."
+   },
+   {
+    "point": "Pricing actions noted",
+    "detail": ".com prices increased 7% in September 2024 and .net prices increased 10% in February 2024."
+   },
+   {
+    "point": "Infrastructure owned",
+    "detail": "The company operates its own infrastructure with no supplier dependence."
+   },
+   {
+    "point": "Base rate supports persistence",
+    "detail": "High margins and returns in the registry business persist due to contractual barriers and switching costs."
+   },
+   {
+    "point": "No contradictions found",
+    "detail": "Figures, management discussion, and risk factors show no contradictions."
+   }
+  ],
+  "predict": [
+   {
+    "point": "Turnaround absent",
+    "detail": "The company has not undergone a turnaround in the past five years."
+   },
+   {
+    "point": "No spin-off near",
+    "detail": "No spin-off occurred within the last five-year period."
+   },
+   {
+    "point": "No patent-dependent product",
+    "detail": "Revenue comes from .com and .net registry agreements, not from a product facing patent expiry."
+   },
+   {
+    "point": "Operating income always profitable",
+    "detail": "Operating income was positive in all 10 years, ranking at the 100th percentile versus peers' 75th percentile of 92.5%."
+   },
+   {
+    "point": "Worst revenue fall zero",
+    "detail": "Revenue never fell from a peak, matching the peer median of 0% and placing at the 55th percentile."
+   },
+   {
+    "point": "Risk factors noted but not material",
+    "detail": "Filings cite AI, alternative namespaces, and regulatory risk, yet operating income never turned negative unlike peers."
+   },
+   {
+    "point": "Operating income trend positive",
+    "detail": "Operating income grew 47% over the decade, above zero but below the peer median of 99%, placing at the 36th percentile."
+   },
+   {
+    "point": "Revenue growth modest",
+    "detail": "Ten-year revenue growth averaged 4.2% yearly, at the 20th percentile versus peers."
+   },
+   {
+    "point": "Registry model gives visibility",
+    "detail": "Presumptive renewal, 75.4% renewal rates, 2.6% domain base growth, and pricing power create high revenue visibility."
+   },
+   {
+    "point": "High predictability expected",
+    "detail": "The contractual moat suggests over 90% chance of predictable earnings in ten years with under 5% risk of permanent disruption."
    }
   ]
  },
