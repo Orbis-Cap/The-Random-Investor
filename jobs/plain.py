@@ -34,6 +34,9 @@ INTERNALS = [r"\bscripts?\b", r"\b(?:evidence|research|data) packs?\b|\bthe pack
              r"\b(true|false)\b", r"\bdata (set|point)s?\b"]
 # The verdict sits beside the heading already; a bullet that says it again is filler.
 VERDICT_WORD = r"\b(fail|fails|failed|failing|pass|passes|passed)\b"
+# a space in a pattern also matches the narrow and non-breaking spaces some AIs write ("Test\u202f5" passed, critic 146 recheck)
+JARGON = [p.replace(" ", r"\s") for p in JARGON]
+INTERNALS = [p.replace(" ", r"\s") for p in INTERNALS]
 
 
 def numbers(s):
@@ -114,10 +117,24 @@ def research_due():
                 rows = {r["id"]: r for r in json.load(open(research_queue.QUEUE, encoding="utf-8")).get("waiting") or []}
             except (OSError, ValueError):
                 rows = {}
-            due = [w for w in research_queue.waiting(events())
-                   if int((rows.get(w["id"]) or {}).get("auto", 0)) < research_queue.MAX_AUTO_TRIES
-                   and today not in ((rows.get(w["id"]) or {}).get("tries") or [])]
-            _DUE.append(bool(due) or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
+            auto = [w for w in research_queue.waiting(events())
+                    if int((rows.get(w["id"]) or {}).get("auto", 0)) < research_queue.MAX_AUTO_TRIES]
+            # The queue starts one research run a day (research_queue.plan). It is due while a run is going (it may take hours,
+            # critic 141 recheck) or while today's run hasn't started; once today's has run, other waiting companies wait for
+            # tomorrow and don't hold the AIs all day (critic 142 recheck).
+            # On Actions the run list comes from GitHub; the run this job is part of (research.yml writes its own company's
+            # write-ups after the research) is not "a research run going", but it is today's run
+            runs = None
+            if os.environ.get("GITHUB_REPOSITORY") and os.environ.get("GITHUB_TOKEN"):
+                me = os.environ.get("GITHUB_RUN_ID", "")
+                runs = research_queue.research_runs(with_id=True)
+            if runs is None:
+                tried = any(today in ((rows.get(w["id"]) or {}).get("tries") or []) for w in auto)
+                due = bool(auto) and not tried
+            else:
+                due = (any(r[0] in research_queue.ACTIVE and str(r[3]) != me for r in runs)
+                       or (bool(auto) and not any(r[1] == today for r in runs)))
+            _DUE.append(due or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
         except Exception as e:   # can't tell: keep Gemini and OpenRouter for the research, the safe side
             print(f"  research waiting? couldn't tell ({e}); Gemini and OpenRouter are kept for it", flush=True)
             _DUE.append(True)
@@ -1502,7 +1519,11 @@ def facts_for(path):
                 interest_cover=ic if isinstance(ic, (int, float)) else None, history=h, metrics=m, description=desc,
                 name=(pack.get("company") or {}).get("name"), notes=pack.get("history_notes") or {}, test7=pack.get("test7") or {}, kind=r.get("kind"),
                 figures=[x for x in pack.get("figures") or [] if isinstance(x, dict)],
-                cut=sorted(k for k, v in secs.items() if "[…cut at" in str(v or "")))
+                cut=sorted(k for k, v in secs.items() if "[…cut at" in str(v or "")),
+                market_share=pack.get("market_share") if isinstance(pack.get("market_share"), dict) else {},
+                # the business's own volume measure fell in some year the discussion covers ("a period of decline during 2024")
+                volume_fell=bool(re.search(_VOLUME + r"[^.]{0,200}\b(?:declin|decreas|fell|drop)|\b(?:declin|decreas|fell|drop)\w*[^.]{0,200}" + _VOLUME,
+                                           str(secs.get("item_7") or ""), re.I)))
 
 
 def _ratio_by_year(h, top, bottom):
@@ -1566,7 +1587,7 @@ def claim_problems(text, facts=None):
         errs.append(f"calls interest cover infinite or says there is no interest cost, but the figures give interest cover of "
                     f"{f['interest_cover']:.1f} times")
     errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f) + _unequal_windows(t) + _multiple_median(t, f) + _margin_direction(t, f) + _peer_figure(t, f) + _steady_growth(t, f) + _against_quartile(t) \
-        + _cut_absence(t, f) + _machinery(t) + _top_percentile(t, f)
+        + _cut_absence(t, f) + _machinery(t) + _top_percentile(t, f) + _no_volume_loss(t, f) + _industry_share(t, f)
     return errs
 
 
@@ -1688,6 +1709,32 @@ def _machinery(t):
 
 _METRIC_WORDS = (("gross_margin_10y_avg", r"gross margin"), ("operating_margin_10y_avg", r"operating margin"),
                  ("roa_10y_avg", r"return on assets"), ("roic_10y_avg", r"return on (?:invested )?capital"))
+
+
+_VOLUME = r"(?:domain name base|name base|unit (?:volume|sales)|volumes?|registrations|subscribers|customer count|shipments)"
+
+
+def _no_volume_loss(t, f):
+    """"Prices rose without losing volume" when the company's own discussion says the volume fell in that time (31 Dec,
+    VeriSign: names fell 2% in 2024, the year both fee rises took effect; the checker sent it back, the rewrite kept it)."""
+    if f.get("volume_fell") and re.search(r"\bwithout (?:losing|any loss of|a loss of|a drop in|a fall in) (?:\w+ ){0,2}(?:volume|names|customers|registrations|units|subscribers)\b"
+                                          r"|\bno (?:loss|drop|fall|decline) (?:of|in) (?:\w+ ){0,2}(?:volume|names|customers|registrations|units)\b", t, re.I):
+        return ["says volume held up, but the company's own discussion reports a period when it fell"]
+    return []
+
+
+def _industry_share(t, f):
+    """The market share the figures give is the company's share of the sales of SEC filers under one industry code, not of
+    its real market (31 Dec, VeriSign: "4.1% of the domain registry market", though it runs all of .com)."""
+    if re.search(r"\bSIC(?: code)?\s*\d{2,4}\b|\bSIC codes?\b", t):
+        return ["names the SEC's industry code, which is how the figures were made, not about the company"]
+    ms = f.get("market_share") or {}
+    sh = ms.get("share")
+    if sh and re.search(rf"\b{sh * 100:.1f}\s?%|\b{round(sh * 100)}\s?%", t) and re.search(r"\bmarket\b", t, re.I) \
+            and not re.search(r"\b(?:listed|public|SEC)\b[^.]{0,40}\b(?:companies|peers|competitors|filers)\b|\bfilers\b|\b(?:broad|industry) group\b|\bof (?:the )?(?:competitors|peers)'? (?:combined )?(?:sales|revenue)", t, re.I):
+        return [f"gives {sh * 100:.1f}% as the company's share of its market, but it is its share of the sales of the listed companies "
+                "in its industry group, not of the whole market"]
+    return []
 
 
 def _top_percentile(t, f):

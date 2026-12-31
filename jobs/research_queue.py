@@ -71,10 +71,12 @@ def waiting(evs):
     return out
 
 
-def research_runs():
-    """Recent runs of research.yml: [(status, created date, title)]; the title names the company (research.yml run-name)."""
+def research_runs(with_id=False):
+    """Recent runs of research.yml: [(status, created date, title)] (with_id: and the run's id last); the title names the
+    company (research.yml run-name)."""
     got = github("actions/workflows/research.yml/runs?per_page=30")
-    return [(r["status"], r["created_at"][:10], r.get("display_title") or "") for r in got.get("workflow_runs", [])]
+    return [(r["status"], r["created_at"][:10], r.get("display_title") or "") + ((r.get("id"),) if with_id else ())
+            for r in got.get("workflow_runs", [])]
 
 
 def running_for(runs, cid):
