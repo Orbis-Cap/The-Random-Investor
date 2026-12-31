@@ -273,3 +273,13 @@ def test_the_stored_verisign_evidence_shows_no_name_in_any_capitals_or_web_addre
         assert not re.search(gone, out, re.I if kept is None else 0), (name, out)
         assert kept is None or kept in out, (name, out)
         assert not re.search(r"the Company[a-z]", out), (name, out)
+
+
+def test_rules_hide_pack_talk_and_a_top_percentile_the_figures_deny():
+    import plain
+    f = {"figures": [{"metric": "gross_margin_10y_avg", "company_percentile": 89}, {"metric": "operating_margin_10y_avg", "company_percentile": 100}]}
+    assert plain.claim_problems("Excerpt limits noted. Lease balances are not shown in full in the excerpted pack.", f)
+    assert plain.claim_problems("Gross margin averages 85.5% in top percentile.", f)
+    assert not plain.claim_problems("Operating margin averages 64.9%, in the 100th percentile among its peers.", f)
+    assert not plain.claim_problems("The ten-year average gross margin is 85.5%, in the 89th percentile.", f)
+    assert not plain.claim_problems("It makes battery packs for cars.", f)

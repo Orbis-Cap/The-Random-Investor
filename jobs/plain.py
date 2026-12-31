@@ -1566,7 +1566,7 @@ def claim_problems(text, facts=None):
         errs.append(f"calls interest cover infinite or says there is no interest cost, but the figures give interest cover of "
                     f"{f['interest_cover']:.1f} times")
     errs += _average_as_latest(t, f) + _share_year_cause(t, f) + _owner_earnings_writedown(t, f) + _unequal_windows(t) + _multiple_median(t, f) + _margin_direction(t, f) + _peer_figure(t, f) + _steady_growth(t, f) + _against_quartile(t) \
-        + _cut_absence(t, f) + _machinery(t)
+        + _cut_absence(t, f) + _machinery(t) + _top_percentile(t, f)
     return errs
 
 
@@ -1680,7 +1680,31 @@ def _machinery(t):
     """How the figures were made, not the company: a part of the evidence that failed, or a heading by number."""
     if re.search(r"\b(?:market[- ]share )?block (?:errored|failed)\b|\bmarket[- ]share block\b|\berrored\b", t, re.I):
         return ["talks about a part of the evidence that failed to be worked out, which is not about the company"]
+    # how much of a filing the bots were given (31 Dec, VeriSign: "not shown in full in the excerpted pack")
+    if re.search(r"\bexcerpt(?:ed|s)?\b[^.]{0,60}\bpack\b|\b(?:the|excerpted|evidence) pack\b|\bnot shown in full\b|\b(?:excerpt|pack) limits?\b", t, re.I):
+        return ["talks about how much of the filings the AI was given, which is not about the company"]
     return []
+
+
+_METRIC_WORDS = (("gross_margin_10y_avg", r"gross margin"), ("operating_margin_10y_avg", r"operating margin"),
+                 ("roa_10y_avg", r"return on assets"), ("roic_10y_avg", r"return on (?:invested )?capital"))
+
+
+def _top_percentile(t, f):
+    """"Top percentile" or "100th percentile" said of a figure the evidence ranks lower (31 Dec, VeriSign: gross margin
+    "in the top percentile", where it is at the 89th)."""
+    if not re.search(r"\btop percentile\b|\b100th percentile\b|\bhighest (?:of|among) (?:all )?(?:its )?(?:peers|competitors)\b", t, re.I):
+        return []
+    out = []
+    for key, words in _METRIC_WORDS:
+        row = next((r for r in f.get("figures") or [] if r.get("metric") == key), None)
+        pct = (row or {}).get("company_percentile")
+        if pct is None or pct >= 99:
+            continue
+        m = re.search(words, t, re.I)
+        if m and re.search(r"\btop percentile\b|\b100th percentile\b|\bhighest\b", t[m.end():m.end() + 80], re.I):
+            out.append(f"puts the {words} at the top of the competitors, but the figures rank it at the {pct}th percentile")
+    return out
 
 
 def _multiple_median(t, f):
