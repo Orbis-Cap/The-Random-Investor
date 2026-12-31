@@ -1,6 +1,6 @@
 {
  "source": "research/CIK0001014473/2026-12-30-review.json",
- "written": "2026-12-31T05:38Z",
+ "written": "2026-12-31T06:21Z",
  "note": "Format pass: each raw text rewritten for a lay reader in its bot's voice (lead + bullets). Keys are sha256[:16] of the raw text.",
  "blocks": {
   "5729e1cf6fe495de": {
@@ -197,6 +197,48 @@
     {
      "point": "Test passed",
      "detail": "All researchers agreed the company has a durable competitive advantage, so it passed."
+    }
+   ],
+   "by": "groq:qwen/qwen3.8-27b"
+  },
+  "9bb697e3e64a022e": {
+   "lead": "The check confirms the predictability test fails because of a clear warning about new technology risks.",
+   "points": [
+    {
+     "point": "Agrees with fail verdict",
+     "detail": "The check agrees with the other two bots that the company fails the predictability test, but disagrees with the numbers-only bot that said it passed."
+    },
+    {
+     "point": "Early checks passed",
+     "detail": "The company is not a new or struggling business, its main contracts renew automatically, and it made a profit in all ten years reviewed."
+    },
+    {
+     "point": "Revenue stability",
+     "detail": "The company's revenue never fell in the last ten years, which is better than the typical company in its group."
+    },
+    {
+     "point": "Risk section warning",
+     "detail": "The risk section of the annual report states that new technologies and AI could seriously hurt demand and results, which causes the test to fail."
+    },
+    {
+     "point": "Peer comparison",
+     "detail": "The typical company in the peer group had a year with negative operating income, which is a sign of instability in the industry."
+    },
+    {
+     "point": "Numbers bot error",
+     "detail": "The numbers-only bot wrongly passed this step by adding extra conditions that are not in the rules, while the other bots followed the rules exactly."
+    },
+    {
+     "point": "Growth and price caps",
+     "detail": "Operating income grew 47.1% and revenue grew 4.2% over ten years, and the company has a 7% price cap on its main service."
+    },
+    {
+     "point": "Management incentives",
+     "detail": "Management has an incentive to downplay risks, which makes the warning about AI threats more serious and credible."
+    },
+    {
+     "point": "Combined threat",
+     "detail": "The combination of AI, social apps, and other naming systems creates a strong force that could change how the company operates."
     }
    ],
    "by": "groq:qwen/qwen3.8-27b"
