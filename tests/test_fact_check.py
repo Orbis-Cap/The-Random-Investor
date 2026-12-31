@@ -387,3 +387,18 @@ def test_a_check_too_big_for_every_ai_is_done_heading_by_heading(tmp_path, monke
     assert {st[k]["key"] for k in d["checked"]} == {"understand", "moat"}   # economics waits for the next run
     assert moat in d["flagged"]
     assert plain.check_scope(path) == {"economics"}
+
+
+def test_lines_no_ai_has_read_keep_the_check_going_after_the_tries(tmp_path):
+    """31 Dec, VeriSign: 98 rewritten lines under two headings no checker answered; the job had stopped asking."""
+    path = str(tmp_path / "x-review.json")
+    json.dump(dict(runs=[]), open(path, "w"))
+    json.dump(dict(tests=dict(understand="Pass. Fine.", moat="Pass. Wide.")), open(plain.bot_file(path, "mechanical"), "w"))
+    st = plain.statements(path)
+    one = {st[0]["id"]: plain._sha(st[0]["text"])}
+    json.dump(dict(checked_by="nvidia:n", statements_sha=plain.check_key(path), checker=plain.CHECKER, tries=4, flagged={}, checked=one),
+              open(plain.check_file(path), "w"))
+    assert plain.check_needed(path)
+    d = json.load(open(plain.check_file(path))); d["checked"] = {s["id"]: plain._sha(s["text"]) for s in st}
+    json.dump(d, open(plain.check_file(path), "w"))
+    assert not plain.check_needed(path)
