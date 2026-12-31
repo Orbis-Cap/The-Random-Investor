@@ -1,6 +1,6 @@
 {
  "source": "research/CIK0001014473/2026-12-30-review.json",
- "written": "2026-12-31T06:21Z",
+ "written": "2026-12-31T06:38Z",
  "note": "Format pass: each raw text rewritten for a lay reader in its bot's voice (lead + bullets). Keys are sha256[:16] of the raw text.",
  "blocks": {
   "5729e1cf6fe495de": {
@@ -242,6 +242,36 @@
     }
    ],
    "by": "groq:qwen/qwen3.8-27b"
+  },
+  "8da2ea079286e120": {
+   "lead": "The Review Bot confirms the valuation test fails based on price and peer multiples.",
+   "points": [
+    {
+     "point": "Agrees valuation test fails",
+     "detail": "The Review Bot agrees with the automated valuation tool that the valuation test fails."
+    },
+    {
+     "point": "Test decided by price",
+     "detail": "The valuation test is decided strictly by the automated tool using the closing price on the judging date, with price data withheld from the researchers."
+    },
+    {
+     "point": "Non-price inputs verified",
+     "detail": "Checking the tool's non-price inputs against the evidence shows every number is consistent and complete."
+    },
+    {
+     "point": "Five-year owner earnings average",
+     "detail": "The first check uses all five latest years (2021 to 2025) averaging $783.5 million in owner earnings (the cash the owners could take out each year) with no one-off gain flagged."
+    },
+    {
+     "point": "Growth and discount rates set",
+     "detail": "The ten-year projection uses a 6.5% growth rate, matching the company's 10-year owner-earnings growth as the lower of the company and peer median, and a 5.0% discount rate with eight peers."
+    },
+    {
+     "point": "Price and multiple checks fail",
+     "detail": "Both the second check (price at or below conservative value per share) and third check (price multiple at or below peer 25th percentile) did not pass, so the valuation test fails."
+    }
+   ],
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b"
   }
  }
 }
