@@ -2,12 +2,323 @@
  "source": "research/CIK0001014473/2026-12-30-review.json",
  "bot": "Review Bot",
  "role": "review",
- "model": "",
- "written": "2026-12-31T04:34Z",
+ "model": "gemini:gemini-4-helium, groq:openai/gpt-oss-120b, nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+ "written": "2026-12-31T05:33Z",
  "note": "Plain-words retelling of Review Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
- "tests": {},
- "long": {},
+ "tests": {
+  "understand": "Pass. All three agree that VeriSign is easy to understand. Its annual report explains what it sells, who pays, its main costs, and its profit drivers inside one segment. No pending dispute, such as the .web arbitration, decides over half of revenue. Abacus Bot missed the regional sales split and prepaid deferred-revenue setup, though Warren Bot and Munger Bot covered both.",
+  "moat": "Pass. All three agree VeriSign holds a durable advantage built on its exclusive .com licence through November 2030. Network effects across 173.5 million names, disclosed price rises, and rising renewals back up that contract. Its long-term average gross margin of 85.5% tops most peers, and margins rose relative to history. Abacus Bot cited an older .com fee and overstated its industry rank, without changing the outcome.",
+  "economics": "Pass. All three agree VeriSign posts extraordinary business economics on modest reinvestment. Its ten-year average return on assets reached 38.7%, beating every peer, with no years below the peer median and positive owner earnings every year. Negative equity from buybacks makes equity returns meaningless, not a sign of distress. Warren Bot and Abacus Bot skipped a few peer quartiles, without changing the verdict.",
+  "management": "Pass. All three agree management is honest, aligned with owners, and disciplined with cash. There were no restatements, weak controls, related-party deals, adjusted profit headlines, or acquisitions. Pay rose alongside stronger returns, and insider sales were tiny next to $2.1 billion of buybacks. Abacus Bot slightly understated decade-long buybacks, and two website files were mislabelled, without altering the conclusion.",
+  "balance": "Pass. All three agree VeriSign carries manageable debt backed by steady cash generation. Net debt equals 1.5 years of owner earnings, inside the policy limit, and operating profit covers interest 14.6 times. Cash plus annual owner earnings easily clears the $550.0 million debt due in 2027, with no distress flags. Abacus Bot omitted some peer quartile figures, without affecting the result.",
+  "predict": "Fail. Warren Bot and Munger Bot are right that VeriSign stumbles on industry disruption risk, despite a remarkably steady decade. Operating income stayed positive all ten years with no revenue decline from peak, but the risk section warns AI and substitutes could materially hurt demand. Meanwhile, median peer operating income turned negative in at least one year. Abacus Bot wrongly excused this by adding extra unwritten conditions.",
+  "valuation": "Fail. VeriSign trades at $342.37, sitting 21.8% above its $281.01 conservative value and far above comparable peers. Reaching that price requires roughly 9.0% yearly owner-earnings growth for a decade, ahead of its historical pace. Exceptional margins and the exclusive .com licence explain some premium, yet AI disruption warnings limit confidence in faster growth. Because the company is already owned, today's price only argues against adding more shares, not selling."
+ },
+ "long": {
+  "understand": [
+   {
+    "point": "Agreement across all three",
+    "detail": "Warren Bot, Munger Bot, and Abacus Bot all agree that VeriSign is clearly understandable from its filings, with no split in judgement."
+   },
+   {
+    "point": "What VeriSign actually sells",
+    "detail": "The business section and management's discussion explain that it runs registry and domain name system resolution, the lookup service directing web traffic, for .com and .net."
+   },
+   {
+    "point": "Customers and main costs",
+    "detail": "Registrars buy on behalf of domain holders for secure, always-on online identity, while costs cover staff, depreciation, service delivery, and fees to ICANN, the global naming body."
+   },
+   {
+    "point": "Single segment and drivers",
+    "detail": "Management's discussion names three profit drivers, namely new registrations, renewals, and price rises, while the segment footnote reports the entire business as one segment."
+   },
+   {
+    "point": "Pending dispute exposure",
+    "detail": "No pending outcome, including the .web domain arbitration, controls over half of revenue, meaning the core business does not hinge on an undecided ruling."
+   },
+   {
+    "point": "Registry revenue mechanics",
+    "detail": "The filings explain prepaid deferred revenue, where customers pay upfront before service is delivered, alongside sales split across the U.S., Europe, the Middle East and Africa, Asia-Pacific, and other regions."
+   },
+   {
+    "point": "What Abacus Bot missed",
+    "detail": "Abacus Bot omitted the geographic revenue split and prepaid deferred-revenue setup, pulling in competitive-advantage topics instead, while Warren Bot and Munger Bot covered those factors completely."
+   },
+   {
+    "point": "Three closing perspectives",
+    "detail": "Warren Bot sees a simple address-book business, Munger Bot tests whether it is a black box and warns against self-labels without strong margins, and Abacus Bot sees over 80% ten-year persistence."
+   },
+   {
+    "point": "Deciding fact in plain terms",
+    "detail": "VeriSign qualifies as understandable because its annual report clearly discloses a single-segment registry setup, its customers, costs, prepaid revenue, and profit drivers without relying on any undecided ruling."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Full agreement on the advantage",
+    "detail": "Warren Bot, Munger Bot, and Abacus Bot all agree VeriSign holds a durable competitive edge backed by verified filing evidence across every check."
+   },
+   {
+    "point": "Exclusive licence and network effects",
+    "detail": "The core moat is the exclusive contractual licence to run .com through November 2030 with presumptive renewal, reinforced by network effects across 173.5 million registered names."
+   },
+   {
+    "point": "Pricing power and renewal proof",
+    "detail": "Disclosed fee increases lifted wholesale prices to $10.26 for .com and $10.91 for .net, while renewal rates rose from 72.2% to 75.4% and the domain base grew 2.6%."
+   },
+   {
+    "point": "Customer-funded balance for ten years",
+    "detail": "Customer prepayments funded operations across all ten years, showing buyers supply the working capital needed to run the registry rather than demanding outside funding."
+   },
+   {
+    "point": "Ten-year gross margin lead",
+    "detail": "Average gross margin reached 85.5%, ranking in the 89th percentile against a 71.3% peer median, 49.0% lower quarter, and 77.0% upper quarter, proving exceptional pricing power."
+   },
+   {
+    "point": "Margins rose above long-term average",
+    "detail": "Gross margin rose 2.6 percentage points relative to its ten-year average, versus a 1.8-point peer median rise, a 3.4-point rise at the stronger quartile, and a 0.7-point dip at the weaker quartile."
+   },
+   {
+    "point": "Operating margin and capital returns",
+    "detail": "Average operating margin hit 64.9%, in the 100th percentile versus a -0.2% peer median, -27.0% lower quarter, and 7.4% upper quarter, while return on invested capital lacks a usable denominator."
+   },
+   {
+    "point": "Registrar risk and replacement threats",
+    "detail": "The largest registrar accounts for 31% of revenue rather than most profit, registrants could shift to rival registrars if it exited, and no risk-section threat replaces the product today."
+   },
+   {
+    "point": "Two slips by Abacus Bot",
+    "detail": "Abacus Bot cited the older $9.59 .com fee and treated fifth place with 4.1% share in a broad software-services group as direct scale proof, unlike Warren Bot and Munger Bot."
+   },
+   {
+    "point": "Judgement from all three",
+    "detail": "Warren Bot highlights pricing power and simplicity, Munger Bot flags reliance on a contract alongside four reinforcing strengths, and Abacus Bot finds all seven checks satisfied."
+   },
+   {
+    "point": "Deciding fact for durable advantage",
+    "detail": "VeriSign holds a durable advantage because its exclusive .com contract through November 2030, reinforced by network effects and rising renewals, supports an 85.5% ten-year gross margin."
+   }
+  ],
+  "management": [
+   {
+    "point": "Full agreement on management quality",
+    "detail": "Warren Bot, Munger Bot, and Abacus Bot all agree VeriSign's managers govern cleanly, report candidly, and allocate capital in owners' interests."
+   },
+   {
+    "point": "Clean accounts and controls",
+    "detail": "Filings show no accounting restatements in five or ten years, effective internal controls, no related-party deals in the proxy statement, and no disclosed securities-regulator enforcement actions, though its litigation releases were not collected."
+   },
+   {
+    "point": "CEO pay tracks stronger returns",
+    "detail": "Chief executive pay climbed from $10.1 million to $15.5 million alongside rising return on assets, with only a tiny dip in 2022 and no year where returns fell by a quarter as pay rose."
+   },
+   {
+    "point": "Performance awards and clear reporting",
+    "detail": "Performance share units vest on operating income growth and relative total shareholder return (share gains plus dividends), while management avoids headlining adjusted profit figures and had no bad-result years to explain."
+   },
+   {
+    "point": "No acquisitions and steady payouts",
+    "detail": "No acquisitions occurred in five years, avoiding large write-downs, while management's discussion explains 2025 share buybacks of $858.6 million and the new quarterly dividend of $215.2 million."
+   },
+   {
+    "point": "Minimal insider open-market selling",
+    "detail": "Insider open-market sales equalled just 0.3% of diluted shares against $2.1 billion of company buybacks, giving no sign that leaders were cashing out while spending owners' money."
+   },
+   {
+    "point": "Two minor citation slips",
+    "detail": "Abacus Bot understated ten-year buybacks as $7.6 billion rather than roughly $8.3 billion, and two website files were described as shareholder letters instead of a circular and an annual report."
+   },
+   {
+    "point": "Munger Bot catches extra details",
+    "detail": "Munger Bot noted one late insider trading report disclosed candidly in the filings and uniquely flagged a 4.3-million-share sale by an outside major shareholder."
+   },
+   {
+    "point": "Closing views from all three",
+    "detail": "Warren Bot judges each retained dollar creates over a dollar of value without empire-building, while Abacus Bot concludes all ten governance checks are satisfied."
+   },
+   {
+    "point": "Deciding fact for management",
+    "detail": "Management earns approval because clean controls, aligned pay, disciplined buybacks and dividends without acquisitions, and insider sales of just 0.3% alongside $2.1 billion of buybacks all point to sound stewardship."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Full agreement on balance sheet",
+    "detail": "Warren Bot, Munger Bot, and Abacus Bot all agree VeriSign carries safe, modest debt supported by predictable cash flow, after confirming it is not a bank or insurer."
+   },
+   {
+    "point": "Net debt against owner earnings",
+    "detail": "Net debt stands at 1.5 years of owner earnings, inside the three-year ceiling, ranking in the 73rd percentile above cash-rich peers at a 0.0-year median, 0.0-year lower quarter, and 1.2-year upper quarter."
+   },
+   {
+    "point": "Severe recession stress test holds",
+    "detail": "Even if operating income were cut in half, interest cover would remain 7.3 times, while cash plus two years of halved owner earnings at $391.8 million yearly would cover upcoming maturities."
+   },
+   {
+    "point": "Strong ongoing interest coverage",
+    "detail": "Operating profit covers interest costs 14.6 times, placing VeriSign in the 79th percentile against a 3.0 times peer median, 0.8 times lower quarter, and 7.9 times upper quarter."
+   },
+   {
+    "point": "Near-term debt easily covered",
+    "detail": "Cash and Treasuries of $580.5 million plus $783.5 million in annual owner earnings comfortably cover the $550.0 million debt maturity coming due in 2027 without relying on refinancing."
+   },
+   {
+    "point": "Clean lender standing and buybacks",
+    "detail": "Filings contain no going-concern warning and no loan-covenant breach, while steady share buybacks reduced diluted share count by 13.2% over the past three years."
+   },
+   {
+    "point": "Debt ladder and pension simplicity",
+    "detail": "Maturities are staggered across 2027, 2031, and 2032 alongside an undrawn $200.0 million credit line, and only a $6.4 million retirement-plan match exists, avoiding defined-benefit pension deficits."
+   },
+   {
+    "point": "Incomplete lease and commitment details",
+    "detail": "Full lease balances and commitments footnote details were not shown completely in the available filings, leaving a minor disclosure limit beside the clear debt totals."
+   },
+   {
+    "point": "Omitted quartiles and closing angles",
+    "detail": "Abacus Bot omitted peer quartiles for net debt and interest cover; Warren Bot compares the debt to a modest mortgage, while Munger Bot stresses downside refinancing checks and absent pension risk."
+   },
+   {
+    "point": "Deciding fact for balance sheet",
+    "detail": "Balance-sheet strength rests on net debt of 1.5 years of owner earnings, 14.6 times interest cover, and ample cash plus owner earnings to retire the $550.0 million 2027 maturity."
+   }
+  ],
+  "predict": [
+   {
+    "point": "Split verdict resolved against Abacus Bot",
+    "detail": "Warren Bot and Munger Bot correctly identify a breakdown in predictability, whereas Abacus Bot's favourable view is rejected because it departed from the agreed disruption rule."
+   },
+   {
+    "point": "Steady past decade clears early checks",
+    "detail": "VeriSign is neither a turnaround nor a recent spin-off, and its .com and .net contracts carry presumptive renewal, giving its history a remarkably smooth foundation."
+   },
+   {
+    "point": "Ten profitable years without sales drops",
+    "detail": "Operating income stayed positive in 10 of 10 years, ranking in the 100th percentile versus a 58.0% peer median, 11.0% lower quarter, and 92.5% upper quarter, with a 0.0% worst revenue fall."
+   },
+   {
+    "point": "Peer revenue drops add context",
+    "detail": "A 0.0% peak revenue decline sits at the 55th percentile, matching the 0.0% peer median and 0.0% lower quarter while easily beating the 22.0% decline at the weaker peer quarter."
+   },
+   {
+    "point": "AI warning meets negative peer profits",
+    "detail": "The risk section warns substitute technologies and transformational AI applications could materially affect demand and results, while median peer operating income turned negative in at least one year."
+   },
+   {
+    "point": "Why Abacus Bot got it wrong",
+    "detail": "Abacus Bot added two unwritten conditions, arguing VeriSign's own profits stayed positive and the threat was not proven above half of sales, rather than applying the rule literally."
+   },
+   {
+    "point": "Operating profit and revenue growth pace",
+    "detail": "Operating income rose 47.1% comparing the latest three-year average to the first three, trailing the 99.0% peer median against a 32.0% drop and 190.0% gain at the peer quartiles."
+   },
+   {
+    "point": "Slower sales growth and price cap",
+    "detail": "Ten-year annual revenue growth averaged 4.2%, behind the 13.0% peer median, 6.0% lower quarter, and 24.0% upper quarter, reflecting a mature franchise operating under a 7% .com price cap without cyclicality."
+   },
+   {
+    "point": "Three contrasting views of disruption risk",
+    "detail": "Warren Bot contrasts a metronome decade with traffic finding another road, while Munger Bot notes management's incentive to downplay risks gives weight to AI, social apps, and alternative naming systems."
+   },
+   {
+    "point": "Deciding fact for predictability",
+    "detail": "Predictability falls short because the annual report explicitly warns that substitutes and AI could materially weaken demand during a period when median peer operating income turned negative."
+   }
+  ],
+  "economics": [
+   {
+    "point": "ROA dominates peers",
+    "detail": "Ten-year average return on assets of 38.7% ranks at the 100th percentile versus a peer 75th percentile of 1.6%."
+   },
+   {
+    "point": "ROE and ROTE not meaningful",
+    "detail": "Buyback-driven negative equity makes return on equity and return on tangible equity incalculable for the period."
+   },
+   {
+    "point": "ROIC has no denominator",
+    "detail": "Customer prepayments funded the business in all ten years, leaving no invested capital to measure a return on."
+   },
+   {
+    "point": "Zero years below peer median",
+    "detail": "Not a single year in the decade fell below the peer median return on assets, showing consistent superiority."
+   },
+   {
+    "point": "All years positive owner earnings",
+    "detail": "One hundred percent of years produced positive owner earnings, far above the peer median of 28.6%."
+   },
+   {
+    "point": "Cash conversion clears floor",
+    "detail": "Five-year cash conversion of 1.0 times trails the peer 25th percentile of 1.1 times but exceeds the 0.5 minimum threshold."
+   },
+   {
+    "point": "No losses or debt-funded payouts",
+    "detail": "The latest five years show zero losses, no one-off gains propping up returns, and zero percent of payouts funded by debt."
+   },
+   {
+    "point": "Low capital intensity confirmed",
+    "detail": "Capital expenditure of $22.8 million in 2025 and capitalized software of $0.9 million confirm a capital-light registry model."
+   },
+   {
+    "point": "Stock pay minimal versus peers",
+    "detail": "Stock-based compensation consumes 7.7% of owner earnings, at the 0th percentile versus a 58.0% peer median."
+   },
+   {
+    "point": "Tax benefit within limits",
+    "detail": "A 2020 tax benefit of 7.9% of net income stays under the 10% threshold for one-off distortions."
+   },
+   {
+    "point": "Negative equity not distress",
+    "detail": "Negative book equity reflects aggressive buybacks, not financial distress, as the business generates ample cash."
+   },
+   {
+    "point": "High persistence odds assessed",
+    "detail": "Abacus Bot assigns over 90% odds that the returns persist, with all five test steps satisfied."
+   }
+  ],
+  "valuation": [
+   {
+    "point": "Conservative share value",
+    "detail": "Using owner earnings $783.5 million, 6.5% growth and 5% discount yields a value of $281.01 per share."
+   },
+   {
+    "point": "Current market price",
+    "detail": "The share traded at $342.37 on December 30 2026, 21.8% above the calculated conservative value."
+   },
+   {
+    "point": "Price multiple comparison",
+    "detail": "VeriSign’s price equals 41.0 times owner earnings, while the cheapest quarter of peers trades at 29.2 times or less."
+   },
+   {
+    "point": "Growth assumption realism",
+    "detail": "The 6.5% ten‑year growth rate is lower than the company’s own ten‑year growth but higher than the modest historic revenue increase and ignores AI‑related demand risk."
+   },
+   {
+    "point": "Sensitivity to growth",
+    "detail": "If growth were 0%, the formula gives $165.73 per share; at 8.5% it gives $329.43, showing valuation is highly growth‑sensitive."
+   },
+   {
+    "point": "Impact of other headings",
+    "detail": "Durable advantage and strong margins support stable cash flow, but the predictability test flags AI disruption that could curb future earnings."
+   },
+   {
+    "point": "Margin of safety absence",
+    "detail": "Because price exceeds both value and multiple thresholds, there is no margin of safety for additional purchases today."
+   },
+   {
+    "point": "Owner earnings consistency",
+    "detail": "Owner earnings have averaged $783.5 million annually for five years, indicating reliable cash generation to support the valuation model."
+   },
+   {
+    "point": "Alternative valuation outcomes",
+    "detail": "Only if owner earnings grew about 9% annually would the calculated value match the current price, which is higher than any assumed rate."
+   },
+   {
+    "point": "Decision factor",
+    "detail": "The decisive fact is that the share price is above both the conservative value and the peer‑adjusted multiple, leaving no safety cushion."
+   }
+  ]
+ },
  "gaps": {
   "valuation": [
    "Any forecast of future owner earnings: the filings report past years only, so the growth used is an assumption"
