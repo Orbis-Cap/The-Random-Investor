@@ -1,93 +1,171 @@
 {
  "source": "research/CIK0001014473/2026-12-30-review.json",
- "written": "2026-12-31T08:48Z",
- "checked_by": null,
+ "written": "2026-12-31T08:53Z",
+ "checked_by": "gemini:gemini-4-hydrogen",
  "statements": 354,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
  "flagged": {
+  "plain.balance.long.3": {
+   "why": "The statement says debt sat near $1.8 billion for eight years while shares fell 13.1%, whereas the figures show debt was $1.8 billion for nine years (2017 to 2025) and the 13.1% drop in diluted shares occurred over the last three years rather than eight or nine years.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "6671b8d60aaebcce"
+  },
+  "buffett.moat.short": {
+   "why": "The statement says fee rises came with volume up, omitting that the annual report (Item 7) shows the .com and .net domain name base fell 2% in 2024 from 172.7 million to 169.0 million in the year the fee hikes took effect before growing 2.6% in 2025.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "aab3c8a1ac84661e"
+  },
+  "buffett.moat.long.2": {
+   "why": "The statement says .com and .net fees rose while the name base grew 2.6%, omitting that the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million when those 2024 fee increases took effect before growing 2.6% in 2025.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "a81547912b1b5cd5"
+  },
+  "buffett.moat.long.6": {
+   "why": "The statement says the typical peer's gross margin was flat, which contradicts munger.moat.long.5 (a 1.8-point peer median decline) and review.moat.long.5 (a 1.8-point peer median rise), and none of the figures or filings settle which is right.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "dde59bccd8727798"
+  },
+  "buffett.economics.short": {
+   "why": "The statement says VeriSign earns 38.7% on assets as if it were its current return, whereas the figures show 38.7% is the ten-year average return on assets and the latest year (2025) is about 63.5% ($825.7 million profit on $1.3 billion assets).",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "8ad0c7e094fb2696"
+  },
+  "buffett.balance.short": {
+   "why": "The statement says the $550.0 million bond due in 2027 is only nearly covered by cash alone, whereas the figures and the annual report (Item 7) show cash and marketable securities totaled $580.5 million at year-end 2025, which more than covers it.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "1e2dd6a2fbeb6553"
+  },
+  "buffett.balance.long.10": {
+   "why": "The statement says debt stayed near $1.8 billion for eight years, whereas the figures show debt at $1.8 billion for nine years from 2017 through 2025.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "1970d18d5a5e9d90"
+  },
+  "munger.moat.short": {
+   "why": "The statement says price hikes raised fees without losing volume, omitting that the annual report (Item 7) shows the .com and .net domain name base declined 2% in 2024 from 172.7 million to 169.0 million when the fees were raised before recovering 2.6% in 2025.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "0610bd473e3ee1c7"
+  },
+  "munger.moat.long.3": {
+   "why": "The statement says VeriSign raised .com and .net wholesale fees in 2024 without losing market share, which is not supported by any market-share figures in the filings or figures and omits that the annual report (Item 7) shows the domain name base fell 2% in 2024.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "919af760996ea2ed"
+  },
+  "munger.moat.long.5": {
+   "why": "The statement says the peer median gross margin declined 1.8 points, which contradicts buffett.moat.long.6 (flat) and review.moat.long.5 (a 1.8-point rise), and none of the figures or filings settle which is right.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "c9363d8cab89be67"
+  },
+  "munger.economics.short": {
+   "why": "The statement gives a 38.7% return on assets without calling it an average, whereas the figures show 38.7% is the ten-year average rather than the 2025 figure (about 63.5%).",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "a426791b2e448f51"
+  },
+  "mechanical.moat.short": {
+   "why": "The statement cites a 4.1% market share growing from 3.9% in the context of VeriSign's domain registry moat, whereas the business description states VeriSign is the sole registry operator for .com and .net and review.moat.long.8 shows the 4.1% share is from a broad software-services group (SIC 7371) rather than the domain registry market.",
+   "kind": "company",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "689fe3710670cc8c"
+  },
+  "mechanical.moat.long.1": {
+   "why": "The statement says VeriSign holds 4.1% of the domain registry market among 46 SIC 7371 filers, whereas the business description shows VeriSign is the sole operator of .com and .net and review.moat.long.8 notes that SIC 7371 is a broad software-services group rather than the domain registry market.",
+   "kind": "company",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "997412ff82e7c6e3"
+  },
+  "mechanical.moat.long.3": {
+   "why": "The statement says the 2024 .com and .net price rises happened without losing domain volume, whereas the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million before growing 2.6% in 2025.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "3ad2a50d7466234c"
+  },
+  "mechanical.economics.short": {
+   "why": "The statement presents 38.7% as VeriSign's return on assets without calling it an average, whereas the figures show 38.7% is the ten-year average and the 2025 return on assets is about 63.5%.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "08003b62517f2b68"
+  },
+  "mechanical.economics.long.1": {
+   "why": "The statement cites a 38.7% return on assets without stating it is an average, whereas the figures show 38.7% is the ten-year average rather than the latest year's return.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "97596f638effc404"
+  },
+  "mechanical.economics.long.6": {
+   "why": "The statement says buybacks and dividends were funded entirely by owner earnings, whereas the figures show five-year payouts were $4,994.5 million against five-year owner earnings of only $3,917.5 million, requiring over $1.07 billion from cash on hand.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "cea365771fea736e"
+  },
+  "mechanical.balance.long.9": {
+   "why": "The statement says a year and a half of cash earnings clears the entire debt stack, whereas the figures show 1.5 years of five-year average owner earnings only equals net debt ($1.2 billion) and total debt is $1.8 billion (about 2.3 years of five-year average owner earnings).",
+   "kind": "figures",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "d08c5d93e34b0c58"
+  },
+  "review.moat.short": {
+   "why": "The statement says Abacus Bot cited an older .com fee, whereas none of Abacus Bot's statements (mechanical.moat.short through mechanical.balance.long.11) mention $9.59 or any older .com fee.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "2f57f3759380f946"
+  },
+  "review.moat.long.2": {
+   "why": "The statement pairs the 2024 fee increases to $10.26 and $10.91 with the domain base growing 2.6%, omitting that the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million before growing 2.6% in 2025.",
+   "kind": "one-sided",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "af4897801f509991"
+  },
+  "review.moat.long.5": {
+   "why": "The statement says the peer median gross margin rose 1.8 points, which contradicts munger.moat.long.5 (a 1.8-point decline) and buffett.moat.long.6 (flat), and none of the figures or filings settle which is right.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "2d0b4728642c7356"
+  },
+  "review.moat.long.8": {
+   "why": "The statement says Abacus Bot cited the older $9.59 .com fee, whereas none of Abacus Bot's statements (mechanical.moat.short through mechanical.balance.long.11) cite $9.59 or any older .com fee.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "699485bfd11b5957"
+  },
+  "review.economics.long.7": {
+   "why": "The statement says VeriSign had capitalized software of $0.9 million in 2025, whereas the annual report (Note 9) shows that $0.9 million is capitalized stock-based compensation rather than capitalized software.",
+   "kind": "company",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "4990c497014d0e1d"
+  },
+  "review.economics.long.11": {
+   "why": "The statement says Abacus Bot assigns over 90% odds that returns persist with all five test steps satisfied, which appears nowhere in Abacus Bot's statements (mechanical.economics.short through mechanical.economics.long.10), the figures, or the filings.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "cd276b4ca4fa38e6"
+  },
+  "review.balance.long.8": {
+   "why": "The statement says Warren Bot compares the debt to a modest mortgage and Munger Bot stresses downside refinancing checks and absent pension risk, whereas the mortgage comparison is in plain.balance.short rather than Warren Bot's statements and Munger Bot's statements (munger.balance.short through munger.balance.long.8) mention neither refinancing checks nor pension risk.",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-hydrogen",
+   "sha": "078a60523097133e"
+  },
   "buffett.understand.long.1": {
    "why": "It says VeriSign charges a $10.26 fee each time a domain name is registered or renewed, whereas Annual Report Item 7 shows $10.26 is only the annual wholesale fee for .com registrations, while .net costs $10.91.",
    "kind": "company",
    "by": "gemini:gemini-4-helium",
    "sha": "bfe051df440b5f03"
   },
-  "buffett.moat.short": {
-   "why": "It says pricing power is shown by fee rises with volume up, omitting that in 2024—when both the .net and .com fee increases took effect—the .com and .net domain name base declined 2%, from 172.7 million to 169.0 million (Annual Report Item 7), before rebounding in 2025.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "aab3c8a1ac84661e"
-  },
-  "buffett.moat.long.2": {
-   "why": "It cites the 2024 .com and .net fee increases alongside the 2.6% growth in the name base without noting that in 2024 itself the domain name base fell 2%, from 172.7 million to 169.0 million (Annual Report Item 7).",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "a81547912b1b5cd5"
-  },
-  "buffett.moat.long.6": {
-   "why": "It says the typical peer's gross margin was flat, which contradicts both munger.moat.long.5 (peer median declined 1.8 points) and review.moat.long.5 (peer median rose 1.8 points), and the figures sheet does not give the peer median gross margin change to settle which is right.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-helium",
-   "sha": "dde59bccd8727798"
-  },
-  "buffett.moat.long.8": {
-   "why": "It says registrations and renewals are growing, not shrinking, omitting that the .com and .net domain name base fell 2% in 2024, from 172.7 million to 169.0 million (Annual Report Item 7), before growing 2.6% in 2025.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "caeb5a7f447e516f"
-  },
-  "buffett.economics.short": {
-   "why": "It says VeriSign earns 38.7% on assets without calling it an average, whereas the figures specify that 38.7% is the ten-year average return on assets, not the latest year.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "8ad0c7e094fb2696"
-  },
-  "buffett.economics.long.2": {
-   "why": "Placing \"at the 100th percentile of peers\" directly after \"converting 100% of net income to cash\" implies cash conversion is at the 100th percentile, contradicting mechanical.economics.long.4 (5-year cash conversion of 1.01 is at the 17th percentile, below the 1.14 peer 25th percentile) and review.economics.long.5.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-helium",
-   "sha": "cafe5c79a18bc20f"
-  },
   "buffett.management.long.7": {
    "why": "It pairs the three-year 13% share count drop with owner earnings rising from $472 million to $834 million, which makes it read like a three-year rise; the figures show $472.2 million was 2016 owner earnings (ten years of figures), whereas over the last three years (2022 to 2025) owner earnings rose from $693.3 million to $834.1 million.",
    "kind": "figures",
    "by": "gemini:gemini-4-helium",
    "sha": "5a1fa62add643354"
-  },
-  "buffett.balance.short": {
-   "why": "It says the only bond due within two years is nearly covered by cash alone, whereas total cash and marketable securities of $580.5 million exceed the $550.0 million senior notes due in 2027 (and cash and cash equivalents alone are $307.9 million, not nearly $550.0 million).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "1e2dd6a2fbeb6553"
-  },
-  "munger.moat.short": {
-   "why": "It says price hikes raised fees without losing volume, omitting that the .com and .net domain name base fell 2% in 2024, from 172.7 million to 169.0 million (Annual Report Item 7), the year both the .net and .com fee increases took effect.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "0610bd473e3ee1c7"
-  },
-  "munger.moat.long.3": {
-   "why": "It says VeriSign raised .com and .net fees in 2024 without losing market share, but the filings do not report annual market share changes and omit that the domain name base fell 2% in 2024, from 172.7 million to 169.0 million (Annual Report Item 7).",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "919af760996ea2ed"
-  },
-  "munger.moat.long.5": {
-   "why": "It says the peer median gross margin declined 1.8 points, contradicting both review.moat.long.5 (peer median rose 1.8 points) and buffett.moat.long.6 (typical peer's margin was flat), and the figures sheet does not give the peer median gross margin change to settle which is right.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-helium",
-   "sha": "c9363d8cab89be67"
-  },
-  "munger.moat.long.8": {
-   "why": "It says the filings show the name base grew 2.6% and renewals rose to argue there is no current disruption, omitting that in 2024 the domain name base fell 2%, from 172.7 million to 169.0 million (Annual Report Item 7).",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "94ee07395b887c64"
-  },
-  "munger.economics.short": {
-   "why": "It states \"38.7% return on assets\" without calling it an average, whereas the figures specify that 38.7% is the ten-year average return on assets, not the latest year.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "a426791b2e448f51"
   },
   "munger.management.long.0": {
    "why": "It claims no related-party transactions occurred in ten years, whereas the 2026 Proxy Statement only confirms there were no reportable related-party transactions above $120,000 since January 1, 2025.",
@@ -107,30 +185,6 @@
    "by": "gemini:gemini-4-helium",
    "sha": "92c6b28e3a4e8a5c"
   },
-  "mechanical.moat.short": {
-   "why": "It says the 85.5% ten-year average gross margin is in the \"top percentile,\" whereas buffett.moat.long.5, mechanical.understand.long.8, and review.moat.long.4 all place it at the 89th percentile, not the 100th.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "689fe3710670cc8c"
-  },
-  "mechanical.moat.long.3": {
-   "why": "It says the 2024 .com and .net price rises occurred \"without losing domain volume, which grew 2.6% in 2025,\" omitting that the domain name base fell 2% in 2024, from 172.7 million to 169.0 million (Annual Report Item 7), before rebounding in 2025.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "3ad2a50d7466234c"
-  },
-  "mechanical.economics.short": {
-   "why": "It says \"Return on assets 38.7%\" without calling it an average, whereas the figures specify that 38.7% is the ten-year average return on assets, not the latest year.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "08003b62517f2b68"
-  },
-  "mechanical.economics.long.6": {
-   "why": "It says buybacks and dividends were funded entirely by owner earnings, whereas the figures show five-year payouts of $4,994.5 million exceeded five-year owner earnings of $3,917.5 million by $1,077.0 million, so the rest came from cash on hand (which fell from $1.2 billion in 2021 to $580.5 million in 2025) and other cash flows.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "cea365771fea736e"
-  },
   "mechanical.management.short": {
    "why": "It states buybacks of $7.6 billion, whereas the ten years of buybacks in the figures (2016–2025) sum to roughly $8.2 billion (2017–2025 alone is $7.5 billion, omitting 2016's $662.5 million), which review.management.long.6 also flags as understated.",
    "kind": "figures",
@@ -149,24 +203,6 @@
    "by": "gemini:gemini-4-helium",
    "sha": "6b211ac03993cb59"
   },
-  "review.moat.long.2": {
-   "why": "It pairs the 2024 .com and .net fee increases with the domain base growing 2.6%, omitting that in 2024 the domain name base fell 2%, from 172.7 million to 169.0 million (Annual Report Item 7), before growing in 2025.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "af4897801f509991"
-  },
-  "review.moat.long.5": {
-   "why": "It says the peer median gross margin rose 1.8 points, contradicting both munger.moat.long.5 (peer median declined 1.8 points) and buffett.moat.long.6 (typical peer's margin was flat), and the figures sheet does not give the peer median gross margin change to settle which is right.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-helium",
-   "sha": "2d0b4728642c7356"
-  },
-  "review.economics.long.7": {
-   "why": "It describes $0.9 million in 2025 as \"capitalized software,\" whereas Note 9 of the Annual Report shows that $0.9 million is capitalized stock-based compensation included in property and equipment, net.",
-   "kind": "company",
-   "by": "gemini:gemini-4-helium",
-   "sha": "4990c497014d0e1d"
-  },
   "review.valuation.long.3": {
    "why": "It says the assumed 6.5% ten-year growth rate is lower than the company's own ten-year growth, whereas the price test and figures show 6.5% equals the company's own ten-year owner earnings growth (6.52%) and is lower than the competitors' median of 7.1%.",
    "kind": "figures",
@@ -175,33 +211,60 @@
   }
  },
  "rewrite": {
+  "plain.balance": [
+   "Borrowing flat, shares shrinking: Debt sat near $1.8 billion for eight years while shares fell 13.1%, buying back the business without reaching for a credit card. -> The statement says debt sat near $1.8 billion for eight years while shares fell 13.1%, whereas the figures show debt was $1.8 billion for nine years (2017 to 2025) and the 13.1% drop in diluted shares occurred over the last three years rather than eight or nine years."
+  ],
+  "buffett.moat": [
+   "Pass. The moat is the exclusive .com registry contract, deepened by a network effect of 173.5 million names. Pricing power shown by fee rises with volume up. Contract runs to 2030 with presumptive ren -> The statement says fee rises came with volume up, omitting that the annual report (Item 7) shows the .com and .net domain name base fell 2% in 2024 from 172.7 million to 169.0 million in the year the fee hikes took effect before growing 2.6% in 2025.",
+   "Pricing power shown: The .com fee rose from $9.59 to $10.26 and the .net fee from $9.92 to $10.91 while the name base grew 2.6%. -> The statement says .com and .net fees rose while the name base grew 2.6%, omitting that the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million when those 2024 fee increases took effect before growing 2.6% in 2025.",
+   "Margin widening: The latest year's gross margin sits 2.6 points above its own ten-year average while the typical peer's margin was flat. -> The statement says the typical peer's gross margin was flat, which contradicts munger.moat.long.5 (a 1.8-point peer median decline) and review.moat.long.5 (a 1.8-point peer median rise), and none of the figures or filings settle which is right."
+  ],
+  "buffett.economics": [
+   "Pass. VeriSign earns 38.7% on assets, best of peers, with owner earnings positive every year and nearly equal to reported profit. Customers fund the business, so owners' capital has been returned. -> The statement says VeriSign earns 38.7% on assets as if it were its current return, whereas the figures show 38.7% is the ten-year average return on assets and the latest year (2025) is about 63.5% ($825.7 million profit on $1.3 billion assets)."
+  ],
+  "buffett.balance": [
+   "Pass. Net debt is 1.5 years of owner earnings; halve profit and interest is still covered seven times. The only bond due within two years is nearly covered by cash alone. -> The statement says the $550.0 million bond due in 2027 is only nearly covered by cash alone, whereas the figures and the annual report (Item 7) show cash and marketable securities totaled $580.5 million at year-end 2025, which more than covers it.",
+   "Leverage assessment: Debt has stayed near $1.8 bn for eight years while owner earnings grew, so returns are not bought with leverage. -> The statement says debt stayed near $1.8 billion for eight years, whereas the figures show debt at $1.8 billion for nine years from 2017 through 2025."
+  ],
+  "munger.moat": [
+   "Pass. The .com registry licence runs to 2030 with presumptive renewal, protecting revenue. Price hikes raised fees without losing volume. Margin far above peers. -> The statement says price hikes raised fees without losing volume, omitting that the annual report (Item 7) shows the .com and .net domain name base declined 2% in 2024 from 172.7 million to 169.0 million when the fees were raised before recovering 2.6% in 2025.",
+   "Price increase ability: VeriSign raised the .com wholesale fee from $9.59 to $10.26 in September 2024 and .net from $9.92 to $10.91 in February 2024 without losing market share. -> The statement says VeriSign raised .com and .net wholesale fees in 2024 without losing market share, which is not supported by any market-share figures in the filings or figures and omits that the annual report (Item 7) shows the domain name base fell 2% in 2024.",
+   "Margin improvement: The latest gross margin exceeds the ten‑year average by 2.6 percentage points, outperforming the peer median decline of 1.8 points, showing continued advantage. -> The statement says the peer median gross margin declined 1.8 points, which contradicts buffett.moat.long.6 (flat) and review.moat.long.5 (a 1.8-point rise), and none of the figures or filings settle which is right."
+  ],
+  "munger.economics": [
+   "Pass. 38.7% return on assets at 100th percentile, customer-funded with zero years below peer median, cash conversion 1.0, no one-off gains. -> The statement gives a 38.7% return on assets without calling it an average, whereas the figures show 38.7% is the ten-year average rather than the 2025 figure (about 63.5%)."
+  ],
+  "mechanical.moat": [
+   "Pass. Durable advantage proven by contractual renewal rights, root server role, and pricing power. Gross margin averages 85.5% in top percentile. Market share 4.1% grew from 3.9% and renewal rate 75.4 -> The statement cites a 4.1% market share growing from 3.9% in the context of VeriSign's domain registry moat, whereas the business description states VeriSign is the sole registry operator for .com and .net and review.moat.long.8 shows the 4.1% share is from a broad software-services group (SIC 7371) rather than the domain registry market.",
+   "Market share measured: VeriSign holds 4.1% of the domain registry market, ranking fifth among 46 SIC 7371 filers, up from 3.9% five years earlier. -> The statement says VeriSign holds 4.1% of the domain registry market among 46 SIC 7371 filers, whereas the business description shows VeriSign is the sole operator of .com and .net and review.moat.long.8 notes that SIC 7371 is a broad software-services group rather than the domain registry market.",
+   "Pricing actions taken: The company raised .com prices by 7% in September 2024 and .net prices by 10% in February 2024 without losing domain volume, which grew 2.6% in 2025. -> The statement says the 2024 .com and .net price rises happened without losing domain volume, whereas the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million before growing 2.6% in 2025."
+  ],
+  "mechanical.economics": [
+   "Pass. Return on assets 38.7% (100th percentile), owner earnings always positive, cash conversion 1.0, stock pay 7.7% of earnings. -> The statement presents 38.7% as VeriSign's return on assets without calling it an average, whereas the figures show 38.7% is the ten-year average and the 2025 return on assets is about 63.5%.",
+   "Return on assets vs peers: return on assets 38.7% at 100th percentile versus peer 75th percentile 1.6%. -> The statement cites a 38.7% return on assets without stating it is an average, whereas the figures show 38.7% is the ten-year average rather than the latest year's return.",
+   "Buybacks funded by earnings: Buybacks and dividends funded entirely by owner earnings; none funded by debt. -> The statement says buybacks and dividends were funded entirely by owner earnings, whereas the figures show five-year payouts were $4,994.5 million against five-year owner earnings of only $3,917.5 million, requiring over $1.07 billion from cash on hand."
+  ],
+  "mechanical.balance": [
+   "Base rate exception applies: Leverage typically kills companies in recessions, but here a year and a half of cash earnings clears the entire debt stack. -> The statement says a year and a half of cash earnings clears the entire debt stack, whereas the figures show 1.5 years of five-year average owner earnings only equals net debt ($1.2 billion) and total debt is $1.8 billion (about 2.3 years of five-year average owner earnings)."
+  ],
+  "review.moat": [
+   "Pass. All three agree VeriSign holds a durable advantage built on its exclusive .com licence through November 2030. Network effects across 173.5 million names, disclosed price rises, and rising renewa -> The statement says Abacus Bot cited an older .com fee, whereas none of Abacus Bot's statements (mechanical.moat.short through mechanical.balance.long.11) mention $9.59 or any older .com fee.",
+   "Pricing power and renewal proof: Disclosed fee increases lifted wholesale prices to $10.26 for .com and $10.91 for .net, while renewal rates rose from 72.2% to 75.4% and the domain base grew 2.6%. -> The statement pairs the 2024 fee increases to $10.26 and $10.91 with the domain base growing 2.6%, omitting that the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million before growing 2.6% in 2025.",
+   "Margins rose above long-term average: Gross margin rose 2.6 percentage points relative to its ten-year average, versus a 1.8-point peer median rise, a 3.4-point rise at the stronger quartile, and a 0. -> The statement says the peer median gross margin rose 1.8 points, which contradicts munger.moat.long.5 (a 1.8-point decline) and buffett.moat.long.6 (flat), and none of the figures or filings settle which is right.",
+   "Two slips by Abacus Bot: Abacus Bot cited the older $9.59 .com fee and treated fifth place with 4.1% share in a broad software-services group as direct scale proof, unlike Warren Bot and Munger Bot. -> The statement says Abacus Bot cited the older $9.59 .com fee, whereas none of Abacus Bot's statements (mechanical.moat.short through mechanical.balance.long.11) cite $9.59 or any older .com fee."
+  ],
+  "review.economics": [
+   "Low capital intensity confirmed: Capital expenditure of $22.8 million in 2025 and capitalized software of $0.9 million confirm a capital-light registry model. -> The statement says VeriSign had capitalized software of $0.9 million in 2025, whereas the annual report (Note 9) shows that $0.9 million is capitalized stock-based compensation rather than capitalized software.",
+   "High persistence odds assessed: Abacus Bot assigns over 90% odds that the returns persist, with all five test steps satisfied. -> The statement says Abacus Bot assigns over 90% odds that returns persist with all five test steps satisfied, which appears nowhere in Abacus Bot's statements (mechanical.economics.short through mechanical.economics.long.10), the figures, or the filings."
+  ],
+  "review.balance": [
+   "Omitted quartiles and closing angles: Abacus Bot omitted peer quartiles for net debt and interest cover; Warren Bot compares the debt to a modest mortgage, while Munger Bot stresses downside refinanci -> The statement says Warren Bot compares the debt to a modest mortgage and Munger Bot stresses downside refinancing checks and absent pension risk, whereas the mortgage comparison is in plain.balance.short rather than Warren Bot's statements and Munger Bot's statements (munger.balance.short through munger.balance.long.8) mention neither refinancing checks nor pension risk."
+  ],
   "buffett.understand": [
    "Simple revenue source: It charges a $10.26 fee each time a domain name is registered or renewed, generating recurring cash flow. -> It says VeriSign charges a $10.26 fee each time a domain name is registered or renewed, whereas Annual Report Item 7 shows $10.26 is only the annual wholesale fee for .com registrations, while .net costs $10.91."
   ],
-  "buffett.moat": [
-   "Pass. The moat is the exclusive .com registry contract, deepened by a network effect of 173.5 million names. Pricing power shown by fee rises with volume up. Contract runs to 2030 with presumptive ren -> It says pricing power is shown by fee rises with volume up, omitting that in 2024—when both the .net and .com fee increases took effect—the .com and .net domain name base declined 2%, from 172.7 million to 169.0 million (Annual Report Item 7), before rebounding in 2025.",
-   "Pricing power shown: The .com fee rose from $9.59 to $10.26 and the .net fee from $9.92 to $10.91 while the name base grew 2.6%. -> It cites the 2024 .com and .net fee increases alongside the 2.6% growth in the name base without noting that in 2024 itself the domain name base fell 2%, from 172.7 million to 169.0 million (Annual Report Item 7).",
-   "Margin widening: The latest year's gross margin sits 2.6 points above its own ten-year average while the typical peer's margin was flat. -> It says the typical peer's gross margin was flat, which contradicts both munger.moat.long.5 (peer median declined 1.8 points) and review.moat.long.5 (peer median rose 1.8 points), and the figures sheet does not give the peer median gross margin change to settle which is right.",
-   "Threats not yet material: AI and alternative namespaces are cited as risks, yet registrations and renewals are growing, not shrinking. -> It says registrations and renewals are growing, not shrinking, omitting that the .com and .net domain name base fell 2% in 2024, from 172.7 million to 169.0 million (Annual Report Item 7), before growing 2.6% in 2025."
-  ],
-  "buffett.economics": [
-   "Pass. VeriSign earns 38.7% on assets, best of peers, with owner earnings positive every year and nearly equal to reported profit. Customers fund the business, so owners' capital has been returned. -> It says VeriSign earns 38.7% on assets without calling it an average, whereas the figures specify that 38.7% is the ten-year average return on assets, not the latest year.",
-   "Owner earnings: Owner earnings were positive in all ten years, converting 100% of net income to cash, at the 100th percentile of peers. -> Placing \"at the 100th percentile of peers\" directly after \"converting 100% of net income to cash\" implies cash conversion is at the 100th percentile, contradicting mechanical.economics.long.4 (5-year cash conversion of 1.01 is at the 17th percentile, below the 1.14 peer 25th percentile) and review.economics.long.5."
-  ],
   "buffett.management": [
    "Capital allocation owner-like: Share count fell 13% in three years while owner earnings rose from $472 million to $834 million; no sign of the institutional imperative. -> It pairs the three-year 13% share count drop with owner earnings rising from $472 million to $834 million, which makes it read like a three-year rise; the figures show $472.2 million was 2016 owner earnings (ten years of figures), whereas over the last three years (2022 to 2025) owner earnings rose from $693.3 million to $834.1 million."
-  ],
-  "buffett.balance": [
-   "Pass. Net debt is 1.5 years of owner earnings; halve profit and interest is still covered seven times. The only bond due within two years is nearly covered by cash alone. -> It says the only bond due within two years is nearly covered by cash alone, whereas total cash and marketable securities of $580.5 million exceed the $550.0 million senior notes due in 2027 (and cash and cash equivalents alone are $307.9 million, not nearly $550.0 million)."
-  ],
-  "munger.moat": [
-   "Pass. The .com registry licence runs to 2030 with presumptive renewal, protecting revenue. Price hikes raised fees without losing volume. Margin far above peers. -> It says price hikes raised fees without losing volume, omitting that the .com and .net domain name base fell 2% in 2024, from 172.7 million to 169.0 million (Annual Report Item 7), the year both the .net and .com fee increases took effect.",
-   "Price increase ability: VeriSign raised the .com wholesale fee from $9.59 to $10.26 in September 2024 and .net from $9.92 to $10.91 in February 2024 without losing market share. -> It says VeriSign raised .com and .net fees in 2024 without losing market share, but the filings do not report annual market share changes and omit that the domain name base fell 2% in 2024, from 172.7 million to 169.0 million (Annual Report Item 7).",
-   "Margin improvement: The latest gross margin exceeds the ten‑year average by 2.6 percentage points, outperforming the peer median decline of 1.8 points, showing continued advantage. -> It says the peer median gross margin declined 1.8 points, contradicting both review.moat.long.5 (peer median rose 1.8 points) and buffett.moat.long.6 (typical peer's margin was flat), and the figures sheet does not give the peer median gross margin change to settle which is right.",
-   "No imminent threat: Potential substitutes like alternative namespaces require browser and resolver adoption; the filings show name base grew 2.6% and renewals rose, indicating no current disruption. -> It says the filings show the name base grew 2.6% and renewals rose to argue there is no current disruption, omitting that in 2024 the domain name base fell 2%, from 172.7 million to 169.0 million (Annual Report Item 7)."
-  ],
-  "munger.economics": [
-   "Pass. 38.7% return on assets at 100th percentile, customer-funded with zero years below peer median, cash conversion 1.0, no one-off gains. -> It states \"38.7% return on assets\" without calling it an average, whereas the figures specify that 38.7% is the ten-year average return on assets, not the latest year."
   ],
   "munger.management": [
    "Clean financial record: No restatements, SEC actions, material weaknesses, or related-party transactions in ten years. -> It claims no related-party transactions occurred in ten years, whereas the 2026 Proxy Statement only confirms there were no reportable related-party transactions above $120,000 since January 1, 2025."
@@ -210,27 +273,12 @@
    "Management incentive opacity: The filings do not disclose management equity ownership or performance‑based compensation, leaving incentive alignment unclear. -> It says the filings do not disclose management equity ownership or performance-based compensation, contradicting the 2026 Proxy Statement (which lists ownership for all executives and directors, including 389,602 shares for the CEO and 509,395 as a group, plus PSUs tied to operating income growth and relative TSR) and munger.management.long.7 and munger.management.long.8.",
    "Debt position minimal: No significant debt is reported, and cash balances are ample, making debt‑driven failure unlikely. -> It says no significant debt is reported, contradicting the figures and Annual Report Item 7 showing $1.8 billion in total debt ($550.0 million due 2027, $750.0 million due 2031, $500.0 million due 2032) and $1.2 billion in net debt (also contradicting munger.balance.long.1)."
   ],
-  "mechanical.moat": [
-   "Pass. Durable advantage proven by contractual renewal rights, root server role, and pricing power. Gross margin averages 85.5% in top percentile. Market share 4.1% grew from 3.9% and renewal rate 75.4 -> It says the 85.5% ten-year average gross margin is in the \"top percentile,\" whereas buffett.moat.long.5, mechanical.understand.long.8, and review.moat.long.4 all place it at the 89th percentile, not the 100th.",
-   "Pricing actions taken: The company raised .com prices by 7% in September 2024 and .net prices by 10% in February 2024 without losing domain volume, which grew 2.6% in 2025. -> It says the 2024 .com and .net price rises occurred \"without losing domain volume, which grew 2.6% in 2025,\" omitting that the domain name base fell 2% in 2024, from 172.7 million to 169.0 million (Annual Report Item 7), before rebounding in 2025."
-  ],
-  "mechanical.economics": [
-   "Pass. Return on assets 38.7% (100th percentile), owner earnings always positive, cash conversion 1.0, stock pay 7.7% of earnings. -> It says \"Return on assets 38.7%\" without calling it an average, whereas the figures specify that 38.7% is the ten-year average return on assets, not the latest year.",
-   "Buybacks funded by earnings: Buybacks and dividends funded entirely by owner earnings; none funded by debt. -> It says buybacks and dividends were funded entirely by owner earnings, whereas the figures show five-year payouts of $4,994.5 million exceeded five-year owner earnings of $3,917.5 million by $1,077.0 million, so the rest came from cash on hand (which fell from $1.2 billion in 2021 to $580.5 million in 2025) and other cash flows."
-  ],
   "mechanical.management": [
    "Pass. No restatements, enforcement actions, material weaknesses, or related-party transactions. CEO pay rose 53% while return on assets high. Buybacks $7.6B, dividends $215M, no acquisitions. -> It states buybacks of $7.6 billion, whereas the ten years of buybacks in the figures (2016–2025) sum to roughly $8.2 billion (2017–2025 alone is $7.5 billion, omitting 2016's $662.5 million), which review.management.long.6 also flags as understated."
   ],
   "mechanical.predict": [
    "Pass. Operating income profitable all 10 years, worst revenue fall 0%, operating income trend +47%. No turnaround, spin-off, or contract expiry risk. -> It claims there is no contract expiry risk, whereas Annual Report Item 1A explicitly warns that the .com and .net agreements expire on November 30, 2030 and June 30, 2029 and that ICANN could refuse renewal under prescribed circumstances (so presumptive renewal reduces expiry risk rather than eliminating it).",
    "No single product over 50% revenue: Revenue comes from registry agreements for .com and .net, not a single patented product. -> It asserts no single product exceeds 50% of revenue because revenue comes from .com and .net, but the filings do not disclose separate revenue figures for .com versus .net to support that claim."
-  ],
-  "review.moat": [
-   "Pricing power and renewal proof: Disclosed fee increases lifted wholesale prices to $10.26 for .com and $10.91 for .net, while renewal rates rose from 72.2% to 75.4% and the domain base grew 2.6%. -> It pairs the 2024 .com and .net fee increases with the domain base growing 2.6%, omitting that in 2024 the domain name base fell 2%, from 172.7 million to 169.0 million (Annual Report Item 7), before growing in 2025.",
-   "Margins rose above long-term average: Gross margin rose 2.6 percentage points relative to its ten-year average, versus a 1.8-point peer median rise, a 3.4-point rise at the stronger quartile, and a 0. -> It says the peer median gross margin rose 1.8 points, contradicting both munger.moat.long.5 (peer median declined 1.8 points) and buffett.moat.long.6 (typical peer's margin was flat), and the figures sheet does not give the peer median gross margin change to settle which is right."
-  ],
-  "review.economics": [
-   "Low capital intensity confirmed: Capital expenditure of $22.8 million in 2025 and capitalized software of $0.9 million confirm a capital-light registry model. -> It describes $0.9 million in 2025 as \"capitalized software,\" whereas Note 9 of the Annual Report shows that $0.9 million is capitalized stock-based compensation included in property and equipment, net."
   ],
   "review.valuation": [
    "Growth assumption realism: The 6.5% ten‑year growth rate is lower than the company’s own ten‑year growth but higher than the modest historic revenue increase and ignores AI‑related demand risk. -> It says the assumed 6.5% ten-year growth rate is lower than the company's own ten-year growth, whereas the price test and figures show 6.5% equals the company's own ten-year owner earnings growth (6.52%) and is lower than the competitors' median of 7.1%."
@@ -567,9 +615,32 @@
   "review.valuation.long.6": "60f299a5674eb542",
   "review.valuation.long.7": "d8d086db4631d3db",
   "review.valuation.long.8": "be2968687f9898f6",
-  "review.valuation.long.9": "0816419c206accfd"
+  "review.valuation.long.9": "0816419c206accfd",
+  "plain.balance.short": "439d0cd75b7ad01a",
+  "plain.moat.long.4": "3fc3c4bb2cb461ae",
+  "plain.moat.long.3": "d93233c08ef7a5db",
+  "plain.summary.3": "071718ec016cedd9",
+  "plain.economics.long.4": "dfef83fcfd5a6b60",
+  "plain.summary.2": "0947594de7d6a185",
+  "plain.economics.long.1": "6b64c39523813966",
+  "plain.moat.long.2": "88768db13c7fcb15",
+  "plain.summary.0": "573d0362ca0f6ee2",
+  "plain.balance.long.0": "28cac81bd5bbf153",
+  "plain.balance.long.1": "e57ef39c52335e22",
+  "plain.moat.short": "de87e43881036860",
+  "plain.moat.long.0": "a8f8fa4a9fc1fc85",
+  "plain.moat.long.1": "3be3fd3cd78ec926",
+  "plain.balance.long.2": "66217fc526aaca93",
+  "plain.summary.5": "e63cf30d484601ef",
+  "plain.summary.4": "1748b1f8dab0fa6e",
+  "plain.economics.long.0": "96b7add0e3edfb94",
+  "plain.economics.long.2": "d55b3f250d987405",
+  "plain.economics.long.3": "c005d28eb10eae2a",
+  "plain.balance.long.3": "6671b8d60aaebcce",
+  "plain.summary.1": "870ecfe293f75899",
+  "plain.economics.short": "6fcd68670e0d3f27"
  },
- "tries": 1,
+ "tries": 2,
  "checker": "241bfa597e0d",
  "statements_sha": "43f7cd4b6d4d4352"
 }
