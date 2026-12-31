@@ -3,12 +3,17 @@
  "bot": "Abacus Bot",
  "role": "mechanical",
  "model": "groq:openai/gpt-oss-120b, nvidia:nvidia/nemotron-3-ultra-550b-a55b",
- "written": "2026-12-31T08:49Z",
+ "written": "2026-12-31T10:49Z",
  "note": "Plain-words retelling of Abacus Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
   "understand": "Pass. Business model clear: .com/.net registry services sold to registrars, renewals and price increases drive profit, single segment, presumptive renewal removes material unknowns.",
-  "valuation": "Fail. Share price $342 exceeds conservative value $281 by 22%; price implies 9% growth."
+  "valuation": "Fail. Share price $342 exceeds conservative value $281 by 22%; price implies 9% growth.",
+  "management": "Pass. No restatements, enforcement actions, material weaknesses, or related-party transactions. CEO pay rose 53% with high returns. Buybacks $7.6B, dividends $215M, no acquisitions. Insider selling small vs buybacks.",
+  "balance": "Pass. Net debt $1.2B (1.5 years owner earnings), interest covered 14.6 times, cash covers near-term maturities. Survives severe recession test.",
+  "moat": "Pass. Contractual renewal rights, root server role, and pricing power create durable advantage. Gross margin 86% average beats peer median 71%. Renewal rate 75.4%. Customer-funded model for 10 years.",
+  "economics": "Pass. Ten-year average return on assets 38.7% (100th percentile), owner earnings positive every year, cash conversion 1.0, stock pay 7.7% of earnings.",
+  "predict": "Pass. Operating income profitable all 10 years, worst revenue fall 0%, operating income trend +47%. No turnaround or spin-off. Registry agreements expire in the next few years but have presumptive renewal; ICANN could refuse renewal. Revenue growth 4.2% annually."
  },
  "long": {
   "understand": [
@@ -113,6 +118,198 @@
    {
     "point": "Price drop to $281.01",
     "detail": "A price at or below $281.01 would meet the first half; a multiple at or below 29.2 times would meet the second."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Net debt manageable",
+    "detail": "Net debt of $1.2 billion equals 1.5 years of five year average owner earnings, above the peer median of zero but within the severe recession test limit of three years."
+   },
+   {
+    "point": "Survives severe recession",
+    "detail": "With operating income halved, interest is still covered 7.3 times, and cash plus two years of stressed owner earnings repays all debt due within two years."
+   },
+   {
+    "point": "Interest cover strong",
+    "detail": "Interest cover of 14.6 times ranks at the 79th percentile versus a peer median of 3.0 times, indicating ample cushion."
+   },
+   {
+    "point": "Near term maturities covered",
+    "detail": "Cash of $580.5 million plus one year of owner earnings of $783.5 million covers the $550 million due in 2027; cash alone covers it."
+   },
+   {
+    "point": "No going concern or covenant issues",
+    "detail": "No going concern paragraph, covenant breach, or waiver is disclosed; shares fell 13.2% over three years with no issuance to fund operations."
+   },
+   {
+    "point": "Credit facility undrawn",
+    "detail": "As of December 31 2025 the company had no outstanding borrowings and $200 million in borrowing capacity under a credit facility maturing in 2028."
+   },
+   {
+    "point": "Debt maturities spread out",
+    "detail": "Maturities are $550 million in 2027, $750 million in 2031, and $500 million in 2032, giving a manageable schedule."
+   },
+   {
+    "point": "Leases and pensions light",
+    "detail": "No material lease burden appears; the only pension is a 401(k) match of $6.4 million in 2025."
+   },
+   {
+    "point": "Off balance sheet commitments noted",
+    "detail": "Purchase obligations and registry fees for top level domain operations are disclosed but not quantified in the given sections."
+   },
+   {
+    "point": "Base rate exception applies",
+    "detail": "Leverage typically kills companies in recessions, but here net debt is cleared by 1.5 years of cash earnings and a halved business still covers interest seven times."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Ten-year average ROA",
+    "detail": "Ten-year average return on assets is 38.7%, placing the company at the 100th percentile versus a peer 75th percentile of 1.6%."
+   },
+   {
+    "point": "ROA consistency",
+    "detail": "Return on assets has not fallen below the peer median in any of the last ten years."
+   },
+   {
+    "point": "Owner earnings reliability",
+    "detail": "Owner earnings were positive in all ten years, a 100% share versus a peer median of 28.6%."
+   },
+   {
+    "point": "Cash conversion adequacy",
+    "detail": "Five-year cash conversion is 1.0, below the peer 25th percentile of 1.1 but above the 0.5 threshold."
+   },
+   {
+    "point": "Low stock-based pay",
+    "detail": "Stock-based pay equals 7.7% of five-year owner earnings, at the 0th percentile versus a peer median of 58%."
+   },
+   {
+    "point": "Payouts without debt",
+    "detail": "Buybacks and dividends were funded without debt, with a debt-funded share of 0% over five years."
+   },
+   {
+    "point": "No recent losses",
+    "detail": "The company recorded zero loss years in the latest five-year period."
+   },
+   {
+    "point": "Model sustains high returns",
+    "detail": "The customer-funded registry model generates persistent high ROA; base rates imply drift only if the contract is lost, and filings show presumptive renewal with no material threat."
+   },
+   {
+    "point": "High persistence probability",
+    "detail": "Expected value indicates over 90% probability that high returns persist for ten years, with under 2% chance of permanent damage."
+   },
+   {
+    "point": "Modest growth trends",
+    "detail": "Revenue CAGR is 4.2% (20th percentile), operating income trend is +47% (36th percentile), and owner earnings growth is 6.5%."
+   }
+  ],
+  "management": [
+   {
+    "point": "No restatements",
+    "detail": "No financial restatements filed in the past five years."
+   },
+   {
+    "point": "No enforcement actions",
+    "detail": "No Securities and Exchange Commission enforcement actions against company or executives in ten years."
+   },
+   {
+    "point": "Controls effective",
+    "detail": "Internal controls over financial reporting reported effective in latest filing."
+   },
+   {
+    "point": "No related parties",
+    "detail": "No related-party transactions exceeding one percent of revenue since January 2025."
+   },
+   {
+    "point": "Pay rose with returns",
+    "detail": "CEO pay increased fifty-three percent from 2021 to 2025 while return on assets averaged thirty-eight point seven percent."
+   },
+   {
+    "point": "No adjusted earnings",
+    "detail": "No non-GAAP adjusted profit measures presented in filings."
+   },
+   {
+    "point": "No acquisitions",
+    "detail": "No acquisitions completed in the past five years."
+   },
+   {
+    "point": "Buybacks and dividends",
+    "detail": "Share repurchases totaled eight point two billion over ten years, dividends initiated in 2025 at two hundred fifteen million."
+   },
+   {
+    "point": "No bad years",
+    "detail": "No years with bad results recorded in the period."
+   },
+   {
+    "point": "Buyback prices reasonable",
+    "detail": "Repurchases executed at average prices between one hundred eighty-four and two hundred fifty-two versus current price near two hundred forty-three."
+   },
+   {
+    "point": "Pay tied to performance",
+    "detail": "Performance units linked to operating income growth and relative total shareholder return."
+   },
+   {
+    "point": "CEO owns shares",
+    "detail": "Chief executive holds three hundred eighty-nine thousand shares, zero point four percent of outstanding."
+   },
+   {
+    "point": "Insider selling small",
+    "detail": "Officers sold two hundred eighty-five thousand shares while company repurchased two point one billion in stock."
+   },
+   {
+    "point": "Governance base rate strong",
+    "detail": "Record shows consistent stewardship with less than one percent probability of permanent governance damage."
+   }
+  ],
+  "predict": [
+   {
+    "point": "Turnaround check",
+    "detail": "No turnaround or spin-off within five years identified in the filings."
+   },
+   {
+    "point": "Product concentration",
+    "detail": "No patents; revenue comes from registry agreements for .com and .net."
+   },
+   {
+    "point": "Contract renewal risk",
+    "detail": "Registry agreements have presumptive renewal per the annual report, limiting near-term expiry risk."
+   },
+   {
+    "point": "Operating income profitability",
+    "detail": "Operating income (profit from core operations) was positive in all ten years, ranking at the 100th percentile (top rank) versus peers."
+   },
+   {
+    "point": "Revenue decline resilience",
+    "detail": "Worst revenue fall from peak was zero percent, at the 55th percentile (better than half) among peers."
+   },
+   {
+    "point": "Risk factor assessment",
+    "detail": "Risk section cites AI and alternative namespaces, but operating income never turned negative unlike peer median."
+   },
+   {
+    "point": "Earning power trend",
+    "detail": "Operating income grew 47 percent over the decade, above zero but below the peer median of 99 percent."
+   },
+   {
+    "point": "Revenue growth rate",
+    "detail": "Ten-year revenue growth averaged 4.2 percent, placing the company at the 20th percentile (bottom quintile)."
+   },
+   {
+    "point": "Base rate predictability",
+    "detail": "Base rate (historical tendency for high returns to revert) applied: registry model's contractual renewals and pricing power make earnings highly predictable."
+   },
+   {
+    "point": "Expected value",
+    "detail": "Model assigns over 90 percent chance of predictable earnings ten years out and under 5 percent chance of permanent damage."
+   },
+   {
+    "point": "Contradictions check",
+    "detail": "No contradictions found between financial figures, management discussion, and risk disclosures."
+   },
+   {
+    "point": "Sector context",
+    "detail": "Payment network lens shows 75.4 percent renewal rates and 2.6 percent domain base growth supporting visibility."
    }
   ]
  },
