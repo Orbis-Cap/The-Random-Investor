@@ -283,3 +283,13 @@ def test_rules_hide_pack_talk_and_a_top_percentile_the_figures_deny():
     assert not plain.claim_problems("Operating margin averages 64.9%, in the 100th percentile among its peers.", f)
     assert not plain.claim_problems("The ten-year average gross margin is 85.5%, in the 89th percentile.", f)
     assert not plain.claim_problems("It makes battery packs for cars.", f)
+
+
+def test_rules_hide_an_industry_code_share_and_volume_held_when_it_fell():
+    import plain
+    f = {"market_share": {"share": 0.0412}, "volume_fell": True}
+    assert plain.claim_problems("VeriSign holds 4.1% of the domain registry market, ranking fifth among 46 SIC 7371 filers.", f)
+    assert plain.claim_problems("Market share 4.1% grew from 3.9%, a small slice of the market.", f)
+    assert not plain.claim_problems("It has 4.1% of the combined sales of the listed companies in its industry group.", f)
+    assert plain.claim_problems("Prices rose 7% in 2024 without losing domain volume.", f)
+    assert not plain.claim_problems("Prices rose 7% in 2024 without losing domain volume.", dict(f, volume_fell=False))

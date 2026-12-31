@@ -98,7 +98,7 @@ jobs:
         if: inputs.pack_only != 'yes'
         continue-on-error: true
         timeout-minutes: 150   # a safety stop only: research (180) + write-ups (150) stays inside the job's 350, so the upload and record steps always run
-        env: { TRI_PLAIN_MINUTES: "140" }
+        env: { TRI_PLAIN_MINUTES: "140", GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }   # research_due leaves this run out
         run: python3 jobs/plain.py --missing --id "${{ inputs.id }}"
       - name: Tell the desk why the research stopped (the plain reason research.py gave; never a prompt)
         if: failure() && inputs.pack_only != 'yes'
