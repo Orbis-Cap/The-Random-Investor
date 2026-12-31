@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001014473/2026-12-30-review.json",
- "model": "gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:z-ai/glm-5.3:free",
- "written": "2026-12-31T08:57Z",
+ "model": "gemini:gemini-4-hydrogen, nvidia:nvidia/nemotron-3-ultra-550b-a55b, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:z-ai/glm-5.3:free",
+ "written": "2026-12-31T11:28Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
@@ -10,7 +10,7 @@
   "predict": "Fail. The past decade is steady: ten profitable years, revenue up every year. But the company's own risk factors say AI and technology shifts could materially change results, and peer medians show losses. Ten-year earnings cannot be estimated with confidence.",
   "economics": "Pass. Customers pay in advance for registrations, so VeriSign earns high profits on little capital of its own. Return on assets averaged 38.7% over ten years, and owner earnings, the cash owners can take out, stayed positive every year. Spending just $22.8 million on equipment to run the whole show makes this a farm that needs almost no new seed.",
   "moat": "Pass. VeriSign holds the exclusive right to run the .com address book through November 30, 2030, with a right to renew. It keeps 85.5% of every sales dollar after direct costs, averaged over the decade, showing real pricing power. A toll bridge with the only lane across the river does not fear many rivals.",
-  "balance": "Pass. Even if VeriSign's profit fell by half, it could still cover its interest bill 7.3 times over. Cash and Treasury holdings of $580.5 million already exceed the $550.0 million bond coming due next. While the typical peer holds more cash than debt, this looks like a modest fixed mortgage on a toll bridge, not a leaky boat."
+  "balance": "Pass. Halve profit and interest is still covered seven times; debt is a modest mortgage on a toll bridge. Net debt is 1.5 years of owner earnings."
  },
  "tags": {
   "understand": "Clear toll bridge, plain terms",
@@ -143,20 +143,24 @@
   ],
   "balance": [
    {
-    "point": "Wide interest cover",
-    "detail": "Operating profit covers $77.0 million in yearly interest 14.6 times, far ahead of the typical peer at 3.0 times."
+    "point": "Stressed cover",
+    "detail": "Halve operating income and interest is still covered 7.3 times, well above the 3-times bar."
    },
    {
-    "point": "Next bond covered today",
-    "detail": "Cash and safe securities of $580.5 million exceed the $550.0 million bond due in 2027 without counting future earnings."
+    "point": "Debt ladder",
+    "detail": "Maturities are $550 million in 2027, $750 million in 2031, $500 million in 2032, with a $200 million credit line to 2028."
    },
    {
-    "point": "Long-dated, quiet debt ladder",
-    "detail": "Remaining bonds wait until 2031 and 2032, an unused $200.0 million credit line runs to 2028, and no lender rules are strained."
+    "point": "Cash and earnings cover",
+    "detail": "Cash plus one year of owner earnings covers the 2027 maturity with room to spare."
    },
    {
-    "point": "Steady debt, shrinking shares",
-    "detail": "Debt stayed near $1.8 billion while shares outstanding fell 13.1% over three years, paying owners from the till instead of a credit card."
+    "point": "No share issuance",
+    "detail": "Shares outstanding fell 13.1% in three years; the company retires stock, does not issue."
+   },
+   {
+    "point": "Toll bridge mortgage",
+    "detail": "The debt is a fixed mortgage on a toll bridge, not a leaky boat."
    }
   ]
  },

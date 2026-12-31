@@ -8,7 +8,6 @@
  "needs_check": true,
  "tests": {
   "understand": "Pass. Filings explain business plainly: sole .com/.net registry, registrars pay prepaid fees, no outcome dependency. Single segment, 173.5M names, contract through 2030.",
-  "balance": "Pass. Net debt 1.5 years owner earnings, interest covered 14.6x, severe-recession test passes with 7.3x coverage after halving income.",
   "valuation": "Fail. Price above conservative value of $281 and 41 times owner earnings versus peer cheapest quarter at 29 times. Price needs 9% growth for ten years. AI substitution risk makes that growth uncertain.",
   "moat": "Pass. The .com registry licence runs to 2030 with presumptive renewal. A 7% .com price increase took effect; the domain base dipped then grew. Ten-year gross margin 85.5% beats peers; operating margin 64.9% beats peers.",
   "economics": "Pass. Return on assets averaged 38.7% over ten years, at the 100th percentile of peers. Customers financed the business in all ten years. Cash conversion is 1.0 over five years. No one-off gains exceed 10% of income.",
@@ -48,44 +47,6 @@
    {
     "point": "Risk of black‑box perception",
     "detail": "Filings describe data centers and registration systems in plain language, mitigating concerns that the service is opaque."
-   }
-  ],
-  "balance": [
-   {
-    "point": "Debt maturity profile",
-    "detail": "No debt matures before 2027, with a $500 million issue in 2032 and a $550 million senior note due 2027."
-   },
-   {
-    "point": "Net debt level",
-    "detail": "Net debt of $1.2 billion equals 1.5 years of five‑year average owner earnings, above the peer median of zero but within safe range."
-   },
-   {
-    "point": "Interest coverage strength",
-    "detail": "Interest coverage is 14.6 times, far above the peer median of 3.0 and the 75th percentile of 7.9."
-   },
-   {
-    "point": "Severe recession test",
-    "detail": "Even if operating income is halved, interest remains covered 7.28 times and cash plus stressed earnings repays all debt due within two years."
-   },
-   {
-    "point": "Liquidity cushion",
-    "detail": "Cash and marketable securities of $580.5 million plus one year of owner earnings ($783.5 million) exceed the $550 million senior notes due 2027."
-   },
-   {
-    "point": "Revolving credit unused",
-    "detail": "The company has $200 million undrawn borrowing capacity under a credit facility maturing in 2028, providing additional safety."
-   },
-   {
-    "point": "Covenant absence",
-    "detail": "No debt covenants or waivers are disclosed, eliminating risk of covenant breach forcing premature repayment."
-   },
-   {
-    "point": "Lease liability omission",
-    "detail": "The filings do not provide a lease liability figure despite owning or leasing data centers, leaving a gap."
-   },
-   {
-    "point": "Off‑balance‑sheet commitments",
-    "detail": "Purchase obligations and registry fees are referenced but not detailed, creating uncertainty about additional liabilities."
    }
   ],
   "valuation": [

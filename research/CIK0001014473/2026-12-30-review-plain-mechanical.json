@@ -7,69 +7,13 @@
  "note": "Plain-words retelling of Abacus Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
-  "understand": "Pass. Business model clear: .com/.net registry services sold to registrars, renewals and price increases drive profit, single segment, presumptive renewal removes material unknowns.",
   "valuation": "Fail. Share price $342 exceeds conservative value $281 by 22%; price implies 9% growth.",
   "management": "Pass. No restatements, enforcement actions, material weaknesses, or related-party transactions. CEO pay rose 53% with high returns. Buybacks $7.6B, dividends $215M, no acquisitions. Insider selling small vs buybacks.",
   "balance": "Pass. Net debt $1.2B (1.5 years owner earnings), interest covered 14.6 times, cash covers near-term maturities. Survives severe recession test.",
-  "moat": "Pass. Contractual renewal rights, root server role, and pricing power create durable advantage. Gross margin 86% average beats peer median 71%. Renewal rate 75.4%. Customer-funded model for 10 years.",
-  "economics": "Pass. Ten-year average return on assets 38.7% (100th percentile), owner earnings positive every year, cash conversion 1.0, stock pay 7.7% of earnings.",
-  "predict": "Pass. Operating income profitable all 10 years, worst revenue fall 0%, operating income trend +47%. No turnaround or spin-off. Registry agreements expire in the next few years but have presumptive renewal; ICANN could refuse renewal. Revenue growth 4.2% annually."
+  "moat": "Pass. Durable advantage proven by contractual renewal rights, root server role, and pricing power. Gross margin averages 85.5% in top percentile. Market share 4.1% grew from 3.9% and renewal rate 75.4%.",
+  "economics": "Pass. Ten-year average return on assets 38.7% (100th percentile), owner earnings positive every year, cash conversion 1.0, stock pay 7.7% of earnings."
  },
  "long": {
-  "understand": [
-   {
-    "point": "Business described",
-    "detail": "Four filing sentences explain services sold, registrar customers, why registrants pay, and main cost categories."
-   },
-   {
-    "point": "Profit drivers named",
-    "detail": "MD&A cites new registrations, renewal rates, and price increases as primary revenue drivers."
-   },
-   {
-    "point": "Single segment reported",
-    "detail": "Segment note shows one reportable segment covering all operations."
-   },
-   {
-    "point": "No critical unknowns",
-    "detail": "No outcome outside filings determines majority of revenue or ends business; registry agreements have presumptive renewal."
-   },
-   {
-    "point": "Ten-year consistency shown",
-    "detail": "Same products sold to same customers over ten years per filings; profit drivers unchanged."
-   },
-   {
-    "point": "Market share measured",
-    "detail": "Company holds 4.1% share ranking 5th among 46 filers in Standard Industrial Classification 7371, up from 3.9% five years ago."
-   },
-   {
-    "point": "Renewal rate strong",
-    "detail": "Renewal rate 75.4% in Q3 2025 versus 72.2% prior year per MD&A."
-   },
-   {
-    "point": "Pricing power evident",
-    "detail": ".com price increased 7% September 2024, .net increased 10% February 2024 per MD&A."
-   },
-   {
-    "point": "Margins lead peers",
-    "detail": "Gross margin 85.5% average versus peer median 71.3% (89th percentile); operating margin 64.9% average versus peer median -0.2% (100th percentile)."
-   },
-   {
-    "point": "Revenue growth lags peers",
-    "detail": "Ten-year revenue CAGR 4.2% versus peer median 12.8% (20th percentile)."
-   },
-   {
-    "point": "Base rate supports persistence",
-    "detail": "High margins persist due to contractual barriers and switching costs; presumptive renewal protects .com/.net dominance."
-   },
-   {
-    "point": "No contradictions found",
-    "detail": "Figures, MD&A, and risk factors align with no material discrepancies."
-   },
-   {
-    "point": "Expected value high",
-    "detail": "Over 80% probability business model persists ten years with similar economics; under 5% chance of permanent damage."
-   }
-  ],
   "valuation": [
    {
     "point": "Conservative value $281.01",
@@ -262,54 +206,22 @@
     "detail": "Record shows consistent stewardship with less than one percent probability of permanent governance damage."
    }
   ],
-  "predict": [
+  "moat": [
    {
-    "point": "Turnaround check",
-    "detail": "No turnaround or spin-off within five years identified in the filings."
+    "point": "Advantage sources listed",
+    "detail": "The filing cites presumptive renewal rights for .com/.net, operation of two root servers, the Root Zone Maintainer role, and pricing power under registry agreements."
    },
    {
-    "point": "Product concentration",
-    "detail": "No patents; revenue comes from registry agreements for .com and .net."
+    "point": "Market share measured",
+    "detail": "VeriSign holds 4.1% of the domain registry market, ranking fifth among 46 SIC 7371 filers, up from 3.9% five years earlier."
    },
    {
-    "point": "Contract renewal risk",
-    "detail": "Registry agreements have presumptive renewal per the annual report, limiting near-term expiry risk."
+    "point": "Renewal rate reported",
+    "detail": "Renewal rate for .com/.net contracts was 75.4% in the third quarter of 2025, indicating strong customer retention."
    },
    {
-    "point": "Operating income profitability",
-    "detail": "Operating income (profit from core operations) was positive in all ten years, ranking at the 100th percentile (top rank) versus peers."
-   },
-   {
-    "point": "Revenue decline resilience",
-    "detail": "Worst revenue fall from peak was zero percent, at the 55th percentile (better than half) among peers."
-   },
-   {
-    "point": "Risk factor assessment",
-    "detail": "Risk section cites AI and alternative namespaces, but operating income never turned negative unlike peer median."
-   },
-   {
-    "point": "Earning power trend",
-    "detail": "Operating income grew 47 percent over the decade, above zero but below the peer median of 99 percent."
-   },
-   {
-    "point": "Revenue growth rate",
-    "detail": "Ten-year revenue growth averaged 4.2 percent, placing the company at the 20th percentile (bottom quintile)."
-   },
-   {
-    "point": "Base rate predictability",
-    "detail": "Base rate (historical tendency for high returns to revert) applied: registry model's contractual renewals and pricing power make earnings highly predictable."
-   },
-   {
-    "point": "Expected value",
-    "detail": "Model assigns over 90 percent chance of predictable earnings ten years out and under 5 percent chance of permanent damage."
-   },
-   {
-    "point": "Contradictions check",
-    "detail": "No contradictions found between financial figures, management discussion, and risk disclosures."
-   },
-   {
-    "point": "Sector context",
-    "detail": "Payment network lens shows 75.4 percent renewal rates and 2.6 percent domain base growth supporting visibility."
+    "point": "Pricing actions taken",
+    "detail": "The company raised .com prices by 7% in September 2024 and .net prices by 10% in February 2024 without losing domain volume, which grew 2.6% in 2025."
    }
   ]
  },

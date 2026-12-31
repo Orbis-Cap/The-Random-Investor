@@ -1,287 +1,105 @@
 {
  "source": "research/CIK0001014473/2026-12-30-review.json",
- "written": "2026-12-31T08:53Z",
- "checked_by": "gemini:gemini-4-hydrogen",
- "statements": 354,
+ "written": "2026-12-31T11:26Z",
+ "checked_by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+ "statements": 383,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
  "flagged": {
-  "plain.balance.long.3": {
-   "why": "The statement says debt sat near $1.8 billion for eight years while shares fell 13.1%, whereas the figures show debt was $1.8 billion for nine years (2017 to 2025) and the 13.1% drop in diluted shares occurred over the last three years rather than eight or nine years.",
+  "plain.balance.long.2": {
+   "why": "The statement says remaining bonds wait until 2031 and 2032, but the figures and filing show a $550 million bond maturing in 2027.",
    "kind": "figures",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "6671b8d60aaebcce"
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "66f0a8e9c8a37250"
   },
-  "buffett.moat.short": {
-   "why": "The statement says fee rises came with volume up, omitting that the annual report (Item 7) shows the .com and .net domain name base fell 2% in 2024 from 172.7 million to 169.0 million in the year the fee hikes took effect before growing 2.6% in 2025.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "aab3c8a1ac84661e"
-  },
-  "buffett.moat.long.2": {
-   "why": "The statement says .com and .net fees rose while the name base grew 2.6%, omitting that the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million when those 2024 fee increases took effect before growing 2.6% in 2025.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "a81547912b1b5cd5"
-  },
-  "buffett.moat.long.6": {
-   "why": "The statement says the typical peer's gross margin was flat, which contradicts munger.moat.long.5 (a 1.8-point peer median decline) and review.moat.long.5 (a 1.8-point peer median rise), and none of the figures or filings settle which is right.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "dde59bccd8727798"
-  },
-  "buffett.economics.short": {
-   "why": "The statement says VeriSign earns 38.7% on assets as if it were its current return, whereas the figures show 38.7% is the ten-year average return on assets and the latest year (2025) is about 63.5% ($825.7 million profit on $1.3 billion assets).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "8ad0c7e094fb2696"
-  },
-  "buffett.balance.short": {
-   "why": "The statement says the $550.0 million bond due in 2027 is only nearly covered by cash alone, whereas the figures and the annual report (Item 7) show cash and marketable securities totaled $580.5 million at year-end 2025, which more than covers it.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "1e2dd6a2fbeb6553"
-  },
-  "buffett.balance.long.10": {
-   "why": "The statement says debt stayed near $1.8 billion for eight years, whereas the figures show debt at $1.8 billion for nine years from 2017 through 2025.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "1970d18d5a5e9d90"
-  },
-  "munger.moat.short": {
-   "why": "The statement says price hikes raised fees without losing volume, omitting that the annual report (Item 7) shows the .com and .net domain name base declined 2% in 2024 from 172.7 million to 169.0 million when the fees were raised before recovering 2.6% in 2025.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "0610bd473e3ee1c7"
-  },
-  "munger.moat.long.3": {
-   "why": "The statement says VeriSign raised .com and .net wholesale fees in 2024 without losing market share, which is not supported by any market-share figures in the filings or figures and omits that the annual report (Item 7) shows the domain name base fell 2% in 2024.",
+  "buffett.balance.long.9": {
+   "why": "The statement cites three quarterly reports filed in April, July, and October 2026, but the provided passages only include 8-K filings through 2024 and the 2025 annual report; no 2026 quarterly reports are in the passages.",
    "kind": "unsupported",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "919af760996ea2ed"
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "d7c587b759422e29"
   },
-  "munger.moat.long.5": {
-   "why": "The statement says the peer median gross margin declined 1.8 points, which contradicts buffett.moat.long.6 (flat) and review.moat.long.5 (a 1.8-point rise), and none of the figures or filings settle which is right.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "c9363d8cab89be67"
-  },
-  "munger.economics.short": {
-   "why": "The statement gives a 38.7% return on assets without calling it an average, whereas the figures show 38.7% is the ten-year average rather than the 2025 figure (about 63.5%).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "a426791b2e448f51"
-  },
-  "mechanical.moat.short": {
-   "why": "The statement cites a 4.1% market share growing from 3.9% in the context of VeriSign's domain registry moat, whereas the business description states VeriSign is the sole registry operator for .com and .net and review.moat.long.8 shows the 4.1% share is from a broad software-services group (SIC 7371) rather than the domain registry market.",
-   "kind": "company",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "689fe3710670cc8c"
-  },
-  "mechanical.moat.long.1": {
-   "why": "The statement says VeriSign holds 4.1% of the domain registry market among 46 SIC 7371 filers, whereas the business description shows VeriSign is the sole operator of .com and .net and review.moat.long.8 notes that SIC 7371 is a broad software-services group rather than the domain registry market.",
-   "kind": "company",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "997412ff82e7c6e3"
-  },
-  "mechanical.moat.long.3": {
-   "why": "The statement says the 2024 .com and .net price rises happened without losing domain volume, whereas the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million before growing 2.6% in 2025.",
+  "buffett.balance.long.11": {
+   "why": "The statement says payouts came from earnings rather than borrowing or issuing stock, but the figures show five-year payouts of $4.99 billion exceeded five-year owner earnings of $3.92 billion, with the difference funded by drawing down cash from $1.2 billion to $580.5 million.",
    "kind": "one-sided",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "3ad2a50d7466234c"
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "e1e65de9a757478f"
   },
-  "mechanical.economics.short": {
-   "why": "The statement presents 38.7% as VeriSign's return on assets without calling it an average, whereas the figures show 38.7% is the ten-year average and the 2025 return on assets is about 63.5%.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "08003b62517f2b68"
-  },
-  "mechanical.economics.long.1": {
-   "why": "The statement cites a 38.7% return on assets without stating it is an average, whereas the figures show 38.7% is the ten-year average rather than the latest year's return.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "97596f638effc404"
-  },
-  "mechanical.economics.long.6": {
-   "why": "The statement says buybacks and dividends were funded entirely by owner earnings, whereas the figures show five-year payouts were $4,994.5 million against five-year owner earnings of only $3,917.5 million, requiring over $1.07 billion from cash on hand.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "cea365771fea736e"
-  },
-  "mechanical.balance.long.9": {
-   "why": "The statement says a year and a half of cash earnings clears the entire debt stack, whereas the figures show 1.5 years of five-year average owner earnings only equals net debt ($1.2 billion) and total debt is $1.8 billion (about 2.3 years of five-year average owner earnings).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "d08c5d93e34b0c58"
-  },
-  "review.moat.short": {
-   "why": "The statement says Abacus Bot cited an older .com fee, whereas none of Abacus Bot's statements (mechanical.moat.short through mechanical.balance.long.11) mention $9.59 or any older .com fee.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "2f57f3759380f946"
-  },
-  "review.moat.long.2": {
-   "why": "The statement pairs the 2024 fee increases to $10.26 and $10.91 with the domain base growing 2.6%, omitting that the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million before growing 2.6% in 2025.",
+  "munger.balance.long.0": {
+   "why": "The statement lists only the 2027 and 2032 maturities, omitting the $750 million bond due in 2031 shown in the figures and filing.",
    "kind": "one-sided",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "af4897801f509991"
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "155c0f2024b3308e"
   },
-  "review.moat.long.5": {
-   "why": "The statement says the peer median gross margin rose 1.8 points, which contradicts munger.moat.long.5 (a 1.8-point decline) and buffett.moat.long.6 (flat), and none of the figures or filings settle which is right.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "2d0b4728642c7356"
-  },
-  "review.moat.long.8": {
-   "why": "The statement says Abacus Bot cited the older $9.59 .com fee, whereas none of Abacus Bot's statements (mechanical.moat.short through mechanical.balance.long.11) cite $9.59 or any older .com fee.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "699485bfd11b5957"
-  },
-  "review.economics.long.7": {
-   "why": "The statement says VeriSign had capitalized software of $0.9 million in 2025, whereas the annual report (Note 9) shows that $0.9 million is capitalized stock-based compensation rather than capitalized software.",
+  "buffett.moat.long.3": {
+   "why": "The statement says both .com and .net price increases were 'within 7% caps,' but the .net Registry Agreement allows up to 10% yearly increases per the annual report.",
    "kind": "company",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "4990c497014d0e1d"
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "a133dea6da2024a8"
   },
-  "review.economics.long.11": {
-   "why": "The statement says Abacus Bot assigns over 90% odds that returns persist with all five test steps satisfied, which appears nowhere in Abacus Bot's statements (mechanical.economics.short through mechanical.economics.long.10), the figures, or the filings.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "cd276b4ca4fa38e6"
-  },
-  "review.balance.long.8": {
-   "why": "The statement says Warren Bot compares the debt to a modest mortgage and Munger Bot stresses downside refinancing checks and absent pension risk, whereas the mortgage comparison is in plain.balance.short rather than Warren Bot's statements and Munger Bot's statements (munger.balance.short through munger.balance.long.8) mention neither refinancing checks nor pension risk.",
-   "kind": "another bot",
-   "by": "gemini:gemini-4-hydrogen",
-   "sha": "078a60523097133e"
-  },
-  "buffett.understand.long.1": {
-   "why": "It says VeriSign charges a $10.26 fee each time a domain name is registered or renewed, whereas Annual Report Item 7 shows $10.26 is only the annual wholesale fee for .com registrations, while .net costs $10.91.",
-   "kind": "company",
-   "by": "gemini:gemini-4-helium",
-   "sha": "bfe051df440b5f03"
-  },
-  "buffett.management.long.7": {
-   "why": "It pairs the three-year 13% share count drop with owner earnings rising from $472 million to $834 million, which makes it read like a three-year rise; the figures show $472.2 million was 2016 owner earnings (ten years of figures), whereas over the last three years (2022 to 2025) owner earnings rose from $693.3 million to $834.1 million.",
+  "buffett.moat.long.5": {
+   "why": "The statement says the ten-year average gross margin is 86.0%, but the figures show 85.5%.",
    "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "5a1fa62add643354"
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "7de2384432e1608d"
   },
-  "munger.management.long.0": {
-   "why": "It claims no related-party transactions occurred in ten years, whereas the 2026 Proxy Statement only confirms there were no reportable related-party transactions above $120,000 since January 1, 2025.",
-   "kind": "company",
-   "by": "gemini:gemini-4-helium",
-   "sha": "ee819841ba086f36"
-  },
-  "munger.predict.long.10": {
-   "why": "It says the filings do not disclose management equity ownership or performance-based compensation, contradicting the 2026 Proxy Statement (which lists ownership for all executives and directors, including 389,602 shares for the CEO and 509,395 as a group, plus PSUs tied to operating income growth and relative TSR) and munger.management.long.7 and munger.management.long.8.",
-   "kind": "company",
-   "by": "gemini:gemini-4-helium",
-   "sha": "6fd35ceb1137590a"
-  },
-  "munger.predict.long.11": {
-   "why": "It says no significant debt is reported, contradicting the figures and Annual Report Item 7 showing $1.8 billion in total debt ($550.0 million due 2027, $750.0 million due 2031, $500.0 million due 2032) and $1.2 billion in net debt (also contradicting munger.balance.long.1).",
+  "buffett.moat.long.7": {
+   "why": "The statement says the ten-year average operating margin is 65.0%, but the figures show 64.9%.",
    "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "92c6b28e3a4e8a5c"
-  },
-  "mechanical.management.short": {
-   "why": "It states buybacks of $7.6 billion, whereas the ten years of buybacks in the figures (2016–2025) sum to roughly $8.2 billion (2017–2025 alone is $7.5 billion, omitting 2016's $662.5 million), which review.management.long.6 also flags as understated.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "68cc1775e95157a2"
-  },
-  "mechanical.predict.short": {
-   "why": "It claims there is no contract expiry risk, whereas Annual Report Item 1A explicitly warns that the .com and .net agreements expire on November 30, 2030 and June 30, 2029 and that ICANN could refuse renewal under prescribed circumstances (so presumptive renewal reduces expiry risk rather than eliminating it).",
-   "kind": "company",
-   "by": "gemini:gemini-4-helium",
-   "sha": "59c670d1c99bdf67"
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "137dc9e6d131da03"
   },
   "mechanical.predict.long.1": {
-   "why": "It asserts no single product exceeds 50% of revenue because revenue comes from .com and .net, but the filings do not disclose separate revenue figures for .com versus .net to support that claim.",
-   "kind": "unsupported",
-   "by": "gemini:gemini-4-helium",
-   "sha": "6b211ac03993cb59"
+   "why": "The statement says 'No patents,' but the annual report's Intellectual Property section states: 'We have been issued numerous patents.'",
+   "kind": "company",
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "c953d32dc92f4eac"
   },
-  "review.valuation.long.3": {
-   "why": "It says the assumed 6.5% ten-year growth rate is lower than the company's own ten-year growth, whereas the price test and figures show 6.5% equals the company's own ten-year owner earnings growth (6.52%) and is lower than the competitors' median of 7.1%.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "9344e191eb4072ff"
+  "mechanical.understand.long.5": {
+   "why": "The statement claims VeriSign holds 4.1% market share ranking 5th among 46 filers in SIC 7371, up from 3.9% five years ago, but none of the figures, business description, filing passages, or other statements contain this market share data or SIC classification.",
+   "kind": "unsupported",
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "c668f7aeede36d05"
+  },
+  "mechanical.understand.long.8": {
+   "why": "The statement gives peer comparison percentiles (gross margin 85.5% vs peer median 71.3% at 89th percentile; operating margin 64.9% vs peer median -0.2% at 100th percentile) that do not appear in the figures, business description, filing passages, or other statements.",
+   "kind": "unsupported",
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "6a3572fe95e96e6a"
+  },
+  "mechanical.understand.long.9": {
+   "why": "The statement claims ten-year revenue growth of 4.2% versus a peer median of 12.8% at the 20th percentile, but the provided figures and passages contain no competitor revenue growth data or percentile rankings.",
+   "kind": "unsupported",
+   "by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+   "sha": "872c5ac808d8dd2a"
   }
  },
  "rewrite": {
-  "plain.balance": [
-   "Borrowing flat, shares shrinking: Debt sat near $1.8 billion for eight years while shares fell 13.1%, buying back the business without reaching for a credit card. -> The statement says debt sat near $1.8 billion for eight years while shares fell 13.1%, whereas the figures show debt was $1.8 billion for nine years (2017 to 2025) and the 13.1% drop in diluted shares occurred over the last three years rather than eight or nine years."
-  ],
-  "buffett.moat": [
-   "Pass. The moat is the exclusive .com registry contract, deepened by a network effect of 173.5 million names. Pricing power shown by fee rises with volume up. Contract runs to 2030 with presumptive ren -> The statement says fee rises came with volume up, omitting that the annual report (Item 7) shows the .com and .net domain name base fell 2% in 2024 from 172.7 million to 169.0 million in the year the fee hikes took effect before growing 2.6% in 2025.",
-   "Pricing power shown: The .com fee rose from $9.59 to $10.26 and the .net fee from $9.92 to $10.91 while the name base grew 2.6%. -> The statement says .com and .net fees rose while the name base grew 2.6%, omitting that the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million when those 2024 fee increases took effect before growing 2.6% in 2025.",
-   "Margin widening: The latest year's gross margin sits 2.6 points above its own ten-year average while the typical peer's margin was flat. -> The statement says the typical peer's gross margin was flat, which contradicts munger.moat.long.5 (a 1.8-point peer median decline) and review.moat.long.5 (a 1.8-point peer median rise), and none of the figures or filings settle which is right."
-  ],
-  "buffett.economics": [
-   "Pass. VeriSign earns 38.7% on assets, best of peers, with owner earnings positive every year and nearly equal to reported profit. Customers fund the business, so owners' capital has been returned. -> The statement says VeriSign earns 38.7% on assets as if it were its current return, whereas the figures show 38.7% is the ten-year average return on assets and the latest year (2025) is about 63.5% ($825.7 million profit on $1.3 billion assets)."
-  ],
-  "buffett.balance": [
-   "Pass. Net debt is 1.5 years of owner earnings; halve profit and interest is still covered seven times. The only bond due within two years is nearly covered by cash alone. -> The statement says the $550.0 million bond due in 2027 is only nearly covered by cash alone, whereas the figures and the annual report (Item 7) show cash and marketable securities totaled $580.5 million at year-end 2025, which more than covers it.",
-   "Leverage assessment: Debt has stayed near $1.8 bn for eight years while owner earnings grew, so returns are not bought with leverage. -> The statement says debt stayed near $1.8 billion for eight years, whereas the figures show debt at $1.8 billion for nine years from 2017 through 2025."
-  ],
-  "munger.moat": [
-   "Pass. The .com registry licence runs to 2030 with presumptive renewal, protecting revenue. Price hikes raised fees without losing volume. Margin far above peers. -> The statement says price hikes raised fees without losing volume, omitting that the annual report (Item 7) shows the .com and .net domain name base declined 2% in 2024 from 172.7 million to 169.0 million when the fees were raised before recovering 2.6% in 2025.",
-   "Price increase ability: VeriSign raised the .com wholesale fee from $9.59 to $10.26 in September 2024 and .net from $9.92 to $10.91 in February 2024 without losing market share. -> The statement says VeriSign raised .com and .net wholesale fees in 2024 without losing market share, which is not supported by any market-share figures in the filings or figures and omits that the annual report (Item 7) shows the domain name base fell 2% in 2024.",
-   "Margin improvement: The latest gross margin exceeds the ten‑year average by 2.6 percentage points, outperforming the peer median decline of 1.8 points, showing continued advantage. -> The statement says the peer median gross margin declined 1.8 points, which contradicts buffett.moat.long.6 (flat) and review.moat.long.5 (a 1.8-point rise), and none of the figures or filings settle which is right."
-  ],
-  "munger.economics": [
-   "Pass. 38.7% return on assets at 100th percentile, customer-funded with zero years below peer median, cash conversion 1.0, no one-off gains. -> The statement gives a 38.7% return on assets without calling it an average, whereas the figures show 38.7% is the ten-year average rather than the 2025 figure (about 63.5%)."
-  ],
   "mechanical.moat": [
    "Pass. Durable advantage proven by contractual renewal rights, root server role, and pricing power. Gross margin averages 85.5% in top percentile. Market share 4.1% grew from 3.9% and renewal rate 75.4 -> The statement cites a 4.1% market share growing from 3.9% in the context of VeriSign's domain registry moat, whereas the business description states VeriSign is the sole registry operator for .com and .net and review.moat.long.8 shows the 4.1% share is from a broad software-services group (SIC 7371) rather than the domain registry market.",
    "Market share measured: VeriSign holds 4.1% of the domain registry market, ranking fifth among 46 SIC 7371 filers, up from 3.9% five years earlier. -> The statement says VeriSign holds 4.1% of the domain registry market among 46 SIC 7371 filers, whereas the business description shows VeriSign is the sole operator of .com and .net and review.moat.long.8 notes that SIC 7371 is a broad software-services group rather than the domain registry market.",
    "Pricing actions taken: The company raised .com prices by 7% in September 2024 and .net prices by 10% in February 2024 without losing domain volume, which grew 2.6% in 2025. -> The statement says the 2024 .com and .net price rises happened without losing domain volume, whereas the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million before growing 2.6% in 2025."
   ],
-  "mechanical.economics": [
-   "Pass. Return on assets 38.7% (100th percentile), owner earnings always positive, cash conversion 1.0, stock pay 7.7% of earnings. -> The statement presents 38.7% as VeriSign's return on assets without calling it an average, whereas the figures show 38.7% is the ten-year average and the 2025 return on assets is about 63.5%.",
-   "Return on assets vs peers: return on assets 38.7% at 100th percentile versus peer 75th percentile 1.6%. -> The statement cites a 38.7% return on assets without stating it is an average, whereas the figures show 38.7% is the ten-year average rather than the latest year's return.",
-   "Buybacks funded by earnings: Buybacks and dividends funded entirely by owner earnings; none funded by debt. -> The statement says buybacks and dividends were funded entirely by owner earnings, whereas the figures show five-year payouts were $4,994.5 million against five-year owner earnings of only $3,917.5 million, requiring over $1.07 billion from cash on hand."
+  "plain.balance": [
+   "Long-dated, quiet debt ladder: Remaining bonds wait until 2031 and 2032, an unused $200.0 million credit line runs to 2028, and no lender rules are strained. -> The statement says remaining bonds wait until 2031 and 2032, but the figures and filing show a $550 million bond maturing in 2027."
   ],
-  "mechanical.balance": [
-   "Base rate exception applies: Leverage typically kills companies in recessions, but here a year and a half of cash earnings clears the entire debt stack. -> The statement says a year and a half of cash earnings clears the entire debt stack, whereas the figures show 1.5 years of five-year average owner earnings only equals net debt ($1.2 billion) and total debt is $1.8 billion (about 2.3 years of five-year average owner earnings)."
+  "buffett.balance": [
+   "No signs of financial distress: The annual report and three quarterly reports filed in April, July, and October 2026 show no going-concern warnings, no covenant breaches or waivers, and no current-rep -> The statement cites three quarterly reports filed in April, July, and October 2026, but the provided passages only include 8-K filings through 2024 and the 2025 annual report; no 2026 quarterly reports are in the passages.",
+   "Earnings growth funded payouts: Total debt has stayed near $1.8 billion for nine straight years while owner earnings climbed, and diluted shares fell 13.1% over three years, showing payouts came from  -> The statement says payouts came from earnings rather than borrowing or issuing stock, but the figures show five-year payouts of $4.99 billion exceeded five-year owner earnings of $3.92 billion, with the difference funded by drawing down cash from $1.2 billion to $580.5 million."
   ],
-  "review.moat": [
-   "Pass. All three agree VeriSign holds a durable advantage built on its exclusive .com licence through November 2030. Network effects across 173.5 million names, disclosed price rises, and rising renewa -> The statement says Abacus Bot cited an older .com fee, whereas none of Abacus Bot's statements (mechanical.moat.short through mechanical.balance.long.11) mention $9.59 or any older .com fee.",
-   "Pricing power and renewal proof: Disclosed fee increases lifted wholesale prices to $10.26 for .com and $10.91 for .net, while renewal rates rose from 72.2% to 75.4% and the domain base grew 2.6%. -> The statement pairs the 2024 fee increases to $10.26 and $10.91 with the domain base growing 2.6%, omitting that the annual report (Item 7) shows the domain name base fell 2% in 2024 from 172.7 million to 169.0 million before growing 2.6% in 2025.",
-   "Margins rose above long-term average: Gross margin rose 2.6 percentage points relative to its ten-year average, versus a 1.8-point peer median rise, a 3.4-point rise at the stronger quartile, and a 0. -> The statement says the peer median gross margin rose 1.8 points, which contradicts munger.moat.long.5 (a 1.8-point decline) and buffett.moat.long.6 (flat), and none of the figures or filings settle which is right.",
-   "Two slips by Abacus Bot: Abacus Bot cited the older $9.59 .com fee and treated fifth place with 4.1% share in a broad software-services group as direct scale proof, unlike Warren Bot and Munger Bot. -> The statement says Abacus Bot cited the older $9.59 .com fee, whereas none of Abacus Bot's statements (mechanical.moat.short through mechanical.balance.long.11) cite $9.59 or any older .com fee."
+  "munger.balance": [
+   "Debt maturity profile: No debt matures before 2027, with a $500 million issue in 2032 and a $550 million senior note due 2027. -> The statement lists only the 2027 and 2032 maturities, omitting the $750 million bond due in 2031 shown in the figures and filing."
   ],
-  "review.economics": [
-   "Low capital intensity confirmed: Capital expenditure of $22.8 million in 2025 and capitalized software of $0.9 million confirm a capital-light registry model. -> The statement says VeriSign had capitalized software of $0.9 million in 2025, whereas the annual report (Note 9) shows that $0.9 million is capitalized stock-based compensation rather than capitalized software.",
-   "High persistence odds assessed: Abacus Bot assigns over 90% odds that the returns persist, with all five test steps satisfied. -> The statement says Abacus Bot assigns over 90% odds that returns persist with all five test steps satisfied, which appears nowhere in Abacus Bot's statements (mechanical.economics.short through mechanical.economics.long.10), the figures, or the filings."
-  ],
-  "review.balance": [
-   "Omitted quartiles and closing angles: Abacus Bot omitted peer quartiles for net debt and interest cover; Warren Bot compares the debt to a modest mortgage, while Munger Bot stresses downside refinanci -> The statement says Warren Bot compares the debt to a modest mortgage and Munger Bot stresses downside refinancing checks and absent pension risk, whereas the mortgage comparison is in plain.balance.short rather than Warren Bot's statements and Munger Bot's statements (munger.balance.short through munger.balance.long.8) mention neither refinancing checks nor pension risk."
-  ],
-  "buffett.understand": [
-   "Simple revenue source: It charges a $10.26 fee each time a domain name is registered or renewed, generating recurring cash flow. -> It says VeriSign charges a $10.26 fee each time a domain name is registered or renewed, whereas Annual Report Item 7 shows $10.26 is only the annual wholesale fee for .com registrations, while .net costs $10.91."
-  ],
-  "buffett.management": [
-   "Capital allocation owner-like: Share count fell 13% in three years while owner earnings rose from $472 million to $834 million; no sign of the institutional imperative. -> It pairs the three-year 13% share count drop with owner earnings rising from $472 million to $834 million, which makes it read like a three-year rise; the figures show $472.2 million was 2016 owner earnings (ten years of figures), whereas over the last three years (2022 to 2025) owner earnings rose from $693.3 million to $834.1 million."
-  ],
-  "munger.management": [
-   "Clean financial record: No restatements, SEC actions, material weaknesses, or related-party transactions in ten years. -> It claims no related-party transactions occurred in ten years, whereas the 2026 Proxy Statement only confirms there were no reportable related-party transactions above $120,000 since January 1, 2025."
-  ],
-  "munger.predict": [
-   "Management incentive opacity: The filings do not disclose management equity ownership or performance‑based compensation, leaving incentive alignment unclear. -> It says the filings do not disclose management equity ownership or performance-based compensation, contradicting the 2026 Proxy Statement (which lists ownership for all executives and directors, including 389,602 shares for the CEO and 509,395 as a group, plus PSUs tied to operating income growth and relative TSR) and munger.management.long.7 and munger.management.long.8.",
-   "Debt position minimal: No significant debt is reported, and cash balances are ample, making debt‑driven failure unlikely. -> It says no significant debt is reported, contradicting the figures and Annual Report Item 7 showing $1.8 billion in total debt ($550.0 million due 2027, $750.0 million due 2031, $500.0 million due 2032) and $1.2 billion in net debt (also contradicting munger.balance.long.1)."
-  ],
-  "mechanical.management": [
-   "Pass. No restatements, enforcement actions, material weaknesses, or related-party transactions. CEO pay rose 53% while return on assets high. Buybacks $7.6B, dividends $215M, no acquisitions. -> It states buybacks of $7.6 billion, whereas the ten years of buybacks in the figures (2016–2025) sum to roughly $8.2 billion (2017–2025 alone is $7.5 billion, omitting 2016's $662.5 million), which review.management.long.6 also flags as understated."
+  "buffett.moat": [
+   "Wholesale fees and renewals: VeriSign lifted its .com fee from $9.59 to $10.26 on September 1, 2024, and .net from $9.92 to $10.91 on February 1, 2024, within 7% caps; third-quarter 2025 renewal rates -> The statement says both .com and .net price increases were 'within 7% caps,' but the .net Registry Agreement allows up to 10% yearly increases per the annual report.",
+   "Superior gross profit margin: VeriSign's ten-year average gross margin, sales left after direct costs, is 86.0%, or 85.5 cents per dollar, at the 89th percentile of 19 peers versus a 71.0% median, 49. -> The statement says the ten-year average gross margin is 86.0%, but the figures show 85.5%.",
+   "High operating profit margin: For context, ten-year average operating margin, profit before interest and taxes, is 65.0%, placing VeriSign at the 100th percentile of 20 peers compared with a -0.2% med -> The statement says the ten-year average operating margin is 65.0%, but the figures show 64.9%."
   ],
   "mechanical.predict": [
-   "Pass. Operating income profitable all 10 years, worst revenue fall 0%, operating income trend +47%. No turnaround, spin-off, or contract expiry risk. -> It claims there is no contract expiry risk, whereas Annual Report Item 1A explicitly warns that the .com and .net agreements expire on November 30, 2030 and June 30, 2029 and that ICANN could refuse renewal under prescribed circumstances (so presumptive renewal reduces expiry risk rather than eliminating it).",
-   "No single product over 50% revenue: Revenue comes from registry agreements for .com and .net, not a single patented product. -> It asserts no single product exceeds 50% of revenue because revenue comes from .com and .net, but the filings do not disclose separate revenue figures for .com versus .net to support that claim."
+   "Product concentration: No patents; revenue comes from registry agreements for .com and .net. -> The statement says 'No patents,' but the annual report's Intellectual Property section states: 'We have been issued numerous patents.'"
   ],
-  "review.valuation": [
-   "Growth assumption realism: The 6.5% ten‑year growth rate is lower than the company’s own ten‑year growth but higher than the modest historic revenue increase and ignores AI‑related demand risk. -> It says the assumed 6.5% ten-year growth rate is lower than the company's own ten-year growth, whereas the price test and figures show 6.5% equals the company's own ten-year owner earnings growth (6.52%) and is lower than the competitors' median of 7.1%."
+  "mechanical.understand": [
+   "Market share measured: Company holds 4.1% share ranking 5th among 46 filers in Standard Industrial Classification 7371, up from 3.9% five years ago. -> The statement claims VeriSign holds 4.1% market share ranking 5th among 46 filers in SIC 7371, up from 3.9% five years ago, but none of the figures, business description, filing passages, or other statements contain this market share data or SIC classification.",
+   "Margins lead peers: Gross margin 85.5% average versus peer median 71.3% (89th percentile); operating margin 64.9% average versus peer median -0.2% (100th percentile). -> The statement gives peer comparison percentiles (gross margin 85.5% vs peer median 71.3% at 89th percentile; operating margin 64.9% vs peer median -0.2% at 100th percentile) that do not appear in the figures, business description, filing passages, or other statements.",
+   "Revenue growth lags peers: Ten-year revenue yearly growth rate 4.2% versus peer median 12.8% (20th percentile). -> The statement claims ten-year revenue growth of 4.2% versus a peer median of 12.8% at the 20th percentile, but the provided figures and passages contain no competitor revenue growth data or percentile rankings."
   ]
  },
  "checked": {
@@ -303,58 +121,6 @@
   "plain.predict.long.2": "4824dd3861c67999",
   "plain.predict.long.3": "15de74266457876a",
   "plain.predict.long.4": "3d90e27840844d29",
-  "buffett.understand.short": "bcbaf249321d1e11",
-  "buffett.understand.long.0": "a3797175558f667a",
-  "buffett.understand.long.1": "bfe051df440b5f03",
-  "buffett.understand.long.2": "77d72165ab637cb8",
-  "buffett.understand.long.3": "282386e2fe256540",
-  "buffett.understand.long.4": "a9f7863c9a737459",
-  "buffett.understand.long.5": "23aad1ef9ac5dc5d",
-  "buffett.understand.long.6": "a86818f2d973b47e",
-  "buffett.understand.long.7": "fd4ac581d11935be",
-  "buffett.understand.long.8": "dae2b3b185bc71e1",
-  "buffett.moat.short": "aab3c8a1ac84661e",
-  "buffett.moat.long.0": "c204cdcbeacf6152",
-  "buffett.moat.long.1": "4fc130c60288b714",
-  "buffett.moat.long.2": "a81547912b1b5cd5",
-  "buffett.moat.long.3": "e8eae10c5e5d657a",
-  "buffett.moat.long.4": "c5db5c58f4e6de23",
-  "buffett.moat.long.5": "3eefdb7b331655c7",
-  "buffett.moat.long.6": "dde59bccd8727798",
-  "buffett.moat.long.7": "25d426fd3e380344",
-  "buffett.moat.long.8": "caeb5a7f447e516f",
-  "buffett.economics.short": "8ad0c7e094fb2696",
-  "buffett.economics.long.0": "c125bc809fecb2af",
-  "buffett.economics.long.1": "fd7593adf7005a03",
-  "buffett.economics.long.2": "cafe5c79a18bc20f",
-  "buffett.economics.long.3": "80d5ca4506be75a8",
-  "buffett.economics.long.4": "544058269131b70a",
-  "buffett.economics.long.5": "a0a44797b9cf7fbb",
-  "buffett.economics.long.6": "dfd1c0a1fe64bf10",
-  "buffett.economics.long.7": "c41e02a56bc9c97d",
-  "buffett.management.short": "942bcd85a5e7bffc",
-  "buffett.management.long.0": "4d55445ee5314128",
-  "buffett.management.long.1": "e8fd30f170cda66c",
-  "buffett.management.long.2": "32d6b22cdac9c5fe",
-  "buffett.management.long.3": "e0fc6f05f864636b",
-  "buffett.management.long.4": "fe7a95b120bacfb2",
-  "buffett.management.long.5": "0db254e96c66992b",
-  "buffett.management.long.6": "5d09e27dd834f416",
-  "buffett.management.long.7": "5a1fa62add643354",
-  "buffett.management.long.8": "76399d86f1187565",
-  "buffett.balance.short": "1e2dd6a2fbeb6553",
-  "buffett.balance.long.0": "d94bec02c78f0e1e",
-  "buffett.balance.long.1": "24de04043c9c6735",
-  "buffett.balance.long.2": "f10361bf6ccfe3d2",
-  "buffett.balance.long.3": "a896ae86e5c7a37e",
-  "buffett.balance.long.4": "ae882b73dcbf74ff",
-  "buffett.balance.long.5": "a61e1065e76df948",
-  "buffett.balance.long.6": "5067849fffa589ed",
-  "buffett.balance.long.7": "6729aa8b6885316b",
-  "buffett.balance.long.8": "ddfc85e2a734a053",
-  "buffett.balance.long.9": "14b38c30c98dacce",
-  "buffett.balance.long.10": "1970d18d5a5e9d90",
-  "buffett.balance.long.11": "5f87203f4cd0ad33",
   "buffett.predict.short": "15c20946a6d2f3c1",
   "buffett.predict.long.0": "c8c52ed3c0a869b5",
   "buffett.predict.long.1": "cf5ebcc0899f32aa",
@@ -387,41 +153,6 @@
   "munger.understand.long.5": "c8cf6773a0b1a4ac",
   "munger.understand.long.6": "5d0fc9f6c65c61d5",
   "munger.understand.long.7": "c3e55bef5c281ca6",
-  "munger.moat.short": "0610bd473e3ee1c7",
-  "munger.moat.long.0": "034ba1b9a4fb384c",
-  "munger.moat.long.1": "be08b1e0765c40fd",
-  "munger.moat.long.2": "1ffc0ccd2832d18d",
-  "munger.moat.long.3": "919af760996ea2ed",
-  "munger.moat.long.4": "0c67af746bf1a275",
-  "munger.moat.long.5": "c9363d8cab89be67",
-  "munger.moat.long.6": "fa26983f675eba31",
-  "munger.moat.long.7": "56af805d748455b8",
-  "munger.moat.long.8": "94ee07395b887c64",
-  "munger.economics.short": "a426791b2e448f51",
-  "munger.economics.long.0": "415fb7728f45668a",
-  "munger.economics.long.1": "981566351766ed7a",
-  "munger.economics.long.2": "75eaf667b8c6a3d2",
-  "munger.economics.long.3": "c81da41a1ba8767d",
-  "munger.economics.long.4": "e24b3af2954004c7",
-  "munger.economics.long.5": "cd76029be09027fd",
-  "munger.economics.long.6": "6be46b27c136c2f4",
-  "munger.economics.long.7": "dba44c7d285f6f83",
-  "munger.economics.long.8": "3db38d24cf5e4643",
-  "munger.economics.long.9": "b1baa9845937d9ad",
-  "munger.management.short": "55737911e10dc394",
-  "munger.management.long.0": "ee819841ba086f36",
-  "munger.management.long.1": "92b6e65f621cf0c7",
-  "munger.management.long.2": "9f9ed1d814d748a3",
-  "munger.management.long.3": "2627db232bc4a52c",
-  "munger.management.long.4": "d3f429aa96c8673e",
-  "munger.management.long.5": "c006708bcdc25526",
-  "munger.management.long.6": "ec6030d31038a0ed",
-  "munger.management.long.7": "5a8a0fef53937608",
-  "munger.management.long.8": "977e5d2842a4b119",
-  "munger.management.long.9": "89459ef1f2654173",
-  "munger.management.long.10": "8bd7e176fd070d6c",
-  "munger.management.long.11": "cf9624e35bcd415c",
-  "munger.management.long.12": "1b65708e43a59c3d",
   "munger.balance.short": "9aadc77004e9a4d6",
   "munger.balance.long.0": "155c0f2024b3308e",
   "munger.balance.long.1": "c9a7acfa178cd19e",
@@ -432,21 +163,6 @@
   "munger.balance.long.6": "36e8b506a9b1d8eb",
   "munger.balance.long.7": "b71c97526d63c0f7",
   "munger.balance.long.8": "d1d3bb1b996eeefc",
-  "munger.predict.short": "4eed6d28d8908f99",
-  "munger.predict.long.0": "5ac3450ae4494b23",
-  "munger.predict.long.1": "87926930d8e9d4e6",
-  "munger.predict.long.2": "3856e4ca4896528d",
-  "munger.predict.long.3": "28eca9e2216d1e39",
-  "munger.predict.long.4": "32427ecf64c2b652",
-  "munger.predict.long.5": "9d077b1ecc15122a",
-  "munger.predict.long.6": "d8b7d132e6411dce",
-  "munger.predict.long.7": "008688f048572c25",
-  "munger.predict.long.8": "1662beb39e2cae93",
-  "munger.predict.long.9": "44675ef3fabdffa5",
-  "munger.predict.long.10": "6fd35ceb1137590a",
-  "munger.predict.long.11": "92c6b28e3a4e8a5c",
-  "munger.predict.long.12": "48c5e9895d95fb0a",
-  "munger.predict.long.13": "3f0b5d6d7017badd",
   "munger.valuation.short": "ab4aa64c488aa6a0",
   "munger.valuation.long.0": "83bae2ad56708216",
   "munger.valuation.long.1": "cf8c4ebdf35f53f2",
@@ -476,54 +192,6 @@
   "mechanical.moat.long.1": "997412ff82e7c6e3",
   "mechanical.moat.long.2": "930d060e82c8d6b3",
   "mechanical.moat.long.3": "3ad2a50d7466234c",
-  "mechanical.economics.short": "08003b62517f2b68",
-  "mechanical.economics.long.0": "5936cad9c25faf39",
-  "mechanical.economics.long.1": "97596f638effc404",
-  "mechanical.economics.long.2": "54e250ab4090bc11",
-  "mechanical.economics.long.3": "9d6a88f0c0a88dd5",
-  "mechanical.economics.long.4": "d5cda6a8a4506c38",
-  "mechanical.economics.long.5": "e5b35a3cc2e5826e",
-  "mechanical.economics.long.6": "cea365771fea736e",
-  "mechanical.economics.long.7": "11c4e3c777861a09",
-  "mechanical.economics.long.8": "26c2c24a28dd7b94",
-  "mechanical.economics.long.9": "97d690af457df1ef",
-  "mechanical.economics.long.10": "0b17c67c9db2aee8",
-  "mechanical.management.short": "68cc1775e95157a2",
-  "mechanical.management.long.0": "90d609efd894fa95",
-  "mechanical.management.long.1": "dbe71570ac25b273",
-  "mechanical.management.long.2": "30158e2039cda2e9",
-  "mechanical.management.long.3": "82111b2a8375efb0",
-  "mechanical.management.long.4": "43ba740d22422966",
-  "mechanical.management.long.5": "0033fe372f858cdf",
-  "mechanical.management.long.6": "02da9082585f0087",
-  "mechanical.management.long.7": "7eceb53cb015bd63",
-  "mechanical.management.long.8": "ed30e581067e43bc",
-  "mechanical.management.long.9": "0ebd033ede4b2336",
-  "mechanical.balance.short": "50e6933e043c375c",
-  "mechanical.balance.long.0": "45e34bf511a15c6a",
-  "mechanical.balance.long.1": "ffa05b08ad05b14c",
-  "mechanical.balance.long.2": "ee65ce26445b7a0e",
-  "mechanical.balance.long.3": "cbf31fb14edf1d15",
-  "mechanical.balance.long.4": "ab2b2a270c39c4a4",
-  "mechanical.balance.long.5": "bd0981759b01f907",
-  "mechanical.balance.long.6": "d5c3328cbeeb74a7",
-  "mechanical.balance.long.7": "20478d0cd78245a5",
-  "mechanical.balance.long.8": "76361957fe7cb6cb",
-  "mechanical.balance.long.9": "d08c5d93e34b0c58",
-  "mechanical.balance.long.10": "c37e60fbed323992",
-  "mechanical.balance.long.11": "7536a59eb6ff0a12",
-  "mechanical.predict.short": "59c670d1c99bdf67",
-  "mechanical.predict.long.0": "2dfb9aba7368699f",
-  "mechanical.predict.long.1": "6b211ac03993cb59",
-  "mechanical.predict.long.2": "06d26517264272e0",
-  "mechanical.predict.long.3": "2c748dcd377a9611",
-  "mechanical.predict.long.4": "b33988b1a55aed2f",
-  "mechanical.predict.long.5": "c4ecfc1e7302d12a",
-  "mechanical.predict.long.6": "73a0a3a9cbe445bd",
-  "mechanical.predict.long.7": "63e478f844e28719",
-  "mechanical.predict.long.8": "e3d9392a90ff85cf",
-  "mechanical.predict.long.9": "f3b70f5ceeb7671a",
-  "mechanical.predict.long.10": "0490c260610c7071",
   "mechanical.valuation.short": "6b8fa25f8032998e",
   "mechanical.valuation.long.0": "5243e96a264759bb",
   "mechanical.valuation.long.1": "1008e72868bfffed",
@@ -547,31 +215,6 @@
   "review.understand.long.6": "b683ea375b5cde16",
   "review.understand.long.7": "aba0cd07b9edcd37",
   "review.understand.long.8": "e47d94334368d695",
-  "review.moat.short": "2f57f3759380f946",
-  "review.moat.long.0": "e3dc25592a2e1478",
-  "review.moat.long.1": "63189ff010c28cee",
-  "review.moat.long.2": "af4897801f509991",
-  "review.moat.long.3": "880701653fa38ba4",
-  "review.moat.long.4": "ef83a86276ad33ee",
-  "review.moat.long.5": "2d0b4728642c7356",
-  "review.moat.long.6": "c102b2e0e88f1c95",
-  "review.moat.long.7": "f50cf671485f1a55",
-  "review.moat.long.8": "699485bfd11b5957",
-  "review.moat.long.9": "4f446723262881e8",
-  "review.moat.long.10": "1e836c5933288503",
-  "review.economics.short": "09bca52f83d49260",
-  "review.economics.long.0": "29d143a8f86292df",
-  "review.economics.long.1": "7ca663c3c63b549a",
-  "review.economics.long.2": "018fbd4c7c87b29e",
-  "review.economics.long.3": "83d056425f8f03db",
-  "review.economics.long.4": "95aa50e555c6482a",
-  "review.economics.long.5": "757149d0366d3a41",
-  "review.economics.long.6": "22bc3f829ca2fa47",
-  "review.economics.long.7": "4990c497014d0e1d",
-  "review.economics.long.8": "ed8db34c65aa5406",
-  "review.economics.long.9": "aa33640e616916a9",
-  "review.economics.long.10": "bd4b72b7f18ea548",
-  "review.economics.long.11": "cd276b4ca4fa38e6",
   "review.management.short": "1c6d55d40b77e950",
   "review.management.long.0": "0e24c3791634d733",
   "review.management.long.1": "7f13fc88066b269a",
@@ -583,17 +226,6 @@
   "review.management.long.7": "7d54c853033fe564",
   "review.management.long.8": "cbc173ded2ea3954",
   "review.management.long.9": "18796cd185aab496",
-  "review.balance.short": "702d7bb2c3c750c2",
-  "review.balance.long.0": "dfe013eaef95c5fa",
-  "review.balance.long.1": "00d30f283ed5374a",
-  "review.balance.long.2": "969d033224eedb36",
-  "review.balance.long.3": "c404e25c4424f322",
-  "review.balance.long.4": "49ce617de17c9a21",
-  "review.balance.long.5": "7b83b4f5434a4a75",
-  "review.balance.long.6": "2627944f4705fec7",
-  "review.balance.long.7": "0faba08963e0c805",
-  "review.balance.long.8": "078a60523097133e",
-  "review.balance.long.9": "28db6611e74b9807",
   "review.predict.short": "40599c222693d381",
   "review.predict.long.0": "81cc552821f2c952",
   "review.predict.long.1": "ad9d9e294dd59952",
@@ -605,18 +237,6 @@
   "review.predict.long.7": "8dcc6cfa0356834e",
   "review.predict.long.8": "ce48c7e180dd92d0",
   "review.predict.long.9": "f7ca32307db38777",
-  "review.valuation.short": "f090ee6fcca06f04",
-  "review.valuation.long.0": "198ab8646b2d0895",
-  "review.valuation.long.1": "cff62f2c96db24c1",
-  "review.valuation.long.2": "a7d901c0c74eecc1",
-  "review.valuation.long.3": "9344e191eb4072ff",
-  "review.valuation.long.4": "b84f9d6f9300cbb4",
-  "review.valuation.long.5": "310f4d7795d66178",
-  "review.valuation.long.6": "60f299a5674eb542",
-  "review.valuation.long.7": "d8d086db4631d3db",
-  "review.valuation.long.8": "be2968687f9898f6",
-  "review.valuation.long.9": "0816419c206accfd",
-  "plain.balance.short": "439d0cd75b7ad01a",
   "plain.moat.long.4": "3fc3c4bb2cb461ae",
   "plain.moat.long.3": "d93233c08ef7a5db",
   "plain.summary.3": "071718ec016cedd9",
@@ -625,22 +245,151 @@
   "plain.economics.long.1": "6b64c39523813966",
   "plain.moat.long.2": "88768db13c7fcb15",
   "plain.summary.0": "573d0362ca0f6ee2",
-  "plain.balance.long.0": "28cac81bd5bbf153",
-  "plain.balance.long.1": "e57ef39c52335e22",
   "plain.moat.short": "de87e43881036860",
   "plain.moat.long.0": "a8f8fa4a9fc1fc85",
   "plain.moat.long.1": "3be3fd3cd78ec926",
-  "plain.balance.long.2": "66217fc526aaca93",
   "plain.summary.5": "e63cf30d484601ef",
   "plain.summary.4": "1748b1f8dab0fa6e",
   "plain.economics.long.0": "96b7add0e3edfb94",
   "plain.economics.long.2": "d55b3f250d987405",
   "plain.economics.long.3": "c005d28eb10eae2a",
-  "plain.balance.long.3": "6671b8d60aaebcce",
   "plain.summary.1": "870ecfe293f75899",
-  "plain.economics.short": "6fcd68670e0d3f27"
+  "plain.economics.short": "6fcd68670e0d3f27",
+  "plain.balance.short": "55403336c248d85d",
+  "buffett.understand.long.7": "7ccae09b7e96e5d9",
+  "buffett.balance.long.9": "d7c587b759422e29",
+  "review.balance.long.7": "85edc19511fcb5ca",
+  "mechanical.predict.long.8": "2721767f1b9cfbd3",
+  "mechanical.predict.long.1": "c953d32dc92f4eac",
+  "mechanical.balance.long.6": "bb073ce1302101e3",
+  "review.moat.long.5": "bf0d02bcadd8accc",
+  "review.balance.long.9": "a69ef9cc30683436",
+  "mechanical.predict.long.10": "a2d78cbc1557a324",
+  "buffett.moat.short": "07e0df699be10f81",
+  "buffett.balance.long.10": "8c5b410e22c43efd",
+  "munger.moat.long.11": "af75599a1659a897",
+  "buffett.understand.long.5": "ddc90bfddc4f081b",
+  "munger.predict.long.5": "c7271bd0c28964e3",
+  "review.moat.long.6": "174783589561c17c",
+  "review.moat.long.9": "8cd97885fb4bee2f",
+  "review.moat.long.10": "bcdacdeb2566830e",
+  "buffett.moat.long.0": "cab04976cb4f2c69",
+  "buffett.moat.long.12": "d0cc1b9eef3f2cc7",
+  "munger.predict.long.10": "1117f21fa1a887f7",
+  "buffett.understand.long.0": "9545718d690a9f39",
+  "review.valuation.long.4": "1cec7646b0600991",
+  "munger.moat.long.6": "fdb23d9c56fcce6a",
+  "buffett.balance.long.7": "b2b027a9e5226593",
+  "buffett.balance.long.3": "0c622f1d46ad56a7",
+  "munger.moat.long.2": "6f1ede1eafc9036f",
+  "munger.moat.long.5": "ec16f95d37e86d32",
+  "buffett.moat.long.8": "ce81bfb70b8eb4a1",
+  "buffett.moat.long.3": "a133dea6da2024a8",
+  "buffett.moat.long.6": "6b5b0020f02acea9",
+  "mechanical.balance.long.0": "01f43677503bbb0f",
+  "buffett.moat.long.4": "0b4fb705670dfe03",
+  "review.valuation.long.3": "cc6b4d00a4b0c155",
+  "buffett.understand.long.9": "abcc30b9f0d4b039",
+  "review.balance.long.4": "ef215c570112c0fa",
+  "review.balance.long.10": "9397f7e8ee078a96",
+  "munger.predict.long.0": "dad8405ba84f7463",
+  "review.moat.short": "1de8b91925946618",
+  "review.moat.long.7": "3fc4663361c7a7e9",
+  "buffett.moat.long.1": "bfbda5a5bf878dea",
+  "review.balance.short": "bee1e654ac1ff45f",
+  "review.balance.long.8": "8eb20bc2bbaee471",
+  "plain.balance.long.0": "887cfa3b5109d4b5",
+  "review.valuation.long.1": "e515e2f4a8bcf4dc",
+  "mechanical.predict.long.0": "6c66caaa560671e5",
+  "buffett.understand.long.2": "28c65cdfb0fe2a99",
+  "munger.predict.long.11": "25eeabb4887bba81",
+  "buffett.understand.long.10": "8e8f3790a8055bb9",
+  "munger.moat.long.0": "de7245bcf952bcd6",
+  "munger.moat.long.7": "20a8489ba61f89ff",
+  "review.moat.long.4": "a5687736e29fb400",
+  "munger.predict.long.4": "b8447367f50d1717",
+  "plain.balance.long.1": "48d696f859450948",
+  "buffett.balance.long.5": "99d9c841e85ca8ac",
+  "mechanical.predict.long.7": "6c05b2636c36b129",
+  "munger.predict.long.1": "d0750a64649bacb2",
+  "buffett.moat.long.11": "b44bded698e99a1e",
+  "review.balance.long.5": "2e113fe7b0772990",
+  "mechanical.balance.long.2": "580d78a8fe79ec8f",
+  "buffett.understand.short": "0e1f79b8d7a0b7a7",
+  "buffett.balance.long.8": "70dd825a196aaf26",
+  "review.moat.long.1": "c6976b1551ec37d1",
+  "mechanical.balance.long.7": "1480e9d5c82777f9",
+  "mechanical.predict.long.5": "a13e3424f3921a72",
+  "buffett.moat.long.9": "517948ce7a0a256f",
+  "munger.predict.long.6": "e65623eed3912f70",
+  "review.valuation.long.0": "0b4bbf585165dd8b",
+  "review.moat.long.3": "99f0e8e8a295d594",
+  "buffett.balance.long.0": "94e930840f4af462",
+  "review.valuation.short": "dd7ba225567099c7",
+  "review.moat.long.8": "b6005a2f3df275cd",
+  "buffett.understand.long.3": "fe8cc726c73310a7",
+  "plain.balance.long.2": "66f0a8e9c8a37250",
+  "munger.predict.long.2": "9b84c67ca586fadd",
+  "mechanical.balance.short": "18b61940a7f00daf",
+  "buffett.understand.long.6": "ed967b6475ade150",
+  "mechanical.balance.long.9": "0bc530e1cbf51886",
+  "munger.moat.long.12": "3a3227c33083631a",
+  "review.moat.long.11": "fb51757d817acfb2",
+  "mechanical.predict.long.11": "284df8bd20736b52",
+  "buffett.balance.long.1": "3b07594f8014d540",
+  "munger.predict.long.8": "f46e1a263d9c7e8d",
+  "review.balance.long.3": "9e8d71c9e307f8e1",
+  "buffett.moat.long.5": "7de2384432e1608d",
+  "munger.moat.long.9": "182534318d05a005",
+  "mechanical.predict.long.6": "f055cd2e3a762ab6",
+  "mechanical.balance.long.1": "a7432feefab1da0f",
+  "mechanical.predict.short": "5c75c98aba153799",
+  "review.valuation.long.6": "fbd6884ef06ef4c0",
+  "review.valuation.long.2": "26a24d8dc2d84f74",
+  "buffett.balance.long.13": "64e79eb175084e7e",
+  "munger.moat.long.4": "bc2ff6b6698e5c9b",
+  "munger.predict.long.9": "1665e9197b816bc8",
+  "munger.moat.long.3": "d9717e0c7beb443d",
+  "mechanical.balance.long.5": "7b28122769540749",
+  "review.valuation.long.7": "785c348c42770ac5",
+  "munger.predict.long.7": "faddd2f5bfa75a15",
+  "review.balance.long.0": "6c8b578fee13c6d5",
+  "mechanical.balance.long.8": "54626d055c5bb7db",
+  "review.moat.long.0": "f34e98b87c1bbed1",
+  "buffett.understand.long.1": "6bc85c5ca007109d",
+  "munger.predict.short": "58a6ea8e80053687",
+  "review.balance.long.6": "549d79a46775c82b",
+  "buffett.balance.long.12": "68c0a46f00be0f2b",
+  "review.valuation.long.5": "26108103e674d762",
+  "buffett.balance.long.11": "e1e65de9a757478f",
+  "munger.moat.short": "8e80774cd7fcf042",
+  "review.moat.long.2": "856f0df8bb15cb72",
+  "munger.moat.long.1": "0371737ca8653c50",
+  "mechanical.predict.long.3": "dd70a6c2ced609c3",
+  "munger.predict.long.3": "c426ce0532c18758",
+  "buffett.understand.long.8": "44c6867c29efd084",
+  "buffett.moat.long.10": "5715b14e55302a8c",
+  "mechanical.predict.long.4": "7d2b06e09c46f85c",
+  "review.balance.long.2": "b00176107f696c6b",
+  "mechanical.balance.long.3": "0cb218a90dbecb2b",
+  "buffett.balance.short": "ee496cc8cecd428c",
+  "munger.moat.long.13": "da71bd51752f55ff",
+  "mechanical.predict.long.2": "cd864a84fc5e8468",
+  "mechanical.balance.long.4": "744dcec85351db3c",
+  "buffett.moat.long.13": "b38a7da876e82735",
+  "review.balance.long.1": "e2b219362d282071",
+  "plain.balance.long.3": "eb4f32db00aa92ab",
+  "buffett.balance.long.4": "94dea02ff0fb8b22",
+  "buffett.moat.long.2": "694761b9aa9fddca",
+  "mechanical.predict.long.9": "3dd765c727bb709d",
+  "buffett.balance.long.6": "9b489660002c2e68",
+  "munger.moat.long.10": "aa400403190643c7",
+  "buffett.balance.long.2": "03e16c0175307743",
+  "munger.moat.long.8": "e241b4e9e7936681",
+  "buffett.understand.long.4": "10425872555262b6",
+  "buffett.moat.long.7": "137dc9e6d131da03"
  },
- "tries": 2,
+ "tries": 3,
  "checker": "241bfa597e0d",
- "statements_sha": "43f7cd4b6d4d4352"
+ "statements_sha": "fe3e9210e82197f3"
 }
