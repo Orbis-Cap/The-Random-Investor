@@ -2196,6 +2196,13 @@ def check_and_rewrite(path, name=None):
         prev = {}
     pending = ({tuple(k.split(".", 1)): why for k, why in (prev.get("rewrite") or {}).items()}
                if prev.get("checked_by") and prev.get("flagged") and prev.get("statements_sha") == check_key(path) else None)
+    if pending and tries >= CHECK_TRIES:
+        # the rewrite tries are used up (what is still flagged stays hidden); only lines no AI has read are checked now, so
+        # they can be shown (31 Dec, VeriSign: 98 rewritten lines under two headings had waited unread)
+        pending = None
+        ch = prev.get("checked") or {}
+        if not any(ch.get(x["id"]) != _sha(x["text"]) for x in statements(path)):
+            return
     for rnd in range(rounds + 1):
         if pending:
             redo, pending = pending, None
