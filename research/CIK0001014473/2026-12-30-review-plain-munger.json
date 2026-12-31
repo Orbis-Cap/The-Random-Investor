@@ -3,7 +3,7 @@
  "bot": "Munger Bot",
  "role": "munger",
  "model": "gemini:gemini-4-helium, groq:openai/gpt-oss-120b, groq:qwen/qwen3.8-27b, nvidia:nvidia/nemotron-3-ultra-550b-a55b, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2026-12-31T10:29Z",
+ "written": "2026-12-31T11:39Z",
  "note": "Plain-words retelling of Munger Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
@@ -12,7 +12,8 @@
   "moat": "Pass. The .com registry licence runs to 2030 with presumptive renewal. A 7% .com price increase took effect; the domain base dipped then grew. Ten-year gross margin 85.5% beats peers; operating margin 64.9% beats peers.",
   "economics": "Pass. Return on assets averaged 38.7% over ten years, at the 100th percentile of peers. Customers financed the business in all ten years. Cash conversion is 1.0 over five years. No one-off gains exceed 10% of income.",
   "management": "Pass. No restatements, SEC actions, material weaknesses, or related-party transactions in ten years. CEO pay rose with returns, not against them. Insiders sold 0.3% of shares in two years while the company spent $2.1 billion on buybacks. Share count fell 27% in a decade as owner earnings rose 77%.",
-  "predict": "Fail. The risk section names AI as a material threat to demand. Peer median operating income turned negative in one year. The test ends at the rapid change step. No further analysis is needed."
+  "predict": "Fail. The risk section names AI as a material threat to demand. Peer median operating income turned negative in one year. The test ends at the rapid change step. No further analysis is needed.",
+  "balance": "Pass. Net debt is 1.5 years of owner earnings, interest covered 14.6 times, and severe-recession test passes with 7.3 times cover after halving income."
  },
  "long": {
   "understand": [
@@ -309,6 +310,40 @@
    {
     "point": "Deciding fact",
     "detail": "VeriSign's own filing says AI applications could have a material impact on its business, while peer median operating income was negative in at least one year."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Modest leverage ratio",
+    "detail": "Net debt of $1.2 billion equals 1.5 years of average owner earnings, which is modest for a stable business."
+   },
+   {
+    "point": "Strong interest coverage",
+    "detail": "Interest is covered 14.6 times, far above the peer median of 3.0, showing ample cushion for debt service."
+   },
+   {
+    "point": "Laddered debt maturities",
+    "detail": "Debt is spread across 2027, 2031, and 2032, with $550.0 million, $750.0 million, and $500.0 million due respectively."
+   },
+   {
+    "point": "Adequate liquidity buffer",
+    "detail": "Cash and marketable securities of $580.5 million plus one year of owner earnings cover all debt due within two years."
+   },
+   {
+    "point": "Severe recession resilience",
+    "detail": "Even with operating income halved, interest is still covered 7.3 times, and cash covers short-term obligations easily."
+   },
+   {
+    "point": "No covenant pressure",
+    "detail": "The credit facility is undrawn with $200.0 million capacity, and no covenant breaches or waivers are reported in the filings."
+   },
+   {
+    "point": "Share count reduction",
+    "detail": "Diluted shares fell 13.2% over three years, indicating management is returning capital rather than diluting owners."
+   },
+   {
+    "point": "Peer comparison context",
+    "detail": "The peer median net debt is zero, but the severe-recession test confirms the company can survive a major downturn."
    }
   ]
  },
