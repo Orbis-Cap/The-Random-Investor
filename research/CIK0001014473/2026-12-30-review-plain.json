@@ -1,16 +1,16 @@
 {
  "source": "research/CIK0001014473/2026-12-30-review.json",
- "model": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:z-ai/glm-5.3:free",
- "written": "2026-12-31T08:25Z",
+ "model": "gemini:gemini-4-hydrogen, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:z-ai/glm-5.3:free",
+ "written": "2026-12-31T08:43Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
   "understand": "Pass. The MD&A names three profit drivers: registrations, renewals, and price. A sensible owner could explain the business in two sentences: it keeps the internet's address book and collects a fee per name. The .com agreement runs to 2030 with presumptive renewal.",
-  "moat": "Pass. The exclusive .com contract runs to 2030 with presumptive renewal, and the network effect of 173.5 million names keeps the moat full. Pricing power shows: fees rose twice while names grew 2.6%.",
-  "economics": "Pass. Customers pay before they are served, so the business earns 38.7% on assets with no owner capital at risk. Owner earnings positive every year, turning profit into cash dollar for dollar.",
-  "balance": "Pass. Halve operating income and interest is still covered 7.3 times; the only bond due within two years is nearly covered by cash alone. Debt has been flat for eight years while earnings grew.",
   "management": "Pass. Managers act like owners: share count fell every year for a decade, payouts exceed owner earnings, pay rises with results, and setbacks are named plainly. No restatements, no adjusted profits, no empire building.",
-  "predict": "Fail. The past decade is steady: ten profitable years, revenue up every year. But the company's own risk factors say AI and technology shifts could materially change results, and peer medians show losses. Ten-year earnings cannot be estimated with confidence."
+  "predict": "Fail. The past decade is steady: ten profitable years, revenue up every year. But the company's own risk factors say AI and technology shifts could materially change results, and peer medians show losses. Ten-year earnings cannot be estimated with confidence.",
+  "economics": "Pass. Customers pay in advance for registrations, so VeriSign earns high profits on little capital of its own. Return on assets averaged 38.7% over ten years, and owner earnings, the cash owners can take out, stayed positive every year. Spending just $22.8 million on equipment to run the whole show makes this a farm that needs almost no new seed.",
+  "balance": "Pass. Even if operating profit were cut in half, VeriSign could still pay its interest 7.3 times over. Cash and Treasury investments of $580.5 million already cover its $550.0 million bond coming due next. Most peers hold net cash, so this looks like a modest fixed mortgage on a sturdy bridge, not a leaky boat.",
+  "moat": "Pass. VeriSign holds the exclusive right to run the .com address book through November 30, 2030, with a right to renew. It keeps 85.5% of every sales dollar after direct costs, averaged over the decade, showing real pricing power. A toll bridge with the only lane across the river does not fear many rivals."
  },
  "tags": {
   "understand": "Clear toll bridge, plain terms",
@@ -21,14 +21,14 @@
   "predict": "Steady past, foggy future."
  },
  "summary": {
-  "headline": "Fail. The company's own risk section says a technology shift, AI included, could materially change its results, so ten-year earnings cannot be counted.",
+  "headline": "Fail. VeriSign runs an exceptional internet registry, yet its own filings warn that technology shifts could materially disrupt future results.",
   "points": [
-   "The company alone keeps the .com address book under a contract lasting to November 30, 2030.",
-   "Customers pay in advance, and each dollar of assets earns 38.7 cents of profit a year.",
-   "The company returned nearly $5.0 billion to owners in five years while the share count fell every year.",
-   "The typical peer lost money in at least one of ten years, and no price could change the verdict."
+   "The exclusive .com contract runs through November 30, 2030 with presumptive renewal, giving VeriSign a durable moat.",
+   "Customers pay upfront, helping VeriSign average 38.7 cents of profit per asset dollar over ten years.",
+   "Management shrank the share count every year for a decade while keeping debt manageable if profits were halved.",
+   "Even after ten straight profitable years, management warns artificial intelligence and shifting habits could materially hurt demand."
   ],
-  "closer": "A wonderful toll bridge, but the keeper's own handbook says the traffic may learn to fly."
+  "closer": "When the toll keeper himself posts a sign warning traffic might find another road, caution beats confidence."
  },
  "long": {
   "management": [
@@ -75,72 +75,6 @@
     "detail": "An owner could explain this business in two sentences over breakfast."
    }
   ],
-  "moat": [
-   {
-    "point": "Exclusive .com licence",
-    "detail": "The company is the sole .com registry operator through November 2030 with a presumptive renewal right."
-   },
-   {
-    "point": "Network effect at scale",
-    "detail": "173.5 million names and hundreds of billions of daily queries lock in users and registrars."
-   },
-   {
-    "point": "Pricing power on display",
-    "detail": "Fees rose twice while the name base grew 2.6% and renewals climbed three points."
-   },
-   {
-    "point": "Gross margin leads peers",
-    "detail": "The ten-year average gross margin of 85.5% beats the peer median of 71.3%."
-   },
-   {
-    "point": "Castle with contract moat",
-    "detail": "The toll keeper owns the only bridge and the traffic keeps growing."
-   }
-  ],
-  "economics": [
-   {
-    "point": "Customers provide the capital",
-    "detail": "Prepayments have covered all debt and equity less cash for ten consecutive years."
-   },
-   {
-    "point": "Returns on assets lead",
-    "detail": "The ten-year average return on assets is 38.7%, far above the peer 75th percentile of 1.6%."
-   },
-   {
-    "point": "Owner earnings are real",
-    "detail": "Owner earnings were positive all ten years and nearly matched reported profit in 2025."
-   },
-   {
-    "point": "Cash flows, not accounting",
-    "detail": "Capital spending of $22.8 million is less than depreciation of $31.2 million."
-   },
-   {
-    "point": "Farm needing no seed",
-    "detail": "The business grows while returning more cash than it earns, year after year."
-   }
-  ],
-  "balance": [
-   {
-    "point": "Debt is small versus earnings",
-    "detail": "Net debt of $1,208 million is 1.5 times the five-year average owner earnings."
-   },
-   {
-    "point": "Interest covered sevenfold in slump",
-    "detail": "With operating income halved, interest coverage remains 7.3 times, well above the 3-times bar."
-   },
-   {
-    "point": "Near-term bond covered by cash",
-    "detail": "Cash plus one year of owner earnings covers the $550 million bond due in 2027."
-   },
-   {
-    "point": "Laddered maturities, no surprises",
-    "detail": "Debt matures in 2027, 2031, and 2032 with a $200 million credit facility until 2028."
-   },
-   {
-    "point": "Fixed mortgage on toll bridge",
-    "detail": "The debt sits steady while earnings grow, unlike a leaky boat taking on water."
-   }
-  ],
   "predict": [
    {
     "point": "Record is a metronome",
@@ -161,6 +95,68 @@
    {
     "point": "Toll keeper sees other roads",
     "detail": "When the bridge operator writes that traffic might find another path, ten-year tolls are guesswork."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Layers of exclusive contracts",
+    "detail": "Besides .com, VeriSign runs .net through June 30, 2029 and manages the internet root zone through October 20, 2032."
+   },
+   {
+    "point": "Pricing through a dip",
+    "detail": "After .net and .com fees rose in 2024 amid a regional dip, the name base grew 2.6% in 2025 and 75.4% renewed."
+   },
+   {
+    "point": "Margins above the crowd",
+    "detail": "Over ten years, gross margins beat the 71.3% peer middle, while customer prepayments funded the business every single year."
+   },
+   {
+    "point": "Customers outlast middlemen",
+    "detail": "One seller brings 31% of revenue, yet domain holders stay with VeriSign even if their seller leaves."
+   },
+   {
+    "point": "Habit keeps the gates",
+    "detail": "Competitors run newer endings, yet global commerce still runs through .com because everyone already knows where the front door is."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Thick normal interest cover",
+    "detail": "Normal operating profit covers interest 14.6 times, well ahead of the 3.0 times figure for the typical peer."
+   },
+   {
+    "point": "Manageable net debt load",
+    "detail": "Net debt of $1.2 billion equals 1.5 years of average owner earnings, leaving no need for lender favors."
+   },
+   {
+    "point": "No near-term maturity wall",
+    "detail": "After 2027, no debt matures until 2031 and 2032, and a $200.0 million credit line sits untouched."
+   },
+   {
+    "point": "Borrowing flat, shares shrinking",
+    "detail": "Debt sat near $1.8 billion for eight years while shares fell 13.1%, buying back the business without reaching for a credit card."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Buybacks erased book equity",
+    "detail": "Ten years of share buybacks and customer prepayments pushed book equity negative, leaving no owner capital tied up."
+   },
+   {
+    "point": "Far ahead of peers",
+    "detail": "Ten-year profit averaged 38.7 cents per asset dollar, while the top quarter of peers earned 1.6 cents."
+   },
+   {
+    "point": "Light equipment upkeep",
+    "detail": "In 2025, owner earnings reached $834.1 million against $825.7 million of net income because equipment spending was just $22.8 million."
+   },
+   {
+    "point": "Payouts without new debt",
+    "detail": "Five-year payouts came from earnings and cash on hand rather than borrowing, and debt fell $1.9 million."
+   },
+   {
+    "point": "Cash arrives before service",
+    "detail": "Operating cash flow jumped 21% to $1,091.1 million in 2025, like a tailor paid in full before cutting the cloth."
    }
   ]
  },
