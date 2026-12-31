@@ -1996,24 +1996,44 @@ def fact_check(path, name=None):
     if own and own.get("key") != [check_key(path)]:   # the texts changed after the file was made
         _own_note(own["spec"], "check", (own.get("key") or [""])[0], ["the write-ups changed since that file was made; download the new one"])
         _OWN.pop((path, "check"))
-    for spec in _with_own(path, "check", models.choose()["chain"]):
-        if _out_of_time() and not spec.startswith("own:"):
-            break
-        prov, model = spec.split(":", 1)
-        try:
-            time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
-            out = _ask(prov, model, prompt)
-        except Exception as e:
-            print(f"  fact check {spec}: {e}", flush=True); continue
-        probs = out.get("problems")
-        if not isinstance(probs, list):
-            _own_note(spec, "check", check_key(path), ["it isn't in the asked format"])
-            print(f"  fact check {spec}: no problems list in the answer", flush=True); continue
-        for x in probs:
-            if isinstance(x, dict) and x.get("id") in ids and str(x.get("why", "")).strip():
-                flagged.setdefault(x["id"], dict(why=str(x["why"]).strip()[:600], kind=str(x.get("kind", ""))[:20], by=spec))
-        by = spec
-        break
+    def ask_all(prompt, ids, own=True):
+        """Every model in turn until one answers with a problems list; that model, or None."""
+        for spec in (_with_own(path, "check", models.choose()["chain"]) if own else models.choose()["chain"]):
+            if _out_of_time() and not spec.startswith("own:"):
+                break
+            prov, model = spec.split(":", 1)
+            try:
+                time.sleep(float(os.environ.get("TRI_PAUSE", "4")))
+                out = _ask(prov, model, prompt)
+            except Exception as e:
+                print(f"  fact check {spec}: {e}", flush=True); continue
+            probs = out.get("problems")
+            if not isinstance(probs, list):
+                _own_note(spec, "check", check_key(path), ["it isn't in the asked format"])
+                print(f"  fact check {spec}: no problems list in the answer", flush=True); continue
+            for x in probs:
+                if isinstance(x, dict) and x.get("id") in ids and str(x.get("why", "")).strip():
+                    flagged.setdefault(x["id"], dict(why=str(x["why"]).strip()[:600], kind=str(x.get("kind", ""))[:20], by=spec))
+            return spec
+        return None
+
+    by = ask_all(prompt, ids)
+    if by is None and not _out_of_time() and len({s["key"] for s in st if s["id"] in ids}) > 1:
+        # Nobody took the whole check (31 Dec, VeriSign: 244,000 characters; Gemini busy, NVIDIA sent back nothing, Groq takes
+        # 16,000): each heading is checked on its own, with its own filing passages, so a smaller request fits the services
+        # left. Every bot's lines under a heading are still read together. The headings answered count as checked; the rest
+        # wait for the next run (check_scope then asks only for them).
+        done = set()
+        for k in sorted({s["key"] for s in st if s["id"] in ids}):
+            if _out_of_time():
+                break
+            part = {s["id"] for s in st if s["key"] == k}
+            got = ask_all(check_request(path, name, {k}), part, own=False)
+            print(f"  fact check, heading {k} alone: " + (f"answered by {got}" if got else "no AI answered"), flush=True)
+            if got:
+                done |= part; by = got
+        if by:
+            keys, ids = {s["key"] for s in st if s["id"] in done}, done
     text_of = {s["id"]: s["text"] for s in st}
     try:
         prev = json.load(open(check_file(path), encoding="utf-8"))
