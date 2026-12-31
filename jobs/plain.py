@@ -34,6 +34,9 @@ INTERNALS = [r"\bscripts?\b", r"\b(?:evidence|research|data) packs?\b|\bthe pack
              r"\b(true|false)\b", r"\bdata (set|point)s?\b"]
 # The verdict sits beside the heading already; a bullet that says it again is filler.
 VERDICT_WORD = r"\b(fail|fails|failed|failing|pass|passes|passed)\b"
+# a space in a pattern also matches the narrow and non-breaking spaces some AIs write ("Test\u202f5" passed, critic 146 recheck)
+JARGON = [p.replace(" ", r"\s") for p in JARGON]
+INTERNALS = [p.replace(" ", r"\s") for p in INTERNALS]
 
 
 def numbers(s):
@@ -114,10 +117,24 @@ def research_due():
                 rows = {r["id"]: r for r in json.load(open(research_queue.QUEUE, encoding="utf-8")).get("waiting") or []}
             except (OSError, ValueError):
                 rows = {}
-            due = [w for w in research_queue.waiting(events())
-                   if int((rows.get(w["id"]) or {}).get("auto", 0)) < research_queue.MAX_AUTO_TRIES
-                   and today not in ((rows.get(w["id"]) or {}).get("tries") or [])]
-            _DUE.append(bool(due) or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
+            auto = [w for w in research_queue.waiting(events())
+                    if int((rows.get(w["id"]) or {}).get("auto", 0)) < research_queue.MAX_AUTO_TRIES]
+            # The queue starts one research run a day (research_queue.plan). It is due while a run is going (it may take hours,
+            # critic 141 recheck) or while today's run hasn't started; once today's has run, other waiting companies wait for
+            # tomorrow and don't hold the AIs all day (critic 142 recheck).
+            # On Actions the run list comes from GitHub; the run this job is part of (research.yml writes its own company's
+            # write-ups after the research) is not "a research run going", but it is today's run
+            runs = None
+            if os.environ.get("GITHUB_REPOSITORY") and os.environ.get("GITHUB_TOKEN"):
+                me = os.environ.get("GITHUB_RUN_ID", "")
+                runs = research_queue.research_runs(with_id=True)
+            if runs is None:
+                tried = any(today in ((rows.get(w["id"]) or {}).get("tries") or []) for w in auto)
+                due = bool(auto) and not tried
+            else:
+                due = (any(r[0] in research_queue.ACTIVE and str(r[3]) != me for r in runs)
+                       or (bool(auto) and not any(r[1] == today for r in runs)))
+            _DUE.append(due or bool(glob.glob(os.path.join(ROOT, "requests", "research", "*.json"))))
         except Exception as e:   # can't tell: keep Gemini and OpenRouter for the research, the safe side
             print(f"  research waiting? couldn't tell ({e}); Gemini and OpenRouter are kept for it", flush=True)
             _DUE.append(True)

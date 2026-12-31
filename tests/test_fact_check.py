@@ -336,14 +336,13 @@ def test_research_that_used_its_tries_or_ran_today_no_longer_holds_the_ai_back(t
     monkeypatch.setattr(common, "events", lambda *a, **k: [])
     monkeypatch.setattr(plain, "ROOT", str(tmp_path))
     today = datetime.date.today().isoformat()
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
     for rows, due in (([dict(id="CIK1", auto=5, tries=["x"] * 5), dict(id="CIK2", auto=1, tries=[today])], False),
+                      ([dict(id="CIK1", auto=1, tries=[]), dict(id="CIK2", auto=1, tries=[today])], False),   # one try a day: done
                       ([dict(id="CIK1", auto=5, tries=[]), dict(id="CIK2", auto=2, tries=["2026-01-01"])], True)):
         json.dump(dict(waiting=rows), open(q, "w"))
         monkeypatch.setattr(plain, "_DUE", [])
         assert plain.research_due() is due
-
-
-
 
 
 def test_a_frozen_research_is_never_written_again_but_a_new_one_is(tmp_path, monkeypatch):
@@ -427,3 +426,19 @@ def test_unread_lines_are_checked_after_the_rewrite_tries_are_used(tmp_path, mon
     d = json.load(open(plain.check_file(path)))
     assert asked == [{"economics"}]
     assert not plain.check_needed(path) and moat in d["flagged"]
+
+
+
+def test_a_running_research_keeps_the_ai_until_it_ends(monkeypatch):
+    import datetime, research_queue, common
+    monkeypatch.setenv("GITHUB_REPOSITORY", "x/y"); monkeypatch.setenv("GITHUB_TOKEN", "t"); monkeypatch.setenv("GITHUB_RUN_ID", "7")
+    monkeypatch.setattr(research_queue, "waiting", lambda evs: [dict(id="CIK1")])
+    monkeypatch.setattr(common, "events", lambda *a, **k: [])
+    today = datetime.date.today().isoformat()
+    for runs, due in (([("in_progress", today, "CIK1", 5)], True), ([("completed", today, "CIK1", 5)], False),
+                      ([("completed", "2026-01-01", "x", 5)], True),
+                      # the research run this job is part of never holds back its own write-ups (critic recheck, 30 Dec)
+                      ([("in_progress", today, "CIK1", 7)], False), ([("in_progress", today, "CIK1", 7), ("in_progress", today, "CIK2", 5)], True)):
+        monkeypatch.setattr(research_queue, "research_runs", lambda with_id=False, r=runs: r)
+        monkeypatch.setattr(plain, "_DUE", [])
+        assert plain.research_due() is due, runs
