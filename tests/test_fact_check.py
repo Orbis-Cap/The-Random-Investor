@@ -402,3 +402,28 @@ def test_lines_no_ai_has_read_keep_the_check_going_after_the_tries(tmp_path):
     d = json.load(open(plain.check_file(path))); d["checked"] = {s["id"]: plain._sha(s["text"]) for s in st}
     json.dump(d, open(plain.check_file(path), "w"))
     assert not plain.check_needed(path)
+
+
+def test_unread_lines_are_checked_after_the_rewrite_tries_are_used(tmp_path, monkeypatch):
+    path = str(tmp_path / "x-review.json")
+    json.dump(dict(runs=[]), open(path, "w"))
+    long = [dict(point="Point one here", detail="A plain detail sentence about the business today.")]
+    json.dump(dict(tests=dict(understand="Pass. A.", moat="Pass. B.", economics="Pass. C."),
+                   long=dict(understand=long, moat=long, economics=long)), open(plain.bot_file(path, "mechanical"), "w"))
+    st = plain.statements(path)
+    read = {s["id"]: plain._sha(s["text"]) for s in st if s["key"] != "economics"}
+    moat = next(s["id"] for s in st if s["key"] == "moat")
+    json.dump(dict(checked_by="nvidia:n", statements_sha=plain.check_key(path), checker=plain.CHECKER, tries=4, checked=read,
+                   flagged={moat: dict(why="wrong", by="nvidia:n", sha=read[moat])}, rewrite={"mechanical.moat": ["x"]}),
+              open(plain.check_file(path), "w"))
+    asked = []
+    monkeypatch.setattr(plain, "check_request", lambda p, n=None, keys=None: asked.append(keys) or "x")
+    monkeypatch.setattr(plain, "_with_own", lambda p, w, chain: chain)
+    monkeypatch.setattr(plain, "_ask", lambda *a: {"problems": []}); monkeypatch.setenv("TRI_PAUSE", "0")
+    monkeypatch.setattr(plain, "write_bots", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no rewrite after the tries")))
+    import models
+    monkeypatch.setattr(models, "choose", lambda: {"chain": ["nvidia:n"]})
+    plain.check_and_rewrite(path, "X")
+    d = json.load(open(plain.check_file(path)))
+    assert asked == [{"economics"}]
+    assert not plain.check_needed(path) and moat in d["flagged"]
