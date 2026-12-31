@@ -1,7 +1,7 @@
 {
  "source": "research/CIK0001014473/2026-12-30-review.json",
  "model": "gemini:gemini-4-hydrogen, nvidia:nvidia/nemotron-3-ultra-550b-a55b, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, openrouter:z-ai/glm-5.3:free",
- "written": "2026-12-31T19:38Z",
+ "written": "2026-12-31T20:30Z",
  "note": "Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.",
  "needs_check": true,
  "tests": {
