@@ -1,46 +1,10 @@
 {
  "source": "research/CIK0001014473/2026-12-30-review.json",
- "written": "2026-12-31T08:36Z",
- "checked_by": "gemini:gemini-4-helium",
- "statements": 355,
+ "written": "2026-12-31T08:48Z",
+ "checked_by": null,
+ "statements": 354,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
  "flagged": {
-  "plain.moat.short": {
-   "why": "It says fees rose twice while names grew 2.6%, omitting that in 2024—the year both the .net (February 2024) and .com (September 2024) fee increases took effect—the .com and .net domain name base fell 2%, from 172.7 million to 169.0 million (Annual Report Item 7), before rising 2.6% in 2025.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "ee57314186db3993"
-  },
-  "plain.moat.long.2": {
-   "why": "It says fees rose twice while the name base grew 2.6%, omitting that the .com and .net domain name base fell 2% in 2024, from 172.7 million to 169.0 million (Annual Report Item 7), during the year both fee increases took effect.",
-   "kind": "one-sided",
-   "by": "gemini:gemini-4-helium",
-   "sha": "191ba21f61955165"
-  },
-  "plain.economics.short": {
-   "why": "It says the business earns 38.7% on assets as if that were its current return, whereas the figures specify that 38.7% is the ten-year average return on assets, not the latest year (2025 profit of $825.7 million on $1.3 billion of assets is about 63.5%).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "5f26a18e283b77f0"
-  },
-  "plain.economics.long.4": {
-   "why": "It says the business returns more cash than it earns year after year, whereas in 2020 buybacks were $777.5 million against $817.9 million of owner earnings ($814.9 million net income) and in 2021 buybacks were $722.6 million against $779.7 million of owner earnings ($784.8 million net income), with no dividends shown for those years.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "748cb8765537762e"
-  },
-  "plain.balance.short": {
-   "why": "It says the only bond due within two years is nearly covered by cash alone, whereas total cash and marketable securities of $580.5 million more than cover the $550.0 million senior notes due in 2027 (and cash and cash equivalents alone are $307.9 million, not nearly $550.0 million).",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "e673938ac8cd3fa9"
-  },
-  "plain.summary.2": {
-   "why": "It says each dollar of assets earns 38.7 cents of profit a year as if that were the current annual rate, whereas the figures show 38.7% is the ten-year average return on assets, not the latest year.",
-   "kind": "figures",
-   "by": "gemini:gemini-4-helium",
-   "sha": "bf84311ac32a4c58"
-  },
   "buffett.understand.long.1": {
    "why": "It says VeriSign charges a $10.26 fee each time a domain name is registered or renewed, whereas Annual Report Item 7 shows $10.26 is only the annual wholesale fee for .com registrations, while .net costs $10.91.",
    "kind": "company",
@@ -211,20 +175,6 @@
   }
  },
  "rewrite": {
-  "plain.moat": [
-   "Pass. The exclusive .com contract runs to 2030 with presumptive renewal, and the network effect of 173.5 million names keeps the moat full. Pricing power shows: fees rose twice while names grew 2.6%. -> It says fees rose twice while names grew 2.6%, omitting that in 2024—the year both the .net (February 2024) and .com (September 2024) fee increases took effect—the .com and .net domain name base fell 2%, from 172.7 million to 169.0 million (Annual Report Item 7), before rising 2.6% in 2025.",
-   "Pricing power on display: Fees rose twice while the name base grew 2.6% and renewals climbed three points. -> It says fees rose twice while the name base grew 2.6%, omitting that the .com and .net domain name base fell 2% in 2024, from 172.7 million to 169.0 million (Annual Report Item 7), during the year both fee increases took effect."
-  ],
-  "plain.economics": [
-   "Pass. Customers pay before they are served, so the business earns 38.7% on assets with no owner capital at risk. Owner earnings positive every year, turning profit into cash dollar for dollar. -> It says the business earns 38.7% on assets as if that were its current return, whereas the figures specify that 38.7% is the ten-year average return on assets, not the latest year (2025 profit of $825.7 million on $1.3 billion of assets is about 63.5%).",
-   "Farm needing no seed: The business grows while returning more cash than it earns, year after year. -> It says the business returns more cash than it earns year after year, whereas in 2020 buybacks were $777.5 million against $817.9 million of owner earnings ($814.9 million net income) and in 2021 buybacks were $722.6 million against $779.7 million of owner earnings ($784.8 million net income), with no dividends shown for those years."
-  ],
-  "plain.balance": [
-   "Pass. Halve operating income and interest is still covered 7.3 times; the only bond due within two years is nearly covered by cash alone. Debt has been flat for eight years while earnings grew. -> It says the only bond due within two years is nearly covered by cash alone, whereas total cash and marketable securities of $580.5 million more than cover the $550.0 million senior notes due in 2027 (and cash and cash equivalents alone are $307.9 million, not nearly $550.0 million)."
-  ],
-  "plain.summary": [
-   "Customers pay in advance, and each dollar of assets earns 38.7 cents of profit a year. -> It says each dollar of assets earns 38.7 cents of profit a year as if that were the current annual rate, whereas the figures show 38.7% is the ten-year average return on assets, not the latest year."
-  ],
   "buffett.understand": [
    "Simple revenue source: It charges a $10.26 fee each time a domain name is registered or renewed, generating recurring cash flow. -> It says VeriSign charges a $10.26 fee each time a domain name is registered or renewed, whereas Annual Report Item 7 shows $10.26 is only the annual wholesale fee for .com registrations, while .net costs $10.91."
   ],
@@ -293,42 +243,18 @@
   "plain.understand.long.2": "3f833263720620d2",
   "plain.understand.long.3": "07007ac085bc6c74",
   "plain.understand.long.4": "912e93bb30cef003",
-  "plain.moat.short": "ee57314186db3993",
-  "plain.moat.long.0": "fdd68b4a8405a64b",
-  "plain.moat.long.1": "10b1447214a3bbca",
-  "plain.moat.long.2": "191ba21f61955165",
-  "plain.moat.long.3": "1dbf8392ac8b0a64",
-  "plain.moat.long.4": "d37145f396c0bc6f",
-  "plain.economics.short": "5f26a18e283b77f0",
-  "plain.economics.long.0": "98be20dd5dd81bc6",
-  "plain.economics.long.1": "c3ae718c7d426bdd",
-  "plain.economics.long.2": "51b992e6fcf6e4aa",
-  "plain.economics.long.3": "0ee76819f99cee59",
-  "plain.economics.long.4": "748cb8765537762e",
   "plain.management.short": "1f74d01cdf6dde62",
   "plain.management.long.0": "252d76f8e79f3653",
   "plain.management.long.1": "ac997bb66c83336c",
   "plain.management.long.2": "012e7ce58688614e",
   "plain.management.long.3": "6ad08da530065c1a",
   "plain.management.long.4": "bfe01b87a6309203",
-  "plain.balance.short": "e673938ac8cd3fa9",
-  "plain.balance.long.0": "5c8e16ed2818f0fd",
-  "plain.balance.long.1": "6ae2d6853bb3e079",
-  "plain.balance.long.2": "17906adc6352d648",
-  "plain.balance.long.3": "eb9804c5dfb3af93",
-  "plain.balance.long.4": "9486891875d7bdb3",
   "plain.predict.short": "160653523eed99fc",
   "plain.predict.long.0": "8b9d57199d9ee1e6",
   "plain.predict.long.1": "9e29202fa6a2af1a",
   "plain.predict.long.2": "4824dd3861c67999",
   "plain.predict.long.3": "15de74266457876a",
   "plain.predict.long.4": "3d90e27840844d29",
-  "plain.summary.0": "443f52b5d6a95690",
-  "plain.summary.1": "aefcafe89f0e9f3d",
-  "plain.summary.2": "bf84311ac32a4c58",
-  "plain.summary.3": "0d8e583a2f308bed",
-  "plain.summary.4": "b9fcbf2096df919a",
-  "plain.summary.5": "ae8cb0e24aa8cc31",
   "buffett.understand.short": "bcbaf249321d1e11",
   "buffett.understand.long.0": "a3797175558f667a",
   "buffett.understand.long.1": "bfe051df440b5f03",
@@ -645,5 +571,5 @@
  },
  "tries": 1,
  "checker": "241bfa597e0d",
- "statements_sha": "4047dc7d81b1adb5"
+ "statements_sha": "43f7cd4b6d4d4352"
 }

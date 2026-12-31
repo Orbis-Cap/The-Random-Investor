@@ -9,7 +9,11 @@
  "tests": {
   "understand": "Pass. Filings explain business plainly: sole .com/.net registry, registrars pay prepaid fees, no outcome dependency. Single segment, 173.5M names, contract through 2030.",
   "balance": "Pass. Net debt 1.5 years owner earnings, interest covered 14.6x, severe-recession test passes with 7.3x coverage after halving income.",
-  "valuation": "Fail. Price above conservative value of $281 and 41 times owner earnings versus peer cheapest quarter at 29 times. Price needs 9% growth for ten years. AI substitution risk makes that growth uncertain."
+  "valuation": "Fail. Price above conservative value of $281 and 41 times owner earnings versus peer cheapest quarter at 29 times. Price needs 9% growth for ten years. AI substitution risk makes that growth uncertain.",
+  "moat": "Pass. The .com registry licence runs to 2030 with presumptive renewal, protecting revenue. Price hikes raised fees without losing volume. Margin far above peers.",
+  "economics": "Pass. 38.7% return on assets at 100th percentile, customer-funded with zero years below peer median, cash conversion 1.0, no one-off gains.",
+  "management": "Pass. No restatements, enforcement, or material weaknesses; CEO pay rose with returns; insiders sold 0.3% while company bought back $2.1B.",
+  "predict": "Fail. Risk factors cite AI and substitute technologies as material, peer median operating income negative in at least one year, triggering rapid industry change failure."
  },
  "long": {
   "understand": [
@@ -120,6 +124,198 @@
    {
     "point": "Held position unchanged",
     "detail": "The company is already owned; the valuation only guides whether to buy more today, never a reason to sell."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Exclusive .com licence",
+    "detail": "The company holds the sole .com registry agreement with ICANN and a U.S. Department of Commerce cooperative agreement, renewed through November 30, 2030."
+   },
+   {
+    "point": "Presumptive renewal",
+    "detail": "The licence includes a presumptive right of renewal, meaning the contract automatically extends unless a fundamental breach occurs, which the filings show none."
+   },
+   {
+    "point": "Long contract terms",
+    "detail": "The .net agreement runs to June 30, 2029 and the Root Zone Maintainer to October 20, 2032 with an automatic eight‑year renewal, further extending protection."
+   },
+   {
+    "point": "Price increase ability",
+    "detail": "VeriSign raised the .com wholesale fee from $9.59 to $10.26 in September 2024 and .net from $9.92 to $10.91 in February 2024 without losing market share."
+   },
+   {
+    "point": "High gross margin",
+    "detail": "Ten‑year average gross margin is 85.5%, well above the peer median of 71.3%, indicating strong pricing power and low cost structure."
+   },
+   {
+    "point": "Margin improvement",
+    "detail": "The latest gross margin exceeds the ten‑year average by 2.6 percentage points, outperforming the peer median decline of 1.8 points, showing continued advantage."
+   },
+   {
+    "point": "Strong retention",
+    "detail": "Third‑quarter 2025 renewal rate was 75.4% versus 72.2% a year earlier, demonstrating customer stickiness despite higher fees."
+   },
+   {
+    "point": "Customer concentration low risk",
+    "detail": "The largest customer accounts for 31% of revenue, but the filing states loss would not materially affect the business because other customers would absorb demand."
+   },
+   {
+    "point": "No imminent threat",
+    "detail": "Potential substitutes like alternative namespaces require browser and resolver adoption; the filings show name base grew 2.6% and renewals rose, indicating no current disruption."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Return on assets",
+    "detail": "Average ROA 38.7% over ten years, far above the peer 75th percentile of 1.6%."
+   },
+   {
+    "point": "Peer comparison",
+    "detail": "Company sits at the 100th percentile of peers for ROA, while peers median is -0.9%."
+   },
+   {
+    "point": "Owner earnings consistency",
+    "detail": "Owner earnings were positive in all ten known years, a share of 1.0 versus peer median 0.29."
+   },
+   {
+    "point": "Cash conversion strength",
+    "detail": "Cash conversion ratio of 1.0 over the latest five years shows net income fully turned into cash."
+   },
+   {
+    "point": "Stock‑based compensation",
+    "detail": "Stock‑based pay equals 7.7% of five‑year owner earnings, far below the peer median of 58.0%."
+   },
+   {
+    "point": "Buyback funding source",
+    "detail": "Buybacks and dividends totaling $4.99 billion were funded by cash on hand and owner earnings, with debt share 0.0%."
+   },
+   {
+    "point": "Negative equity explanation",
+    "detail": "Equity appears negative because cumulative buybacks exceeded book equity, not due to operating losses."
+   },
+   {
+    "point": "Capital intensity",
+    "detail": "Capital expenditures were $22.8 million in 2025, only 1.4% of revenue, indicating minimal capital needs."
+   },
+   {
+    "point": "Moat via contracts",
+    "detail": "High returns are protected by long‑term contracts that competitors cannot bid for, limiting new entry."
+   },
+   {
+    "point": "Future return sustainability",
+    "detail": "With customers prepaying and low capex, the primary decay mechanism for returns is absent, supporting persistence."
+   }
+  ],
+  "management": [
+   {
+    "point": "Clean financial record",
+    "detail": "No restatements, SEC actions, material weaknesses, or related-party transactions in ten years."
+   },
+   {
+    "point": "CEO pay aligned with returns",
+    "detail": "CEO pay rose from $10.1M to $15.5M while return on assets increased, not fell."
+   },
+   {
+    "point": "No adjusted-profit habit",
+    "detail": "No non-GAAP adjusted headlines flagged in five years, earnings presented plainly."
+   },
+   {
+    "point": "No acquisitions or write-downs",
+    "detail": "No acquisitions in five years, no goodwill impairment, capital allocation simple."
+   },
+   {
+    "point": "Buybacks and dividends explained",
+    "detail": "2025 buybacks $858.6M at $252.42 average, $1.08B remaining; dividend initiated $215.2M."
+   },
+   {
+    "point": "No bad results to explain",
+    "detail": "No year with revenue down 5%, operating income down 10%, net loss, or goodwill write-down."
+   },
+   {
+    "point": "Insiders not selling",
+    "detail": "Officers and directors sold 0.3% of shares in 24 months, bought 166 shares, vs $2.1B company buybacks."
+   },
+   {
+    "point": "Incentives target per-share value",
+    "detail": "Pay based on three-year operating income growth and total shareholder return vs S&P 500."
+   },
+   {
+    "point": "Ownership requirements strict",
+    "detail": "CEO must hold stock worth six times base salary, no hedging or pledging allowed."
+   },
+   {
+    "point": "Say-on-pay 93% approval",
+    "detail": "Shareholders approved compensation at approximately 93%, showing alignment."
+   },
+   {
+    "point": "Inversion: incentives drive compounding",
+    "detail": "Pay design pushes per-share results; record shows share count down 27%, owner earnings up 77%."
+   },
+   {
+    "point": "Misjudgment: steady operator risk",
+    "detail": "Rising pay could go unexamined, but pay rose with results, never against them."
+   },
+   {
+    "point": "Lollapalooza: ownership rules align",
+    "detail": "Retention policy, return-linked pay, and buybacks all push toward fewer shares yearly."
+   }
+  ],
+  "predict": [
+   {
+    "point": "Industry change risk",
+    "detail": "The risk section warns AI applications could materially impact demand for domain names."
+   },
+   {
+    "point": "Peer income negative",
+    "detail": "At least one peer recorded negative operating income in a year, showing the industry can swing."
+   },
+   {
+    "point": "Contract renewal certainty",
+    "detail": ".com and .net agreements include presumptive renewal rights, reducing immediate risk of contract loss."
+   },
+   {
+    "point": "Revenue growth steady",
+    "detail": "Revenue grew 6% year‑over‑year and registrations rose 2.6%, indicating current demand remains stable."
+   },
+   {
+    "point": "Operating income consistency",
+    "detail": "Operating income was positive in all ten years, a 100% share versus the peer 75th percentile of 93%."
+   },
+   {
+    "point": "No revenue decline",
+    "detail": "Revenue never fell from a peak; the worst fall is 0%, matching the peer median."
+   },
+   {
+    "point": "Operating income trend",
+    "detail": "The latest three‑year operating income is 47% higher than the first three‑year period, below the peer median increase of 99%."
+   },
+   {
+    "point": "Revenue growth lagging peers",
+    "detail": "Ten‑year revenue growth averages 4.2% per year, well under the peer median of 13%."
+   },
+   {
+    "point": "Fee cap effect",
+    "detail": "A 7% cap on .com price increases limits price growth but does not threaten core revenue."
+   },
+   {
+    "point": "Technology substitution risk",
+    "detail": "Alternative namespaces and AI‑driven address mechanisms are listed as potential substitutes in the risk factors."
+   },
+   {
+    "point": "Management incentive opacity",
+    "detail": "The filings do not disclose management equity ownership or performance‑based compensation, leaving incentive alignment unclear."
+   },
+   {
+    "point": "Debt position minimal",
+    "detail": "No significant debt is reported, and cash balances are ample, making debt‑driven failure unlikely."
+   },
+   {
+    "point": "Earnings convert to cash",
+    "detail": "Operating income translates into cash flow, supporting dividend payments and share buybacks."
+   },
+   {
+    "point": "Single point failure risk",
+    "detail": "Losing the .com registry agreement would cripple revenue, but presumptive renewal and recent renewals make this unlikely."
    }
   ]
  },
