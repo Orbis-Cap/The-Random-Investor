@@ -2,14 +2,18 @@
  "source": "research/CIK0001014473/2026-12-30-review.json",
  "bot": "Review Bot",
  "role": "review",
- "model": "gemini:gemini-4-helium, groq:openai/gpt-oss-120b, nvidia:nvidia/nemotron-3-ultra-550b-a55b",
- "written": "2026-12-31T08:49Z",
+ "model": "gemini:gemini-4-helium, groq:openai/gpt-oss-120b, groq:qwen/qwen3.8-27b, nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+ "written": "2026-12-31T11:08Z",
  "note": "Plain-words retelling of Review Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
   "understand": "Pass. All three agree that VeriSign is easy to understand. Its annual report explains what it sells, who pays, its main costs, and its profit drivers inside one segment. No pending dispute, such as the .web arbitration, decides over half of revenue. Abacus Bot missed the regional sales split and prepaid deferred-revenue setup, though Warren Bot and Munger Bot covered both.",
   "management": "Pass. All three agree management is honest, aligned with owners, and disciplined with cash. There were no restatements, weak controls, related-party deals, adjusted profit headlines, or acquisitions. Pay rose alongside stronger returns, and insider sales were tiny next to $2.1 billion of buybacks. Abacus Bot slightly understated decade-long buybacks, and two website files were mislabelled, without altering the conclusion.",
-  "predict": "Fail. Warren Bot and Munger Bot are right that VeriSign stumbles on industry disruption risk, despite a remarkably steady decade. Operating income stayed positive all ten years with no revenue decline from peak, but the risk section warns AI and substitutes could materially hurt demand. Meanwhile, median peer operating income turned negative in at least one year. Abacus Bot wrongly excused this by adding extra unwritten conditions."
+  "predict": "Fail. Warren Bot and Munger Bot are right that VeriSign stumbles on industry disruption risk, despite a remarkably steady decade. Operating income stayed positive all ten years with no revenue decline from peak, but the risk section warns AI and substitutes could materially hurt demand. Meanwhile, median peer operating income turned negative in at least one year. Abacus Bot wrongly excused this by adding extra unwritten conditions.",
+  "economics": "Pass. Ten-year return on assets 38.7% (100th percentile), zero years below peer median, 100% positive owner-earnings years, cash conversion 1.0.",
+  "valuation": "Fail. Share price $342.37 exceeds conservative value $281.01; price multiple 41.0 times owner earnings vs cheapest quarter 29.2 times.",
+  "moat": "Pass. VeriSign holds an exclusive .com licence through November 2030. Network effects span 173.5 million names. Renewal rates rose to 75.4%.",
+  "balance": "Pass. Net debt equals 1.5 years of owner earnings, well inside the three-year ceiling, and stressed interest cover remains 7.3 times. Cash and one year of owner earnings cover the 2027 maturity. Share count fell 13.2% over three years."
  },
  "long": {
   "understand": [
@@ -132,6 +136,186 @@
    {
     "point": "Deciding fact for predictability",
     "detail": "Predictability falls short because the annual report explicitly warns that substitutes and AI could materially weaken demand during a period when median peer operating income turned negative."
+   }
+  ],
+  "balance": [
+   {
+    "point": "Not a bank",
+    "detail": "VeriSign is not a bank or insurer, so the standard balance sheet test applies."
+   },
+   {
+    "point": "Severe recession test",
+    "detail": "Net debt equals 1.5 years of owner earnings (73rd percentile vs 0.0 peer median), well inside the 3-year ceiling."
+   },
+   {
+    "point": "Stressed interest cover",
+    "detail": "With operating income halved, interest cover is 7.3 times; cash plus two years of stressed owner earnings covers two-year maturities."
+   },
+   {
+    "point": "Interest cover strong",
+    "detail": "Interest cover is 14.6 times (79th percentile vs 3.0 peer median)."
+   },
+   {
+    "point": "2027 maturity covered",
+    "detail": "Cash and Treasuries of $580.5 million plus $783.5 million of owner earnings easily cover the $550.0 million 2027 maturity."
+   },
+   {
+    "point": "No covenant flags",
+    "detail": "No going-concern or covenant breach flags appear; the three-year share count fell 13.2%."
+   },
+   {
+    "point": "Laddered maturities",
+    "detail": "Debt maturities are laddered in 2027, 2031, and 2032, with an undrawn $200.0 million credit facility."
+   },
+   {
+    "point": "No pension deficit",
+    "detail": "There is no defined-benefit pension deficit, only a $6.4 million 401(k) match."
+   },
+   {
+    "point": "Excerpt limits noted",
+    "detail": "Lease balances and Note 12 commitments are not shown in full in the excerpted pack."
+   },
+   {
+    "point": "Abacus Bot omissions",
+    "detail": "Abacus Bot omitted peer 25th and 75th percentiles for net debt and interest cover."
+   },
+   {
+    "point": "Researcher closing views",
+    "detail": "Warren Bot calls the debt a modest fixed mortgage on a toll bridge; Munger Bot inverts leverage, bad-year earnings, and refinancing walls and notes the 401(k) plan removes pension risk; Abacus Bot tallies five of five steps met."
+   }
+  ],
+  "moat": [
+   {
+    "point": "Exclusive licence defines moat",
+    "detail": "The core advantage is the exclusive contractual right to operate .com domains until November 2030, with presumptive renewal."
+   },
+   {
+    "point": "Network effects reinforce position",
+    "detail": "The platform supports 173.5 million domain names, creating strong network effects that make switching costly for users."
+   },
+   {
+    "point": "Pricing power is evident",
+    "detail": "Wholesale prices rose to $10.26 for .com and $10.91 for .net, demonstrating the company's ability to increase fees."
+   },
+   {
+    "point": "Renewal rates show loyalty",
+    "detail": "Renewal rates improved from 72.2% to 75.4%, indicating that customers continue to pay for the service year after year."
+   },
+   {
+    "point": "Base growth is modest",
+    "detail": "The domain name base grew by 2.6%, showing steady expansion despite the mature nature of the market."
+   },
+   {
+    "point": "Gross margins are high",
+    "detail": "The ten-year average gross margin is 85.5%, which is in the 89th percentile compared to the 71.3% peer median."
+   },
+   {
+    "point": "Margin trend is positive",
+    "detail": "Gross margin rose 2.61 points relative to its ten-year average, outperforming the peer median trend of -1.8 points."
+   },
+   {
+    "point": "Operating margin is strong",
+    "detail": "The operating margin averages 64.9% over ten years, placing the company in the 100th percentile among its peers."
+   },
+   {
+    "point": "Customer concentration is low",
+    "detail": "The largest registrar accounts for 31% of revenue, but this does not represent most of the company's profit."
+   },
+   {
+    "point": "Switching costs protect revenue",
+    "detail": "If a major registrar left, customers would likely transfer to other registrars rather than abandon the .com domain."
+   },
+   {
+    "point": "Sector rank is context",
+    "detail": "Ranking fifth in the software services sector with 4.1% share provides broad context but is not direct scale proof."
+   },
+   {
+    "point": "Contract risk is primary",
+    "detail": "The moat rests heavily on the contractual licence, making the renewal terms a critical factor for long-term value."
+   }
+  ],
+  "economics": [
+   {
+    "point": "Return on assets leads peers",
+    "detail": "The ten-year average return on assets was 38.7%, far above the 1.6% peer 75th percentile."
+   },
+   {
+    "point": "Equity measures not meaningful",
+    "detail": "Return on equity and tangible equity are not calculated because buybacks created negative book equity."
+   },
+   {
+    "point": "Invested capital denominator missing",
+    "detail": "Return on invested capital could not be computed because customer prepayments funded the business in all ten years."
+   },
+   {
+    "point": "Consistent performance vs peers",
+    "detail": "The company recorded zero years below the peer median for return on assets over the decade."
+   },
+   {
+    "point": "Owner earnings always positive",
+    "detail": "Owner earnings were positive in 100% of years, compared to a 28.6% peer median."
+   },
+   {
+    "point": "Cash conversion adequate",
+    "detail": "Five-year cash conversion was 1.0, clearing the 0.5 floor despite being below the 1.1 peer 25th percentile."
+   },
+   {
+    "point": "No debt-funded payouts",
+    "detail": "Zero percent of buybacks and dividends were funded by debt in the latest five years."
+   },
+   {
+    "point": "Low capital expenditure",
+    "detail": "Capital expenditure was $22.8 million in 2025, confirming a capital-light operating model."
+   },
+   {
+    "point": "Stock-based pay is low",
+    "detail": "Stock-based compensation was 7.7% of owner earnings, well below the 58.0% peer median."
+   },
+   {
+    "point": "No one-off gains",
+    "detail": "There were no losses or one-off gains carrying returns in the latest five years."
+   },
+   {
+    "point": "Tax benefit within limits",
+    "detail": "A 2020 tax benefit was 7.9% of net income, under the 10% one-off threshold."
+   },
+   {
+    "point": "Negative equity is not distress",
+    "detail": "Munger Bot noted that negative book equity results from buybacks, not financial distress."
+   }
+  ],
+  "valuation": [
+   {
+    "point": "Price exceeds value",
+    "detail": "The share price of $342.37 is 21.8% above the conservative value of $281.01, leaving no margin of safety for new buyers."
+   },
+   {
+    "point": "Growth assumption realism",
+    "detail": "The 6.5% growth rate matches the company's own ten-year history but ignores the risk that new technologies could reduce demand."
+   },
+   {
+    "point": "Sensitivity to growth rates",
+    "detail": "At 0.0% growth the value drops to $165.73, while 8.5% growth only reaches $329.43, still below the current market price."
+   },
+   {
+    "point": "Required growth for parity",
+    "detail": "The current price implies owner earnings must grow about 9.0% a year for ten years, which is higher than the 6.5% assumed."
+   },
+   {
+    "point": "Multiple comparison to peers",
+    "detail": "The price is 41.0 times owner earnings, well above the 29.2 times paid for the cheapest quarter of comparable companies."
+   },
+   {
+    "point": "Quality does not justify gap",
+    "detail": "Although the business has a durable advantage, the price gap is too large to be explained by quality alone at this multiple."
+   },
+   {
+    "point": "Existing owner perspective",
+    "detail": "The high price is not a reason to sell existing shares, as the business fundamentals remain strong and profitable."
+   },
+   {
+    "point": "Missing future earnings data",
+    "detail": "The filings do not provide forecasts, so the growth rate used is an assumption based on past performance and peer medians."
    }
   ]
  },
