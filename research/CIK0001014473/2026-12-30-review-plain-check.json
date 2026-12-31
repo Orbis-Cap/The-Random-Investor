@@ -1,10 +1,76 @@
 {
  "source": "research/CIK0001014473/2026-12-30-review.json",
- "written": "2026-12-31T12:02Z",
- "checked_by": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+ "written": "2026-12-31T15:01Z",
+ "checked_by": "gemini:gemini-4-helium",
  "statements": 378,
  "note": "Fact check of every published statement. Flagged statements are written again; any still flagged is held back from the page.",
  "flagged": {
+  "mechanical.moat.short": {
+   "why": "puts the gross margin at the top of the competitors, but the figures rank it at the 89th percentile",
+   "kind": "figures",
+   "by": "rule",
+   "sha": "689fe3710670cc8c"
+  },
+  "review.balance.long.8": {
+   "why": "talks about how much of the filings the AI was given, which is not about the company",
+   "kind": "figures",
+   "by": "rule",
+   "sha": "8eb20bc2bbaee471"
+  },
+  "plain.economics.long.0": {
+   "why": "It says ten years of share buybacks and customer prepayments pushed book equity negative, but upfront customer prepayments (deferred revenue) increase assets and liabilities equally and leave book equity unchanged; buybacks pushed book equity negative, whereas customer prepayments make invested capital negative.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "96b7add0e3edfb94"
+  },
+  "buffett.economics.long.6": {
+   "why": "It gives the peer top-quarter return on assets as 1.5%, which contradicts plain.economics.long.1, munger.economics.long.9, mechanical.economics.long.0, and review.economics.long.0, which all give 1.6% (1.6 cents per asset dollar).",
+   "kind": "another bot",
+   "by": "gemini:gemini-4-helium",
+   "sha": "81f54a097bd692ee"
+  },
+  "buffett.management.long.11": {
+   "why": "It states that the chief executive has held the role \"since 2011,\" a date that appears in none of the figures, the business description, the filing passages (Annual Report Item 1 only lists his name, age, and current titles), or the other statements.",
+   "kind": "unsupported",
+   "by": "gemini:gemini-4-helium",
+   "sha": "4246d4c4a5526d4d"
+  },
+  "munger.economics.long.12": {
+   "why": "It cites \"yearly price rises\" as always pushing returns higher, whereas Annual Report Item 1 and Item 7 state the .com Registry Agreement permits increases of up to 7% only in the final four years of each six-year period, not in the first two years of the current period that began on October 26, 2024.",
+   "kind": "company",
+   "by": "gemini:gemini-4-helium",
+   "sha": "2f344730a23d24d5"
+  },
+  "munger.management.short": {
+   "why": "It states there were no related-party transactions \"in ten years,\" whereas the proxy statement passage only states there were no reportable related-party transactions above $120,000 since January 1, 2025.",
+   "kind": "company",
+   "by": "gemini:gemini-4-helium",
+   "sha": "b5666ec866ab6f9f"
+  },
+  "mechanical.economics.long.9": {
+   "why": "It states \"Revenue yearly growth rate is 4.2%\" and \"owner earnings growth is 6.5%\" without calling them ten-year averages, while in 2025 revenue grew 6% (from $1,557.4 million to $1,656.6 million, per Annual Report Item 7) and owner earnings grew 5.0% (from $794.5 million to $834.1 million).",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "e6e816e5fc5ec667"
+  },
+  "mechanical.management.short": {
+   "why": "It gives ten-year buybacks as $7.6 billion, contradicting the yearly buyback figures (which sum to roughly $8.2 billion, or about $8.3 billion using five-year payouts less 2025 dividends), its own mechanical.management.long.7 ($8.2 billion), and munger.management.long.11 (roughly $8.3 billion).",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "cb2d23c72e4ad39d"
+  },
+  "mechanical.management.long.4": {
+   "why": "It attaches the 38.7% average return on assets to the 2021 to 2025 period of CEO pay growth, but 38.7% is the ten-year average (2016 to 2025); over 2021 to 2025 return on assets averaged roughly 49% based on the yearly net income and asset figures.",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "7b55179aab469c58"
+  },
+  "mechanical.management.long.9": {
+   "why": "It refers to \"current price near two hundred forty-three,\" whereas the price test gives the current share price on 2026-12-30 as $342.37; $242.95 was the closing price a year earlier on December 31, 2025 (Annual Report Note 9).",
+   "kind": "figures",
+   "by": "gemini:gemini-4-helium",
+   "sha": "997b1950b154e41e"
+  },
   "buffett.balance.long.6": {
    "why": "The claim that VeriSign ranks at the 79th percentile 'among 14 peers' for interest cover states a specific peer count (14) that does not appear in the figures, business description, filing passages, or any other bot's statement; the 79th percentile itself is cited by other bots, but the '14 peers' detail is unsupported.",
    "kind": "unsupported",
@@ -35,6 +101,7 @@
    "Peer interest rank: VeriSign ranks at the 79th percentile among 14 peers for interest cover. -> The claim that VeriSign ranks at the 79th percentile 'among 14 peers' for interest cover states a specific peer count (14) that does not appear in the figures, business description, filing passages, or any other bot's statement; the 79th percentile itself is cited by other bots, but the '14 peers' detail is unsupported."
   ],
   "review.balance": [
+   "Excerpt limits noted: Lease balances and Note 12 commitments are not shown in full in the excerpted pack. -> talks about how much of the filings the AI was given, which is not about the company",
    "Severe recession test: Net debt equals 1.5 years of owner earnings (73rd percentile vs 0.0 peer median), well inside the 3-year ceiling. -> The claim that net debt equals 1.5 years of owner earnings at the '73rd percentile vs 0.0 peer median' states a specific percentile (73rd) for net debt that does not appear in the figures, business description, filing passages, or any other bot's statement; the peer median of zero is cited elsewhere, but the 73rd percentile figure is unsupported."
   ],
   "buffett.moat": [
@@ -42,6 +109,32 @@
   ],
   "munger.moat": [
    "Wholesale pricing actions and caps: Management raised the annual .com wholesale fee 7% from $9.59 to $10.26 on September 1, 2024, and .net 10% from $9.92 to $10.91 on February 1, 2024, under price cap -> The filing states the .com price cap allows increases of up to 7% only in each of the final four years of each six-year period, not yearly as the statement says."
+  ],
+  "mechanical.moat": [
+   "Pass. Durable advantage proven by contractual renewal rights, root server role, and pricing power. Gross margin averages 85.5% in top percentile. Market share 4.1% grew from 3.9% and renewal rate 75.4 -> puts the gross margin at the top of the competitors, but the figures rank it at the 89th percentile"
+  ],
+  "plain.economics": [
+   "Buybacks erased book equity: Ten years of share buybacks and customer prepayments pushed book equity negative, leaving no owner capital tied up. -> It says ten years of share buybacks and customer prepayments pushed book equity negative, but upfront customer prepayments (deferred revenue) increase assets and liabilities equally and leave book equity unchanged; buybacks pushed book equity negative, whereas customer prepayments make invested capital negative."
+  ],
+  "buffett.economics": [
+   "Asset returns top all peers: Measured by return on assets, profit over total assets suited to capital-light registries, VeriSign averaged 38.7% over 10 years at the 100th percentile of 20 peers agains -> It gives the peer top-quarter return on assets as 1.5%, which contradicts plain.economics.long.1, munger.economics.long.9, mechanical.economics.long.0, and review.economics.long.0, which all give 1.6% (1.6 cents per asset dollar)."
+  ],
+  "buffett.management": [
+   "Incentives aligned with owners: Awards track operating-income growth and total stockholder return (gains plus dividends) versus the S&P 500, with clawback and 50% retention rules; the chief executive  -> It states that the chief executive has held the role \"since 2011,\" a date that appears in none of the figures, the business description, the filing passages (Annual Report Item 1 only lists his name, age, and current titles), or the other statements."
+  ],
+  "munger.economics": [
+   "Why high returns have not eroded: Fat returns normally pull in rivals, yet a contract no rival can bid for blocks them here, while prepayments, tiny capital needs, yearly price rises, and shrinking sh -> It cites \"yearly price rises\" as always pushing returns higher, whereas Annual Report Item 1 and Item 7 state the .com Registry Agreement permits increases of up to 7% only in the final four years of each six-year period, not in the first two years of the current period that began on October 26, 2024."
+  ],
+  "munger.management": [
+   "Pass. No restatements, SEC actions, material weaknesses, or related-party transactions in ten years. CEO pay rose with returns, not against them. Insiders sold 0.3% of shares in two years while the co -> It states there were no related-party transactions \"in ten years,\" whereas the proxy statement passage only states there were no reportable related-party transactions above $120,000 since January 1, 2025."
+  ],
+  "mechanical.economics": [
+   "Modest growth trends: Revenue yearly growth rate is 4.2% (20th percentile), operating income trend is +47% (36th percentile), and owner earnings growth is 6.5%. -> It states \"Revenue yearly growth rate is 4.2%\" and \"owner earnings growth is 6.5%\" without calling them ten-year averages, while in 2025 revenue grew 6% (from $1,557.4 million to $1,656.6 million, per Annual Report Item 7) and owner earnings grew 5.0% (from $794.5 million to $834.1 million)."
+  ],
+  "mechanical.management": [
+   "Pass. No restatements, enforcement actions, material weaknesses, or related-party transactions. CEO pay rose 53% with high returns. Buybacks $7.6B, dividends $215M, no acquisitions. Insider selling sm -> It gives ten-year buybacks as $7.6 billion, contradicting the yearly buyback figures (which sum to roughly $8.2 billion, or about $8.3 billion using five-year payouts less 2025 dividends), its own mechanical.management.long.7 ($8.2 billion), and munger.management.long.11 (roughly $8.3 billion).",
+   "Pay rose with returns: CEO pay increased fifty-three percent from 2021 to 2025 while return on assets averaged thirty-eight point seven percent. -> It attaches the 38.7% average return on assets to the 2021 to 2025 period of CEO pay growth, but 38.7% is the ten-year average (2016 to 2025); over 2021 to 2025 return on assets averaged roughly 49% based on the yearly net income and asset figures.",
+   "Buyback prices reasonable: Repurchases executed at average prices between one hundred eighty-four and two hundred fifty-two versus current price near two hundred forty-three. -> It refers to \"current price near two hundred forty-three,\" whereas the price test gives the current share price on 2026-12-30 as $342.37; $242.95 was the closing price a year earlier on December 31, 2025 (Annual Report Note 9)."
   ]
  },
  "checked": {
@@ -324,9 +417,107 @@
   "mechanical.understand.long.10": "61576c22e7472b3f",
   "buffett.balance.long.2": "d3741e2d42ddb3a0",
   "mechanical.understand.long.0": "d7f02a9faad7eb60",
-  "buffett.moat.long.7": "9da55e28a98553ef"
+  "buffett.moat.long.7": "9da55e28a98553ef",
+  "munger.management.long.2": "69324f1af026eb13",
+  "munger.economics.long.5": "360920d96001c3a0",
+  "mechanical.economics.long.9": "e6e816e5fc5ec667",
+  "buffett.economics.long.6": "81f54a097bd692ee",
+  "munger.management.short": "b5666ec866ab6f9f",
+  "mechanical.economics.short": "e544188143cdb8b2",
+  "munger.economics.long.11": "5d9de45ccd28098c",
+  "munger.economics.long.6": "d13c8d73b3a46f97",
+  "buffett.economics.long.9": "c63a7546b957842d",
+  "munger.economics.long.10": "40ac98043ad33fce",
+  "mechanical.management.short": "cb2d23c72e4ad39d",
+  "munger.economics.long.2": "ad1375a944bed9df",
+  "buffett.economics.long.12": "7178e4512fddf4fe",
+  "munger.management.long.0": "f6e34303118aa83a",
+  "mechanical.management.long.2": "4b08c7b458e722e1",
+  "mechanical.management.long.8": "9a860a433235c053",
+  "mechanical.economics.long.1": "09ad05e0e00ff3a5",
+  "buffett.management.long.4": "8ebb69dafc31ee9a",
+  "mechanical.management.long.6": "0f40417eb41dd354",
+  "munger.economics.long.13": "4534d227512fcebe",
+  "review.economics.long.8": "6e8a01df262c5a09",
+  "review.economics.long.3": "0be32fa99ac13d46",
+  "munger.management.long.7": "c839fca35c4e9086",
+  "buffett.economics.long.3": "9948c98235e58fe1",
+  "mechanical.economics.long.0": "a256e410573edb5f",
+  "mechanical.economics.long.6": "cc567faf039b8cd9",
+  "buffett.economics.long.11": "4b3810711c910ff2",
+  "munger.management.long.1": "b8ef26f201b66de4",
+  "buffett.economics.long.8": "963e8c1ae42aa396",
+  "buffett.economics.short": "b051bd3ca9e3dd79",
+  "buffett.management.long.6": "b81495c9daa1a76a",
+  "buffett.economics.long.7": "c5bf775666274a9a",
+  "munger.economics.long.0": "b893a65eeac97c94",
+  "munger.economics.long.4": "cdab8a2d6d110801",
+  "munger.management.long.6": "e98e638e92d3dc34",
+  "munger.economics.long.12": "2f344730a23d24d5",
+  "review.economics.long.0": "8ae12ca9822abcc1",
+  "buffett.management.long.8": "9c0453a774a22d8b",
+  "buffett.economics.long.5": "dbe0fe421182ff6d",
+  "munger.management.long.8": "da22b8ca71dec9bc",
+  "buffett.management.long.11": "4246d4c4a5526d4d",
+  "mechanical.management.long.7": "02c2b9fcee0a6268",
+  "review.economics.long.7": "f1e0575337f9e72a",
+  "mechanical.economics.long.3": "d9b6ddb619670c95",
+  "buffett.management.long.10": "cc1cc8465440e5ba",
+  "review.economics.long.10": "f6a24b210a5f71e7",
+  "munger.management.long.4": "b4be61c695ad9e75",
+  "review.economics.long.11": "3335d2145b14549c",
+  "buffett.management.long.13": "d14f8a9e73d66680",
+  "munger.management.long.11": "3427a011bb76cd79",
+  "buffett.economics.long.2": "2cff6fcd64a295cb",
+  "mechanical.economics.long.2": "4b3e26cdd9750389",
+  "munger.management.long.3": "eedf39d4afd72c89",
+  "munger.economics.short": "59a8246f9bf4415c",
+  "buffett.management.long.12": "52caac74e2d7bf1f",
+  "buffett.management.long.7": "ddc8354ec6028bba",
+  "mechanical.management.long.4": "7b55179aab469c58",
+  "buffett.management.long.5": "5641ad6e46292e9d",
+  "munger.management.long.10": "8d91cdfbf9ec5902",
+  "buffett.economics.long.1": "dfff5005297e01e0",
+  "buffett.management.long.9": "e57be0c6034df6e1",
+  "munger.economics.long.7": "2bd15f041b8cc839",
+  "mechanical.management.long.1": "c5b77b9083382519",
+  "review.economics.long.4": "73b569bbe641594d",
+  "mechanical.management.long.13": "293d55a1ef4606c5",
+  "review.economics.long.5": "cc5c475e2479e810",
+  "munger.economics.long.8": "34f5722b071f35bc",
+  "review.economics.short": "32f29231ebf90fd0",
+  "buffett.management.long.3": "f024beff2d4f31bb",
+  "munger.management.long.12": "fc23842ef8280602",
+  "review.economics.long.9": "99acca925b726725",
+  "mechanical.management.long.9": "997b1950b154e41e",
+  "mechanical.management.long.10": "a2702cf814760bc5",
+  "mechanical.management.long.11": "d064ee7e097c0526",
+  "mechanical.economics.long.5": "6fabdde74cb73c1a",
+  "munger.management.long.5": "65cb7135ee39c889",
+  "mechanical.management.long.12": "309db9c7beb77ed1",
+  "mechanical.economics.long.8": "4a12348cb6100787",
+  "mechanical.management.long.3": "1e98c06f467ba713",
+  "buffett.management.short": "80e557277849a76a",
+  "munger.management.long.13": "1aaed0fba2b61c2e",
+  "buffett.management.long.1": "6c6e0d15bd7953fd",
+  "review.economics.long.6": "578ec33205193745",
+  "review.economics.long.2": "68f50e7b1296a360",
+  "munger.economics.long.1": "c874a69abdb005a5",
+  "munger.economics.long.9": "33dc221d4231d575",
+  "mechanical.economics.long.4": "5b5c5ff873691a26",
+  "munger.management.long.9": "2acf266ae3ef2923",
+  "munger.economics.long.3": "7cedb5e6af40453a",
+  "mechanical.management.long.5": "859ef5387b4c4c47",
+  "buffett.management.long.0": "567a9d987799e1b0",
+  "buffett.economics.long.4": "17f0f4f2b44cbce5",
+  "buffett.economics.long.0": "f91c4f08fb65847c",
+  "buffett.management.long.2": "b421f13db3cf4175",
+  "mechanical.management.long.0": "292c37e608f00173",
+  "buffett.economics.long.10": "d29cfa5dd3efef71",
+  "mechanical.economics.long.7": "52948185518e1aa4",
+  "review.economics.long.1": "53d5f269b5691a30"
  },
- "tries": 6,
+ "tries": 7,
  "checker": "241bfa597e0d",
  "statements_sha": "669d76e22a9f1e13"
 }
