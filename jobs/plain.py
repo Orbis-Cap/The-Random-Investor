@@ -2145,7 +2145,11 @@ def check_needed(path):
         d = json.load(open(check_file(path), encoding="utf-8"))
     except (OSError, ValueError):
         return True
-    return (not d.get("checked_by") or d.get("statements_sha") != _sha([s["text"] for s in st])
+    checked = d.get("checked") or {}
+    # lines no AI has read in their present words (a heading the checker didn't answer, 31 Dec: VeriSign's management and
+    # economics after the rewrites) wait hidden until one does, however many rewrite tries are used up
+    unread = "checked" in d and any(checked.get(x["id"]) != _sha(x["text"]) for x in st)
+    return (not d.get("checked_by") or d.get("statements_sha") != _sha([s["text"] for s in st]) or unread
             or bool(d.get("flagged")) and (int(d.get("tries", 0)) < CHECK_TRIES or d.get("checker") != CHECKER))
 
 
