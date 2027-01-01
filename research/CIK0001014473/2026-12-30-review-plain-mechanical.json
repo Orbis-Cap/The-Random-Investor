@@ -3,7 +3,7 @@
  "bot": "Abacus Bot",
  "role": "mechanical",
  "model": "groq:openai/gpt-oss-120b, nvidia:nvidia/nemotron-3-ultra-550b-a55b",
- "written": "2027-01-01T22:29Z",
+ "written": "2027-01-01T23:27Z",
  "note": "Plain-words retelling of Abacus Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
