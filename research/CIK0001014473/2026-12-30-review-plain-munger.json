@@ -3,7 +3,7 @@
  "bot": "Munger Bot",
  "role": "munger",
  "model": "gemini:gemini-4-helium, groq:openai/gpt-oss-120b, groq:qwen/qwen3.8-27b, nvidia:nvidia/nemotron-3-ultra-550b-a55b, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
- "written": "2027-01-01T06:57Z",
+ "written": "2027-01-01T08:07Z",
  "note": "Plain-words retelling of Munger Bot's own working (house style). The calls are the research file's.",
  "needs_check": true,
  "tests": {
