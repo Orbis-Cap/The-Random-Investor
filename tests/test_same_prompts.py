@@ -177,9 +177,11 @@ def test_the_files_follow_a_changed_prompt(words, desk, monkeypatch):
 
 
 def test_the_desk_ask_box_sends_what_the_bots_get():
-    """api/_ask.js against jobs/research.py and jobs/review.py, on every evidence file in the repo and on awkward numbers and letters."""
+    """api/_ask.js against jobs/research.py and jobs/review.py, on the evidence files in the repo and a kept copy, and on awkward numbers and letters."""
     import glob, tempfile
-    files = sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-pack-blinded.json")))[:6]
+    # the repo's own evidence files, and a kept copy so the check runs while the live record has none yet
+    files = (sorted(glob.glob(os.path.join(ROOT, "research", "CIK*", "*-pack-blinded.json")))[:5]
+             + [os.path.join(ROOT, "tests", "fixtures", "verisign", "2026-12-30-pack-blinded.json")])
     with tempfile.TemporaryDirectory() as t:
         odd = os.path.join(t, "odd.json")
         json.dump({"a": 1.0, "b": [], "c": {}, "d": "é “x” \\ \" , : \n €😀\u007f", "e": [1e-07, -0.0, 1e22, None, True], "k, : ": 12345678901234567890}, open(odd, "w"), indent=1)
