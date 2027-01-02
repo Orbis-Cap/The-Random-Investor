@@ -13,7 +13,7 @@ from common import ROOT, PROTOCOL_VERSION
 
 DIR = os.path.join(ROOT, "research", "calibration", "monthly")
 MATCH = 0.95       # share of the tests that must come out the same, with the same overall call, for the check to match
-MAX_TRIES = 5      # days an approved check may try before it is left unfinished (the button can start it again)
+MAX_TRIES = 5      # days an approved check may try before it is left unfinished; the owner's button starts it again
 TITLE = "AI check waiting for your approval: {ticker} ({month})"
 
 
@@ -124,17 +124,42 @@ def compare(record, combo):
     return tests, record["combined"]["overall"] == combo["overall"], round(share, 3)
 
 
+def _state_path(c):
+    return os.path.join(DIR, c["month"] + "-state.json")
+
+
+def _load_state(c, pack):
+    """The check's finished parts from earlier days (the bots' tests and the review's steps), or None. The pack and the
+    rules are left out of the file (the pack is saved beside the verdict) and put back here."""
+    import research
+    f = _state_path(c)
+    if not os.path.exists(f):
+        return None
+    st = json.load(open(f))
+    return dict(st, pack=pack, protocol=research.PROTOCOL)
+
+
+def _keep_state(c, st):
+    os.makedirs(DIR, exist_ok=True)
+    json.dump({k: v for k, v in st.items() if k not in ("pack", "protocol")}, open(_state_path(c), "w"), indent=1, ensure_ascii=False)
+
+
 def run(scheduled=False):
-    import models, prompts, research, review
-    c = next((c for c in reversed(checks()) if c["status"] in ("waiting", "approved")), None)
-    if not c:
-        print("no AI check is waiting"); return
-    if scheduled and c["status"] != "approved":
-        print(f"the check for {c['month']} waits for the owner's approval"); return
+    """The owner's button (scheduled=False) approves the check that waits, or starts again one left unfinished; the daily
+    pass (scheduled=True) only carries on with approved ones. The oldest approved check runs first."""
+    import models, outside, prompts, research, review
     today = dt.date.today().isoformat()
-    if c["status"] == "waiting":
-        c.update(status="approved", approved=today, tries=[]); _save(c)
-        _close_reminder(c)
+    past = checks()
+    if not scheduled:
+        c = next((c for c in reversed(past) if c["status"] == "waiting"), None) or \
+            next((c for c in reversed(past) if c["status"] == "not finished"), None)
+        if c:
+            c.update(status="approved", approved=today, tries=[]); _save(c)
+            _close_reminder(c)
+    c = next((c for c in checks() if c["status"] == "approved"), None)
+    if not c:
+        waiting = any(x["status"] == "waiting" for x in past)
+        print("the check waits for the owner's approval" if waiting else "no AI check is waiting"); return
     why = _busy()
     if why:
         c["last_note"] = f"{today}: not started, {why}; it tries again tomorrow"; _save(c); print(c["last_note"]); return
@@ -148,28 +173,35 @@ def run(scheduled=False):
     kind = record.get("kind") or c["verdict"]["kind"]
     info, t0 = models.choose(), time.time()
     prompt = research.build_prompt(pack, kind)
+    judged = record.get("judged_at") or {}
+    st = _load_state(c, pack) or outside.new_state(kind, judged.get("date") or c["verdict"]["date"], judged.get("price"), pack,
+                                                   research.PROTOCOL, PROTOCOL_VERSION, models.code_version())
     combo = rev = None
     try:
-        runs, used = research.run_models(prompt, kind, with_specs=True)
+        research.run_models(prompt, kind, st=st)   # tests finished on an earlier day are kept and never asked again
+        runs, used, writers = outside.runs_of(st)
         if len(runs) >= 3:
             first = research.combine(runs, pack, kind)
-            combo, rev = research.reviewed(pack, first, used, kind, prompt, runs)
+            combo, rev = research.reviewed(pack, first, used, kind, prompt, runs, tape=st["tape"], writers=writers)
     except (RuntimeError, review.Incomplete) as e:
         print("the check could not finish:", e)
+    finally:
+        _keep_state(c, st)
     if not combo:
-        c["last_note"] = f"{today}: the free AIs stopped before the check was finished"
+        c["last_note"] = f"{today}: the free AIs stopped before the check was finished; the finished parts are kept"
         if len(c["tries"]) >= MAX_TRIES:
-            c.update(status="not finished", last_note=c["last_note"] + f"; {MAX_TRIES} days tried, so it is left unfinished")
+            c.update(status="not finished", last_note=c["last_note"] + f"; {MAX_TRIES} days tried, so it waits for the button again")
         _save(c); print(c["last_note"]); return
     tests, same_call, share = compare(record, combo)
     consensus = rev["outcome"] == "agreed"
     c.update(status="done", finished=today, minutes=round((time.time() - t0) / 60, 1), protocol=PROTOCOL_VERSION, code=models.code_version(),
-             top_gemini=info.get("top_gemini"), top_openrouter=info.get("top_openrouter"), answered_by=used,
+             top_gemini=info.get("top_gemini"), top_openrouter=info.get("top_openrouter"), answered_by=used, written_by=writers,
              review=research.review_summary(rev), consensus=consensus, overall=dict(record=record["combined"]["overall"], check=combo["overall"]),
              tests=tests, same_share=share, matched=consensus and same_call and share >= MATCH,
              one_liners={research.TEST_KEYS[t["id"] - 1]: t.get("one_liner", "") for t in combo["tests"]})
     c.pop("last_note", None)
     _save(c)
+    os.remove(_state_path(c))
     print(f"{c['month']} {c['ticker']}: record {c['overall']['record']}, check {c['overall']['check']}, "
           f"{sum(t['same'] for t in tests.values())} of {len(tests)} tests the same: {'MATCHED' if c['matched'] else 'DIFFERED'}")
 
