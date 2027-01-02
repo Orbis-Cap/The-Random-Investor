@@ -136,6 +136,10 @@ def _load_state(c, pack):
     if not os.path.exists(f):
         return None
     st = json.load(open(f))
+    import models
+    if st.get("code_versions") != [models.code_version()]:   # the rules, code or a prompt changed: parts judged under the old
+        print("the rules or code changed since the check began; it starts afresh")   # version can't vouch for the new one
+        return None
     return dict(st, pack=pack, protocol=research.PROTOCOL)
 
 
