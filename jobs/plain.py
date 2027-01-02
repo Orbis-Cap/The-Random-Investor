@@ -112,7 +112,7 @@ def research_due():
         try:
             import research_queue
             from common import events
-            today = dt.date.today().isoformat() if "dt" in globals() else __import__("datetime").date.today().isoformat()
+            today = __import__("datetime").date.today().isoformat()
             try:
                 rows = {r["id"]: r for r in json.load(open(research_queue.QUEUE, encoding="utf-8")).get("waiting") or []}
             except (OSError, ValueError):
@@ -1237,8 +1237,8 @@ def write_bots(path, name=None, keep=True):
 # keeps its bot's own style of thinking and writing. ------------------------------------------------------------------------
 # Every text the page would otherwise show as written (the Review Bot's own review, each question it asked and the answer it
 # got, a bot's working while its long version is missing) gets a second AI pass that turns it into a short lead line and
-# bullet points for a lay reader, in that bot's own voice. It never changes a call or adds a fact or a number. If no model
-# writes a clean one, lay_format() does a plainer job by rule, so a raw block never reaches the page.
+# bullet points for a lay reader, in that bot's own voice. It never changes a call or adds a fact or a number. Until
+# a model writes a clean one, the page says it is on its way, so a raw block never reaches the page.
 ITEM_WORDS = {"1a": "the risk section of the annual report", "1": "the business section of the annual report",
               "7": "management's discussion in the annual report", "8": "the financial statements", "9a": "the controls section of the annual report",
               "3": "the legal section of the annual report", "5": "the shareholder section of the annual report"}
@@ -1247,15 +1247,6 @@ ITEM_WORDS = {"1a": "the risk section of the annual report", "1": "the business 
 def fmt_key(text):
     import hashlib
     return hashlib.sha256(str(text or "").strip().encode("utf-8")).hexdigest()[:16]
-
-
-def lay_format(text):
-    """The rule-based fallback: the machinery words out, decimals as percentages, a lead sentence and one bullet per sentence."""
-    t = lay_words(text)
-    if not t:
-        return dict(lead="", points=[])
-    parts = [x.strip() for x in re.split(r"(?<=[.?!])\s+(?=[A-Z0-9\"“($])", t) if x.strip()]
-    return _lay_points(parts)
 
 
 # Ratios that are multiples, not shares of a whole: 0.875 debt to equity is 0.875, never "87.5%".
@@ -1283,7 +1274,7 @@ def _is_rating(t, m):
 
 
 def lay_words(text):
-    """The machinery words of a text swapped for plain ones (see lay_format); used for short lines too, such as the gaps."""
+    """The machinery words of a text swapped for plain ones; used for short lines, such as the gaps."""
     t = re.sub(r"[\s\u00a0\u202f\u2009\u2007]+", " ", str(text or "")).strip()   # a narrow space hid "Test 5" from the clean-up
     if not t:
         return t
@@ -1403,7 +1394,7 @@ def _money(x, unit="$"):
 
 def reader_tidy(text):
     """A write-up's figures the way people say them, and its terms of art in plain words, done by rule just before the page
-    shows it (and checked for at write time, see figure_problems): $2,107,200,000 -> $2.1 billion; 4,300,000 shares -> 4.3 million
+    shows it: $2,107,200,000 -> $2.1 billion; 4,300,000 shares -> 4.3 million
     shares; 85.54% -> 85.5%; 0.049 of diluted shares -> 4.9% of diluted shares; down -13.2% -> down 13.2%; MD&A -> management's
     discussion in the annual report. Never a new figure: only the same one, rounded."""
     t = str(text or "")
@@ -1459,28 +1450,6 @@ def reader_tidy_all(o, key=None):
     if isinstance(o, list):
         return [reader_tidy_all(v, key) for v in o]
     return o
-
-
-def figure_problems(text):
-    """At write time: the figure styles reader_tidy would have to fix, so a model is asked to write them the plain way itself."""
-    t, errs = str(text or ""), []
-    m = re.search(r"\$?\d{1,3}(?:,\d{3}){2,}", t)
-    if m:
-        errs.append(f"figure written out in full: {m.group(0)} (round it, e.g. $2.1 billion, 4.3 million shares)")
-    m = next((x for x in re.finditer(r"(\d+\.\d{2,})\s?%", t) if round_pct(x.group(1), t, x.start(1)) != x.group(1)), None)
-    if m:
-        errs.append(f"percentage with two decimals: {m.group(0)} (one decimal at most)")
-    m = re.search(r"(?<![\d.])0\.\d{2,4} of ", t)
-    if m:
-        errs.append(f"a share written as a decimal: {m.group(0).strip()} (write it as a percentage)")
-    m = re.search(r"\b(down|fell|dropped|declined|lower)( by)? [\u2212\u2013-]\d", t, re.I)
-    if m:
-        errs.append(f"a fall with a minus sign: {m.group(0)} (the word already says it fell)")
-    for pat, w in PLAIN_TERMS[1:]:
-        m = re.search(pat, t)
-        if m:
-            errs.append(f"jargon: {m.group(0)} (say '{w}')"); break
-    return errs
 
 
 # ---- The fact check: no statement that contradicts the figures, the company's own account of itself or another bot is
@@ -1611,7 +1580,7 @@ def _margin_direction(t, f):
                 continue
             pts = f"{abs(v) * 100:.1f}"
             for sent in re.split(r"(?<=[.;])\s+", t):
-                if not re.search(rf"\bmargins?\b", sent, re.I) or not re.search(rf"(?<![\d.]){re.escape(pts)}\s*(%|percentage points?|points?)", sent):
+                if not re.search(r"\bmargins?\b", sent, re.I) or not re.search(rf"(?<![\d.]){re.escape(pts)}\s*(%|percentage points?|points?)", sent):
                     continue
                 if who == "company" and name not in sent.lower() and "margin" not in sent.lower():
                     continue
@@ -2358,23 +2327,6 @@ def stuck(path):
             if sid in st and v.get("sha") == _sha(st[sid]):
                 out.setdefault(tuple(sid.split(".")[:2]), []).append(f"{st[sid][:200]} -> {v.get('why', '')}")
     return out
-
-
-def _lay_points(parts):
-    split = []
-    for x in parts:                                     # a long list of findings becomes one bullet each
-        if len(x.split()) > 40 and ";" in x:
-            head, _, rest = x.partition(":") if ":" in x.split(";")[0] else ("", "", x)
-            bits = [b.strip().rstrip(".") for b in re.split(r";\s+(?:and\s+)?", rest) if b.strip()]
-            if head:
-                split.append(head.strip() + ":")
-            split += [b + "." for b in bits]
-        else:
-            split.append(x)
-    parts = [x[:1].upper() + x[1:] for x in split]
-    if not parts:
-        return dict(lead="", points=[])
-    return dict(lead=parts[0], points=[dict(point="", detail=x) for x in parts[1:]])
 
 
 def fmt_problems(block, source):

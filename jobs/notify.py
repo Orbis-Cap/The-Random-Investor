@@ -1,7 +1,6 @@
 """Email alerts (optional). After each daily/weekly run, sends one short email for
 new draws, decisions, buys, sales and reviews through Buttondown (free tier).
-Secret BUTTONDOWN_API_KEY; without it, nothing is sent (the RSS feed at /feed.xml
-also works with any RSS-to-email service). Remembers what it sent in data/notified.json."""
+Secret BUTTONDOWN_API_KEY; without it, nothing is sent. Remembers what it sent in data/notified.json."""
 import json, os, urllib.request
 from common import ROOT, ledger, events, company, load_json, save_text, staging
 

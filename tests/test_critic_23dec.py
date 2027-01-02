@@ -1,4 +1,3 @@
-import os
 """Critic faults 69, 72, 86, 87 and 88 (23 Dec 2026)."""
 import json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

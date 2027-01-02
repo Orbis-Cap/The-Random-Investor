@@ -271,7 +271,7 @@ const chainCheck = async (full = true) => {
     }
     const total = ix ? ix.events : n, part = n < total;
     if (!total) { r.className = "result"; r.textContent = "Nothing has been written in the record yet."; ans("a-chain", null, "Nothing has been written in the record yet, so there is nothing to change."); return; }
-    r.className = "result ok"; r.innerHTML = (part ? `The newest ${n.toLocaleString()} of ${total.toLocaleString()} entries check out.` : (n === 1 ? "The one entry checks out. The chain is unbroken." : `All ${n.toLocaleString()} entries check out. The chain is unbroken.`)) + (V.sample ? " (sample record)" : "") + ` <span class="note">Newest fingerprint: ${prev.slice(0, 16)}…</span>`;
+    r.className = "result ok"; r.innerHTML = (part ? `The newest ${n.toLocaleString()} of ${total.toLocaleString()} entries check out.` : (n === 1 ? "The one entry checks out. The chain is unbroken." : `All ${n.toLocaleString()} entries check out. The chain is unbroken.`)) + ` <span class="note">Newest fingerprint: ${prev.slice(0, 16)}…</span>`;
     ans("a-chain", true, part ? `No. The newest ${n.toLocaleString()} entries were checked as this page opened and still match their seals. The button under Technical details checks all ${total.toLocaleString()}.`
                               : n === 1 ? "No. The one entry still matches its seal." : `No. All ${n.toLocaleString()} entries still match their seals.`);
   } catch (e) { r.className = "result bad"; r.textContent = "Problem: " + e; ans("a-chain", false, "Something doesn't match: " + esc(e)); }

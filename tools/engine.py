@@ -78,22 +78,20 @@ def late_split(ev):
 
 
 class Series:
-    """Dated values. Real data: last value on or before the date.
-    Sample data (interpolate=True): linear between points."""
+    """Dated values: the last value on or before the date."""
 
-    def __init__(self, points, interpolate=False):
+    def __init__(self, points):
         pts = sorted((day(d), float(v)) for d, v in points)
         self.d = [p[0] for p in pts]
         self.v = [p[1] for p in pts]
-        self.interp = interpolate
 
     @classmethod
-    def csv(cls, path, interpolate=False, col=1):
+    def csv(cls, path, col=1):
         if not os.path.exists(path):
-            return cls([], interpolate)
+            return cls([])
         with open(path) as fh:
             rows = [r for r in csv.reader(fh) if r and r[0][:1].isdigit()]
-        return cls([(r[0], r[col]) for r in rows], interpolate)
+        return cls([(r[0], r[col]) for r in rows])
 
     def __bool__(self):
         return bool(self.d)
@@ -106,13 +104,7 @@ class Series:
     def at(self, t):
         t = day(t)
         i = bisect.bisect_right(self.d, t)
-        if i == 0:
-            return None
-        if not self.interp or i == len(self.d) or self.d[i - 1] == t:
-            return self.v[i - 1]
-        a, b = self.d[i - 1], self.d[i]
-        f = (t - a).days / (b - a).days
-        return self.v[i - 1] + (self.v[i] - self.v[i - 1]) * f
+        return self.v[i - 1] if i else None
 
     def first(self):
         return self.d[0] if self.d else None

@@ -43,7 +43,7 @@ PATIENT = [None]   # set while asking one of the best models: wait longer for it
 def best_models(chain):
     """The two best models of each provider. At one company a day, they are worth waiting a few minutes for."""
     out = []
-    for prov in ("gemini:", "openrouter:", "claude:"):
+    for prov in ("gemini:", "openrouter:"):
         out += [c for c in chain if c.startswith(prov)][:2]
     return set(out)
 
@@ -141,19 +141,6 @@ def ask(provider, model, prompt):
             body["max_tokens"] = b["max_tokens"]
         r = _post(_models.base_url(provider) + "/chat/completions", body, {"Authorization": "Bearer " + os.environ[b["key"]]})
         return r["choices"][0]["message"]["content"]
-    if provider == "ollama":
-        r = _post(os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/generate",
-                  {"model": model, "prompt": prompt, "stream": False, "format": "json", "options": {"temperature": 0}}, {})
-        return r["response"]
-    if provider == "claude":  # paid option; pip install anthropic; ANTHROPIC_API_KEY
-        import anthropic
-        client = anthropic.Anthropic()
-        with client.messages.stream(model=model or "claude-opus-5-5", max_tokens=32000, thinking={"type": "adaptive"},
-                                    messages=[{"role": "user", "content": prompt}]) as s:
-            msg = s.get_final_message()
-        if msg.stop_reason == "refusal":
-            raise RuntimeError("model declined")
-        return "".join(b.text for b in msg.content if b.type == "text")
     raise ValueError("unknown provider " + provider)
 
 

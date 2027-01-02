@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """TRI command-line tool (standard library only).
 
-  python3 tools/tri.py verify [--sample] [--base OLD_FILE NEW_FILE]
-  python3 tools/tri.py add TYPE '{"date": "...", ...}' [--sample]
-  python3 tools/tri.py build [--sample] [--as-of YYYY-MM-DD]
+  python3 tools/tri.py verify [--base OLD_FILE NEW_FILE]
+  python3 tools/tri.py add TYPE '{"date": "...", ...}'
+  python3 tools/tri.py build [--as-of YYYY-MM-DD]
   python3 tools/tri.py inbox            (append entries saved by the admin page)
   python3 tools/tri.py reset-staging RESET   (test run only: wipe the test record)
   python3 tools/tri.py go-live "GO LIVE"     (declare the site final; the record becomes permanent)
 
 The build reads events/ + data/ and writes everything the site needs to
 site/data/ (site.js for file:// viewing, site.json, ledger.jsonl, CSVs).
-Without real events (events/YYYY.jsonl) the build falls back to the sample.
 
 Maintenance notes
 - The build only reads the record; add, inbox, reset-staging and go-live are the commands that write.
@@ -19,7 +18,7 @@ Maintenance notes
 - site/data/ is generated: never edit it by hand, and never commit it to settle a clash (tools/push.sh rebuilds it).
 - How the jobs, the desk and the site fit together: docs/BACKEND.md in the private repo.
 """
-import argparse, csv, datetime as dt, glob, hashlib, io, json, os, re, shutil, subprocess, sys, urllib.parse
+import argparse, csv, datetime as dt, glob, hashlib, io, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -30,19 +29,15 @@ from engine import REVIEW_WORDS  # noqa: E402
 TEST_KEYS = ["understand", "moat", "economics", "management", "balance", "predict", "valuation"]
 
 
-def use_sample(args):
-    return args.sample or not ledger.files(ROOT)
-
-
 def cmd_verify(args):
     if args.base:
         old, new = (open(f, encoding="utf-8").read() if os.path.exists(f) else "" for f in args.base)
         if not ledger.append_only(old, new):
             sys.exit(f"FAIL: {args.base[1]} changes or deletes existing lines. The log is append-only; use a correction event.")
         print("append-only: ok")
-    evs = ledger.load(ROOT, use_sample(args))
+    evs = ledger.load(ROOT)
     ok, probs, head = ledger.verify(evs)
-    if ledger.mode(ROOT) == "live" and not use_sample(args) and any(e.get("test_fixture") for e in evs):
+    if ledger.mode(ROOT) == "live" and any(e.get("test_fixture") for e in evs):
         ok, probs = False, probs + ["a test entry (test_fixture) is in the permanent record"]
     print(f"{len(evs)} events, head {head}")
     if not ok:
@@ -50,7 +45,7 @@ def cmd_verify(args):
         sys.exit(1)
     print("chain: ok")
     n, bad = ledger.attachments(ROOT, [{k: v for k, v in e.items() if not k.startswith("_")} for e in evs])
-    if bad and ledger.mode(ROOT) == "staging" or bad and use_sample(args):
+    if bad and ledger.mode(ROOT) == "staging":
         print("attached files (test record, so a warning only):\n  " + "\n  ".join(bad))
     elif bad:
         print("\n".join(bad))
@@ -63,17 +58,17 @@ def cmd_add(args):
     ev = json.loads(args.json)
     ev["type"] = args.type
     ev.setdefault("date", dt.date.today().isoformat())
-    ev = ledger.place(ledger.load(ROOT, args.sample), stamp_decision(ev))
-    new = ledger.append(ROOT, ev, sample=args.sample)
+    ev = ledger.place(ledger.load(ROOT), stamp_decision(ev))
+    new = ledger.append(ROOT, ev)
     print(json.dumps(new, indent=1, ensure_ascii=False))
 
 
-def load_data(sample):
-    base = os.path.join(ROOT, "data", "sample" if sample else "")
+def load_data():
+    base = os.path.join(ROOT, "data")
     pdir = os.path.join(base, "prices")
-    prices = {os.path.basename(f)[:-4]: engine.Series.csv(f, interpolate=sample) for f in glob.glob(os.path.join(pdir, "*.csv"))}
+    prices = {os.path.basename(f)[:-4]: engine.Series.csv(f) for f in glob.glob(os.path.join(pdir, "*.csv"))}
     return dict(prices=prices, SPY=prices.pop("SPY", engine.Series([])), RSP=prices.pop("RSP", engine.Series([])),
-                TBILL=engine.Series.csv(os.path.join(base, "rates", "tbill.csv"), interpolate=False))
+                TBILL=engine.Series.csv(os.path.join(base, "rates", "tbill.csv")))
 
 
 def deal_name(action):
@@ -108,7 +103,7 @@ def received_story(res, cid, origin):
     return out
 
 
-def to_site(res, evs, sample, as_of, head, data):
+def to_site(res, evs, as_of, head, data):
     """Shape the engine output for the front end (company pages, calendar …)."""
     picks = []
     RESEARCH_OUT.clear()
@@ -145,9 +140,9 @@ def to_site(res, evs, sample, as_of, head, data):
         in_w = any(x["id"] == cid for x in res["portfolios"]["wc"]["positions"])
         picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), old_tickers=old_t, held=dict(random=held_r, wc=held_w), in_wc=in_w, name=display_name(c.get("name")), security=c.get("name"), sector=c.get("sector"), exchange=display_exchange(c.get("exchange"), c.get("home_exchange")),
                           cik=c.get("cik"), market_cap=c.get("market_cap"), seed=e.get("seed"), timing=e.get("timing"),
-                          entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source="sample price" if sample else price_source(evs, cid, rnd)),
+                          entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source=price_source(evs, cid, rnd)),
                           **({"first_decision": told[0], "redraws": [dict(date=x["date"], ticker=x.get("ticker"), decision=said, seed=x.get("seed"), timing=x.get("timing"),
-                                               entry=dict(price=b["price"], asOf=b["date"] + " close", source="sample price" if sample else price_source(evs, cid, b)) if b else None)
+                                               entry=dict(price=b["price"], asOf=b["date"] + " close", source=price_source(evs, cid, b)) if b else None)
                                           for (x, b), said in zip(lots[1:], told[1:])]} if len(lots) > 1 else {}),
                           decision=dec["decision"] if dec else "pending", override=(dec and not dec.get("accepts_ai")) and dec.get("reason"),
                           ai=dict(model=base.get("model"), protocol=base.get("protocol"), old_rules=old_rules(base.get("protocol")), result=base.get("result"), date=base["date"],
@@ -179,14 +174,14 @@ def to_site(res, evs, sample, as_of, head, data):
     spy = data["SPY"]
     stats = make_stats(picks, evs, res)
     letters = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "letters", "sample" if sample else "", "*.md")), reverse=True):
+    for f in sorted(glob.glob(os.path.join(ROOT, "letters", "*.md")), reverse=True):
         txt = open(f, encoding="utf-8").read()
         title = next((l.lstrip("# ").strip() for l in txt.splitlines() if l.startswith("#")), os.path.basename(f))
         ent = next((e for e in evs if e["type"] == "letter" and e.get("file") == os.path.relpath(f, ROOT).replace(os.sep, "/")), None)
         letters.append(dict(year=os.path.basename(f)[:4], title=title, text=txt, draft="DRAFT" in txt[:200],
                             **(dict(date=ent["date"], corrections=corrections_to(evs, ent["seq"])) if ent else {})))
     rq_f = os.path.join(ROOT, "data", "research-queue.json")   # research waiting for the free AIs (jobs/research_queue.py)
-    rq = json.load(open(rq_f)) if os.path.exists(rq_f) and not sample else {}
+    rq = json.load(open(rq_f)) if os.path.exists(rq_f) else {}
     undecided = {p["id"] for p in picks if not p.get("ai") and not p.get("owner") and not p.get("stalemates")}
     def last_stop(cid):   # why the newest research try for this company stopped (research.yml, tools/research_stop.py)
         f = os.path.join(ROOT, "data", "research-stops", f"{cid}.json")
@@ -202,7 +197,7 @@ def to_site(res, evs, sample, as_of, head, data):
     # Warren-Charlie reviews waiting (jobs/edgar.py, jobs/deadlines.py), for the owner desk; answered ones are left out
     reviews_due = []
     rd_f = os.path.join(ROOT, "data", "reviews-due.json")
-    if os.path.exists(rd_f) and not sample:
+    if os.path.exists(rd_f):
         sys.path.insert(0, os.path.join(ROOT, "jobs"))
         import common as _common
         tick = {p["id"]: p.get("ticker") for p in picks}
@@ -210,17 +205,17 @@ def to_site(res, evs, sample, as_of, head, data):
             tick.setdefault(pos["id"], pos.get("ticker"))
         reviews_due = [dict(d, ticker=tick.get(d["id"]) or d["id"]) for d in _common.reviews_still_due(evs, json.load(open(rd_f)))]
     starts = {v["rows"][0]["d"] for v in res["portfolios"].values() if v["rows"]}
-    return dict(stats=stats, letters=letters, research_queue=research_queue, reviews_due=reviews_due, meta=dict(sample=sample, mode="sample" if sample else ledger.mode(ROOT), asOf=as_of, lastClose=last_close(sample, as_of), benchClose=bench_close(sample, as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-                          events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of), note="Fictional example companies and sample prices for layout and testing only." if sample else ""),
+    return dict(stats=stats, letters=letters, research_queue=research_queue, reviews_due=reviews_due, meta=dict(mode=ledger.mode(ROOT), asOf=as_of, lastClose=last_close(as_of), benchClose=bench_close(as_of), built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+                          events=len(evs), head=head, start=min((e["date"] for e in evs), default=as_of)),
                 benchmark=dict(name="S&P 500 (SPY, dividends included)", levels={str(d): v for d, v in zip(spy.d, spy.v)}),
                 picks=picks, portfolios={k: {**v, "rows": chart_rows(v["rows"], starts), "positions": [{**x, "name": display_name(x["name"])} for x in v["positions"]]} for k, v in res["portfolios"].items()})
 
 
 def day_rows(rows, sessions):
     """The daily values download: one row per trading day, dated by the close it uses. The record's other days (an entry
-    made on a weekend, or today before the close) have no close of their own. sessions: SPY's days; None keeps every row."""
-    days = None if sessions is None else {str(d) for d in sessions}
-    return [r for r in rows if days is None or r["d"] in days]
+    made on a weekend, or today before the close) have no close of their own. sessions: SPY's days."""
+    days = {str(d) for d in sessions}
+    return [r for r in rows if r["d"] in days]
 
 
 def draw_buys(draws, trades):
@@ -374,7 +369,7 @@ BOTS = {"buffett": "Warren Bot", "munger": "Munger Bot", "mechanical": "Abacus B
 
 def bots_answered(ver):
     """The bots whose answer is in a verdict, in page order, so the page never credits a bot that gave none (critic 130).
-    None when the verdict has no research file to tell (samples, older entries): the page then names no count."""
+    None when the verdict has no research file to tell (older entries): the page then names no count."""
     f = ver.get("file")
     if not f or not os.path.exists(os.path.join(ROOT, f)):
         return None
@@ -386,7 +381,7 @@ def bots_answered(ver):
 
 def research_detail(cid, ver, name=None):
     """The AI's full reasoning and commentary for one verdict, from its research file. Returns the
-    file name the page loads on demand, or None when the verdict has no research file (samples)."""
+    file name the page loads on demand, or None when the verdict has no research file."""
     f = ver.get("file")
     if not f or not os.path.exists(os.path.join(ROOT, f)):
         return None
@@ -494,7 +489,7 @@ def research_detail(cid, ver, name=None):
     out_name = re.sub(r"[^A-Za-z0-9_-]", "_", cid) + "-" + re.sub(r"[^A-Za-z0-9_-]", "_", os.path.basename(f)[:-5]) + ".js"
     # The format pass, for lay readers: every raw text the page shows (the Review Bot's
     # review, its questions and the answers, a bot's working while its long version is missing) is shown as the AI-formatted
-    # lead and bullets from <file>-plain-format.json, or, if none was written, as plain.lay_format's rule-based version.
+    # lead and bullets from <file>-plain-format.json.
     sys.path.insert(0, os.path.join(ROOT, "jobs"))
     import plain as _pl
     try:
@@ -1069,9 +1064,9 @@ def chart_rows(rows, starts=()):
     return out
 
 
-def last_close(sample, as_of):
+def last_close(as_of):
     """The newest market close the values use (SPY's last row on or before as_of), so the site can say which close."""
-    f = os.path.join(ROOT, "data", "sample" if sample else "", "prices", "SPY.csv")
+    f = os.path.join(ROOT, "data", "prices", "SPY.csv")
     try:
         ds = [l.split(",")[0] for l in open(f).read().split("\n")[1:] if l[:4].isdigit() and l.split(",")[0] <= as_of]
         return ds[-1] if ds else None
@@ -1079,12 +1074,12 @@ def last_close(sample, as_of):
         return None
 
 
-def bench_close(sample, as_of):
+def bench_close(as_of):
     """SPY's and RSP's own price at that close, so the page can move both indexes by a newer trade, as it does the holdings."""
-    day, out = last_close(sample, as_of), {}
+    day, out = last_close(as_of), {}
     for t in ("SPY", "RSP"):
         try:
-            with open(os.path.join(ROOT, "data", "sample" if sample else "", "prices", t + ".csv")) as f:
+            with open(os.path.join(ROOT, "data", "prices", t + ".csv")) as f:
                 out[t] = next((float(r["close"]) for r in csv.DictReader(f) if r["date"] == day and r.get("close")), None)
         except OSError:
             out[t] = None
@@ -1142,14 +1137,14 @@ def display_exchange(x, home=None):
 DRAND_GENESIS, DRAND_PERIOD = 1692803367, 3   # drand quicknet: round r is published at genesis + (r - 1) * period
 
 
-def write_ledger_view(evs, out, sample, head, site):
+def write_ledger_view(evs, out, head, site):
     """site/data/ledger/: each log file as it is (.jsonl, for download and checking) and as a small script
     (.js, so the viewer also works from the offline archive), plus an index. The viewer loads one file at a
     time, so the page stays quick however long the record grows."""
     ldir = os.path.join(out, "ledger")
     shutil.rmtree(ldir, ignore_errors=True)
     os.makedirs(ldir, exist_ok=True)
-    srcs = ledger.files(ROOT, sample)
+    srcs = ledger.files(ROOT)
     idx = []
     for f in srcs:
         rows = [json.loads(l) for l in open(f, encoding="utf-8").read().split("\n") if l.strip()]
@@ -1178,24 +1173,24 @@ def write_ledger_view(evs, out, sample, head, site):
     if [e["hash"] for e in chk] != [e["hash"] for e in evs] or (lines and ledger.ev_hash(chk[-1]) != head):
         sys.exit("Build stopped: the public record page would not match the ledger.")
     stamp = None
-    if not sample:   # the newest stamped head (a Bitcoin-confirmed one if there is one), so a copy can be held against it
-        import stamp as _st, base64
-        sts = [x for x in _st.status(test=ledger.mode(ROOT) == "staging") if x["seq"] < len(chk)]
-        best = ([x for x in sts if x["bitcoin"]] or sts)[-1:]
-        for x in best:
-            pt, po = os.path.join(ROOT, x["dir"], x["text"]), os.path.join(ROOT, x["dir"], x["proof"])
-            if os.path.exists(pt) and os.path.exists(po):
-                txt = open(pt, encoding="utf-8").read()
-                m = re.search(r"hash ([0-9a-f]{64})", txt)
-                if m:
-                    stamp = dict(seq=x["seq"], hash=m[1], text=txt, ots_b64=base64.b64encode(open(po, "rb").read()).decode(), bitcoin=x["bitcoin"], file=x["text"], save_as=x["save_as"], block_time=x["block_time"])
-                    if chk[x["seq"]]["hash"] != m[1]:
-                        sys.exit(f"Build stopped: entry {x['seq']} does not match its Bitcoin stamp.")
-    page = record_html.make(lines, head, dt.date.today().isoformat(), "sample" if sample else ledger.mode(ROOT), names, fmt_text, stamp)
+    # The newest stamped head (a Bitcoin-confirmed one if there is one), so a copy can be held against it
+    import stamp as _st, base64
+    sts = [x for x in _st.status(test=ledger.mode(ROOT) == "staging") if x["seq"] < len(chk)]
+    best = ([x for x in sts if x["bitcoin"]] or sts)[-1:]
+    for x in best:
+        pt, po = os.path.join(ROOT, x["dir"], x["text"]), os.path.join(ROOT, x["dir"], x["proof"])
+        if os.path.exists(pt) and os.path.exists(po):
+            txt = open(pt, encoding="utf-8").read()
+            m = re.search(r"hash ([0-9a-f]{64})", txt)
+            if m:
+                stamp = dict(seq=x["seq"], hash=m[1], text=txt, ots_b64=base64.b64encode(open(po, "rb").read()).decode(), bitcoin=x["bitcoin"], file=x["text"], save_as=x["save_as"], block_time=x["block_time"])
+                if chk[x["seq"]]["hash"] != m[1]:
+                    sys.exit(f"Build stopped: entry {x['seq']} does not match its Bitcoin stamp.")
+    page = record_html.make(lines, head, dt.date.today().isoformat(), ledger.mode(ROOT), names, fmt_text, stamp)
     open(os.path.join(ldir, "tri-record.html"), "w", encoding="utf-8").write(page)
     record = dict(file="data/ledger/tri-record.html", sha256=hashlib.sha256(page.encode()).hexdigest(), bytes=len(page.encode()), events=len(lines), head=head,
                   stamped=dict(seq=stamp["seq"], hash=stamp["hash"], bitcoin=stamp["bitcoin"]) if stamp else None)
-    view = dict(files=idx, events=len(evs), head=head, mode="sample" if sample else ledger.mode(ROOT), schema=ledger.SCHEMA_VERSION,
+    view = dict(files=idx, events=len(evs), head=head, mode=ledger.mode(ROOT), schema=ledger.SCHEMA_VERSION,
                 part_bytes=ledger.PART_BYTES, companies=names, record=record)
     open(os.path.join(ldir, "index.json"), "w").write(json.dumps(view, separators=(",", ":"), ensure_ascii=False))
     open(os.path.join(ldir, "index.js"), "w").write("window.TRI_LEDGER_INDEX=" + json.dumps(view, separators=(",", ":"), ensure_ascii=False) + ";\n")
@@ -1230,7 +1225,7 @@ def write_download_names(out):
     open(os.path.join(out, "downloads.js"), "w").write("window.TRI_DOWNLOADS=" + json.dumps(names, indent=1) + ";\n")
 
 
-def write_draw(evs, out, sample):
+def write_draw(evs, out):
     """site/data/draw.js for the live-draw view: the list the open request (or the latest draw) uses,
     copied to site/data/universe/<sha16>.txt, and what the page needs to show and replay it."""
     udir = os.path.join(out, "universe")
@@ -1277,7 +1272,7 @@ def write_draw(evs, out, sample):
             req = None
     draws = [e for e in evs if e["type"] == "draw" and (e.get("seed") or {}).get("round")]   # drand draws only; test entries have none
     last = draws[-1] if draws else None
-    d = dict(sample=sample, open=None, last=None, unchecked=sum(1 for e in evs if e["type"] == "draw" and not (e.get("seed") or {}).get("round")))
+    d = dict(open=None, last=None, unchecked=sum(1 for e in evs if e["type"] == "draw" and not (e.get("seed") or {}).get("round")))
     if req:
         d["open"] = dict(seq=req["seq"], requested_at=req["requested_at"], round=req["round"],
                          round_at=dt.datetime.fromtimestamp(DRAND_GENESIS + (req["round"] - 1) * DRAND_PERIOD, dt.timezone.utc).isoformat().replace("+00:00", "Z"),
@@ -1393,23 +1388,21 @@ def split_years(site, as_of, before=None):
 
 
 def cmd_build(args):
-    sample = use_sample(args)
-    evs = ledger.load(ROOT, sample)
+    evs = ledger.load(ROOT)
     ok, probs, head = ledger.verify(evs)
     if not ok:
         sys.exit("Build stopped: the event log fails verification.\n" + "\n".join(probs[:20]))
     chain = [{k: v for k, v in e.items() if not k.startswith("_")} for e in evs]   # as written: hashes, proofs, downloads
     evs = ledger.effective(chain)                                                  # as things happened: values and pages
     params = json.load(open(os.path.join(ROOT, "config", "params.json")))
-    data = load_data(sample)
-    meta_f = os.path.join(ROOT, "data", "sample", "meta.json")
-    as_of = args.as_of or (json.load(open(meta_f))["asOf"] if sample else dt.date.today().isoformat())
+    data = load_data()
+    as_of = args.as_of or dt.date.today().isoformat()
     res = engine.run(evs, data, params, as_of)
-    site = to_site(res, evs, sample, as_of, head, data)
+    site = to_site(res, evs, as_of, head, data)
     out = os.path.join(ROOT, "site", "data")
     os.makedirs(out, exist_ok=True)
     base = os.environ.get("SITE_URL", "https://the-random-investor.vercel.app").rstrip("/")
-    company_pages.write(site, chain, os.path.join(ROOT, "site", "company"), base, staging=sample or ledger.mode(ROOT) == "staging")
+    company_pages.write(site, chain, os.path.join(ROOT, "site", "company"), base, staging=ledger.mode(ROOT) == "staging")
     years = split_years(site, as_of)
     ydir = os.path.join(out, "years")
     shutil.rmtree(ydir, ignore_errors=True)
@@ -1425,7 +1418,7 @@ def cmd_build(args):
     # Downloads: the raw ledger and plain CSVs
     with open(os.path.join(out, "ledger.jsonl"), "w", encoding="utf-8") as fh:
         fh.write("".join(ledger.canon(e) + "\n" for e in chain))
-    write_ledger_view(chain, out, sample, head, site)
+    write_ledger_view(chain, out, head, site)
     for k, pf in res["portfolios"].items():
         buf = io.StringIO()
         w = csv.writer(buf)
@@ -1436,7 +1429,7 @@ def cmd_build(args):
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(["date", "value", "cash", "capital_in", "spy_same_dollars", "rsp_same_dollars", "value_per_unit", "spy_per_unit", "rsp_per_unit"])
-        for r in day_rows(pf["rows"], None if sample else data["SPY"].d):
+        for r in day_rows(pf["rows"], data["SPY"].d):
             w.writerow([r["d"], r["v"], r["cash"], r["dep"], r["b"], r["r"], r.get("u"), r.get("ub"), r.get("ur")])
         open(os.path.join(out, f"values-{k}.csv"), "w").write(buf.getvalue())
     # The AI's reasoning, one small script per verdict, loaded when a company record opens (works on file:// too)
@@ -1452,7 +1445,7 @@ def cmd_build(args):
     import stamp as _stamp
     for f in glob.glob(os.path.join(pdir, "*")):
         os.remove(f)
-    proofs = [] if sample else _stamp.status(test=ledger.mode(ROOT) == "staging")   # the test record shows its own test stamps
+    proofs = _stamp.status(test=ledger.mode(ROOT) == "staging")   # the test record shows its own test stamps
     by_seq, tick = {e["seq"]: e for e in chain}, {pk["id"]: pk.get("ticker") for pk in site["picks"]}
     for pr in proofs:   # what the stamped entry was, for the verify page (date, kind, company)
         e = by_seq.get(pr["seq"])
@@ -1468,27 +1461,14 @@ def cmd_build(args):
         a["record_save_as"] = save_name("record", a.get("made") or a["month"], ".html")
     open(os.path.join(out, "verify.js"), "w").write("window.TRI_VERIFY=" + json.dumps(dict(
         head=head, events=len(evs), proofs=proofs,
-        archives=archives, sample=sample,
+        archives=archives,
         record=json.load(open(os.path.join(out, "ledger", "index.json")))["record"])) + ";\n")
-    write_draw(evs, out, sample)
+    write_draw(evs, out)
     write_download_names(out)
-    # RSS feed of record entries (newest 50)
-    from xml.sax.saxutils import escape
-    items = sorted(((h["date"], pk["ticker"], h["event"], pk["id"], pk.get("page") or "") for pk in site["picks"] for h in pk.get("history", [])), reverse=True)[:50]
-    when = lambda d: dt.datetime.fromisoformat(d).strftime('%a, %d %b %Y 21:00:00 +0000')
-    rss = ['<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>The Random Investor</title>',
-           f'<link>{base}/</link><atom:link href="{base}/feed.xml" rel="self" type="application/rss+xml"/>',
-           '<description>Every draw, decision, review and exit, as recorded.</description><language>en</language>',
-           f'<lastBuildDate>{when(items[0][0]) if items else when(dt.date.today().isoformat())}</lastBuildDate>']
-    for d, t, e, cid, page in items:
-        link = f"{base}/company/{page}" if page else f"{base}/#co/{urllib.parse.quote(cid)}"
-        rss.append(f"<item><title>{escape(t + ': ' + e)}</title><link>{escape(link)}</link><description>{escape(e)}</description>"
-                   f"<guid isPermaLink=\"false\">{escape(cid + '|' + d + '|' + e)}</guid><pubDate>{when(d)}</pubDate></item>")
-    open(os.path.join(ROOT, "site", "feed.xml"), "w", encoding="utf-8").write("".join(rss) + "</channel></rss>\n")
     for k in ("random", "wc"):
         p = res["portfolios"][k]
         print(f"{k:6} value {p['value']:>10,.2f}  in {p['deposits']:>9,.2f}  cash {p['cash']:>9,.2f}  ret {p['ret'] or 0:+.2%}  SPY {p['bret'] or 0:+.2%}  costs {p['totals']['fees']:.2f}")
-    print(f"built site/data from {len(evs)} {'sample ' if sample else ''}events, as of {as_of}")
+    print(f"built site/data from {len(evs)} events, as of {as_of}")
 
 
 def cmd_reset_staging(args):
@@ -1524,7 +1504,7 @@ def drop_letters(root=None):
 def tidy_test_run(root=None):
     """Go live: the test run's own files leave the
     repository's current files. Git history keeps them, as it keeps everything. Kept: SPY/RSP and the T-bill
-    rate (the benchmarks and cash interest), the calibration set, the protocol and the sample data the tests use."""
+    rate (the benchmarks and cash interest), the calibration set and the protocol."""
     root = root or ROOT
     gone = []
     rm = lambda p: (shutil.rmtree(p) if os.path.isdir(p) else os.remove(p), gone.append(os.path.relpath(p, root)))
@@ -1532,14 +1512,10 @@ def tidy_test_run(root=None):
         if os.path.basename(f) not in ("SPY.csv", "RSP.csv"):
             rm(f)
     for pat in ("research/CIK*", "data/universe/*.txt", "data/universe/sources/*", "site/data/universe/*.txt", "site/data/universe/sources/*", "site/data/research/*.js",
-                "proofs/test-run", "site/data/proofs/*", "site/archive/TRI-website-v2.html"):
+                "proofs/test-run", "site/data/proofs/*"):
         for f in glob.glob(os.path.join(root, pat)):
             rm(f)
     drop_letters(root)
-    arch = os.path.join(root, "data", "archives.json")
-    if os.path.exists(arch):   # the v2 preview copy (sample data) was the only entry before the record went live
-        a = [x for x in json.load(open(arch)) if "v2" not in str(x.get("month", "")) and "TRI-website-v2" not in str(x.get("file", ""))]
-        json.dump(a, open(arch, "w"), indent=1)
     print(f"test run tidied: {len(gone)} files and folders removed from the current files (kept in git history)")
     return gone
 
@@ -1825,9 +1801,9 @@ def cmd_inbox(args):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    v = sub.add_parser("verify"); v.add_argument("--sample", action="store_true"); v.add_argument("--base", nargs=2)
-    a = sub.add_parser("add"); a.add_argument("type"); a.add_argument("json"); a.add_argument("--sample", action="store_true")
-    b = sub.add_parser("build"); b.add_argument("--sample", action="store_true"); b.add_argument("--as-of")
+    v = sub.add_parser("verify"); v.add_argument("--base", nargs=2)
+    a = sub.add_parser("add"); a.add_argument("type"); a.add_argument("json")
+    b = sub.add_parser("build"); b.add_argument("--as-of")
     sub.add_parser("inbox")
     r = sub.add_parser("reset-staging"); r.add_argument("confirm")
     g = sub.add_parser("go-live"); g.add_argument("confirm")

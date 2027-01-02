@@ -51,6 +51,6 @@ def test_the_page_gets_the_index_prices_of_the_close_it_names(tmp_path, monkeypa
     for t, close in (("SPY", 728.7), ("RSP", 214.52)):
         (tmp_path / "data" / "prices" / f"{t}.csv").write_text(f"date,tr_level,close,div,split\n2026-12-21,1,1,0,1\n2026-12-22,2,{close},0,1\n")
     monkeypatch.setattr(tri, "ROOT", str(tmp_path))
-    assert tri.bench_close(False, "2026-12-25") == {"SPY": 728.7, "RSP": 214.52}
+    assert tri.bench_close("2026-12-25") == {"SPY": 728.7, "RSP": 214.52}
     (tmp_path / "data" / "prices" / "RSP.csv").write_text("date,tr_level,close,div,split\n2026-12-21,1,1,0,1\n")
-    assert tri.bench_close(False, "2026-12-25") == {"SPY": 728.7, "RSP": None}   # a day behind: never moved from the wrong close
+    assert tri.bench_close("2026-12-25") == {"SPY": 728.7, "RSP": None}   # a day behind: never moved from the wrong close

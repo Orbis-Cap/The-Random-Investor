@@ -1,6 +1,6 @@
 """Critic items 10, 11, 22 and 35 (22 Dec): no published statement contradicts the figures, the company's own account or
 another bot; figures are rounded the way people say them; terms of art are in plain words; sources are grouped, all kept."""
-import json, os, shutil, sys
+import json, os, shutil, sys, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "jobs"))
@@ -36,13 +36,35 @@ def test_rule_leaves_true_and_forward_looking_statements_alone(monkeypatch):
     assert list(flagged) == ["review.moat.long.4"] and "latest year, 2025, was 88.2%" in flagged["review.moat.long.4"][0]
 
 
+def figure_problems(text):
+    """The figure styles reader_tidy should have fixed in a text a reader sees."""
+    t, errs = str(text or ""), []
+    m = re.search(r"\$?\d{1,3}(?:,\d{3}){2,}", t)
+    if m:
+        errs.append(f"figure written out in full: {m.group(0)} (round it, e.g. $2.1 billion, 4.3 million shares)")
+    m = next((x for x in re.finditer(r"(\d+\.\d{2,})\s?%", t) if plain.round_pct(x.group(1), t, x.start(1)) != x.group(1)), None)
+    if m:
+        errs.append(f"percentage with two decimals: {m.group(0)} (one decimal at most)")
+    m = re.search(r"(?<![\d.])0\.\d{2,4} of ", t)
+    if m:
+        errs.append(f"a share written as a decimal: {m.group(0).strip()} (write it as a percentage)")
+    m = re.search(r"\b(down|fell|dropped|declined|lower)( by)? [\u2212\u2013-]\d", t, re.I)
+    if m:
+        errs.append(f"a fall with a minus sign: {m.group(0)} (the word already says it fell)")
+    for pat, w in plain.PLAIN_TERMS[1:]:
+        m = re.search(pat, t)
+        if m:
+            errs.append(f"jargon: {m.group(0)} (say '{w}')"); break
+    return errs
+
+
 def test_reader_tidy_rounds_and_says_it_plainly():
     t = plain.reader_tidy("VeriSign spent $2,107,200,000 while insiders sold 4,300,000 shares, 0.049 of diluted shares. "
                           "Margin was 85.54% and fell -10.0%; sales were down \u221213.2%. The MD&A gives an ROE of 4% and RSUs.")
     assert "$2.1 billion" in t and "4.3 million shares" in t and "4.9% of diluted shares" in t and "85.5%" in t
     assert "fell 10.0%" in t and "down 13.2%" in t and "MD&A" not in t and "ROE" not in t and "RSU" not in t
     assert "a return on equity" in t
-    assert plain.figure_problems(t) == []
+    assert figure_problems(t) == []
     assert plain.reader_tidy("https://www.sec.gov/x/2,107,200,000") == "https://www.sec.gov/x/2,107,200,000"
     o = plain.reader_tidy_all({"detail": "$24,214,787", "quote": "Warren Buffett (2) 8,989,880 9.87 %", "url": "u"})
     assert o == {"detail": "$24.2 million", "quote": "Warren Buffett (2) 8,989,880 9.87 %", "url": "u"}
@@ -104,7 +126,6 @@ def test_fact_check_flags_sends_back_and_the_page_holds_back(tmp_path, monkeypat
 
 
 def test_published_pages_carry_no_contradiction_long_figure_or_jargon():
-    import re
     folder = os.path.join(ROOT, "site", "data", "research")
     for n in (os.listdir(folder) if os.path.isdir(folder) else []):
         s = open(os.path.join(folder, n), encoding="utf-8").read()
@@ -118,7 +139,7 @@ def test_published_pages_carry_no_contradiction_long_figure_or_jargon():
                 for v in o:
                     walk(v, key)
             elif isinstance(o, str):
-                assert not plain.figure_problems(o), (n, key, o[:200])
+                assert not figure_problems(o), (n, key, o[:200])
                 assert not re.search(r"\b(\w[\w' ]+) \(\1\)", o), (n, key, o[:200])
         walk(d)
 

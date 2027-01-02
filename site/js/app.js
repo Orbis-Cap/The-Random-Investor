@@ -8,17 +8,7 @@ const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.a
 /* ---------------- Data ---------------- */
 const LEDGER = window.TRI_DATA;
 const PICKS = LEDGER.picks.slice().sort((a, b) => a.date.localeCompare(b.date));
-const IS_SAMPLE = !!LEDGER.meta?.sample;
-const MODE = LEDGER.meta?.mode || (IS_SAMPLE ? "sample" : "live");
-const ABOUT = {
-  sample: ["Preview · sample data", `<p><b>Sample only:</b> every company, price and portfolio value here is a fictional example. None of it is a real pick, decision or price.</p><p><b>Working:</b> every tab, the calendar, the archive, company records, both portfolios with cash, costs, dividends and benchmarks, the Pass/Fail numbers and the verify page.</p>`],
-  staging: ["Test run · record will be reset", `<p><b>This is a test run.</b> The draws, prices and decisions shown are real data, but the record is a rehearsal: it will be cleared before the experiment officially starts, and nothing here is final.</p><p>On launch day the permanent, timestamped record begins from zero. Until then, entries can be reset while the site is finished.</p>`],
-  live: [null, ""]
-}[MODE];
-if (MODE === "live") $$(".preview-badge, .sample-flag").forEach(el => el.remove());
-else { $("#previewBadge span").textContent = ABOUT[0];
-  if (MODE === "staging") $("#previewBadge")?.remove(); /* no test-run badge by the logo; the record stays a resettable test until Go live */ $$(".sample-flag").forEach(el => el.textContent = MODE === "staging" ? "Test run" : "Sample numbers"); }
-$("#aboutBody").innerHTML = ABOUT[1] + `<p class="note">Nothing on this site is investment advice. All portfolios are virtual.</p>`;
+if (LEDGER.meta?.mode === "live") $$(".sample-flag").forEach(el => el.remove());   // the "Test run" tag goes at Go live
 const CRITERIA = [
   ["understand","Understandability","Can I explain how the company makes money in plain language?"],
   ["moat","Durable advantage","Is there a moat that is likely to persist?"],
@@ -244,14 +234,13 @@ function openDialog(d) { if (!d.open) d.showModal(); }
 $$("dialog").forEach(d => {
   d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
 });
-$("#previewBadge")?.addEventListener("click", () => openDialog($("#aboutDialog")));
 
 /* ---------------- Experiment: criteria ---------------- */
 $("#criteriaList").innerHTML = CRITERIA.map(([, t, q], i) => `<div class="criterion"><b><span>${i+1}</span>${esc(t)}</b><p>${esc(q)}</p></div>`).join("");
 
 /* ---------------- Calendar ---------------- */
 const today = new Date(); today.setHours(0,0,0,0);
-// From the first day on the record (or the first sample pick) to the end of next year.
+// From the first day on the record to the end of next year.
 const START = (LEDGER.meta && LEDGER.meta.start) || (PICKS[0] && PICKS[0].date) || iso(today);
 const minDate = (() => { const s = parseISO(START), p0 = PICKS[0] ? parseISO(PICKS[0].date) : s; return new Date(Math.min(s, p0, today)); })();
 const maxDate = new Date(today.getFullYear() + 1, 11, 31);
@@ -262,7 +251,7 @@ if (selected < minDate) selected = today;
 let vy = selected.getFullYear(), vm = selected.getMonth();
 const picker = $("#datePicker");
 picker.min = iso(minDate); picker.max = iso(maxDate);
-$("#rangeNote").textContent = `The record starts on ${shortDate(iso(minDate))}. ` + (IS_SAMPLE ? "The entries are fictional samples." : "");
+$("#rangeNote").textContent = `The record starts on ${shortDate(iso(minDate))}.`;
 
 // Tickers sit in one row at the foot of every date cell, in the same place each time. A day with several picks shows the
 // first ticker and "+N" for the rest (on a phone, where one ticker barely fits, "N picks"); the day's panel lists them all.
@@ -342,18 +331,8 @@ $("#entry").addEventListener("click", e => {
 renderCalendar();
 
 /* ---------------- Portfolios: one at a time, vs S&P 500 TR ---------------- */
-const BENCH = LEDGER.benchmark || {levels:{}};
 const AS_OF = LEDGER.meta?.asOf || iso(today);
 const dnum = s => parseISO(s).getTime();
-// Linear interpolation over dated points; null before the first point.
-function seriesAt(points, t) {
-  let prev = null, next = null;
-  for (const [d, v] of points) { if (d <= t) prev = [d, v]; else { next = [d, v]; break; } }
-  if (!prev) return null;
-  if (!next) return prev[1];
-  const f = (dnum(t) - dnum(prev[0])) / (dnum(next[0]) - dnum(prev[0]));
-  return prev[1] + (next[1] - prev[1]) * f;
-}
 const signed = (v, unit) => { const t = Math.abs(v * 100).toFixed(1); return (t === "0.0" ? "" : v > 0 ? "+" : "−") + t + unit; };   // never "−0.0%"
 const pctFmt = v => v == null || !isFinite(v) ? "—" : signed(v, "%");
 const ppFmt = v => v == null || !isFinite(v) ? "—" : signed(v, " points");
@@ -621,7 +600,7 @@ function renderPortfolios() {
     <div class="kpi"><b>${P.value > 0 ? pctFmt(P.mdd) : "—"}</b><span>Largest fall from a high</span></div>`;
   drawChart($("#pfChart"), P.rows, meta.title);
   if (!$("#liveState")) $("#pfKpis").insertAdjacentHTML("afterend", '<p class="note live-state" id="liveState"></p>');
-  $("#chartCap").textContent = `The portfolios are compared on returns, not size, because they hold different companies and different amounts. Return is worked out per unit, like a fund's price: new money buys units at that day's value, so it never moves the line. Each new position is $1,000, paid from Cash first; only money that Cash can't cover is new, and exactly that new money buys the S&P 500 and the equal-weight S&P on the same day, never sold. Divided simply by all the money ever put in, the gain is ${pctFmt(P.gain)} (S&P ${pctFmt(P.bgain)}); that figure is lower or higher because much of the money arrived later and had less time to work. The two portfolios have slightly different S&P 500 figures because their money went in on different days. The shading shows the gap to the S&P 500: green where the portfolio is ahead, red where it is behind. Gain in $ is the value minus the money put in, for the portfolio and for the same dollars in each index. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}. ${IS_SAMPLE ? "All prices and index values here are fictional samples, not market data." : ""}`;
+  $("#chartCap").textContent = `The portfolios are compared on returns, not size, because they hold different companies and different amounts. Return is worked out per unit, like a fund's price: new money buys units at that day's value, so it never moves the line. Each new position is $1,000, paid from Cash first; only money that Cash can't cover is new, and exactly that new money buys the S&P 500 and the equal-weight S&P on the same day, never sold. Divided simply by all the money ever put in, the gain is ${pctFmt(P.gain)} (S&P ${pctFmt(P.bgain)}); that figure is lower or higher because much of the money arrived later and had less time to work. The two portfolios have slightly different S&P 500 figures because their money went in on different days. The shading shows the gap to the S&P 500: green where the portfolio is ahead, red where it is behind. Gain in $ is the value minus the money put in, for the portfolio and for the same dollars in each index. Costs paid so far: ${fmtUSD(T.fees)}. Dividends received: ${fmtUSD(T.dividends)}. T-bill interest on Cash: ${fmtUSD(T.interest)}.`;
   let firstPos = true;
   const px = fmtPrice;
   // What a split or a deal did to the one purchase of a holding, in shares, because the two prices are for different shares
@@ -878,8 +857,7 @@ function renderStats() {
     ${Object.entries(S.sectors).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.pass}</td><td class="num">${v.fail}</td><td>${bar(v.pass, v.fail)}</td></tr>`).join("")}
     </tbody></table>
     ${S.rejects && S.rejects.beat + S.rejects.trailed ? `<h4 class="sub-h">The ones that got away, and the ones that didn’t</h4><p class="note">Of the companies I turned down, ${S.rejects.trailed} then did worse than the S&amp;P 500 (${S.rejects.trailed_10} of them by more than 10 points) and ${S.rejects.beat} did better (${S.got_away.length} by more than 10 points).</p>` : ""}
-    ${S.got_away.length ? `<p class="note">These beat it by more than 10 points. Buffett and Munger’s rules don’t promise to catch every winner, only to avoid the big losers.</p>${foldYears(S.got_away, g => (PICKS.find(p => p.id === g.id) || {}).date, xs => `<ul class="plain">${xs.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}.</li>`).join("")}</ul>`, plural("company", "companies"))}` : ""}
-    ${IS_SAMPLE ? '<p class="note">Fictional sample data.</p>' : ""}`;
+    ${S.got_away.length ? `<p class="note">These beat it by more than 10 points. Buffett and Munger’s rules don’t promise to catch every winner, only to avoid the big losers.</p>${foldYears(S.got_away, g => (PICKS.find(p => p.id === g.id) || {}).date, xs => `<ul class="plain">${xs.map(g => `<li><button class="linkish" data-open="${esc(g.id)}">${esc(g.ticker)}</button> failed on ${g.failed.map(k => esc(T[k] || k)).join(", ")}, then returned ${pctFmt(g.ret)} against the S&amp;P’s ${pctFmt(g.bret)}.</li>`).join("")}</ul>`, plural("company", "companies"))}` : ""}`;
   labelCells($("#statsPane"));
   const fixes = cs => (cs || []).map(c => `<p class="note"><b>Put right on ${esc(shortDate(c.date))}:</b> ${esc(c.text)}</p>`).join("");
   const paras = t => String(t || "").split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${esc(x).replace(/\n/g, "<br>")}</p>`).join("");
@@ -934,7 +912,7 @@ function fillYear(det, rows) {
 }
 function renderArchive() {
   const list = archiveList(), q = $("#search").value.trim();
-  $("#coCount").textContent = `${list.length} of ${PICKS.length} companies` + (IS_SAMPLE ? " · fictional samples" : "");
+  $("#coCount").textContent = `${list.length} of ${PICKS.length} companies`;
   if (!list.length) { $("#coList").innerHTML = `<div class="empty">${PICKS.length ? `No companies in the record match${q ? ` “${esc(q)}”` : " this filter"}.` : "No company has been drawn yet. The first draw adds one here, and every one after it stays."}</div>`; $("#scrubWrap").hidden = true; return; }
   const byYear = list.reduce((m, p) => ((m[p.date.slice(0, 4)] ||= []).push(p), m), {});
   const years = Object.keys(byYear).sort().reverse();
@@ -997,7 +975,7 @@ function openCompany(id, as_is = false) {
   const at = "#co/" + encodeURIComponent(id);
   if (location.hash !== at) history[$("#coDialog").open ? "replaceState" : "pushState"]($("#coDialog").open ? history.state : {fromPage: true}, "", at);
   document.title = `${p.ticker} · ${p.name} · The Random Investor`;
-  $("#coEyebrow").textContent = `${p.ticker} · ${p.exchange}${IS_SAMPLE ? " · sample record" : ""}`;
+  $("#coEyebrow").textContent = `${p.ticker} · ${p.exchange}`;
   $("#coTitle").textContent = p.name;
   const crit = verdictBlock(p);
   $("#coBody").innerHTML = `
@@ -1100,7 +1078,7 @@ function verdictBlock(p) {
     <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
     <p class="note">${A && !RV ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}${!A || RV ? ", before any AI verdict was made" : ""}. ` : "Nothing is bought until I decide. "}${A && !RV ? oldRules(A) : ""}${RV ? `${cap(botsWho(RV.bots))} reviewed it on ${esc(shortDate(RV.date))} with its newest filings; their calls and full review are below. It is advice; my decision is the one that counts. ` : ""}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
   const runs = String(A?.model || "").split(",").filter(Boolean).length, still = A?.calibrated === false ? ", still being tested on past companies" : "";
-  const foot = A && A.model !== "sample" && models.length ? `<p class="note vs-foot">${A.done_by?.length ? `${doneNote(A.done_by)}${still ? ` ${models.length > 1 ? "These models are" : "This model is"} still being tested on past companies.` : ""}` : models.length > 1
+  const foot = A && models.length ? `<p class="note vs-foot">${A.done_by?.length ? `${doneNote(A.done_by)}${still ? ` ${models.length > 1 ? "These models are" : "This model is"} still being tested on past companies.` : ""}` : models.length > 1
     ? `Judged by ${esc(andList(models))}${still}.`
     : runs > 1 ? `All ${["", "", "two", "three"][runs] || runs} answers came from one AI model, ${esc(models[0])}${still}.` : `Judged by ${esc(models[0])}${still}.`}</p>` : "";
   // A verdict I asked for by hand says so, with every answer I got, so a favourable one can't be picked quietly
@@ -1288,7 +1266,7 @@ function sha256(str) {
   return h.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
 }
 /* ---------------- The live draw: the whole list as dots, narrowed to the pick ---------------- */
-(function liveDraw() {
+(function () {
   let D = window.TRI_DRAW || null, list = null, listSha = null, busy = false, poll = null, tick = null, cur = null;
   const draws = () => (D?.draws?.length ? D.draws : D?.last ? [D.last] : []);
   const cv = $("#ldGrid"), ctx = cv.getContext("2d"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;

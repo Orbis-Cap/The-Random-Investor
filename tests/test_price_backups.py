@@ -6,7 +6,7 @@ import common, ledger, prices, pricesources, recheck
 
 READY = pricesources.ready            # the real one: conftest switches it off for every test
 DAYS = ["2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10"]
-ORDER = ["alpaca", "massive", "fmp", "alphavantage", "twelvedata", "yahoo"]   # the config's order; SimFin has its own tests
+ORDER = ["alpaca", "yahoo"]   # the config's order; SimFin, between them, has its own tests
 T0 = {d: int(__import__("calendar").timegm((*map(int, d.split("-")), 14, 30, 0))) for d in DAYS}
 
 
@@ -23,25 +23,12 @@ def service(url, headers=None, **k):
         if "page_token" not in url:                               # two pages, as a long answer comes
             return dict(bars=dict(AAA=[dict(t=d + "T05:00:00Z", c=close(d)) for d in days[:3]]), next_page_token="p2")
         return dict(bars=dict(AAA=[dict(t=d + "T05:00:00Z", c=close(d)) for d in days[3:]]), next_page_token=None)
-    if "massive" in url:
-        if "/grouped/" in url:
-            d = url.split("stocks/")[1][:10]
-            return dict(results=[dict(T="ZZZ", c=1.0), dict(T="AAA", c=close(d))] if d in days else None)
-        if "/range/" in url:
-            return dict(results=[dict(t=T0[d] * 1000, c=close(d)) for d in days])
-        return dict(results=[dict(ticker="AAA", ex_dividend_date="2026-03-06", cash_amount=0.5)] if "dividends" in url else [dict(ticker="AAA", execution_date="2026-03-09", split_from=1, split_to=2)])
     if "yahoo" in url:                                            # adjusted for the split
         return dict(chart=dict(result=[dict(meta=dict(gmtoffset=-18000), timestamp=[T0[d] for d in days], indicators=dict(quote=[dict(close=[10.0] * len(days))]),
                     events=dict(dividends={"1": dict(date=T0["2026-03-06"], amount=0.25)}, splits={"2": dict(date=T0["2026-03-09"], numerator=2, denominator=1)}))]))
-    if "financialmodelingprep" in url:
-        return [dict(date="2026-03-06", dividend=0.5)] if "dividends" in url else [dict(date="2026-03-09", numerator=2, denominator=1)] if "splits" in url else [dict(date=d, adjClose=close(d)) for d in reversed(days)]
-    if "alphavantage" in url:
-        return {"Time Series (Daily)": {d: {"4. close": str(close(d))} for d in reversed(days)}} if "TIME_SERIES" in url else dict(data=[dict(ex_dividend_date="2026-03-06", amount="0.5")] if "DIVIDENDS" in url else [dict(effective_date="2026-03-09", split_factor="2.0000")])
     if "simfin" in url:                                           # adjusted for the split, which it doesn't mention
         cols = ["Date", "Dividend Paid", "Common Shares Outstanding", "Last Closing Price", "Adjusted Closing Price"]
         return [dict(ticker="AAA", columns=cols, data=[[d, 0.25 if d == "2026-03-06" else None, 1, 10.0, 9.9] for d in days])]
-    if "twelvedata" in url:
-        return dict(values=[dict(datetime=d, close=str(close(d))) for d in reversed(days)])
     raise urllib.error.URLError("unknown")
 
 
@@ -52,14 +39,13 @@ def net(tmp_path, monkeypatch):
     for _, keys, _, _ in pricesources.SOURCES.values():
         for k in keys:
             monkeypatch.setenv(k, "k")
-    host = dict(alpaca="alpaca.markets", massive="massive.com", yahoo="yahoo.com", fmp="financialmodelingprep", alphavantage="alphavantage", twelvedata="twelvedata", simfin="simfin.com")
+    host = dict(alpaca="alpaca.markets", yahoo="yahoo.com", simfin="simfin.com")
     def get(url, headers=None, **k):
         if any(host[n] in url for n in state["off"]):
             raise urllib.error.URLError("down")
         return service(url, headers)
     monkeypatch.setattr(pricesources, "get", get)
     monkeypatch.setattr(pricesources, "paced", lambda *a: None)
-    monkeypatch.setattr(pricesources, "_market", {})
     monkeypatch.setattr(pricesources, "ready", READY)
     monkeypatch.setattr(pricesources, "signed_off", lambda: state["signed"])
     return state
@@ -75,18 +61,16 @@ def test_every_source_gives_the_same_rows(net):
             assert rows == want, n
     assert [(r["date"], r["divCash"]) for r in want if r["divCash"]] == [("2026-03-06", 0.5)]
     assert [(r["date"], r["splitFactor"]) for r in want if r["splitFactor"] != 1] == [("2026-03-09", 2.0)]
-    assert pricesources.fetch("massive", "AAA", DAYS[4], DAYS[-1]) == want[4:]       # a few days: read market-wide
+    assert pricesources.fetch("alpaca", "AAA", DAYS[4], DAYS[-1])[-1] == want[-1]
 
 
 def test_each_backup_takes_over_when_those_above_it_are_off(net):
     for i, n in enumerate(ORDER):
-        if n == "twelvedata":                                     # closes only: may check, never supply
-            continue
-        net["off"] = set(ORDER[:i]); pricesources._market.clear()
+        net["off"] = set(ORDER[:i]) | {"simfin"}
         rows, supplier, checker, trouble = pricesources.backup("AAA", "2026-03-06", 20.0, DAYS[0], DAYS[-1])
         assert (supplier, trouble) == (n, None) and checker == (ORDER + [None])[i + 1]
         assert rows[-1]["close"] == 10.0
-    net["off"] = set(ORDER) - {"twelvedata"}
+    net["off"] = set(ORDER) | {"simfin"}
     assert pricesources.backup("AAA", "2026-03-06", 20.0, DAYS[0], DAYS[-1])[0] is None
 
 
@@ -97,32 +81,32 @@ def test_what_a_backup_may_not_do(net):
     net["signed"] = {"yahoo"}
     assert ask()[1:3] == ("yahoo", "alpaca")                      # the others still check it
     assert "stored close is 33" in ask(c=33.0)[3]                 # another company's ticker, or a wrong close
-    net["off"] = set(ORDER) - {"yahoo"}; pricesources._market.clear()
+    net["off"] = {"alpaca", "simfin"}
     assert ask()[1:] == ("yahoo", None, None)                     # alone, it must match the stored close
     assert ask(last=None, c=None)[0] is None                      # nothing stored to match: wait for a second source
 
 
 def test_two_sources_that_disagree_stop_it(net, monkeypatch):
-    real = pricesources.SOURCES["massive"]
+    real = pricesources.SOURCES["alpaca"]
     bad = lambda t, a, b: [dict(r, close=r["close"] * (1.02 if r["date"] == DAYS[-1] else 1)) for r in real[3](t, a, b)]
-    monkeypatch.setitem(pricesources.SOURCES, "massive", (*real[:3], bad))
-    ask = lambda: pricesources.backup("AAA", "2026-03-06", 20.0, DAYS[0], DAYS[-1])
-    net["off"] = set(ORDER) - {"alpaca", "massive"}
-    rows, _, _, trouble = ask()
-    assert rows is None and trouble == "Alpaca and Massive disagree on the close on 2026-03-10: 10 against 10.2"
+    monkeypatch.setitem(pricesources.SOURCES, "alpaca", (*real[:3], bad))
+    ask = lambda last, c: pricesources.backup("AAA", last, c, DAYS[0], DAYS[-1])
+    net["off"] = {"simfin"}
+    rows, _, _, trouble = ask("2026-03-06", 20.0)
+    assert rows is None and trouble == "Alpaca and Yahoo Finance disagree on the close on 2026-03-10: 10.2 against 10"
     net["off"] = set()                                            # a third source outvotes the one that is wrong
-    assert ask()[1:] == ("alpaca", "fmp", None)
+    assert ask("2026-03-09", 10.0)[1:] == ("yahoo", "simfin", None)
 
 
 def test_simfin_supplies_only_next_to_a_source_that_reports_splits(net):
     ask = lambda last, c, start=DAYS[0]: pricesources.backup("AAA", last, c, start, DAYS[-1])
-    net["signed"], net["off"] = {"simfin"}, {"alpaca", "massive"}
+    net["signed"], net["off"] = {"simfin"}, {"alpaca"}
     rows, supplier, checker, trouble = ask("2026-03-09", 10.0)
-    assert (supplier, checker, trouble) == ("simfin", "fmp", None) and [r["date"] for r in rows] == DAYS[-1:]
+    assert (supplier, checker, trouble) == ("simfin", "yahoo", None) and [r["date"] for r in rows] == DAYS[-1:]
     assert ask("2026-03-06", 20.0) == (None, None, None, None)    # a split since the stored close: passed over, no alarm
-    net["off"] = set(ORDER) - {"twelvedata"}
-    assert ask("2026-03-09", 10.0) == (None, None, None, None)    # Twelve Data can't vouch for splits either
-    net["signed"], net["off"] = {"yahoo"}, {"alpaca", "massive"}
+    net["off"] = set(ORDER)
+    assert ask("2026-03-09", 10.0) == (None, None, None, None)    # alone, nobody vouches for splits
+    net["signed"], net["off"] = {"yahoo"}, {"alpaca"}
     assert ask("2026-03-06", 20.0)[1] == "yahoo"                  # as a checker it never blocks a split night
     assert not pricesources.gives_events("simfin")                # so a full recheck doesn't lean on it
 
@@ -135,7 +119,7 @@ def test_alpacas_after_tax_dividends_are_not_used(net, monkeypatch):
         return j
     monkeypatch.setattr(pricesources, "get", foreign)
     assert pricesources.fetch("alpaca", "AAA", DAYS[0], DAYS[-1]) is None
-    assert pricesources.backup("AAA", "2026-03-06", 20.0, DAYS[0], DAYS[-1])[1] == "massive"
+    assert pricesources.backup("AAA", "2026-03-06", 20.0, DAYS[0], DAYS[-1])[1] == "yahoo"
 
 
 def test_simfin_checks_dividends(net):
@@ -173,9 +157,9 @@ def csv_rows(root, cid):
 def test_a_night_without_tiingo_goes_on_the_record(repo, net, monkeypatch):
     root, told = repo
     # SPY and RSP are asked for by the same chain; here every ticker is served AAA's figures
-    monkeypatch.setattr(pricesources, "get", lambda url, headers=None, **k: service(url.replace("SPY", "AAA").replace("RSP", "AAA")))
-    net["off"] = set(); net["signed"] = {"yahoo", "fmp"}
-    monkeypatch.setattr(pricesources, "ready", lambda: ["yahoo", "fmp"])
+    monkeypatch.setattr(pricesources, "get", lambda url, headers=None, **k: json.loads(json.dumps(service(url)).replace("AAA", next((t for t in ("SPY", "RSP") if t in url), "AAA"))))
+    net["off"] = set(); net["signed"] = {"yahoo", "alpaca"}
+    monkeypatch.setattr(pricesources, "ready", lambda: ["yahoo", "alpaca"])
     monkeypatch.setattr(prices, "tiingo", lambda t, start: [dict(date=d, close=close(d), divCash=0, splitFactor=1) for d in DAYS[:4] if d >= start])
     monkeypatch.setattr(prices, "today", lambda: DAYS[3])
     prices.main()                                                 # Tiingo's last good night: the buy at 3 March's close
@@ -193,7 +177,7 @@ def test_a_night_without_tiingo_goes_on_the_record(repo, net, monkeypatch):
     got = [(e["type"], e["date"], e["source"]) for e in evs if e["type"] in ("dividend", "split")]
     assert got == [("dividend", "2026-03-06", "Yahoo Finance divCash (ex-date)"), ("split", "2026-03-09", "Yahoo Finance splitFactor")]
     notes = (root / "data" / "price-notes.csv").read_text().split("\n")
-    assert "2026-03-10,CIK1,10,Yahoo Finance,Financial Modeling Prep" in notes and "2026-03-10,SPY,10,Yahoo Finance,Financial Modeling Prep" in notes
+    assert "2026-03-10,CIK1,10,Yahoo Finance,Alpaca" in notes and "2026-03-10,SPY,10,Yahoo Finance,Alpaca" in notes
     # Tiingo is back and dates the dividend a day apart: not paid twice, and the backup's closes stay as they are
     monkeypatch.setattr(prices, "tiingo", lambda t, start: [dict(date=d, close=close(d), divCash=0.5 if d == "2026-03-05" else 0, splitFactor=2 if d == "2026-03-09" else 1) for d in DAYS if d >= start])
     prices.main()

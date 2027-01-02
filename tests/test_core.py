@@ -22,10 +22,6 @@ def data(prices, spy=None, rate=0.0):
 
 
 class Chain(unittest.TestCase):
-    def test_sample_verifies(self):
-        ok, probs, _ = ledger.verify(ledger.load(ROOT, sample=True))
-        self.assertTrue(ok, probs[:3])
-
     def test_tamper_detected(self):
         evs = chain([dict(type="note", date="2026-01-02", text="a"), dict(type="note", date="2026-01-03", text="b")])
         evs[0]["text"] = "edited"
@@ -823,15 +819,6 @@ class Extras(unittest.TestCase):
         self.assertIn("addresses the visitor", kinds)
         self.assertIn("hype word", kinds)
         self.assertIn("theirs, not mine", kinds)
-
-    def test_stats_from_sample(self):
-        import tri
-        evs = [{k: v for k, v in e.items() if not k.startswith("_")} for e in ledger.load(ROOT, sample=True)]
-        data = tri.load_data(True)
-        res = engine.run(evs, data, PARAMS, "2026-12-09")
-        s = tri.to_site(res, evs, True, "2026-12-09", "x", data)["stats"]
-        self.assertEqual(s["decided"], sum(v["pass"] + v["fail"] for v in s["sectors"].values()))
-        self.assertTrue(any(m["kind"] == "exit" for m in s["mistakes"]))   # the sample X2 sale is listed
 
 
 if __name__ == "__main__":
