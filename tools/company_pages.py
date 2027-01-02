@@ -147,6 +147,11 @@ def page(p, slug, base, staging):
         mine = (own.get("test_notes") or {}).get(k) or own.get("reason") or "not written down"
         note = f"My reason: {mine}" if said and said != r else line   # the line is the AI's, so where I differ it gives way to mine
         differ = f' <span class="note">(the AI said {WORD.get(said, said)})</span>' if said and said != r else ""
+        new = (p.get("my_calls") or {}).get(k)   # my call at a later review of the holding, beside the AI's newest
+        if new:
+            said, r = ((p.get("ai_review") or {}).get("tests") or {}).get(k) or said, new["result"]
+            note = f"My call at my review on {_day(new['date'])}." + (f" {new['note']}" if new.get("note") else "")
+            differ = f' <span class="note">(the AI said {WORD.get(said, said)})</span>' if said and said != r else ""
         rows.append(f"<li><b>{esc(n)}</b> {chip(r)}{differ}{f'<p>{esc(note)}</p>' if note else ''}</li>")
     held = p.get("held") or {}
     where = _and([n for k, n in (("random", "the Random Portfolio"), ("wc", "the Warren–Charlie Portfolio")) if held.get(k)])

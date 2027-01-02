@@ -131,7 +131,8 @@ def to_site(res, evs, as_of, head, data):
         # the latest Warren–Charlie sale (a company sold, drawn again and bought again can have more than one)
         wc_exit = next((p["exit"] for p in reversed(res["portfolios"]["wc"]["positions"]) if p["id"] == cid and p["exit"]), None)
         revs = [dict(date=r["date"], type=REVIEW_WORDS.get(r["kind"], r["kind"].capitalize() + " review"),
-                     result=r["result"], rule=r.get("rule"), note=r.get("note", "")) for r in res["reviews"].get(cid, [])]
+                     result=r["result"], rule=r.get("rule"), note=r.get("note", ""), **(dict(tests=r["tests"]) if r.get("tests") else {})) for r in res["reviews"].get(cid, [])]
+        calls = review_calls(evs, cid)
         corp = [dict(date=x["date"], type=deal_name(x["action"]), rule={"cash_takeover": "RW2", "stock_merger": "RW3", "delisting": "RW4", "bankruptcy": "RW4"}.get(x["action"], ""),
                      price=x.get("price"), exit=x["action"] != "spinoff", note=put_right(x)) for x in res["corporate"].get(cid, [])]
         old_t = sorted({x["ticker"] for x in evs if x.get("id") == cid and x["type"] in ("draw", "ticker_change")} - {c.get("ticker")})
@@ -153,7 +154,7 @@ def to_site(res, evs, as_of, head, data):
                                   research=research_detail(cid, base, display_name(c.get("name")))) if base else None,
                           owner=dict(decision=dec["decision"], date=dec["date"], decided_at=dec.get("decided_at"), reason=dec.get("reason", ""),
                                      commentary=dec.get("commentary", ""), test_notes=dec.get("test_notes") or {}, drafted_with_ai=dec.get("drafted_with_ai") or {}, tests=own_t) if dec else None,
-                          agreement=agreement(base, dec),
+                          agreement=agreement(base, dec), **(dict(my_calls=calls) if calls else {}),
                           ai_review=latest_review(evs, cid, display_name(c.get("name"))),
                           stalemates=[dict(date=s["date"], disputed=s.get("disputed", []), rounds=s.get("rounds"), reviewers=s.get("reviewers", []), done_by=s.get("done_by"),
                                            rerun_reason=plain_reason(s.get("rerun_reason")), set_aside=s.get("supersedes"),
@@ -246,6 +247,23 @@ def ai_basis(evs, cid, dec):
     """The AI verdict an owner decision answered: the latest one for the company dated on or before it.
     None when the latest AI word on the entry was a stalemate (section 4d): no AI verdict stands then."""
     return current_ai(evs, cid, dec["date"])
+
+
+def review_calls(evs, cid):
+    """My newest call on each test, from the reviews of a holding made since my latest decision (each call is optional, so a
+    review may hold some, or none): {test: {"result", "date", "note"}}. A note belongs to its own call: a newer call without
+    one shows none."""
+    out = {}
+    for e in evs:
+        if e.get("id") != cid:
+            continue
+        if e["type"] == "owner_decision":
+            out = {}
+        elif e["type"] == "review":
+            for k, r in (e.get("tests") or {}).items():
+                note = (e.get("test_notes") or {}).get(k)
+                out[k] = dict(result=r, date=e["date"], **(dict(note=note) if note else {}))
+    return out
 
 
 def old_rules(protocol):
@@ -1342,7 +1360,7 @@ def card_lines(ver):
 # What a company keeps in the main data file once its year is split off: enough for the calendar, the filters, the
 # search and the owner desk. The rest (the seven test lines, the full reasons, the record history, the draw receipt) is
 # in its year's file, which the page loads when that year's companies or one company's record are opened.
-PICK_HEAVY = ("override", "history", "seed", "timing", "dividends", "security", "criteria", "cik", "market_cap", "prices", "now")
+PICK_HEAVY = ("override", "history", "seed", "timing", "dividends", "security", "criteria", "my_calls", "cik", "market_cap", "prices", "now")
 
 
 def split_years(site, as_of, before=None):

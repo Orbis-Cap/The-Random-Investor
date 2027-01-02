@@ -82,3 +82,26 @@ def test_draws_pair_with_their_own_buys_and_decisions():
     assert [b and b["price"] for _, b in tri.draw_buys(draws, buys)] == [1, 2, None]
     evs = [dict(type="owner_decision", id="A", seq=4, decision="fail", date="2027-01-06"), dict(type="owner_decision", id="A", seq=10, decision="pass", date="2027-06-03")]
     assert tri.draw_decisions(draws, evs, "pending") == ["fail", "pass", "pending"]
+
+
+def test_my_calls_at_a_review_show_beside_the_ais_newest():
+    import tri
+    rv = lambda d, **x: dict(type="review", id="A", date=d, **x)
+    evs = [rv("2026-01-01", tests=dict(moat="fail")), dict(type="owner_decision", id="A", date="2027-01-10"), rv("2027-02-01", tests=dict(moat="pass", predict="fail"), test_notes=dict(moat="Strong.")),
+           rv("2027-03-01"), dict(rv("2027-03-02", tests=dict(moat="fail")), id="B"), rv("2027-04-01", tests=dict(moat="fail"))]
+    calls = tri.review_calls(evs, "A")      # the newest call on each test since my decision, each with its own note only
+    assert calls == dict(moat=dict(result="fail", date="2027-04-01"), predict=dict(result="fail", date="2027-02-01"))
+    assert tri.review_calls(evs[:2], "A") == {}
+    p = pick("CIK0000000001", "ABC", decision="pass", owner=OWN, criteria=ALL, held=dict(wc=True), my_calls=dict(predict=dict(result="fail", date="2027-02-01", note="I can't <see> it.")),
+             ai_review=dict(date="2027-01-20", result="pass", tests=dict(predict="pass", moat="pass")))
+    text = cp.page(p, "abc", "https://x.example", False)
+    assert "My call at my review on Feb 1, 2027. I can&#x27;t &lt;see&gt; it." in text or "My call at my review on Feb 1, 2027. I can't &lt;see&gt; it." in text
+    assert text.count('chip fail') == 1 and "(the AI said Pass)" in text
+
+
+def test_the_record_checks_my_calls_at_a_review():
+    import ledger
+    ev = dict(type="review", portfolio="wc", id="CIK0000000001", date="2027-02-01", kind="annual", result="hold", topup_max=0)
+    bad = lambda **x: [e for e in ledger.validate(dict(ev, **x)) if "test" in e]
+    assert not bad() and not bad(tests=dict(moat="pass", predict="fail"), test_notes=dict(predict="Hard to say."))
+    assert bad(tests=dict(luck="pass")) and bad(tests=dict(moat="maybe")) and bad(tests=dict(moat=["pass"])) and bad(tests=dict(moat="pass"), test_notes=dict(predict="x")) and bad(tests=dict(moat="fail"), topup_max=5)
