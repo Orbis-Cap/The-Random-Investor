@@ -1,4 +1,4 @@
-"""A calibration run never sleeps on Tiingo's hourly limit: it raises TiingoLimit so the run saves
+"""A research run that builds a pack (the Tiingo price history) never sleeps on Tiingo's hourly limit: it raises TiingoLimit so the run saves
 what it has and stops (a waiting runner is billed by the minute)."""
 import os, sys, tempfile, unittest
 from unittest import mock

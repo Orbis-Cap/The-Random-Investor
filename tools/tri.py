@@ -1504,7 +1504,7 @@ def drop_letters(root=None):
 def tidy_test_run(root=None):
     """Go live: the test run's own files leave the
     repository's current files. Git history keeps them, as it keeps everything. Kept: SPY/RSP and the T-bill
-    rate (the benchmarks and cash interest), the calibration set and the protocol."""
+    rate (the benchmarks and cash interest) and the protocol. The monthly AI checks of test companies go too."""
     root = root or ROOT
     gone = []
     rm = lambda p: (shutil.rmtree(p) if os.path.isdir(p) else os.remove(p), gone.append(os.path.relpath(p, root)))
@@ -1512,7 +1512,7 @@ def tidy_test_run(root=None):
         if os.path.basename(f) not in ("SPY.csv", "RSP.csv"):
             rm(f)
     for pat in ("research/CIK*", "data/universe/*.txt", "data/universe/sources/*", "site/data/universe/*.txt", "site/data/universe/sources/*", "site/data/research/*.js",
-                "proofs/test-run", "site/data/proofs/*"):
+                "proofs/test-run", "site/data/proofs/*", "research/calibration/monthly"):
         for f in glob.glob(os.path.join(root, pat)):
             rm(f)
     drop_letters(root)
@@ -1548,10 +1548,8 @@ def cmd_go_live(args):
     json.dump({"mode": "live", "since": dt.date.today().isoformat(), "note": "Live. events/YYYY.jsonl is permanent and append-only."},
               open(os.path.join(ROOT, "config", "mode.json"), "w"), indent=1)
     params = json.load(open(os.path.join(ROOT, "config", "params.json")))
-    cal = os.path.join(ROOT, "research", "calibration", "cases.json")
     first = ledger.append(ROOT, dict(type="config_change", date=dt.date.today().isoformat(), params=params,
-                                     note="The permanent record starts here.",
-                                     calibration_sha256=hashlib.sha256(open(cal, "rb").read()).hexdigest() if os.path.exists(cal) else None))
+                                     note="The permanent record starts here."))
     print("Live from", first["date"], "- genesis hash", first["hash"])
 
 
