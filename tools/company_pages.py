@@ -158,7 +158,8 @@ def page(p, slug, base, staging):
     lots = [p] + (p.get("redraws") or [])
     paid = lambda e: f"{usd(e['price'])}, {esc(_dates(e.get('asOf')))}" if (e or {}).get("price") else ""
     first = lambda w, n: w if len(lots) == 1 else f"{w}, draw {n}"
-    facts = [x for n, d in enumerate(lots, 1) for x in ((first("Drawn", n), _day(d["date"])), (first("Entry price", n), paid(d.get("entry")) or ("waiting for the first close after the draw" if n > 1 else "")))]
+    facts = [x for n, d in enumerate(lots, 1) for x in ((first("Drawn", n), _day(d["date"])), (first("Entry price", n), paid(d.get("entry")) or ("waiting for the first close after the draw" if n > 1 else
+                                                                  f"to be bought at the close on {_day(p['buys_on'])}" if p.get("buys_on") else "")))]
     late = p.get("ai_review") if standing(p) else None
     facts += [("My decision", chip(p["decision"])),
              ("The AI’s advice then" if late else "The AI’s advice", chip(ai["result"]) if ai.get("result") else ""),

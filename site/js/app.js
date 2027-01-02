@@ -91,10 +91,11 @@ for (const p of LEDGER.picks) { RANDOM_REVIEWS[p.id] = p.randomReviews || []; co
 // a deal can close a holding without any yearly draw, so this reads the holdings themselves, not the verdict.
 const inPortfolios = p => {
   const deal = (p.corporate || []).find(c => c.exit), x = RANDOM_EXITS[p.id] || deal;
-  const rnd = p.held?.random || !x ? "Random" : `Random (${RANDOM_EXITS[p.id] ? "sold" : "closed"} ${esc(shortDate(x.date))})`;
+  const rnd = p.buys_on ? `Random (to be bought at the close on ${esc(shortDate(p.buys_on))})`
+    : p.held?.random || !x ? "Random" : `Random (${RANDOM_EXITS[p.id] ? "sold" : "closed"} ${esc(shortDate(x.date))})`;
   if (p.held?.wc) return rnd + " + Warren–Charlie";
   if (p.in_wc) return rnd + ` · Warren–Charlie (closed${p.exit ? " " + esc(shortDate(p.exit.date)) : ""})`;
-  return rnd + (p.decision === "pass" ? " · Warren–Charlie: not bought" : " only");
+  return rnd + (p.decision === "pass" ? " · Warren–Charlie: not bought" : p.buys_on ? "" : " only");
 };
 const EVENTS = p => [...(p.reviews || []), ...(p.corporate || []).map(c => ({...c, result: c.exit ? "exit" : "hold"})),
   ...(RANDOM_REVIEWS[p.id] || []).map(r => ({date: r.date, type: "Random yearly review", result: r.result, rule: "RW1", note: r.result === "exit" ? `Random draw: Sell. The Random Portfolio position closed at ${fmtPrice(r.price)}.` : "Random draw: Hold. The Random Portfolio keeps the position for another year."}))];
@@ -292,7 +293,7 @@ function renderEntry() {
   if (recs.length) {
     h += recs.map(r => `<div class="entry-item"><div class="row"><span class="tick">${esc(r.ticker)}</span>${chip(r.decision)}</div>
       <div style="font-weight:700;margin-top:4px">${esc(r.name)}${nthDraw(r)}</div>
-      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${r.entry?.price ? `${fmtPrice(r.entry.price)} <span class="note">(${esc(r.entry.source)})</span>` : `<span class="note">Bought at the first market close after the draw; that close isn't in yet.</span>`}</dd><dt>Portfolios</dt><dd>${inPortfolios(r)}</dd></dl>
+      <dl><dt>Sector</dt><dd>${esc(r.sector)}</dd><dt>Entry price</dt><dd>${r.entry?.price ? `${fmtPrice(r.entry.price)} <span class="note">(${esc(r.entry.source)})</span>` : `<span class="note">${r.buys_on ? `To be bought at the close on ${esc(shortDate(r.buys_on))}, the first market close after the draw.` : "Bought at the first market close after the draw; that close isn't in yet."}</span>`}</dd><dt>Portfolios</dt><dd>${inPortfolios(r)}</dd></dl>
       <button class="btn btn-plain btn-small" type="button" data-open="${esc(r.id)}">Company record →</button></div>`).join("");
   }
   const evs = REVIEWS_BY_DATE[k] || [];
@@ -888,7 +889,7 @@ function archiveList() {
 // Each company folds on its own: the newest is open, the rest folded, and the summary line opens it.
 const coBody = p => {
   const crit = CRITERIA.filter(([k]) => p.criteria?.[k]), awaiting = p.agreement === "awaiting";
-  const wc = !p.in_wc ? "not bought" : p.held?.wc ? "held" : "exited";
+  const wc = !p.in_wc ? (p.decision === "pending" ? "waiting for my decision" : "not bought") : p.held?.wc ? "held" : "exited";
   // The one line on each test is the AI's, so where I decided otherwise it says so and gives my reason instead of leaving
   // the AI's praise beside my Fail
   const said = k => { const c = p.my_calls?.[k], [r, line] = p.criteria[k], ai = p.ai?.tests?.[k];
@@ -896,7 +897,7 @@ const coBody = p => {
     if (!ai || ai === r) return line || "";
     return `The AI said ${ai === "pass" ? "Pass" : "Fail"}. My reason: ${(p.owner?.test_notes || {})[k] || p.owner?.reason || "not written down"}`; };
   return `<div class="co-more">
-    ${p.now ? `<p class="note"><b>${esc(p.now.line)}</b></p>` : ""}<p class="note">Drawn ${esc(andList([p, ...(p.redraws || [])].map(d => shortDate(d.date))))}${p.entry?.price ? ` · bought for the Random Portfolio at ${fmtPrice(p.entry.price)} (${esc(plainDates(p.entry.asOf))})` : ""} · Random Portfolio: ${p.held?.random ? "held" : "sold"} · Warren–Charlie: ${wc}</p>
+    ${p.now ? `<p class="note"><b>${esc(p.now.line)}</b></p>` : ""}<p class="note">Drawn ${esc(andList([p, ...(p.redraws || [])].map(d => shortDate(d.date))))}${p.entry?.price ? ` · bought for the Random Portfolio at ${fmtPrice(p.entry.price)} (${esc(plainDates(p.entry.asOf))})` : ""} · Random Portfolio: ${p.held?.random ? "held" : p.buys_on ? `to be bought at the close on ${esc(shortDate(p.buys_on))}` : "sold"} · Warren–Charlie: ${wc}</p>
     ${crit.length ? `<p class="co-th">${awaiting ? "The seven tests, as the AI answered them (my decision is still to come)" : "The seven tests"}</p><ul class="co-tests">${crit.map(([k, t]) => { return `<li>${chip(p.my_calls?.[k]?.result || p.criteria[k][0])}<span><b>${esc(t)}.</b> ${esc(said(k))}</span></li>`; }).join("")}</ul>` : `<p class="note">No verdict yet.</p>`}
     <p class="co-acts"><button type="button" class="btn btn-primary btn-small" data-open="${esc(p.id)}">Open the full record</button>${window.TRI_discuss ? `<button type="button" class="linkish" data-discuss="${esc(p.id)}">Discuss ${esc(p.ticker)}</button>` : ""}</p></div>`;
 };
@@ -984,8 +985,9 @@ function openCompany(id, as_is = false) {
     ${p.now ? `<p class="now-line">${esc(p.now.line)}</p>` : ""}
     <div class="facts">
       <div><span>${p.redraws?.length ? "First drawn" : "Selected"}</span><b>${esc(shortDate(p.date))}</b></div>
-      <div><span>Entry price</span><b>${fmtPrice(p.entry?.price)}</b></div>
-      <div><span>Price source</span><b>${esc(p.entry?.source)} · ${esc(plainDates(p.entry?.asOf))}</b></div>
+      ${p.entry?.price || !p.buys_on ? `<div><span>Entry price</span><b>${fmtPrice(p.entry?.price)}</b></div>
+      <div><span>Price source</span><b>${esc(p.entry?.source)} · ${esc(plainDates(p.entry?.asOf))}</b></div>`
+      : `<div><span>Entry price</span><b>To be bought at the close on ${esc(shortDate(p.buys_on))}</b></div>`}
       ${(p.redraws || []).map((d, i) => `<div><span>Drawn again</span><b>${esc(shortDate(d.date))}</b></div><div><span>Entry price, draw ${i + 2}</span><b>${d.entry?.price ? `${fmtPrice(d.entry.price)} · ${esc(d.entry.source)} · ${esc(plainDates(d.entry.asOf))}` : "waiting for the first close after the draw"}</b></div>`).join("")}
       <div><span>Decision</span><b>${chip(p.decision)}</b></div>
       <div><span>Portfolios</span><b>${inPortfolios(p)}</b></div>
