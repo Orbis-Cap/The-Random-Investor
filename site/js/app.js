@@ -1166,11 +1166,10 @@ function srcItems(list) {
       + (e.pages.size ? `${w || e.what.length ? ", " : ""}p. ${pages(e.pages)}` : "")).filter(Boolean).join("; ") : ""));
 }
 const srcFold = list => { const it = srcItems(list); return it.length ? `<details class="src-d"><summary><span class="src-h">${it.length > 1 ? "Sources" : "Source"}</span> <span class="src-n">(${it.length} ${it.length > 1 ? "documents" : "document"})</span></summary><ol>${it.map(x => `<li>${x}</li>`).join("")}</ol></details>` : ""; };
-// A point the fact check found at odds with the figures, the company's own account or another bot is left out, and the box says so.
-const WAITS = "A point here is waiting for its fact check, so it isn&#39;t shown yet.", WRONG = "A point here was left out because it did not match the company&#39;s figures or filings.";
+// A point that failed the fact check is simply not shown; a visitor sees no note about it. Only a point still waiting says so.
+const WAITS = "A point here is waiting for its fact check, so it isn&#39;t shown yet.";
 const heldNote = b => b.held === "unchecked" ? '<p class="note">This write-up is waiting for its fact check against the company&#39;s figures, so it isn&#39;t shown yet.</p>'
-  : b.held === "waiting" ? `<p class="note">${WAITS}</p>` : b.held === "both" ? `<p class="note">${WRONG} ${WAITS.replace("A point", "Another")}</p>`
-  : b.held ? `<p class="note">${WRONG}</p>` : "";
+  : b.held === "waiting" || b.held === "both" ? `<p class="note">${WAITS}</p>` : "";
 const noMd = t => String(t || "").replace(/\*\*|__/g, "");   // a model's markdown bold never shows as asterisks
 const longList = L => (L || []).length ? `<ul class="long">${L.map(x => `<li><b>${esc(noMd(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(noMd(x.detail))}</li>`).join("")}</ul>` : "";
 // A formatted block (the format pass): a short lead line, then bullets. Raw blocks of text never reach the page.
@@ -1186,8 +1185,8 @@ function numbersHtml(rows) {
 /* Protocol 0e: each bot's full view under each heading: verdict and plain words, the long version,
    what the filings didn't show and numbered sources; then the Review Bot's own review and every question it asked. */
 // Valuation is the script's price test (research rules, section 2, Test 7): its working step by step, then each bot's own view of it
-const scriptWorking = t => t.by_script && (t.script_working || []).length ? `<p class="note">This heading is decided by my script from the price, not by the bots, so every bot shows the same call. Each bot gives its own view of it below.</p><details class="vs-why"><summary>How the script worked it out</summary><ul class="long">${t.script_working.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : "";
-function botsHtml(bots, rb, numbers, byScript) {
+const scriptWorking = t => t.by_script && (t.script_working || []).length ? `<details class="nums"><summary>How the price was worked out <span class="src-n">(${t.script_working.length} steps)</span></summary><ul class="long">${t.script_working.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : "";
+function botsHtml(bots, rb, numbers, howPrice = "") {
   const call = r => `<span class="run ${r === "fail" ? "fail" : "pass"}">${r === "fail" ? "Fail" : "Pass"}</span>`;
   const plain = t => { if (!t) return ""; const [first, ...rest] = t.split(/(?<=[.?])\s+/); return `<p class="bot-plain"><b>${verdictWord(first)}</b> ${esc(rest.join(" "))}</p>`; };
   // Until the plain long version is written (busy free models), the format editor's plain retelling of the bot's working is
@@ -1200,7 +1199,7 @@ function botsHtml(bots, rb, numbers, byScript) {
   const one = b => `<div class="bot"><div class="bot-head"><span class="bot-n" title="${esc(BOT_ABOUT[b.bot] || "")}">${esc(b.bot)}</span> <small class="note">${esc(BOT_ABOUT[b.bot] || "")}</small> ${call(b.result)}</div>${b.plain ? "" : b.one_liner ? `<p class="bot-t">${esc(b.one_liner)}</p>` : ""}${body(b)}</div>`;
   let rv = "";
   if (rb) {
-    const status = byScript ? "Its view of the script's price test." : rb.disputed ? "Still disagrees with this call after the questions ran out." :
+    const status = rb.disputed ? "Still disagrees with this call after the questions ran out." :
       rb.changed ? `Questioned it${rb.questions > 1 ? ` (${rb.questions} questions)` : ""}, and the call was corrected before it agreed.` :
       rb.questions ? `Asked ${rb.questions > 1 ? rb.questions + " questions" : "a question"}, was satisfied by the answer${rb.questions > 1 ? "s" : ""}, and agreed.` : `Checked the other ${bots.length === 1 ? "bot" : NUM_WORD[bots.length] || bots.length} and agreed.`;
     const ex = (rb.exchange || []).length ? `<details class="vs-why"><summary>Every question it asked, and the answers</summary><ol class="rb-ex">${rb.exchange.map(e => `<li><p class="rb-round">${e.final ? "Final look" : "Round " + esc(e.round)}</p>${e.pending ? '<p class="note">Part of this round hasn&#39;t been put into plain words yet.</p>' : ""}${(e.questions_f || []).map(q => `<div class="rb-q"><p class="rb-l">Question</p>${fmtBlock(q)}</div>`).join("")}${(e.answers || []).map(a => `<div class="rb-a"><p class="rb-l">Answer${a.accepted ? " (accepted, call corrected)" : ""}</p>${fmtBlock(a.reply_f)}</div>`).join("")}</li>`).join("")}</ol></details>` : "";
@@ -1208,7 +1207,7 @@ function botsHtml(bots, rb, numbers, byScript) {
       : rb.assessment_pending ? '<p class="note">Its full review hasn&#39;t been put into plain words yet.</p>' : "";
     rv = `<div class="bot review"><div class="bot-head"><span class="bot-n" title="${esc(BOT_ABOUT["Review Bot"])}">Review Bot</span> <small class="note">${esc(BOT_ABOUT["Review Bot"])}</small></div><p class="bot-t">${status}</p>${own}${ex}</div>`;
   }
-  return `${numbersHtml(numbers)}<div class="bots">${bots.map(one).join("")}${rv}</div>`;
+  return `${numbersHtml(numbers)}${howPrice}<div class="bots">${bots.map(one).join("")}${rv}</div>`;
 }
 const verdictWord = txt => esc(txt).replace(/^(Fail|Pass)\b/, (m) => `<span class="vword ${m.toLowerCase()}">${m}</span>`);
 function fillResearch(p, r) {
@@ -1234,7 +1233,7 @@ function fillResearch(p, r) {
     }
     if (t.held) row.querySelector(".vs-plain").insertAdjacentHTML("beforeend", heldNote(t));
     const runs = row.querySelector(".vs-runs");
-    if ((t.bots || []).length) { runs.hidden = false; runs.innerHTML = scriptWorking(t) + botsHtml(t.bots, t.review_bot, t.numbers, t.by_script); }
+    if ((t.bots || []).length) { runs.hidden = false; runs.innerHTML = botsHtml(t.bots, t.review_bot, t.numbers, scriptWorking(t)); }
     else if ((t.votes || []).length) { runs.hidden = false; runs.innerHTML = votesHtml(t.votes); }
     // Only the checked plain bullets reach a visitor. The AI's raw working stays in the downloadable record.
     const long = (t.long || []).length ? `<ul class="long">${t.long.map(x => `<li><b>${esc(String(x.point).replace(/[\s.:;,]*$/, "."))}</b> ${esc(x.detail)}</li>`).join("")}</ul>` : "";

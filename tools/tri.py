@@ -478,6 +478,10 @@ def research_detail(cid, ver, name=None):
             t["plain"] = plain["tests"][k]
         if (plain.get("tags") or {}).get(k):
             t["tag"] = plain["tags"][k]
+        elif plain and t.get("result") in ("pass", "fail"):     # every heading carries a tag line, the script's price test too
+            sys.path.insert(0, os.path.join(ROOT, "jobs"))
+            import plain as _pt
+            t["tag"] = _pt.FALLBACK_TAGS.get(k, {}).get(t["result"]) or t.get("tag")
         if (plain.get("sources") or {}).get(k):
             t["sources"] = plain["sources"][k]
         if (plain.get("long") or {}).get(k):
