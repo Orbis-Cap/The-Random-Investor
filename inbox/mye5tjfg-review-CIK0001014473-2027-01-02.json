@@ -1,0 +1,20 @@
+{
+  "type": "review",
+  "date": "2027-01-02",
+  "portfolio": "wc",
+  "id": "CIK0001014473",
+  "kind": "annual",
+  "result": "hold",
+  "note": "Still a Pass. So holding",
+  "topup_max": 0,
+  "tests": {
+    "understand": "pass",
+    "moat": "pass",
+    "economics": "pass",
+    "management": "pass",
+    "balance": "pass",
+    "predict": "pass",
+    "valuation": "pass"
+  },
+  "decided_at": "2027-01-02T08:28:32.284Z"
+}
