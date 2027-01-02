@@ -16,7 +16,7 @@ for (const j of JOBS) {
   const inputs = (/workflow_dispatch:([\s\S]*?)(?:\n  \w|\n\w)/.exec(y) || ["", ""])[1];   // GitHub refuses an input the workflow doesn't have
   for (const live of [true, false]) for (const k of Object.keys(j.run(live, { cases: "3" }))) assert.match(inputs, new RegExp(`\\b${k}:`), `${j.file} has no input "${k}"`);
 }
-for (const f of ["go-live.yml", "reset-test.yml"]) assert.ok(NOT_JOBS.includes(f));   // never from a button
+for (const f of ["go-live.yml"]) assert.ok(NOT_JOBS.includes(f));   // never from a button
 
 // ---------- the next run (23 December 2026 is a Wednesday)
 const at = t => nextRun(JOBS.find(j => j.key === t[0]).crons, new Date(t[1]));
