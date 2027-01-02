@@ -1,12 +1,10 @@
 name: Calibration (drift check)
-# Run when the model, provider or protocol version changes, and once a year.
+# Started by hand only; nothing runs it on a date.
 on:
   workflow_dispatch:
     inputs:
       models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x (blank = best free models automatically)", required: false }
       cases: { description: "Cases to run, e.g. 1-4 (blank = all 12)", required: false }
-  schedule:
-    - cron: "0 12 15 1 *"
 permissions: { contents: write }
 jobs:
   calibrate:
