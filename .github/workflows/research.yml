@@ -50,12 +50,12 @@ jobs:
           restore-keys: tiingo-
       - name: Reader for the company's website (protocol 1e)
         run: pip install -q pypdf==7.4.1 playwright==1.66.1 && python -m playwright install --with-deps chromium
-      - name: Models or code changed since the last calibration? Mark the verdict uncalibrated (calibration is started deliberately, in parts)
+      - name: Models or code changed since the last monthly AI check? The verdict is marked not yet confirmed
         if: inputs.pack_only != 'yes'
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           if [ "$(python3 jobs/models.py --needs-calibration | tail -1)" = yes ]; then
-            echo "::notice::The models or code changed since the last calibration; this verdict is marked uncalibrated. Calibration is started deliberately, in parts."
+            echo "::notice::The models or code changed since the last monthly AI check; this verdict is marked not yet confirmed."
           fi
       - name: "Pack only (chatbot path) - save the packs to main, no model is asked"
         if: inputs.pack_only == 'yes'

@@ -330,12 +330,6 @@ class Evidence(unittest.TestCase):
         r = subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "desk_ask.mjs")], capture_output=True, text=True, timeout=60)
         self.assertIn("all checks passed", r.stdout, r.stderr[-800:])
 
-    def test_calibration_name_check(self):
-        from calibrate import name_matches as m
-        self.assertTrue(m("IBM", "INTERNATIONAL BUSINESS MACHINES CORP"))
-        self.assertTrue(m("Domino's Pizza", "DOMINOS PIZZA INC"))
-        self.assertFalse(m("Apple", "Visa Inc."))
-
     def test_owner_earnings_gap_is_not_a_loss(self):
         import evidence
         yrs = list(range(2002, 2012))

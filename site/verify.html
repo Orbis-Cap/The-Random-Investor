@@ -218,7 +218,7 @@ const archRow = a => `<tr><td>${esc(a.month)}</td><td>${a.url ? `<a href="${esc(
 { // monthly copies fold by year: the newest year open
   const m = new Map(); V.archives.slice().reverse().forEach(a => { const y = String(a.month).slice(0, 4); m.has(y) || m.set(y, []); m.get(y).push(a); });
   const g = [...m.entries()], tb = $("#arch"), tbl = tb.closest("table");
-  if (!g.length) tb.innerHTML = `<tr><td colspan="3" class="note">The first copy is made on the first of next month.</td></tr>`;
+  if (!g.length) tb.innerHTML = `<tr><td colspan="3" class="note">Dated copies start once the site goes live; the first is made on the first of the month after that.</td></tr>`;
   else { tb.remove(); tbl.insertAdjacentHTML("beforeend", g.map(([y, xs], i) => `<tbody class="tfold${i ? " shut" : ""}"><tr class="grp"><th colspan="3"><button type="button" class="grp-btn" aria-expanded="${!i}"><b>${esc(y)}</b> <span class="note">${xs.length} cop${xs.length === 1 ? "y" : "ies"}</span></button></th></tr>${xs.map(archRow).join("")}</tbody>`).join(""));
     tbl.addEventListener("click", e => { const b = e.target.closest(".grp-btn"); if (!b) return; const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", open); b.closest("tbody").classList.toggle("shut", !open); }); }
 }
@@ -314,7 +314,7 @@ if (D && D.last) drawCheck(); else ans("a-draw", null, esc(NODRAW));
     : w ? "The first stamp is waiting for Bitcoin, which takes a few hours." : "No stamps yet. The first is made within a day of the first entry, and confirmed by Bitcoin a few hours later.") + (test ? ' <span class="note">(These stamps are for the test record, a full rehearsal.)</span>' : ""));
   const n = (V.archives || []).filter(a => a.record).length;   // only dated copies of the record count, not older copies of the site
   ans("a-copies", n ? true : null, n ? `Yes. ${n > 1 ? n + " monthly copies so far" : "One monthly copy so far"}, each with its fingerprint in the record. The whole record can also be downloaded below.`
-    : "Not yet. The first dated copy is made on the first of next month, with its fingerprint in the record. Until then, the whole record can be downloaded below."); }
+    : "Not yet. Dated copies start once the site goes live: the first is made on the first of the month after that, with its fingerprint in the record. Until then, the whole record can be downloaded below."); }
 // A link straight to a technical part opens the fold
 const openTo = () => { const t = location.hash && document.querySelector(location.hash); if (t && t.closest("details.tech")) { t.closest("details.tech").open = true; t.scrollIntoView(); } };
 openTo(); addEventListener("hashchange", openTo);

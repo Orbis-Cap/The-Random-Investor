@@ -222,6 +222,7 @@ export function letterProblem(text) {
 const FIGURES = new Set(["price", "ratio", "cash_per_share", "new_price", "cost_share", "amount", "date"]);   // as REPLACEABLE in tools/ledger.py
 // Why an entry can't be saved, or null. The record's full checks run in the build job (tools/ledger.py); this catches
 // the slips that can be told apart here, so the owner sees them at once instead of in an issue minutes later.
+const TEST_KEYS = new Set(["understand", "moat", "economics", "management", "balance", "predict", "valuation"]);
 export function entryProblem(e, now = new Date()) {
   if (!e || typeof e !== "object" || !INBOX_TYPES.has(e.type)) return "That entry type can't be saved from the desk.";
   const free = ["note", "correction", "letter"].includes(e.type) && !e.adds;   // these can be about the record itself
@@ -238,6 +239,10 @@ export function entryProblem(e, now = new Date()) {
     if (e.result === "exit" && !/^X[1-4]$/.test(String(e.rule || ""))) return "A sale needs one of the four reasons.";
     if (e.result === "exit" ? e.topup_max !== undefined : !(typeof e.topup_max === "number" && isFinite(e.topup_max) && e.topup_max >= 0)) return "Choose how much Cash may be added.";
     const why = words("note", 10, 20000, "The note"); if (why) return why;
+    const map = x => x && typeof x === "object" && !Array.isArray(x), tests = e.tests ?? {}, notes = e.test_notes ?? {};   // my own call on each test, all optional
+    if (!map(tests) || Object.entries(tests).some(([k, v]) => !TEST_KEYS.has(k) || !["pass", "fail"].includes(v))) return "A call on a test is Pass or Fail.";
+    if (!map(notes) || Object.entries(notes).some(([k, v]) => !(k in tests) || typeof v !== "string" || v.length > 20000)) return "A note on a test needs a call on it, and at most 20,000 characters.";
+    if (Object.values(tests).includes("fail") && e.topup_max > 0) return "No Cash can be added while a test fails.";
   }
   if (e.type === "correction" && e.adds) {
     const f = { dividend: "amount", split: "ratio" }[e.adds];

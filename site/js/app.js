@@ -891,11 +891,13 @@ const coBody = p => {
   const wc = !p.in_wc ? "not bought" : p.held?.wc ? "held" : "exited";
   // The one line on each test is the AI's, so where I decided otherwise it says so and gives my reason instead of leaving
   // the AI's praise beside my Fail
-  const said = k => { const [r, line] = p.criteria[k], ai = p.ai?.tests?.[k]; if (!ai || ai === r) return line || "";
+  const said = k => { const c = p.my_calls?.[k], [r, line] = p.criteria[k], ai = p.ai?.tests?.[k];
+    if (c) { const A = p.ai_review?.tests?.[k] || ai; return `${A && A !== c.result ? `The AI said ${DECISION[A]}. ` : ""}My call at my review on ${shortDate(c.date)}.${c.note ? " " + c.note : ""}`; }
+    if (!ai || ai === r) return line || "";
     return `The AI said ${ai === "pass" ? "Pass" : "Fail"}. My reason: ${(p.owner?.test_notes || {})[k] || p.owner?.reason || "not written down"}`; };
   return `<div class="co-more">
     ${p.now ? `<p class="note"><b>${esc(p.now.line)}</b></p>` : ""}<p class="note">Drawn ${esc(andList([p, ...(p.redraws || [])].map(d => shortDate(d.date))))}${p.entry?.price ? ` · bought for the Random Portfolio at ${fmtPrice(p.entry.price)} (${esc(plainDates(p.entry.asOf))})` : ""} · Random Portfolio: ${p.held?.random ? "held" : "sold"} · Warren–Charlie: ${wc}</p>
-    ${crit.length ? `<p class="co-th">${awaiting ? "The seven tests, as the AI answered them (my decision is still to come)" : "The seven tests"}</p><ul class="co-tests">${crit.map(([k, t]) => { return `<li>${chip(p.criteria[k][0])}<span><b>${esc(t)}.</b> ${esc(said(k))}</span></li>`; }).join("")}</ul>` : `<p class="note">No verdict yet.</p>`}
+    ${crit.length ? `<p class="co-th">${awaiting ? "The seven tests, as the AI answered them (my decision is still to come)" : "The seven tests"}</p><ul class="co-tests">${crit.map(([k, t]) => { return `<li>${chip(p.my_calls?.[k]?.result || p.criteria[k][0])}<span><b>${esc(t)}.</b> ${esc(said(k))}</span></li>`; }).join("")}</ul>` : `<p class="note">No verdict yet.</p>`}
     <p class="co-acts"><button type="button" class="btn btn-primary btn-small" data-open="${esc(p.id)}">Open the full record</button>${window.TRI_discuss ? `<button type="button" class="linkish" data-discuss="${esc(p.id)}">Discuss ${esc(p.ticker)}</button>` : ""}</p></div>`;
 };
 const coRow = (p, open) => `<details class="co-d"${open ? " open" : ""}><summary class="co" data-month="${p.date.slice(0, 7)}"><span class="tick">${esc(p.ticker)}</span><span><span class="nm">${esc(p.name)}</span><br><span class="sub">${esc(p.sector)} · ${esc(p.exchange)}${p.old_tickers?.length ? " · was " + p.old_tickers.map(esc).join(", ") : ""}</span></span><span class="dt">${esc(shortDate(p.date))}</span><span class="chips">${chip(p.decision)}${flag(p.agreement)}${p.test_entry ? '<span class="chip">Test entry</span>' : ""}</span></summary>${coBody(p)}</details>`;
@@ -990,13 +992,13 @@ function openCompany(id, as_is = false) {
     </div>
     ${mergedAi(p) || p.owner ? `<nav class="t-jump" aria-label="Go to a test"><span>Go to:</span>${CRITERIA.map(([k, t]) => { const A = mergedAi(p), ai = A?.tests?.[k] || (p.criteria?.[k] || [])[0];
       /* the newest call: a review made after my decision, and Valuation (the price formula's), show the AI's, never an older test of mine (critic 151) */
-      const r = A?.kind === "review" || k === "valuation" ? ai || p.owner?.tests?.[k] : p.owner?.tests?.[k] || ai; return `<button type="button" data-totest="${k}" class="${esc(r || "")}">${esc(t)}${r ? `<span class="sr-only">, ${r === "pass" ? "Pass" : "Fail"}</span>` : ""}</button>`; }).join("")}</nav>` : ""}
+      const c = p.my_calls?.[k], r = c && !(p.ai_review?.date > c.date) ? c.result : A?.kind === "review" || k === "valuation" ? ai || p.owner?.tests?.[k] : p.owner?.tests?.[k] || ai; return `<button type="button" data-totest="${k}" class="${esc(r || "")}">${esc(t)}${r ? `<span class="sr-only">, ${r === "pass" ? "Pass" : "Fail"}</span>` : ""}</button>`; }).join("")}</nav>` : ""}
     ${crit}${botReviewBlock(p)}
     ${[p, ...(p.redraws || [])].map((d, i, all) => drawHtml({...d, ticker: d.ticker || p.ticker}, i + 1, all.length)).join("")}
     ${(RANDOM_REVIEWS[p.id] || []).length ? `<h4 class="sub-h">Random Portfolio yearly reviews</h4><div style="margin:10px 0 22px">${foldYears(RANDOM_REVIEWS[p.id].slice().reverse(), x => x.date, xs => xs.map(x => `<div class="review"><div class="row"><b>Random draw · ${esc(shortDate(x.date))}</b><span class="chip ${x.result}">${x.result === "exit" ? "Sell" : "Hold"}</span></div>${x.result === "exit" ? "Sold at " + fmtPrice(x.price) + " at the close." : "Kept for another year."}${x.digest ? `<details class="src-d"><summary><span class="src-h">How chance decided</span></summary><p class="note">That day's public random number was joined with the company's number and the date, then scrambled with SHA-256, a public formula. The result ends in “${esc(x.digest.slice(-1))}”, an ${parseInt(x.digest.slice(-1), 16) % 2 ? "odd digit, which means Sell" : "even digit, which means Hold"}. Letters count too: a is 10, b is 11, up to f, which is 15.</p><dl class="proof"><dt>What was scrambled</dt><dd>${esc(x.seed)}</dd><dt>Result</dt><dd>${esc(x.digest)}</dd></dl></details>` : ""}</div>`).join(""), plural("review", "reviews"))}</div>` : ""}
     ${(p.corporate || []).length ? `<h4 class="sub-h">Deals, splits and spin-offs</h4><div style="margin:10px 0 22px">${p.corporate.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.exit ? "exit" : "hold"}">${r.exit ? "Position closed" : "No change"}</span></div>${esc(r.note)}</div>`).join("")}</div>` : ""}
     ${(p.received || []).map(c => `<h4 class="sub-h">${esc(c.name)} (${esc(c.ticker)}), received for these shares</h4><div style="margin:10px 0 22px">${c.events.length ? c.events.slice().reverse().map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Closed" : "Hold"}</span></div>${esc(r.note)}</div>`).join("") : `<p class="note">Nothing has happened to it since.</p>`}</div>`).join("")}
-    ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).length ? foldYears(p.reviews.slice().reverse(), r => r.date, xs => xs.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Sold" : "Hold"}</span></div>${r.result === "exit" ? soldWhy(r.rule) : ""}${esc(r.note)}</div>`).join(""), plural("review", "reviews")) : `<p class="note">${p.held?.wc ? "No review yet. The next annual report brings the first one." : p.in_wc ? "It left the portfolio before its first review." : "Not held by the Warren–Charlie Portfolio, so there is nothing to review."}</p>`}</div>` : ""}
+    ${p.decision === "pass" ? `<h4 class="sub-h">Reviews</h4><div style="margin:10px 0 22px">${(p.reviews || []).length ? foldYears(p.reviews.slice().reverse(), r => r.date, xs => xs.map(r => `<div class="review"><div class="row"><b>${esc(r.type)} · ${esc(shortDate(r.date))}</b><span class="chip ${r.result}">${r.result === "exit" ? "Sold" : "Hold"}</span></div>${r.result === "exit" ? soldWhy(r.rule) : ""}${esc(r.note)}${r.tests ? `<p class="note">My call on each test: ${CRITERIA.filter(([k]) => r.tests[k]).map(([k, t]) => `${esc(t)} ${DECISION[r.tests[k]]}`).join(", ")}.</p>` : ""}</div>`).join(""), plural("review", "reviews")) : `<p class="note">${p.held?.wc ? "No review yet. The next annual report brings the first one." : p.in_wc ? "It left the portfolio before its first review." : "Not held by the Warren–Charlie Portfolio, so there is nothing to review."}</p>`}</div>` : ""}
     <h4 class="sub-h">Record history (append-only)</h4>
     ${foldYears((p.history || []).slice().reverse(), h => h.date, xs => `<ol class="log">${xs.map(h => `<li><time>${esc(shortDate(h.date))}</time>${esc(plainDates(h.event))}</li>`).join("")}</ol>`, plural("entry", "entries"))}
     <p class="note" style="margin-top:14px">Nothing here is ever rubbed out. When I change my mind, the change gets its own dated entry. <a href="${p.page ? `company/${esc(p.page)}.html` : `#co/${encodeURIComponent(p.id)}`}">Link to this record</a>${window.TRI_discuss ? ` · <button class="linkish" onclick="TRI_discuss('${esc(p.id)}')">Discuss this company</button>` : ""}</p>`;
@@ -1023,12 +1025,18 @@ const botsAbout = list => { const say = {"Warren Bot": "Warren Bot thinks like W
   if ((Array.isArray(list) ? list : ALL_BOTS).includes("Review Bot")) parts.push(`Review Bot checks the other ${lens.length === 1 ? "bot" : NUM_WORD[lens.length]}`);
   return parts.length ? `: ${andList(parts)}` : ""; };
 const mergedAi = p => p.ai || (p.owner && p.ai_review ? {...p.ai_review, kind: "review"} : null);
+// My call on a test at a later review of the holding (each is optional): when I made it, my note, and the call it replaced
+const miniCall = (who, r) => `<span class="vs-v"><small>${who}</small>${chip(r)}</span>`;
+function myReviewNote(p, k) {
+  const c = p.my_calls?.[k], was = p.owner?.tests?.[k]; if (!c) return "";
+  return `<p class="vs-note"><b>My review on ${esc(shortDate(c.date))}:</b> ${DECISION[c.result]}.${c.note ? " " + esc(c.note) : ""}${was && was !== c.result ? ` My first call, on ${esc(shortDate(p.owner.date))}, was ${DECISION[was]}.` : ""}</p>`;
+}
 function botReviewBlock(p) {
   const V = p.ai_review; if (!V || mergedAi(p) === V || !p.ai) return "";
-  const rows = CRITERIA.map(([k, t]) =>
-    `<article class="vs-row" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div></header><div class="vs-runs"><p class="note">Loading…</p></div></article>`).join("");
+  const rows = CRITERIA.map(([k, t]) => { const c = p.my_calls?.[k], ai = V.tests?.[k], diff = c && ai && ai !== c.result;   // my calls from a review sit beside the bots' newest
+    return `<article class="vs-row${diff ? " diff" : ""}" data-k="${k}"><header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5></div>${c ? `<div class="vs-calls">${ai ? miniCall("AI", ai) : ""}${miniCall("Me", c.result)}${diff ? '<span class="vs-changed">I disagree</span>' : ""}</div>` : ""}</header>${myReviewNote(p, k)}<div class="vs-runs"><p class="note">Loading…</p></div></article>`; }).join("");
   return `<section class="verdict bot-review"><h4 class="sub-h">The bots' latest review</h4>
-    <p class="note">On ${esc(shortDate(V.date))} ${botsWho(V.bots)} looked at this company again with its newest filings${botsAbout(V.bots)}. Their overall call: ${reviewChip(V.result)}${V.result === "pass" && V.tests?.valuation === "fail" ? ": the business still passes, but the price is too high to buy more today" : ""}. It is advice; my decisions are the ones that count.${V.old_rules ? ` This review used an earlier version of my research rules (${esc(V.old_rules.version)}; today's is ${esc(V.old_rules.now)}), so a heading may rest on a rule that has since changed. It will be researched again under today's rules.` : ""}${V.calibrated === false ? " The bots are still being tested on past companies." : ""}${doneNote(V.done_by)}</p>
+    <p class="note">On ${esc(shortDate(V.date))} ${botsWho(V.bots)} looked at this company again with its newest filings${botsAbout(V.bots)}. Their overall call: ${reviewChip(V.result)}${V.result === "pass" && V.tests?.valuation === "fail" ? ": the business still passes, but the price is too high to buy more today" : ""}. It is advice; my decisions are the ones that count.${V.old_rules ? ` This review used an earlier version of my research rules (${esc(V.old_rules.version)}; today's is ${esc(V.old_rules.now)}), so a heading may rest on a rule that has since changed. It will be researched again under today's rules.` : ""}${V.calibrated === false ? " The monthly AI check hasn&#39;t confirmed these bots yet." : ""}${doneNote(V.done_by)}</p>
     <div class="vs">${rows}</div></section>`;
 }
 function fillBotReview(r) {
@@ -1054,15 +1062,16 @@ function verdictBlock(p) {
   const mini = (who, r) => `<span class="vs-v"><small>${who}</small>${r ? chip(r) : `<span class="chip wait">${!O ? "Waiting" : who.startsWith("AI") ? "Not run" : "No call"}</span>`}</span>`;
   const rows = CRITERIA.map(([k, t]) => {
     // "I changed it" only where I decided after seeing the AI's call; a review made after my decision can't have been changed by me
-    const ai = A?.tests?.[k], mine = O ? (O.tests?.[k] || (RV ? null : ai)) : null, diff = !RV && O && ai && mine && ai !== mine;
+    const ai = A?.tests?.[k], now = botReviewBlock(p) ? null : p.my_calls?.[k];   // with a newer bots' review below, my newest calls sit beside that one
+    const mine = now ? now.result : O ? (O.tests?.[k] || (RV ? null : ai)) : null, diff = (now || (!RV && O)) && ai && mine && ai !== mine;
     const one = (p.criteria?.[k] || [])[1] || "";
     return `<article class="vs-row${diff ? " diff" : ""}" data-k="${k}">
       <header class="vs-top"><div class="vs-name"><h5>${esc(t)}</h5><span class="vs-tag" hidden></span></div>
-        <div class="vs-calls">${mini("AI", ai)}${mini("Me", mine)}${diff ? '<span class="vs-changed">I changed it</span>' : ""}</div></header>
+        <div class="vs-calls">${mini("AI", ai)}${mini("Me", mine)}${diff ? `<span class="vs-changed">${now ? "I disagree" : "I changed it"}</span>` : ""}</div></header>
       <div class="vs-plain">${one ? `<p>${diff ? "<b>The AI:</b> " : ""}${esc(one)}</p>` : ""}</div>
       ${A?.revised?.[k] ? `<p class="vs-note">Corrected after a second AI questioned it (it was ${A.revised[k] === "pass" ? "Pass" : "Fail"}).</p>` : ""}
       ${A?.review?.disputed?.includes(k) ? `<p class="vs-note">A second AI still disagrees with this call. The first AI's call stands; my call is the one that counts.</p>` : ""}
-      ${notes[k] ? `<p class="vs-note"><b>My note:</b> ${esc(notes[k])}${helped(k)}</p>` : ""}
+      ${now ? myReviewNote(p, k) : notes[k] ? `<p class="vs-note"><b>My note:</b> ${esc(notes[k])}${helped(k)}</p>` : ""}
       <div class="vs-runs" hidden></div>
       <details class="vs-why" hidden><summary>The long version</summary><div class="vs-text"></div></details>
       <footer class="vs-srcs" hidden></footer>
@@ -1077,8 +1086,8 @@ function verdictBlock(p) {
     <div class="vh-calls">${RV ? `<span class="vs-v"><small>AI's latest review</small>${reviewChip(A?.result)}</span>` : mini("AI's verdict", A?.result)}${mini("My verdict (final)", O?.decision)}${RV ? "" : flag(p.agreement)}</div>
     <button type="button" class="vh-expand" aria-pressed="false" title="Give this section the whole screen">⤢ Bigger</button></div>
     <p class="note">${A && !RV ? `The AI judged on ${esc(shortDate(A.date))}. ` : ""}${O ? `I decided on ${esc(shortDate(O.date))}${!A || RV ? ", before any AI verdict was made" : ""}. ` : "Nothing is bought until I decide. "}${A && !RV ? oldRules(A) : ""}${RV ? `${cap(botsWho(RV.bots))} reviewed it on ${esc(shortDate(RV.date))} with its newest filings; their calls and full review are below. It is advice; my decision is the one that counts. ` : ""}${p.agreement === "overridden" ? "I overruled the AI, and mine is the one that counts." : ""}</p>`;
-  const runs = String(A?.model || "").split(",").filter(Boolean).length, still = A?.calibrated === false ? ", still being tested on past companies" : "";
-  const foot = A && models.length ? `<p class="note vs-foot">${A.done_by?.length ? `${doneNote(A.done_by)}${still ? ` ${models.length > 1 ? "These models are" : "This model is"} still being tested on past companies.` : ""}` : models.length > 1
+  const runs = String(A?.model || "").split(",").filter(Boolean).length, still = A?.calibrated === false ? ", not yet confirmed by the monthly AI check" : "";
+  const foot = A && models.length ? `<p class="note vs-foot">${A.done_by?.length ? `${doneNote(A.done_by)}${still ? ` ${models.length > 1 ? "These models are" : "This model is"} not yet confirmed by the monthly AI check.` : ""}` : models.length > 1
     ? `Judged by ${esc(andList(models))}${still}.`
     : runs > 1 ? `All ${["", "", "two", "three"][runs] || runs} answers came from one AI model, ${esc(models[0])}${still}.` : `Judged by ${esc(models[0])}${still}.`}</p>` : "";
   // A verdict I asked for by hand says so, with every answer I got, so a favourable one can't be picked quietly

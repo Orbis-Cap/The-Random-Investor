@@ -1,3 +1,1 @@
 date,side,company_id,kind_or_rule,price,shares,amount_usd,costs_usd
-2020-07-22,buy,CIK0001014473,entry,205.81,4.857879,1000,0.2
-2024-07-22,sell,CIK0001014473,RW1,177.46,4.857879,861.88,0.2

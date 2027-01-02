@@ -1,1 +1,5 @@
-{"mode": "staging", "note": "Test run. The record in events/staging/ is resettable. Run the Go live workflow when the site is final; from then on events/YYYY.jsonl is permanent."}
+{
+ "mode": "live",
+ "since": "2027-01-02",
+ "note": "Live. events/YYYY.jsonl is permanent and append-only."
+}

@@ -1,27 +1,25 @@
-name: Calibration (drift check)
-# Run when the model, provider or protocol version changes, and once a year.
+name: Monthly AI check
+# Protocol 4b. On the last day of each month one Warren-Charlie holding is picked and the check waits on the desk;
+# it runs only after the owner presses Run there (step=run). An approved check the free AIs couldn't finish carries on
+# each morning, after research has had its turn. It never writes to the record.
 on:
   workflow_dispatch:
     inputs:
-      models: { description: "Optional: pin models, e.g. pin:gemini:gemini-x (blank = best free models automatically)", required: false }
-      cases: { description: "Cases to run, e.g. 1-4 (blank = all 12)", required: false }
+      step: { description: "run (the owner's approval: start the waiting check) or prepare (pick this month's company)", required: false, default: "run" }
   schedule:
-    - cron: "0 12 15 1 *"
-permissions: { contents: write }
+    - cron: "30 18 28-31 * *"
+    - cron: "40 9 * * *"
+permissions: { contents: write, issues: write, actions: read }
+concurrency: { group: ai-check, cancel-in-progress: false }
 jobs:
-  calibrate:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 95   # run one case at a time; a long run is billed minute by minute
+    timeout-minutes: 95
     env:
       PYTHONUNBUFFERED: "1"
-      TRI_CASES: ${{ inputs.cases }}
-      TRI_PAUSE: "8"
-      TRI_RESEARCH_MINUTES: "40"   # per case: room to wait for the best models; run cases one at a time
-      TRI_TIINGO_STOP: "1"         # on Tiingo's hourly limit, save and stop rather than sleep on a billed runner
+      STEP: ${{ inputs.step || (github.event.schedule == '40 9 * * *' && 'resume') || 'prepare' }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
-      TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}   # PRICE_API_KEY: the old name
-      PRICE_API_KEY: ${{ secrets.TIINGO_API_KEY || secrets.PRICE_API_KEY }}    # jobs/evidence.py reads this name; editing that file would void a calibration
-      SIMFIN_API_KEY: ${{ secrets.SIMFIN_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
@@ -29,35 +27,14 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}   # the prompts live in TRI-private (jobs/prompts.py)
-      TRI_MODELS: ${{ inputs.models || vars.TRI_MODELS }}
+      TRI_MODELS: ${{ vars.TRI_MODELS }}
+      TRI_RESEARCH_MINUTES: "60"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Price history cache (Tiingo free plan allows about 50 requests an hour)
-        uses: actions/cache/restore@v4
-        with:
-          path: research/cache/tiingo
-          key: tiingo-${{ github.run_id }}
-          restore-keys: tiingo-
-      - name: Reader for the company's website (protocol 1e)
-        run: pip install -q pypdf==7.4.1 playwright==1.66.1 && python -m playwright install --with-deps chromium
-      - run: python3 jobs/calibrate.py
+      - run: python3 jobs/calibrate.py "$STEP"
         timeout-minutes: 80
-      - name: Save this run's results (a cancelled run saves nothing)
+      - name: Save the check (a cancelled run saves nothing)
         if: "!cancelled()"
-        run: tools/push.sh "Calibration results [skip ci]" research/calibration research/models-in-use.json
-      - name: Join part runs into one result, from main as it is now (drift rule decided once all 12 cases are in)
-        if: "!cancelled()"
-        run: |
-          git pull -q --rebase origin main
-          python3 jobs/calibrate.py --summary
-          tools/push.sh "Calibration summary [skip ci]" research/calibration research/models-in-use.json
-      - if: always()
-        run: mkdir -p research/cache/tiingo && touch research/cache/tiingo/.keep
-      - name: Save the price history cache (even if a step failed)
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: research/cache/tiingo
-          key: tiingo-${{ github.run_id }}
+        run: tools/push.sh "Monthly AI check [skip ci]" research/calibration research/models-in-use.json

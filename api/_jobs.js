@@ -5,7 +5,6 @@
 //
 // run(live, body) gives the inputs a press sends, or an { error }. A job without run can't be started from here.
 
-const CASES = Array.from({ length: 12 }, (_, i) => String(i + 1));
 export const JOBS = [
   { key: "daily", file: "daily.yml", title: "Daily record", group: "record", name: "Nightly record", crons: ["45 21 * * 1-5", "50 22 * * 1-5", "55 23 * * 1-5", "58 0 * * 2-6", "59 1 * * 2-6"], times: "Five passes every weekday night, after the U.S. close",
     does: "Records closing prices, dividends, splits and the buys that are due, holds the yearly random reviews, looks for new SEC filings, and stamps the record.", run: () => ({}) },
@@ -26,10 +25,11 @@ export const JOBS = [
     does: "Retells the AI verdicts in plain words for the company pages, for any that still lack it.", ask: "Write the missing write-ups now? It uses the free AI allowance, which research may need today.", run: () => ({}) },
   { key: "ownfiles", file: "own-ai-files.yml", title: "Files for my own AI", group: "ai", name: "Files for my own AI", crons: [], times: "After each write-up run, and whenever a prompt or the code changes",
     does: "Makes the downloads for my own AI again, so they carry the prompts the free AIs get now. It asks no AI.", run: () => ({}) },
-  { key: "calibrate", file: "calibrate.yml", title: "Calibration (drift check)", group: "ai", name: "Calibration", crons: ["0 12 15 1 *"], times: "Every year on 15 January",
-    does: "Tests the AIs on past companies whose right answer is known. Worth running after an AI, the rules or a research prompt changes.", choose: { cases: CASES }, chooseLabel: "Case",
-    ask: "Run this calibration case now? It can take over an hour and uses much of the day's free AI allowance.",
-    run: (live, b) => CASES.includes(String(b.cases || "")) ? { cases: String(b.cases) } : { error: "Pick one of the 12 cases." } },
+  { key: "calibrate", file: "calibrate.yml", title: "Monthly AI check", group: "ai", name: "Monthly AI check", crons: ["30 18 28-31 * *", "40 9 * * *"],
+    times: "Prepared on the last day of each month; runs only when I approve it, then carries on each morning until finished",
+    does: "Judges one Warren–Charlie holding again on the same evidence as its verdict and compares the two, test by test. It shows whether the AIs are consistent, not whether they are right, and never changes a verdict.",
+    label: "Approve and start", ask: "Start this month's AI check now? It waits while research or write-ups need the free AIs, and never changes a verdict.",
+    run: () => ({ step: "run" }) },
   { key: "crosscheck", file: "crosscheck.yml", title: "Price cross-check", group: "checks", name: "Price cross-check", crons: ["30 15 * * 6"], times: "Every Saturday",
     does: "Compares every holding's price move with a second source and opens a reminder when they differ.", run: () => ({}) },
   { key: "live", file: "live-check.yml", title: "Live price check", group: "checks", name: "Live price check", crons: ["15 14,17,20 * * 1-5"], times: "Three times on each trading day",

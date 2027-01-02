@@ -9,7 +9,7 @@ Order of preference (the owner's rule): Google Gemini first, then OpenRouter's f
   score: known strong families first, then parameter count read from the name, then context.
   "openrouter/free" (OpenRouter's own free router) is the last resort.
 The chosen list is written to research/models-in-use.json so every verdict records it, and the
-research job re-runs calibration when the top choice changes (protocol 4b drift rule).
+monthly AI check (protocol 4b) notes which models and code it ran with.
 
 To pin models instead, set the repo variable TRI_MODELS to "pin:provider:model,provider:model".
 """
@@ -196,32 +196,30 @@ def choose():
 
 def code_version():
     """Hash of the code and protocol that build a research pack and judge it, and of any research or review prompt edited
-    on the desk. Calibration certifies this version only: a change to any of these needs a new calibration."""
+    on the desk. The monthly AI check vouches for this version only: after a change, verdicts say the AIs are not checked yet."""
     import hashlib
     h = hashlib.sha256()
     for f in ("jobs/evidence.py", "jobs/backfill.py", "jobs/research.py", "jobs/review.py", "jobs/prompts.py", "jobs/irsite.py", "tools/style.py", "research/PROTOCOL.md"):
         h.update(open(os.path.join(ROOT, f), "rb").read())
-    import prompts   # a research or review prompt edited on the desk is new code too: it needs its own calibration
+    import prompts   # a research or review prompt edited on the desk is new code too: it needs its own check
     for name, v in prompts.verdict_edits().items():
         h.update(f"edited prompt {name} {v}".encode())
     return h.hexdigest()[:12]
 
 
 def latest_calibration():
-    """The newest joined calibration summary (calibrate.py --summary)."""
-    import glob
-    files = sorted(glob.glob(os.path.join(ROOT, "research", "calibration", "summary-*.json")))
-    return json.load(open(files[-1])) if files else None
+    """The newest finished monthly AI check (jobs/calibrate.py, protocol 4b), or None."""
+    import calibrate
+    return calibrate.latest()
 
 
 def calibrated(info, used=None):
-    """True when the newest calibration passed the drift rule for the current code version and the same
-    top models, and (when given) every model that answered was one of those that answered all 12 cases."""
+    """True when the newest monthly AI check ran on the current code version with the same top models and matched the
+    verdict on the record (same overall call and at least 95% of the tests the same). It says the AIs judge the same
+    evidence consistently, not that they are right."""
     c = latest_calibration()
-    if not (c and c.get("drift_rule_passed") and c.get("code") == code_version()
-            and c.get("top_gemini") == info.get("top_gemini") and c.get("top_openrouter") == info.get("top_openrouter")):
-        return False
-    return all(u in (c.get("calibrated_models") or []) for u in (used or []))
+    return bool(c and c.get("matched") and c.get("code") == code_version()
+                and c.get("top_gemini") == info.get("top_gemini") and c.get("top_openrouter") == info.get("top_openrouter"))
 
 
 if __name__ == "__main__":

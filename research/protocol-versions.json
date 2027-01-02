@@ -102,6 +102,12 @@
    "sha256": "b503b01feb083cff56ad46f58c0427511624f72b6030f72a34476181f225e3ff",
    "from": "2026-12-30",
    "note": "Wording only: section 0e says how each lens shows in the reasoning (each test ends with the run's own reading) and how each bot judges the price working under Valuation. No test, step or threshold changed."
+  },
+  {
+   "version": "7.0",
+   "sha256": "f5e7dbe4076441775ce86b5e1b99d6545c398b51065cf8b4f484a3ed0708a359",
+   "from": "2027-01-02",
+   "note": "Section 4b and section 0 item 9: a monthly AI check on one Warren-Charlie holding, approved by the owner, replaces the yearly calibration on 12 past companies. No test, step or threshold changed."
   }
  ]
 }

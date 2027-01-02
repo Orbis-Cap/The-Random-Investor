@@ -1,38 +1,38 @@
 {
  "ledger.jsonl": {
-  "sha256": "201fa53f29e8716e6ca26a4e25bec34122ad5871e6c77f164a0c3050a4ed10f1",
-  "made": "2026-12-31T04:34Z"
+  "sha256": "53ffa067af82512165b6d69ad1d25efbe05642f489ff4f7630faa2b443f48a25",
+  "made": "2027-01-02T10:54Z"
  },
- "ledger/2026.jsonl": {
-  "sha256": "201fa53f29e8716e6ca26a4e25bec34122ad5871e6c77f164a0c3050a4ed10f1",
-  "made": "2026-12-31T04:34Z"
+ "ledger/2027.jsonl": {
+  "sha256": "53ffa067af82512165b6d69ad1d25efbe05642f489ff4f7630faa2b443f48a25",
+  "made": "2027-01-02T10:54Z"
  },
  "ledger/index.json": {
-  "sha256": "bfe34b8c0cba43c76dbb6dae5d71f76f31271cb8a2d1ab24f7ca5f97950dcb4c",
-  "made": "2027-01-02T00:31Z"
+  "sha256": "325552e51e8e47cea013ba2eb7f11dfd7ba96d2f6efc77016472969fe577b057",
+  "made": "2027-01-02T10:54Z"
  },
  "ledger/tri-record.html": {
-  "sha256": "b64109f778a31b57d7f26f3e2efc64bfa6817731fdb98eb1c1511aa6161de919",
-  "made": "2027-01-02T00:31Z"
+  "sha256": "882da1b5e2b3c99845a2ddd92cdf4c116c2746951ed77756bbddcb7965bcce58",
+  "made": "2027-01-02T10:54Z"
  },
  "site.json": {
-  "sha256": "00d1b45d094d0a26bbc50efb52e2768e4b3d9902fd8f1cd207c9ab70089630f6",
-  "made": "2027-01-02T05:36Z"
+  "sha256": "420bb9ab9aca674deebf128a6496b451bb5e124397c19e5bbf66d4a1df09bc52",
+  "made": "2027-01-02T10:54Z"
  },
  "trades-random.csv": {
-  "sha256": "fb14114ba4c561c262646349c1ae7da0c59ed9db990df2a372df9b831440efd9",
-  "made": "2026-12-30T09:28Z"
+  "sha256": "66612b04ebc5de445cd1a481c367037c865df77955fdf1814431195ffb51945d",
+  "made": "2027-01-02T10:54Z"
  },
  "trades-wc.csv": {
-  "sha256": "1328006f6c13b2f5864d82cbad93ca62fd6eea42f048226e5f193879c35933f5",
-  "made": "2026-12-30T09:28Z"
+  "sha256": "66612b04ebc5de445cd1a481c367037c865df77955fdf1814431195ffb51945d",
+  "made": "2027-01-02T10:54Z"
  },
  "values-random.csv": {
-  "sha256": "6a54483ac7c0cf7c4a56d9af56793028a581934aa2885cc925ef3f6f38d21a20",
-  "made": "2026-12-31T23:21Z"
+  "sha256": "accb252c3351afff32b1e37f754c76e2625b327eb58513ba8e8a6ebd70bad2e4",
+  "made": "2027-01-02T10:54Z"
  },
  "values-wc.csv": {
-  "sha256": "feb22810a1c64f2589de626366817a36c93dabcb0ed3d0efef7ff80c59d1e210",
-  "made": "2026-12-31T23:21Z"
+  "sha256": "accb252c3351afff32b1e37f754c76e2625b327eb58513ba8e8a6ebd70bad2e4",
+  "made": "2027-01-02T10:54Z"
  }
 }

@@ -113,6 +113,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--green-2)}
 .pill.flag{color:var(--green);background:rgba(15,74,64,.1)}
 .seg{position:relative;display:inline-flex;border:1px solid #cfc7b5;border-radius:999px;overflow:hidden;background:#fff;width:max-content}
 .seg input{position:absolute;left:0;top:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+#rTopBox{grid-template-columns:minmax(0,1fr)}#rTopBox .seg{flex-wrap:wrap;max-width:100%;border-radius:20px}
 .seg label{padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer;color:var(--muted)}
 .seg input:focus-visible+label{outline:3px solid var(--gold);outline-offset:-3px}
 .seg input[value=pass]:checked+label{background:var(--pass);color:#fff}
@@ -328,6 +329,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
     <label class="field hide" id="rRuleBox"><span>Reason to sell</span><select id="rRule"><option value="">Choose one…</option><option value="X1">The original reasoning was wrong</option><option value="X2">The moat or the business economics have worn away</option><option value="X3">Management can no longer be trusted</option><option value="X4">The balance sheet puts survival in doubt</option></select></label>
     <div class="field wide hide" id="rT7Box"><span>Price test, worked out now</span><small id="rT7" role="status"></small><button class="btn small ghost hide" id="rAgain" type="button" style="justify-self:start">Try again</button></div>
     <div class="field wide hide" id="rTopBox"><span>Spare Cash</span><div class="seg" role="radiogroup" aria-label="Spare Cash"><input type="radio" name="rTop" id="rTopNo" value="no"><label for="rTopNo">Leave it as Cash</label><input type="radio" name="rTop" id="rTopYes" value="yes"><label for="rTopYes" id="rTopAmt">Add it</label></div><small>Only if the business still passes all six of the other tests. The price test is worked out again at the first close after I save, and nothing is bought if it fails there.</small></div>
+    <details class="fold2 field wide" id="rMine"><summary>My call on each test <span class="pill" id="rMineN">optional</span></summary><div class="in"><small>Pass or Fail on any of the seven, with a note if I like. They show beside the AI's on the company's page. A test I leave alone keeps the call it has there now.</small><ol class="tests" id="rTests"></ol></div></details>
     <label class="field wide"><span>Note for the company's page</span><small>Verdict first, plain words.</small><textarea id="rNote"></textarea></label>
     <div class="actions field wide"><button class="btn" id="rMake" type="button">Save review</button></div>
     <div class="status field wide" id="rStatus" role="status"></div>
@@ -437,7 +439,7 @@ textarea.grow{min-height:110px;overflow:hidden;resize:vertical;line-height:1.55}
 <div class="panel" id="panel-prompts" role="tabpanel" aria-labelledby="tab-prompts" hidden>
 <section class="card" id="prompts">
   <header><h2>Prompts the AIs get</h2>
-  <p class="lead">The exact instructions each AI is given: Warren Bot, Munger Bot and Abacus Bot, the Review Bot, the write-ups, the format pass, the fact checker, the foreign filings reader, the comment moderator and this desk's Ask the AI box. They are kept in the private repo and shown only here; visitors never see them. The double-braced parts are filled in for each company. To run a prompt with my own AI I use the filled-in files on the Decide tab: “Finish the research with my own AI” for the bots, the Review Bot, the write-ups, the format pass and the fact check, or “Ask the AI about a company” with “Another chatbot” for a full verdict. An edit is used from the next run on. Each verdict and write-up records which version it used, and a verdict made with an edited research or review prompt counts as untested until the calibration cases are run again. The research rules themselves are the published protocol and change only through a new protocol version, not here.</p></header>
+  <p class="lead">The exact instructions each AI is given: Warren Bot, Munger Bot and Abacus Bot, the Review Bot, the write-ups, the format pass, the fact checker, the foreign filings reader, the comment moderator and this desk's Ask the AI box. They are kept in the private repo and shown only here; visitors never see them. The double-braced parts are filled in for each company. To run a prompt with my own AI I use the filled-in files on the Decide tab: “Finish the research with my own AI” for the bots, the Review Bot, the write-ups, the format pass and the fact check, or “Ask the AI about a company” with “Another chatbot” for a full verdict. An edit is used from the next run on. Each verdict and write-up records which version it used, and a verdict made with an edited research or review prompt counts as not yet confirmed until a monthly AI check on the edited prompt matches. The research rules themselves are the published protocol and change only through a new protocol version, not here.</p></header>
   <div class="fields">
     <label class="field"><span>Prompt</span><select id="pPick"><option value="">Loading…</option></select><small id="pWho"></small></label>
     <div class="field"><span>State</span><span id="pState" class="empty">Pick a prompt.</span></div>
@@ -741,7 +743,7 @@ function openForm() {
   $("#fTitle").textContent = `${cur.name} (${cur.ticker})`;
   const A = cur.ai, noAi = '<span class="pill flag">No AI verdict</span>';
   $("#reasonBox>span").textContent = A ? "Why I disagree with the AI" : "Why I decided this way";
-  $("#fSub").textContent = `Drawn ${fmt(cur.date)}${cur.sector ? " · " + cur.sector : ""}${A && A.calibrated === false ? " · the AI models are still being tested on past companies" : ""}${A ? "" : split ? " · the two AIs couldn't agree, so this is my call alone" : " · no AI verdict, so this is my call alone; none is added after I decide"}`;
+  $("#fSub").textContent = `Drawn ${fmt(cur.date)}${cur.sector ? " · " + cur.sector : ""}${A && A.calibrated === false ? " · the AI models are not yet confirmed by the monthly AI check" : ""}${A ? "" : split ? " · the two AIs couldn't agree, so this is my call alone" : " · no AI verdict, so this is my call alone; none is added after I decide"}`;
   $("#fAiPill").innerHTML = A ? pill(A.result, "AI says ") : noAi;
   $("#fTests").innerHTML = TESTS.map(([k, name, q], i) => { const c = A ? (cur.criteria[k] || ["fail", "No evidence found."]) : ["", split ? "No AI view: the two AIs couldn't agree, so none was posted. The full exchange is above." : "No AI view: there is no AI verdict on this company."]; return `<li class="test" data-k="${k}">
     <div class="thead" data-tfold><div class="name"><b>${i + 1}. ${name}</b><small>${q}</small></div>
@@ -967,6 +969,29 @@ async function rCheck() {
   rTest = got; rShow();
 }
 $$('input[name="rRes"]').forEach(x => x.addEventListener("change", rCheck)); $("#rAgain").onclick = rCheck;
+// My own call on each test, all optional and none chosen for me. Kept per company, so switching between two loses nothing.
+let rCalls = {}, rOn = "";   // {company: {tests: {moat: "fail"}, notes: {moat: "…"}}}, and the company the rows are for
+const rMine = id => { const m = rCalls[id] || {tests: {}, notes: {}}, notes = Object.fromEntries(Object.entries(m.notes).map(([k, t]) => [k, t.trim()]).filter(([, t]) => t)); return {tests: m.tests, notes}; };
+function rTake() {   // what is on the form now
+  if (!rOn) return;
+  rCalls[rOn] = {tests: Object.fromEntries(KEYS.map(k => [k, radio("r-" + k)]).filter(([, x]) => x)), notes: Object.fromEntries($$("#rTests [data-rn]").map(t => [t.dataset.rn, t.value]).filter(([, x]) => x))};
+  if (!Object.keys(rCalls[rOn].tests).length && !Object.keys(rCalls[rOn].notes).length) delete rCalls[rOn];
+  rCount();
+}
+function rCount() {
+  const n = Object.keys(rMine(rOn).tests).length; $("#rMineN").textContent = n ? `${n} of 7 chosen` : "optional"; $("#rMineN").classList.toggle("flag", n > 0);
+  $$("#rTests [data-rclear]").forEach(b => b.classList.toggle("hide", !radio("r-" + b.dataset.rclear)));
+}
+function rRows() {
+  rOn = $("#rId").value; const p = D.picks.find(x => x.id === rOn) || {}, ai = p.ai_review || p.ai, m = rCalls[rOn] || {tests: {}, notes: {}};
+  $("#rTests").innerHTML = TESTS.map(([k, name, q], i) => { const a = ai && ai.tests && ai.tests[k], on = v => m.tests[k] === v ? " checked" : ""; return `<li class="test"><div class="thead"><div class="name"><b>${i + 1}. ${name}</b><small>${q}</small></div><div class="tcalls">${a ? pill(a, "AI: ") : '<span class="pill flag">No AI view</span>'}</div></div>
+    <section class="part my-part"><div class="phead"><span class="ptitle">My call</span><div class="seg" role="radiogroup" aria-label="My call on ${name}"><input type="radio" name="r-${k}" id="r-${k}-p" value="pass"${on("pass")}><label for="r-${k}-p">Pass</label><input type="radio" name="r-${k}" id="r-${k}-f" value="fail"${on("fail")}><label for="r-${k}-f">Fail</label></div><button class="mini hide" type="button" data-rclear="${k}" aria-label="Clear my call on ${name}">Clear</button></div>
+      <div class="pbody"><textarea class="grow" data-rn="${k}" placeholder="My note on this test (optional)." aria-label="My note on ${name}">${esc(m.notes[k] || "")}</textarea></div></section></li>`; }).join("");
+  rCount();
+}
+$("#rTests").addEventListener("input", rTake);
+$("#rTests").addEventListener("click", e => { const b = e.target.closest("[data-rclear]"); if (b) { $$(`input[name="r-${b.dataset.rclear}"]`).forEach(x => x.checked = false); rTake(); } });
+$("#rMine").addEventListener("toggle", () => $$("#rTests textarea").forEach(grow));
 $("#rMake").onclick = () => {
   const st = $("#rStatus"), res = radio("rRes"), sell = res === "sell", rule = $("#rRule").value, note = $("#rNote").value.trim(), id = $("#rId").value, h = wcHeld.find(p => p.id === id);
   if (!res) { status(st, "err", "Choose Keep or Sell first."); return; }
@@ -974,27 +999,32 @@ $("#rMake").onclick = () => {
   if (!sell && (rTest.id !== id || rTest.state === "loading")) { status(st, "err", "Wait for the price test to be worked out."); return; }
   if (!sell && rCan() && !radio("rTop")) { status(st, "err", "Choose what happens to the spare Cash first."); return; }
   if (note.length < 10) { status(st, "err", "Add a short note for the company's page."); return; }
+  const mine = rMine(id), called = KEYS.filter(k => mine.tests[k]), lost = KEYS.find(k => mine.notes[k] && !mine.tests[k]), fails = called.filter(k => mine.tests[k] === "fail"), nameOf = k => TESTS.find(t => t[0] === k)[1];
+  if (lost) { $("#rMine").open = true; status(st, "err", `I wrote a note on ${nameOf(lost)} but no call. Choose Pass or Fail there, or clear the note.`); return; }
+  if (fails.length && !sell && rCan() && radio("rTop") === "yes") { status(st, "err", `No Cash can be added while I say ${fails.map(nameOf).join(", ")} fails. Leave it as Cash, or change that call.`); return; }
   const ev = {type: "review", date: today, portfolio: "wc", id, kind: $("#rKind").value, result: sell ? "exit" : "hold", note}, most = !sell && rCan() && radio("rTop") === "yes" ? Math.floor(rTest.cash * 100) / 100 : 0;
   if (sell) ev.rule = rule; else ev.topup_max = most;
+  if (called.length) { ev.tests = Object.fromEntries(called.map(k => [k, mine.tests[k]])); if (Object.keys(mine.notes).length) ev.test_notes = mine.notes; }
   const what = sell ? `Sell every share of ${h.name}? Reason: ${$("#rRule").selectedOptions[0].textContent}.` : most ? `Keep ${h.name} and add up to ${usd2(most)} from Cash? It is bought only if the price test passes at the first close after I save.` : `Keep ${h.name} and leave the Cash as it is?`;
-  if (!confirm(what + "\n\nThis goes on the record. It can't be edited or deleted afterwards, only put right by a new entry.")) { clear(st); return; }
-  save(ev, st, `review-${ev.id}-${today}.json`, () => { reviewed.add(ev.id); badge("holdings", rDue.filter(r => !reviewed.has(r.id)).length); nShow(); KEEP.review.clear(); }, true, "review");
+  const calls = called.length ? `\n\nMy call on ${called.length} of the 7 tests: ${called.map(k => `${nameOf(k)} ${WORD[mine.tests[k]]}`).join(", ")}.` : "";
+  if (!confirm(what + calls + "\n\nThis goes on the record. It can't be edited or deleted afterwards, only put right by a new entry.")) { clear(st); return; }
+  save(ev, st, `review-${ev.id}-${today}.json`, () => { reviewed.add(ev.id); badge("holdings", rDue.filter(r => !reviewed.has(r.id)).length); nShow(); KEEP.review.clear(ev.id); }, true, "review");
 };
 KEEP.review = {   // the Cash choice isn't kept: the amount may have changed since, so I choose it again
   ready: false,
-  read: () => KEEP.review.ready ? [["review", {id: $("#rId").value, kind: $("#rKind").value, decision: radio("rRes") || "", rule: $("#rRule").value, note: $("#rNote").value}, Boolean($("#rNote").value.trim())]] : [],
+  read: () => KEEP.review.ready ? [["review", {id: $("#rId").value, kind: $("#rKind").value, decision: radio("rRes") || "", rule: $("#rRule").value, note: $("#rNote").value, calls: rCalls}, Boolean($("#rNote").value.trim() || Object.keys(rCalls).length)]] : [],
   title: (key, v) => { const p = pickById(v.id); return "My review" + (p ? " of " + label(p) : ""); }, open: () => go("review"),
-  clear: () => { $("#rNote").value = $("#rRule").value = ""; $$('input[name="rRes"], input[name="rTop"]').forEach(x => x.checked = false); rCheck(); }
+  clear: id => { if (id) delete rCalls[id]; else rCalls = {}; rRows(); $("#rNote").value = $("#rRule").value = ""; $$('input[name="rRes"], input[name="rTop"]').forEach(x => x.checked = false); rCheck(); }
 };
 {
   const d = getDraft("review"), v = d && d.v;
   if (v && !picksOption("#rId", v.id)) strayDraft("review", d);
   else if (v) {
-    takeDraft("review"); $("#rId").value = v.id; $("#rKind").value = v.kind; $("#rRule").value = v.rule || ""; $("#rNote").value = v.note;
+    takeDraft("review"); $("#rId").value = v.id; $("#rKind").value = v.kind; $("#rRule").value = v.rule || ""; $("#rNote").value = v.note; rCalls = v.calls || {}; if (rCalls[v.id]) $("#rMine").open = true;
     if (v.decision === "sell" || v.decision === "keep") $(v.decision === "sell" ? "#rSell" : "#rKeep").checked = true;
     putBack($("#rStatus"), d);
   }
-  KEEP.review.ready = true; rCheck();
+  rRows(); KEEP.review.ready = true; rCheck();
 }
 
 $("#rRead").onclick = async () => {
@@ -1002,7 +1032,7 @@ $("#rRead").onclick = async () => {
   try { await deskApi("review-research", {id: $("#rId").value}); status(st, "ok", "<b>Started.</b> The AIs' view appears on the company's page when they are done. If the free AIs are out for today, start it again tomorrow."); }
   catch (e) { status(st, "err", "<b>Didn't start.</b> " + esc(e.message)); b.disabled = false; }
 };
-$("#rId").addEventListener("change", () => { $("#rRead").disabled = false; rFacts(); rCheck(); }); rFacts();
+$("#rId").addEventListener("change", () => { $("#rRead").disabled = false; rFacts(); rRows(); rCheck(); }); rFacts();
 
 // ---------- Post-mortems: one per sale. The list comes from the site's Mistakes page data
 const PM_KEY = "tri-desk-sent-lessons";
