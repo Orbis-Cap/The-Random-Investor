@@ -1,165 +1,196 @@
-"""Calibration run (protocol 4b): run the research protocol on the 12 fixed cases
-and apply the drift rule. Runs when the model, provider or protocol changes, and yearly.
-A model/protocol goes live only if it matches the expected overall verdict on all
-non-borderline cases and the expected test results on 95%+ of listed failing tests.
-  python3 jobs/calibrate.py            (needs the same secrets as research.py)
+"""Monthly AI check (protocol 4b): at each month end one company the Warren-Charlie Portfolio holds is picked at random
+(no company twice until every holding has had a turn) and the check waits on the desk. Only when the owner presses its
+button do the AIs judge that company again, on the same saved evidence as its verdict on the record, and the two are
+compared test by test. It shows whether the AIs judge the same evidence the same way, not whether they are right.
+A check never changes a verdict, never trades, and gives way to research and write-ups when they need the free AIs.
+
+  python3 jobs/calibrate.py prepare     (month end: pick the company; the check then waits for the owner)
+  python3 jobs/calibrate.py run         (the desk's button: run the check that is waiting, or carry on with it)
+  python3 jobs/calibrate.py resume      (daily: carry on with an approved check the free AIs couldn't finish)
 """
-import datetime as dt, json, os, re, sys, time
-import research, evidence
-from common import ROOT, get, PROTOCOL_VERSION
+import datetime as dt, glob, hashlib, json, os, sys, time
+from common import ROOT, PROTOCOL_VERSION
 
-CASES = os.path.join(ROOT, "research", "calibration", "cases.json")
-
-
-def name_matches(case_name, sec_name):
-    """The case's first word appears in the SEC name (punctuation ignored: Domino's / DOMINOS), or the
-    case name is the SEC name's initials (IBM / INTERNATIONAL BUSINESS MACHINES CORP)."""
-    norm = lambda x: re.sub(r"[^a-z0-9 ]", "", x.lower().replace("&", " and "))
-    first, sec = norm(case_name).split()[0], norm(sec_name)
-    initials = "".join(w[0] for w in sec.split() if w)
-    return first in sec.replace(" ", "") or (len(first) >= 2 and initials.startswith(first))
+DIR = os.path.join(ROOT, "research", "calibration", "monthly")
+MATCH = 0.95       # share of the tests that must come out the same, with the same overall call, for the check to match
+MAX_TRIES = 5      # days an approved check may try before it is left unfinished (the button can start it again)
+TITLE = "AI check waiting for your approval: {ticker} ({month})"
 
 
-def close_on(ticker, date):
-    import evidence
-    return evidence.close_price(ticker, date)
+def _files():
+    return sorted(glob.glob(os.path.join(DIR, "????-??.json")))
 
 
-def wanted(spec, n):
-    if not spec:
-        return True
-    for part in spec.split(","):
-        a, _, b = part.partition("-")
-        if int(a) <= n <= int(b or a):
-            return True
-    return False
+def checks():
+    return [json.load(open(f)) for f in _files()]
 
 
-def main():
-    import prompts   # read from the private repo; stop now, with the reason, if they can't be used
+def _save(c):
+    os.makedirs(DIR, exist_ok=True)
+    json.dump(c, open(os.path.join(DIR, c["month"] + ".json"), "w"), indent=1, ensure_ascii=False)
+
+
+def month_end(day):
+    return (day + dt.timedelta(days=1)).day == 1
+
+
+def newest_verdict(evs, cid):
+    """The company's newest AI verdict on the record that has its research file, or None."""
+    return next((e for e in reversed(evs) if e.get("type") == "ai_verdict" and e.get("id") == cid and e.get("file")
+                 and os.path.exists(os.path.join(ROOT, e["file"]))), None)
+
+
+def pick(evs, month, done):
+    """One Warren-Charlie holding with a verdict on file, picked by a formula anyone can redo: the SHA-256 of the month
+    and the ids still due a turn, as a number, modulo how many there are. done: ids already checked this round."""
+    import common
+    pool = sorted(c for c in common.held(evs, "wc") if newest_verdict(evs, c))
+    if not pool:
+        return None, [], False
+    left = [c for c in pool if c not in done]
+    new_round = not left
+    left = left or pool
+    h = hashlib.sha256(f"{month}|{','.join(left)}".encode()).hexdigest()
+    return left[int(h, 16) % len(left)], left, new_round
+
+
+def this_round(past):
+    """Ids checked since the last round began (a round ends once every holding has had a turn)."""
+    done = []
+    for c in past:
+        if c.get("new_round"):
+            done = []
+        if c.get("id"):
+            done.append(c["id"])
+    return set(done)
+
+
+def prepare(today=None, evs=None):
+    import common
+    today = today or dt.date.today()
+    if not month_end(today) and os.environ.get("TRI_FORCE_MONTH_END") != "1":
+        print(f"{today} is not the last day of the month; nothing to prepare"); return None
+    month = today.strftime("%Y-%m")
+    if os.path.exists(os.path.join(DIR, month + ".json")):
+        print(f"the check for {month} is already prepared"); return None
+    evs = common.events() if evs is None else evs
+    cid, left, new_round = pick(evs, month, this_round(checks()))
+    if not cid:
+        c = dict(month=month, prepared=today.isoformat(), status="nothing held",
+                 note="The Warren-Charlie Portfolio held no company with a verdict on file, so there was nothing to check.")
+        _save(c); print(c["note"]); return c
+    v, co = newest_verdict(evs, cid), common.company(evs, cid)
+    c = dict(month=month, prepared=today.isoformat(), status="waiting", id=cid, ticker=co.get("ticker"), name=co.get("name"),
+             verdict=dict(date=v["date"], kind=v.get("kind"), result=v.get("result"), file=v["file"], protocol=v.get("protocol")),
+             picked=dict(formula="SHA-256 of month|ids, as a number, modulo the count", from_ids=left), new_round=new_round)
+    _save(c)
+    when = dt.date(today.year, today.month, 1).strftime("%B %Y")
+    common.issue_once(TITLE.format(ticker=c["ticker"] or cid, month=when),
+                      f"This month's AI check is ready: {c['name'] or cid}, judged again on the same evidence as its verdict of "
+                      f"{v['date']}, and compared test by test. It starts only when you press Run on the desk's Automation tab "
+                      "(Monthly AI check). It never changes a verdict or trades.", label="ai-check", state="open")
+    print(f"prepared {month}: {c['ticker']} ({cid}); waiting for the owner's approval"); return c
+
+
+def _busy():
+    """Why the free AIs should go to real work instead, or None. Research running or waiting for a retry, or a
+    write-up run going, comes first (the owner's rule: a check never takes free AI from research or write-ups)."""
+    import common, research_queue
+    if research_queue.waiting(common.events()):
+        return "a company's research is waiting for the free AIs"
+    if not (os.environ.get("GITHUB_REPOSITORY") and os.environ.get("GITHUB_TOKEN")):
+        return None
+    today = dt.date.today().isoformat()
+    for wf in ("research.yml", "plain.yml"):
+        try:
+            runs = common.github(f"actions/workflows/{wf}/runs?per_page=20").get("workflow_runs", [])
+        except (OSError, ValueError) as e:
+            return f"couldn't see whether {wf} is running ({e})"
+        if any(r["status"] in research_queue.ACTIVE for r in runs):
+            return "research is running" if wf == "research.yml" else "the write-ups are being written"
+        if wf == "research.yml" and any(r["created_at"][:10] == today for r in runs):
+            return "a research run already used today's free allowance"
+    return None
+
+
+def compare(record, combo):
+    """Test by test: the verdict on the record against the check's. Returns (tests, same overall call, share the same)."""
+    import research
+    keys = research.TEST_KEYS
+    rec = {keys[t["id"] - 1]: t["result"] for t in record["combined"]["tests"]}
+    got = {keys[t["id"] - 1]: t["result"] for t in combo["tests"]}
+    tests = {k: dict(record=rec[k], check=got.get(k), same=rec[k] == got.get(k)) for k in rec}
+    share = sum(t["same"] for t in tests.values()) / len(tests) if tests else 0
+    return tests, record["combined"]["overall"] == combo["overall"], round(share, 3)
+
+
+def run(scheduled=False):
+    import models, prompts, research, review
+    c = next((c for c in reversed(checks()) if c["status"] in ("waiting", "approved")), None)
+    if not c:
+        print("no AI check is waiting"); return
+    if scheduled and c["status"] != "approved":
+        print(f"the check for {c['month']} waits for the owner's approval"); return
+    today = dt.date.today().isoformat()
+    if c["status"] == "waiting":
+        c.update(status="approved", approved=today, tries=[]); _save(c)
+        _close_reminder(c)
+    why = _busy()
+    if why:
+        c["last_note"] = f"{today}: not started, {why}; it tries again tomorrow"; _save(c); print(c["last_note"]); return
     try:
         prompts.ready()
     except prompts.Unavailable as e:
-        sys.exit(str(e))
-    cfg = json.load(open(CASES))
-    only = os.environ.get("TRI_CASES", "")      # e.g. "1-4,10" to run part of the set
-    if not cfg.get("agreed_by_owner"):
-        sys.exit(f"The owner has not agreed the list yet ({os.path.basename(CASES)}: agreed_by_owner). Nothing run.")
-    tickers = {str(v["cik_str"]).zfill(10): v["ticker"] for v in get("https://www.sec.gov/files/company_tickers.json").values()}
-    results, overall_ok, test_hits, test_total = [], True, 0, 0
-    import models
-    info = models.choose()
-    out = dict(owner_agreed=bool(cfg.get("agreed_by_owner")), date=dt.date.today().isoformat(), models=info["chain"], top_gemini=info["top_gemini"], top_openrouter=info["top_openrouter"],
-               protocol=PROTOCOL_VERSION, code=models.code_version(), commit=os.environ.get("GITHUB_SHA", ""), results=results)
-    path = os.path.join(ROOT, "research", "calibration", "results-" + out["date"] + (f"-cases-{only.replace(',', '_')}" if only else "") + ".json")
-    started = time.time()
-    for c in cfg["cases"]:
-        out["minutes"] = round((time.time() - started) / 60, 1)   # what the run costs in Actions minutes, roughly
-        if not wanted(only, c["n"]):
-            continue
-        t0 = time.time()
-        print(f"case {c['n']} {c['name']}: gathering filings and peers…", flush=True)
-        try:
-            sub = get(f"https://data.sec.gov/submissions/CIK{c['cik']}.json")
-            names = [sub["name"]] + [f.get("name", "") for f in sub.get("formerNames", [])]
-            if not any(name_matches(c["name"], n) for n in names):
-                raise ValueError(f"CIK {c['cik']} is {sub['name']} (former names {names[1:]}), not {c['name']}")
-            ticker = tickers.get(c["cik"]) or (sub.get("tickers") or [None])[0]
-            price = close_on(ticker, c["date"]) if ticker else None
-            pack = research.evidence_pack(None, c["date"], price, comp=dict(cik=c["cik"], ticker=ticker))
-            t7 = pack.get("test7") or {}
-            print(f"  pack ready in {time.time() - t0:.0f}s; Test 7 by script: {t7.get('result')} (margin of safety {t7.get('margin_of_safety')}, "
-                  f"value/share {t7.get('conservative_value_per_share')}, price {t7.get('price')}); asking the model(s)…", flush=True)
-            runs, used = research.run_models(research.build_prompt(pack, "entry"), "entry", with_specs=True)
-            combo = research.combine(runs, pack, "entry") if len(runs) >= 2 else None
-            rev = None
-            if combo:   # the same second-AI review as a live verdict (section 4d)
-                try:
-                    combo, rev = research.reviewed(pack, combo, used, "entry", research.build_prompt(pack, "entry"), runs)
-                    print(f"  review: {rev['outcome']}, {research._rounds(rev)} round(s) of questions, changed {rev['changed']}, disputed {rev['disputed']}", flush=True)
-                except RuntimeError as e:
-                    combo = None
-                    print(f"  review could not run: {e}", flush=True)
-            got = ("no consensus" if rev and rev["outcome"] != "agreed" else combo["overall"]) if combo else "incomplete"
-        except evidence.TiingoLimit as e:
-            print(f"  {e}: stopping here. Cases done so far are saved; run the rest later (the price cache carries over).", flush=True)
-            out["stopped"] = f"Tiingo hourly limit before case {c['n']}"
-            break
-        except Exception as e:
-            combo, got = None, "incomplete"
-            print(f"  case {c['n']} could not finish: {e}", flush=True)
-        ok = None if got == "incomplete" else False if got == "no consensus" else (c["expected"] == "borderline" or got == c["expected"])
-        if ok is False:
-            overall_ok = False
-        for k in c.get("fails", []):
-            if combo:
-                test_total += 1
-                test_hits += combo["tests"][research.TEST_KEYS.index(k)]["result"] == "fail"
-        results.append(dict(case=c["n"], name=c["name"], expected=c["expected"], got=got, ok=ok, seconds=round(time.time() - t0),
-                            answered_by=locals().get("used", []),
-                            tests={research.TEST_KEYS[t["id"] - 1]: t["result"] for t in (combo or {}).get("tests", [])},
-                            one_liners={research.TEST_KEYS[t["id"] - 1]: t.get("one_liner", "") for t in (combo or {}).get("tests", [])},
-                            disagreements=(combo or {}).get("disagreements"),
-                            review=research.review_summary(rev) if rev else None))
-        if combo:
-            print("  tests: " + ", ".join(f"{research.TEST_KEYS[t['id'] - 1]}={t['result']}" for t in combo["tests"]), flush=True)
-            for t in combo["tests"]:
-                if t["result"] == "fail":
-                    print(f"    {research.TEST_KEYS[t['id'] - 1]}: {t.get('one_liner', '')[:200]}", flush=True)
-        json.dump(out, open(path, "w"), indent=1)    # saved after every case, so nothing is lost
-        print(f"{c['n']:>2} {c['name']:<26} expected {c['expected']:<10} got {got:<10} {'ok' if ok else 'not scored' if ok is None else 'MISMATCH'} ({time.time() - t0:.0f}s)", flush=True)
-    out["minutes"] = round((time.time() - started) / 60, 1)
-    test_rate = test_hits / test_total if test_total else 1
-    complete = all(r["ok"] is not None for r in results) and not only
-    passed = complete and overall_ok and test_rate >= 0.95
-    out.update(complete=complete, overall_ok=overall_ok, failing_test_match=round(test_rate, 3), drift_rule_passed=passed)
-    json.dump(out, open(path, "w"), indent=1)
-    print("drift rule:", "PASSED" if passed else ("NOT DECIDED (incomplete or partial run)" if not complete else "FAILED"), f"(failing-test match {test_rate:.0%})")
-    sys.exit(0 if passed or not complete else 1)
+        c["last_note"] = f"{today}: {e}"; _save(c); sys.exit(str(e))
+    c["tries"] = c.get("tries", []) + [today]
+    record = json.load(open(os.path.join(ROOT, c["verdict"]["file"])))
+    pack = json.load(open(os.path.join(os.path.dirname(os.path.join(ROOT, c["verdict"]["file"])), record["pack_file"])))
+    kind = record.get("kind") or c["verdict"]["kind"]
+    info, t0 = models.choose(), time.time()
+    prompt = research.build_prompt(pack, kind)
+    combo = rev = None
+    try:
+        runs, used = research.run_models(prompt, kind, with_specs=True)
+        if len(runs) >= 3:
+            first = research.combine(runs, pack, kind)
+            combo, rev = research.reviewed(pack, first, used, kind, prompt, runs)
+    except (RuntimeError, review.Incomplete) as e:
+        print("the check could not finish:", e)
+    if not combo:
+        c["last_note"] = f"{today}: the free AIs stopped before the check was finished"
+        if len(c["tries"]) >= MAX_TRIES:
+            c.update(status="not finished", last_note=c["last_note"] + f"; {MAX_TRIES} days tried, so it is left unfinished")
+        _save(c); print(c["last_note"]); return
+    tests, same_call, share = compare(record, combo)
+    consensus = rev["outcome"] == "agreed"
+    c.update(status="done", finished=today, minutes=round((time.time() - t0) / 60, 1), protocol=PROTOCOL_VERSION, code=models.code_version(),
+             top_gemini=info.get("top_gemini"), top_openrouter=info.get("top_openrouter"), answered_by=used,
+             review=research.review_summary(rev), consensus=consensus, overall=dict(record=record["combined"]["overall"], check=combo["overall"]),
+             tests=tests, same_share=share, matched=consensus and same_call and share >= MATCH,
+             one_liners={research.TEST_KEYS[t["id"] - 1]: t.get("one_liner", "") for t in combo["tests"]})
+    c.pop("last_note", None)
+    _save(c)
+    print(f"{c['month']} {c['ticker']}: record {c['overall']['record']}, check {c['overall']['check']}, "
+          f"{sum(t['same'] for t in tests.values())} of {len(tests)} tests the same: {'MATCHED' if c['matched'] else 'DIFFERED'}")
 
 
-def summary(days=7):
-    """Join part runs (TRI_CASES) from the last `days` days into one result: for each case the latest
-    answer under the same protocol. The drift rule is decided only when all 12 cases are in."""
-    import glob, models
-    cfg = json.load(open(CASES))
-    latest, code = {}, models.code_version()
-    since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
-    files = sorted(glob.glob(os.path.join(ROOT, "research", "calibration", "results-*.json")), key=os.path.getmtime)
-    runs = [json.load(open(f)) | {"_file": os.path.basename(f)} for f in files]
-    runs = [r for r in runs if r.get("date", "") >= since and r.get("protocol") == PROTOCOL_VERSION and r.get("code") == code]
-    tops = (runs[-1].get("top_gemini"), runs[-1].get("top_openrouter")) if runs else (None, None)
-    skipped = len(files) - len(runs)
-    for r in runs:
-        if (r.get("top_gemini"), r.get("top_openrouter")) != tops:   # one model set per calibration
-            skipped += 1; continue
-        f = r["_file"]
-        for x in r["results"]:
-            if x["got"] != "incomplete" or x["case"] not in latest:
-                latest[x["case"]] = dict(x, file=os.path.basename(f), models=r.get("models"))
-    res = [latest[c["n"]] for c in cfg["cases"] if c["n"] in latest]
-    hits = total = 0
-    for c in cfg["cases"]:
-        x = latest.get(c["n"])
-        for k in c.get("fails", []):
-            if x and x.get("tests"):
-                total += 1; hits += x["tests"].get(k) == "fail"
-    complete = len(res) == len(cfg["cases"]) and all(x["ok"] is not None for x in res)
-    overall_ok = all(x["ok"] is not False for x in res)
-    rate = hits / total if total else 1
-    # Models certified: those that gave at least one valid run in every one of the 12 cases.
-    per_case = [set(x.get("answered_by") or []) for x in res if x["got"] != "incomplete"]
-    certified = sorted(set.intersection(*per_case)) if complete and per_case else []
-    out = dict(owner_agreed=bool(cfg.get("agreed_by_owner")), date=dt.date.today().isoformat(), joined=True, protocol=PROTOCOL_VERSION, code=code, top_gemini=tops[0], top_openrouter=tops[1],
-               results=res, complete=complete, overall_ok=overall_ok, failing_test_match=round(rate, 3),
-               drift_rule_passed=complete and overall_ok and rate >= 0.95 and bool(certified), calibrated_models=certified,
-               part_files_left_out=skipped)
-    json.dump(out, open(os.path.join(ROOT, "research", "calibration", f"summary-{out['date']}.json"), "w"), indent=1)
-    for x in res:
-        print(f"{x['case']:>2} {x['name']:<26} expected {x['expected']:<10} got {x['got']:<10} {x['ok']}  ({x['file']})")
-    print("drift rule:", "PASSED" if out["drift_rule_passed"] else ("NOT DECIDED (cases missing)" if not complete else "FAILED"),
-          f"(failing-test match {rate:.0%}; models that answered all 12: {certified or 'none'}; {skipped} part file(s) from other code or models left out)")
+def _close_reminder(c):
+    import common
+    if not (os.environ.get("GITHUB_REPOSITORY") and os.environ.get("GITHUB_TOKEN")):
+        return
+    try:
+        for i in common.github("issues?labels=ai-check&state=open&per_page=100"):
+            if i["title"].startswith("AI check waiting for your approval:"):
+                common.github(f"issues/{i['number']}", "PATCH", {"state": "closed", "state_reason": "completed"})
+    except (OSError, ValueError) as e:
+        print("couldn't close the reminder:", e)
+
+
+def latest():
+    """The newest finished check, or None."""
+    return next((c for c in reversed(checks()) if c["status"] == "done"), None)
 
 
 if __name__ == "__main__":
-    summary() if "--summary" in sys.argv else main()
+    step = (sys.argv[1:] or ["prepare"])[0]
+    {"prepare": prepare, "run": run, "resume": lambda: run(scheduled=True)}[step]()

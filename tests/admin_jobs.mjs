@@ -25,7 +25,8 @@ assert.equal(at(["daily", "2026-12-23T23:55:00Z"]), "2026-12-24T00:58:00.000Z");
 assert.equal(at(["daily", "2026-12-26T02:00:00Z"]), "2026-12-28T21:45:00.000Z");   // Saturday, after the last pass
 assert.equal(at(["weekly", "2026-12-23T06:00:00Z"]), "2026-12-23T14:15:00.000Z");   // every day, drawing only after 7 without one
 assert.equal(at(["archive", "2026-12-23T06:00:00Z"]), "2027-01-01T06:00:00.000Z");
-assert.equal(at(["calibrate", "2027-01-15T11:00:00Z"]), null);   // never by itself
+assert.equal(at(["calibrate", "2027-01-15T12:00:00Z"]), "2027-01-16T09:40:00.000Z");
+assert.equal(at(["calibrate", "2027-01-28T10:00:00Z"]), "2027-01-28T18:30:00.000Z");   // the month-end pass; only the month's last day prepares
 assert.equal(at(["backup", "2026-12-23T06:00:00Z"]), "2026-12-27T04:00:00.000Z");
 assert.equal(at(["sweep", "2026-12-23T06:52:30Z"]), "2026-12-23T07:07:00.000Z");
 assert.equal(at(["build", "2026-12-23T06:00:00Z"]), null);
@@ -85,8 +86,7 @@ down = "/actions/workflows"; [c, j] = await call("jobs"); assert.ok(j.jobs.every
 [c, j] = await call("job-run", { job: "daily" }); assert.equal(c, 200);
 assert.deepEqual(sent.pop(), ["POST", "actions/workflows/daily.yml/dispatches", { ref: "main", inputs: {} }]);
 for (const job of ["research", "go-live", "golive", "reset-test.yml", "", undefined]) assert.equal((await call("job-run", { job }))[0], 400);
-assert.equal((await call("job-run", { job: "calibrate" }))[0], 400); assert.equal((await call("job-run", { job: "calibrate", cases: "1-12" }))[0], 400);
-[c] = await call("job-run", { job: "calibrate", cases: "7" }); assert.equal(c, 200); assert.deepEqual(sent.pop()[2].inputs, { cases: "7" });
+[c] = await call("job-run", { job: "calibrate", cases: "7" }); assert.equal(c, 200); assert.deepEqual(sent.pop()[2].inputs, { step: "run" });   // the owner's approval only ever runs the check that waits
 [c] = await call("job-run", { job: "weekly", step: "draw" }); assert.deepEqual(sent.pop()[2].inputs, { step: "check" });   // a draw only ever comes from Draw now
 [c] = await call("job-run", { job: "archive" }); assert.deepEqual(sent.pop()[2].inputs, { rehearse: "true" });
 mode = "live"; [c] = await call("job-run", { job: "archive" }); assert.deepEqual(sent.pop()[2].inputs, { rehearse: "false" });

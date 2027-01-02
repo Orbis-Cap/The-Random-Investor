@@ -64,7 +64,7 @@ jobs:
         continue-on-error: true
         env: { BUTTONDOWN_API_KEY: "${{ secrets.BUTTONDOWN_API_KEY }}", SITE_URL: "${{ vars.SITE_URL }}" }
         run: python3 jobs/notify.py
-      - name: Best free AI model changed? Say so (calibration is started deliberately, in parts, not automatically)
+      - name: Best free AI model changed? Say so (the monthly AI check runs once the owner approves it)
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -77,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ "$(python3 jobs/models.py --needs-calibration | tail -1)" = yes ]; then
-            echo "::notice::The AI models or code changed since the last calibration: new verdicts are marked uncalibrated until calibrate.yml is run (in parts, cases=1-2, 3-4, ...)."
+            echo "::notice::The AI models or code changed since the last monthly AI check: new verdicts are marked not yet confirmed until a check matches."
           fi
       - run: python3 tools/tri.py verify && python3 tools/tri.py build
       - name: Timestamp the log head and complete earlier proofs (OpenTimestamps, Bitcoin)
