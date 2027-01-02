@@ -27,7 +27,6 @@ export default async function handler(req, res) {
       tickers.push(p.ticker);
       if (p.last > 0 && p.priced) closes[p.ticker] = { last: p.last, date: p.priced };
     }
-    if (site.meta.sample) tickers = []; // sample companies are fictional
     if (tickers.length) tickers.push("SPY", "RSP");   // the two index funds, so the page compares both sides at the same time
   } catch { tickers = []; }
   // ?symbols=SPY,RSP  (up to 5, for checking the feed by hand). Only the benchmarks and tickers the site

@@ -19,7 +19,7 @@ class Originals(unittest.TestCase):
                     source="nasdaqtrader", sources={"nasdaqlisted.txt": dict(sha256=h, bytes=len(raw), kept_as=f"draw-sources/{h[:16]}-nasdaqlisted.txt.gz")}),
                dict(seq=1, type="draw_request", date="2027-01-04", requested_at="2027-01-04T14:15:00Z", round=5, universe_seq=0)]
         with mock.patch.object(tri, "ROOT", root):
-            tri.write_draw(evs, out, False)
+            tri.write_draw(evs, out)
 
         txt = open(os.path.join(out, "draw.js")).read()
         self.assertIn(f"data/universe/sources/{h[:16]}-nasdaqlisted.txt.gz", txt)

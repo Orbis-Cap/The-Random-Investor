@@ -4,14 +4,14 @@
 // exchange, where a small company may not have traded today); it is kept only if no source has a newer one. The order, and which sources the owner has permission to show in public, are in
 // config/price-sources.json. A source without its key, or not signed off, is passed over on the public site; the desk's
 // look-up is only for the owner's own eyes, so there every source with a key is used.
-// Outside the main session (9:30 to 16:00 New York time) Tiingo, Finnhub and Twelve Data only repeat the official close.
+// Outside the main session (9:30 to 16:00 New York time) Tiingo and Finnhub only repeat the official close.
 // Alpaca and Yahoo carry the early, late and overnight trades, each with gaps, so both are asked and the newest trade wins.
 // Free plans: Tiingo 50 requests an hour, 1,000 a day, 500 different tickers a month, any number of tickers a request.
 //   Alpaca 200 a minute, 100 tickers a request here. Yahoo publishes no limit and isn't an official service.
-//   Finnhub 60 a minute, one ticker each. Twelve Data 8 tickers a minute, 800 a day.
+//   Finnhub 60 a minute, one ticker each.
 // Vercel env vars (server only): TIINGO_API_KEY (the same key the nightly job has; the old name
 //   PRICE_API_KEY still works), ALPACA_KEY_ID,
-//   ALPACA_SECRET_KEY, FINNHUB_API_KEY, TWELVE_DATA_API_KEY, MASSIVE_API_KEY (past dates only).
+//   ALPACA_SECRET_KEY, FINNHUB_API_KEY.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import "../site/js/hours.js";   // sets TRI_HOURS, the market's hours, for this file and the page alike
@@ -87,18 +87,11 @@ async function finnhubLive(tickers, out, get) {
     if (q?.c > 0) out[t] = { p: q.c, t: q.t };
   });
 }
-async function twelveLive(tickers, out, get) {
-  const part = tickers.slice(0, 8);
-  const j = await ask(get, "https://api.twelvedata.com/quote?symbol=" + part.map(encodeURIComponent).join(","), { Authorization: "apikey " + env("TWELVE_DATA_API_KEY") });
-  for (const t of part) { const q = part.length > 1 ? j?.[t] : j, p = Number(q?.close), at = q?.last_quote_at || q?.timestamp; if (p > 0 && at) out[t] = { p, t: at }; }
-}
-
 const LIVE = {
   tiingo: { label: "Tiingo", keys: ["TIINGO_API_KEY"], run: tiingoLive },
   alpaca: { label: "Alpaca", extended: true, keys: ["ALPACA_KEY_ID", "ALPACA_SECRET_KEY"], run: alpacaLive },
   yahoo: { label: "Yahoo Finance", extended: true, keys: [], run: yahooLive },
-  finnhub: { label: "Finnhub", keys: ["FINNHUB_API_KEY"], run: finnhubLive },
-  twelvedata: { label: "Twelve Data", keys: ["TWELVE_DATA_API_KEY"], run: twelveLive }
+  finnhub: { label: "Finnhub", keys: ["FINNHUB_API_KEY"], run: finnhubLive }
 };
 
 export async function config() {
@@ -147,10 +140,6 @@ const PAST = {
     const j = await ask(get, `https://data.alpaca.markets/v2/stocks/bars?symbols=${encodeURIComponent(t)}&timeframe=1Day&adjustment=raw&start=${a}&end=${b}`, { "APCA-API-KEY-ID": env("ALPACA_KEY_ID"), "APCA-API-SECRET-KEY": env("ALPACA_SECRET_KEY") });
     return (j.bars?.[t] || []).map(r => [r.t.slice(0, 10), r.c]);
   },
-  async massive(t, a, b, get) {
-    const j = await ask(get, `https://api.massive.com/v2/aggs/ticker/${encodeURIComponent(t)}/range/1/day/${a}/${b}?adjusted=false`, { Authorization: "Bearer " + env("MASSIVE_API_KEY") });
-    return (j.results || []).map(r => [new Date(r.t).toISOString().slice(0, 10), r.c]);
-  },
   async yahoo(t, a, b, get) {   // adjusted for every later split, so it is read up to now and those splits are undone
     const j = await ask(get, `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(dash(t))}?period1=${Date.parse(a) / 1000}&period2=${Math.floor(Date.now() / 1000)}&interval=1d&events=split`, BROWSER);
     const r = j.chart.result[0], day = s => new Date((s + (r.meta.gmtoffset || -18000)) * 1000).toISOString().slice(0, 10);
@@ -158,13 +147,7 @@ const PAST = {
     return (r.timestamp || []).map((s, i) => [day(s), r.indicators.quote[0].close[i]]).filter(([d, c]) => c && d <= b)
       .map(([d, c]) => [d, +splits.reduce((v, [sd, f]) => sd > d ? v * f : v, c).toPrecision(6)]);
   },
-  async twelvedata(t, a, b, get) {
-    const j = await ask(get, `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(t)}&interval=1day&adjust=none&start_date=${a}&end_date=${plus(b, 1)}`, { Authorization: "apikey " + env("TWELVE_DATA_API_KEY") });
-    return (j.values || []).map(v => [v.datetime.slice(0, 10), Number(v.close)]).reverse();
-  }
 };
-const PAST_KEYS = { ...Object.fromEntries(Object.entries(LIVE).map(([n, s]) => [n, s.keys])), massive: ["MASSIVE_API_KEY"] };
-const PAST_LABEL = { ...Object.fromEntries(Object.entries(LIVE).map(([n, s]) => [n, s.label])), massive: "Massive" };
 
 const say = (code, message) => Object.assign(new Error(message), { code });
 const isDate = d => /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
@@ -203,12 +186,12 @@ export async function lookup(ticker, date = "", { get = fetch, cfg, now = new Da
     return { ticker: t, price: quotes[t].p, at: new Date(quotes[t].t * 1000).toISOString(), source };
   }
   let empty = false;
-  for (const n of (cfg.history || []).filter(n => PAST[n] && PAST_KEYS[n].every(env))) {
+  for (const n of (cfg.history || []).filter(n => PAST[n] && LIVE[n].keys.every(env))) {
     try {
       const rows = (await PAST[n](t, plus(date, -10), date, get)).filter(([d, c]) => c > 0 && d <= date);   // 10 days back: longer than any market closure
-      if (rows.length) { const [d, c] = rows[rows.length - 1]; return { ticker: t, price: c, date: d, asked: date, source: PAST_LABEL[n] }; }
+      if (rows.length) { const [d, c] = rows[rows.length - 1]; return { ticker: t, price: c, date: d, asked: date, source: LIVE[n].label }; }
       empty = true;
-    } catch (e) { empty ||= e.status === 404; console.error(`price look-up: ${PAST_LABEL[n]} has no answer (${e.status || e.name})`); }
+    } catch (e) { empty ||= e.status === 404; console.error(`price look-up: ${LIVE[n].label} has no answer (${e.status || e.name})`); }
   }
   throw empty ? say(404, `No source has a close for ${t} on or just before that date. Check the ticker, or it may not have been trading yet.`)
     : say(502, "None of the price sources answered. Try again in a minute.");

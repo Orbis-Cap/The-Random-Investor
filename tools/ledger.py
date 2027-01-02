@@ -459,10 +459,8 @@ def log_key(path):
     return (int(m[1]), int(m[2] or 1)) if m else None
 
 
-def files(root, sample=False):
+def files(root):
     """The log files in chain order: by year, then part."""
-    if sample:
-        return [os.path.join(root, "events", "sample.jsonl")]
     return sorted((f for f in glob.glob(os.path.join(event_dir(root), "*.jsonl")) if log_key(f)), key=log_key)
 
 
@@ -517,9 +515,9 @@ def unsealed_years(root, this_year):
     return [(y, year_head(root, y)) for y in years if y < int(this_year) and y not in sealed]
 
 
-def load(root, sample=False):
+def load(root):
     out = []
-    for f in files(root, sample):
+    for f in files(root):
         with open(f, encoding="utf-8") as fh:
             for n, line in enumerate(fh, 1):
                 if line.strip():
@@ -564,15 +562,15 @@ def make_event(prev_events, ev):
     return ev
 
 
-def append(root, ev, sample=False):
+def append(root, ev):
     """Check one entry against the whole record and write it. The only door into the record."""
-    return append_many(root, [ev], sample)[0]
+    return append_many(root, [ev])[0]
 
 
-def append_many(root, evs, sample=False):
+def append_many(root, evs):
     """append() for several entries: the record is read and verified once, not once per entry. Each entry is checked
     against those before it, and nothing is written unless all of them pass."""
-    events = load(root, sample)
+    events = load(root)
     ok, probs, _ = verify(events)
     if not ok:
         raise SystemExit("Refusing to append: the existing log fails verification:\n" + "\n".join(probs[:20]))
@@ -584,14 +582,14 @@ def append_many(root, evs, sample=False):
         if ev.get("type") != "seal" and sealed and int(str(ev.get("date", "0"))[:4]) <= max(sealed):
             raise SystemExit(f"Refusing to append: {max(sealed)} is sealed. Date the entry in the current year (use a correction event).")
         new = make_event(chain, ev)
-        errs = [] if sample else new_entry_errors(chain, new)
+        errs = new_entry_errors(chain, new)
         if errs:
             raise ValueError("; ".join(errs))
         chain.append(new)
         out.append(new)
     os.makedirs(event_dir(root), exist_ok=True)
     for new in out:
-        path = files(root, sample)[0] if sample else target_file(root, new["date"], files(root))
+        path = target_file(root, new["date"], files(root))
         # A file whose last line lost its line break (a hand edit, an interrupted copy) gets it back first, or the
         # new entry would be glued to the old line and neither could be read.
         torn = os.path.exists(path) and os.path.getsize(path) and open(path, "rb").read()[-1:] != b"\n"

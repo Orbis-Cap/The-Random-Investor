@@ -54,11 +54,13 @@ def site(repo):
     evs = ledger.effective([{k: v for k, v in e.items() if not k.startswith("_")} for e in ledger.load(str(repo))])
     data = dict(prices={A: FLAT}, SPY=FLAT, RSP=FLAT, TBILL=S(("2024-01-02", 0.0)))
     res = engine.run(evs, data, PARAMS, "2026-12-22")
-    return tri.to_site(res, evs, False, "2026-12-22", "x", data), res, evs
+    return tri.to_site(res, evs, "2026-12-22", "x", data), res, evs
 
 
 def test_each_sale_has_its_own_post_mortem(repo):
-    before = site(repo)[0]["stats"]["mistakes"]
+    stats = site(repo)[0]["stats"]
+    before = stats["mistakes"]
+    assert stats["decided"] == sum(v["pass"] + v["fail"] for v in stats["sectors"].values()) > 0
     assert [(m["date"], m["kind"]) for m in before] == [("2026-03-02", "exit"), ("2025-06-02", "exit")]
     assert "the balance sheet put survival in doubt" in before[1]["text"] and not re.search(r"\b(X|RW)\d", json.dumps(before))
     desk(repo, dict(type="post_mortem", date="2026-12-22", id=A, sale_date="2025-06-02", lesson="Read the debt note first.", text=WORDS))

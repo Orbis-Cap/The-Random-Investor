@@ -56,7 +56,7 @@ jobs:
           python3 tools/tri.py build
       - run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
-          tools/push.sh "Go live: the permanent record starts [skip ci]" events config data letters proofs research site/data site/archive site/feed.xml
+          tools/push.sh "Go live: the permanent record starts [skip ci]" events config data letters proofs research site/data site/archive
       - name: Close the test run's open issues (alerts from the test run; kept, with a note)
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |

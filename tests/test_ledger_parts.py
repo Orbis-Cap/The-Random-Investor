@@ -38,7 +38,7 @@ class Parts(unittest.TestCase):
     def test_names(self):
         self.assertEqual(ledger.log_key("events/2031-p010.jsonl"), (2031, 10))
         self.assertEqual(ledger.log_key("2031.jsonl"), (2031, 1))
-        self.assertIsNone(ledger.log_key("sample.jsonl")); self.assertIsNone(ledger.log_key("2031-10.jsonl"))
+        self.assertIsNone(ledger.log_key("FORMAT.md")); self.assertIsNone(ledger.log_key("2031-10.jsonl"))
 
     def test_attachments(self):
         p = os.path.join(self.root, "memo.json"); open(p, "w").write("{}")

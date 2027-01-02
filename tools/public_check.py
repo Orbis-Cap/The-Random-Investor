@@ -15,7 +15,6 @@ Zipped lists are opened and read; pictures and Bitcoin proofs are searched for k
 Run: python3 tools/public_check.py   (exit 1 with a list of findings, else prints a one-line OK)
 """
 import gzip
-import json
 import os
 import re
 import sys

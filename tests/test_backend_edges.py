@@ -337,7 +337,7 @@ def test_every_job_that_writes_the_record_waits_its_turn():
     for f, text in workflows().items():
         if f in ("tests.yml", "go-live-rehearsal.yml"):
             continue
-        if re.search(r"tri\.py (inbox|add|go-live|reset-staging)|jobs/(prices|draw|random_review|testfill)\.py", text) and f != "draw-sweep.yml":
+        if re.search(r"tri\.py (inbox|add|go-live|reset-staging)|jobs/(prices|draw|random_review)\.py", text) and f != "draw-sweep.yml":
             assert "group: ledger, cancel-in-progress: false, queue: max" in text, f
             assert "ref: main" in text or "git reset -q --hard origin/main" in text, f
 

@@ -69,31 +69,6 @@ def alpaca(t, start, end):
     return rows_of(closes, divs, splits)
 
 
-_market = {}   # Massive's whole-market answers, kept for the run: one request serves every company
-
-
-def massive(t, start, end):
-    """Free plan: 5 requests a minute, 2 years back. For a few days, the whole market is read one day at a time, so the
-    number of companies doesn't matter; for a long stretch, this company alone."""
-    def ask(path):
-        if path not in _market:
-            paced("massive", 12.5)
-            _market[path] = get("https://api.massive.com" + path, {"Authorization": "Bearer " + env("MASSIVE_API_KEY")}).get("results") or []
-        return _market[path]
-    days = [shift(start, i) for i in range((dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days + 1)]
-    days = [d for d in days if trading_day(d)]
-    if len(days) <= 6:
-        closes = {d: r["c"] for d in days for r in ask(f"/v2/aggs/grouped/locale/us/market/stocks/{d}?adjusted=false") if r["T"] == t}
-        who = ""
-    else:
-        closes = {dt.datetime.fromtimestamp(r["t"] / 1000, dt.timezone.utc).date().isoformat(): r["c"]
-                  for r in ask(f"/v2/aggs/ticker/{urllib.parse.quote(t)}/range/1/day/{start}/{end}?adjusted=false&limit=50000")}
-        who = "&ticker=" + urllib.parse.quote(t)
-    divs = [(r["ex_dividend_date"], r["cash_amount"]) for r in ask(f"/stocks/v1/dividends?ex_dividend_date.gte={start}&ex_dividend_date.lte={end}&limit=5000{who}") if r["ticker"] == t]
-    splits = [(r["execution_date"], r["split_to"] / r["split_from"]) for r in ask(f"/stocks/v1/splits?execution_date.gte={start}&execution_date.lte={end}&limit=5000{who}") if r["ticker"] == t]
-    return rows_of(closes, divs, splits)
-
-
 def yahoo(t, start, end):
     """No key and no published limit, and not an official service: it can change or stop without notice. Its closes and
     dividends are adjusted for later splits, so it is always read up to today and the splits since each day are undone."""
@@ -115,36 +90,6 @@ def yahoo(t, start, end):
     return [r for r in rows_of(closes, divs, splits) if start <= r["date"] <= end]
 
 
-def fmp(t, start, end):
-    """Free plan: 250 requests a day, and only about 90 large companies."""
-    ask = lambda path: get(f"https://financialmodelingprep.com/stable/{path}symbol={urllib.parse.quote(t.replace('.', '-'))}", {"apikey": env("FMP_API_KEY")})
-    closes = {r["date"][:10]: r.get("adjClose") or r.get("close") for r in ask(f"historical-price-eod/non-split-adjusted?from={start}&to={end}&")}
-    return rows_of(closes, [(r["date"][:10], r["dividend"]) for r in ask("dividends?")], [(r["date"][:10], r["numerator"] / r["denominator"]) for r in ask("splits?")])
-
-
-def alphavantage(t, start, end):
-    """Free plan: 25 requests a day, three a company, and closes for the last 100 trading days."""
-    def ask(fn, key):
-        paced("alphavantage", 1.5)
-        j = get(f"https://www.alphavantage.co/query?function={fn}&symbol={urllib.parse.quote(t.replace('.', '-'))}&apikey={env('ALPHAVANTAGE_API_KEY')}")
-        if key not in j:
-            raise ValueError("no answer (the daily limit, or an unknown ticker)")   # its message can repeat the key, so it isn't shown
-        return j[key]
-    closes = {d: v["4. close"] for d, v in ask("TIME_SERIES_DAILY", "Time Series (Daily)").items() if start <= d <= end}
-    return rows_of(closes, [(r["ex_dividend_date"], r["amount"]) for r in ask("DIVIDENDS", "data")],
-                   [(r["effective_date"], r["split_factor"]) for r in ask("SPLITS", "data")])
-
-
-def twelvedata(t, start, end):
-    """Free plan: 8 requests a minute, 800 a day, closes only (dividends and splits are paid), so it can only check."""
-    paced("twelvedata", 8)
-    j = get(f"https://api.twelvedata.com/time_series?symbol={urllib.parse.quote(t)}&interval=1day&adjust=none&start_date={start}&end_date={shift(end, 1)}&outputsize=5000",
-            {"Authorization": "apikey " + env("TWELVE_DATA_API_KEY")})
-    if "values" not in j:
-        raise ValueError("no answer")
-    return [r for r in rows_of({v["datetime"][:10]: v["close"] for v in j["values"]}) if start <= r["date"] <= end]
-
-
 def simfin(t, start, end):
     """Free plan: 2 requests a second at most (it refuses some at that rate, so one a second), U.S. companies from late 2019, up to the day before. It gives dividends but never
     says when a stock split: its older closes are simply restated. backup() has the rules that follow from that."""
@@ -163,15 +108,11 @@ def simfin(t, start, end):
 
 
 # name -> (how it is written on the record, the secrets it needs, what it gives besides closes, function)
-# what it gives: True = dividends and splits, "dividends" = no splits, False = neither
+# what it gives: True = dividends and splits, "dividends" = no splits
 SOURCES = {
     "alpaca": ("Alpaca", ("ALPACA_KEY_ID", "ALPACA_SECRET_KEY"), True, alpaca),
-    "massive": ("Massive", ("MASSIVE_API_KEY",), True, massive),
     "simfin": ("SimFin", ("SIMFIN_API_KEY",), "dividends", simfin),
     "yahoo": ("Yahoo Finance", (), True, yahoo),
-    "fmp": ("Financial Modeling Prep", ("FMP_API_KEY",), True, fmp),
-    "alphavantage": ("Alpha Vantage", ("ALPHAVANTAGE_API_KEY",), True, alphavantage),
-    "twelvedata": ("Twelve Data", ("TWELVE_DATA_API_KEY",), False, twelvedata),
 }
 label = lambda name: SOURCES[name][0]
 gives_events = lambda name: SOURCES[name][2] is True
@@ -279,8 +220,6 @@ def against_stored():
     for cid in held(evs, "random") | held(evs, "wc"):
         want[company(evs, cid).get("ticker") or cid] = dict(closes(os.path.join(prices.PDIR, cid + ".csv"))[-10:])
     for name in ready():
-        if name in ("fmp", "alphavantage", "twelvedata"):         # their daily or minute limits don't stretch to every holding
-            continue
         got = {t: {r["date"]: r["close"] for r in fetch(name, t, min(w), max(w)) or []} for t, w in sorted(want.items()) if w}
         off = [f"{t} {d}: {got[t][d]:g}, stored {want[t][d]:g}" for t in got for d in got[t] if d in want[t] and not close_enough(got[t][d], want[t][d])]
         newest = sum(max(want[t]) in got[t] for t in got)

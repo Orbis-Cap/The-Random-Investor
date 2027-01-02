@@ -35,7 +35,6 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       TRI_PRIVATE_TOKEN: ${{ secrets.TRI_PRIVATE_TOKEN }}   # unfinished research is kept privately (pending-runs/ in TRI-private, jobs/outside.py); the prompts are read from there
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       TRI_MODELS: ${{ inputs.models || vars.TRI_MODELS }}
       TRI_RESEARCH_MODEL: ${{ inputs.research_model }}   # read from the environment (never pasted into a shell line)
       TRI_REVIEW_MODEL: ${{ inputs.review_model }}
@@ -51,7 +50,6 @@ jobs:
           restore-keys: tiingo-
       - name: Reader for the company's website (protocol 1e)
         run: pip install -q pypdf==7.4.1 playwright==1.66.1 && python -m playwright install --with-deps chromium
-      - run: if echo "$TRI_MODELS" | grep -q claude; then pip install -q anthropic==2.22.0; fi
       - name: Models or code changed since the last calibration? Mark the verdict uncalibrated (calibration is started deliberately, in parts)
         if: inputs.pack_only != 'yes'
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
@@ -146,7 +144,7 @@ jobs:
             python3 tools/tri.py inbox || exit 1
             python3 tools/tri.py verify || exit 1
             python3 tools/tri.py build || exit 1
-            git add -A research events inbox site/data site/feed.xml
+            git add -A research events inbox site/data
             git commit -q -m "AI verdict for ${{ inputs.id }} [skip ci]"
             if git push -q origin HEAD:main; then
               # A verdict the record refused is set aside in inbox/rejected/ and has its own issue: fail so it is seen

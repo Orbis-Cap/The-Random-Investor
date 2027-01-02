@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       rehearse:
-        description: "Rehearsal: build the archive files as a run artifact only (no ledger entry, release or mirrors). Works on the test record."
+        description: "Rehearsal: build the archive files as a run artifact only (no ledger entry or release). Works on the test record."
         type: boolean
         default: true
 permissions: { contents: write }
@@ -13,11 +13,6 @@ concurrency: { group: ledger, cancel-in-progress: false, queue: max }   # it add
 jobs:
   archive:
     runs-on: ubuntu-latest
-    env:
-      # Archive copies go only with well-funded hosts. GitHub (Microsoft) always; GitLab.com
-      # (a listed company) once GITLAB_TOKEN and GITLAB_PROJECT are set. Internet Archive and Codeberg dropped.
-      GL_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-      GL_PROJECT: ${{ vars.GITLAB_PROJECT }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, fetch-depth: 0 }
@@ -92,15 +87,3 @@ jobs:
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           tools/push.sh "Archive and seal ${M} [skip ci]" events data/archives.json site/data site/archive
-      - name: GitLab copy (the archive files, and the repository with its comments branch)
-        if: env.LIVE == '1' && (env.GL_TOKEN != '')
-        run: |
-          P=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['GL_PROJECT'], safe=''))")
-          for f in dist/*; do
-            curl -fsS --retry 3 -H "PRIVATE-TOKEN: $GL_TOKEN" --upload-file "$f" \
-              "https://gitlab.com/api/v4/projects/$P/packages/generic/tri-archive/${M}/$(basename "$f")" >/dev/null && echo "uploaded $(basename "$f")"
-          done
-          git fetch --tags origin
-          git push --force "https://oauth2:${GL_TOKEN}@gitlab.com/${GL_PROJECT}.git" HEAD:refs/heads/main 'refs/tags/*:refs/tags/*'
-          # Comments and desk data now live in the private repo TRI-private; they are not mirrored
-          # here. The owner chose GitHub only, so this whole step stays off unless a GitLab token is added.

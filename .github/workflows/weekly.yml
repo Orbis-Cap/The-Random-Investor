@@ -73,7 +73,7 @@ jobs:
         run: |
           git config user.name "Orbis-Cap"; git config user.email "367696448+Orbis-Cap@users.noreply.github.com"
           # data/universe/sources stays: the exchange's original files are the proof behind each draw's list
-          if ! tools/push.sh "Weekly job [skip ci]" events data site/data site/feed.xml proofs research/models-in-use.json; then
+          if ! tools/push.sh "Weekly job [skip ci]" events data site/data proofs research/models-in-use.json; then
             # Another entry (a desk decision, prices) reached the record while this draw ran, so the log clashed.
             # The draw is fixed by its request (same list, same drand round, same pick): redo it on the latest
             # record and push again, so a requested draw is never left open.
@@ -82,7 +82,7 @@ jobs:
               echo "The record moved while drawing: drawing again on the latest record (same request, same round, same pick)."
               git fetch -q origin main && git reset -q --hard origin/main
               python3 jobs/draw.py && python3 tools/tri.py verify && python3 tools/tri.py build || break
-              tools/push.sh "Weekly job [skip ci]" events data site/data site/feed.xml && { ok=1; break; }
+              tools/push.sh "Weekly job [skip ci]" events data site/data && { ok=1; break; }
               sleep $((t * 20))
             done
             [ -n "$ok" ] || { echo "::error::The draw couldn't be saved. The request stays open: press Draw now on the desk (or run this with step=draw) to complete it with the same pick."; exit 1; }

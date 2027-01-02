@@ -36,7 +36,6 @@ else {
     <svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M33 26c-2-8-9-13-18-12 7 2 11 6 13 11-7-4-15-3-21 3 8-1 15 0 20 4-6 2-10 8-11 15 5-6 10-10 15-12"/><path d="M33 26c3-8 11-12 20-10-7 1-12 5-14 10 7-3 14-1 19 4-7-2-14-1-19 3 6 2 10 7 11 13-5-5-9-8-14-10"/><path d="M33 27c-1 9-1 18 1 27M23 56h20"/></g></svg>
     <span class="brand-name">The Random Investor</span>
   </a>
-  <button class="preview-badge" id="previewBadge" type="button" title="What is real in this preview?"><span>Preview · sample data</span></button>
   <nav class="nav" role="tablist" aria-label="Sections">
     <button role="tab" id="tab-experiment" aria-controls="experiment" data-tab="experiment">The Experiment</button>
     <button role="tab" id="tab-calendar" aria-controls="calendar" data-tab="calendar">Calendar</button>
@@ -188,7 +187,7 @@ else {
         <div class="seg" role="group" aria-label="View"><button type="button" data-pane="perf" aria-pressed="true">Performance</button><button type="button" data-pane="hold" aria-pressed="false">Holdings</button><button type="button" data-pane="rules" aria-pressed="false">Rules</button></div>
       </div>
       <div class="pane scroller" data-pane-body="perf">
-      <span class="sample-flag">Sample numbers</span>
+      <span class="sample-flag">Test run</span>
       <p class="pf-lead" id="pfLead"></p>
       <figure class="chart" id="pfChart" aria-describedby="chartCap"></figure>
       <div class="kpis kpis-4" id="pfKpis"></div>
@@ -385,7 +384,7 @@ else {
 <dialog id="drawDialog" aria-labelledby="drawTitle" class="ld-dialog">
   <div class="dlg-head"><div><span class="eyebrow" id="ldEyebrow">The live draw</span><h2 id="drawTitle">One company out of the whole market</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
   <div class="dlg-body">
-    <div class="ld-count"><b id="ldN">0</b><span id="ldNWhat">U.S.-listed stocks in the list</span></div>
+    <div class="ld-count"><b id="ldN">0</b><span>U.S.-listed stocks in the list</span></div>
     <p class="ld-src" id="ldSrc"></p>
     <div class="ld-stage">
       <canvas id="ldGrid" role="img" aria-label="Every stock in the list as a dot, A to Z"></canvas>
@@ -410,17 +409,9 @@ else {
   </div>
 </dialog>
 
-<!-- About this preview dialog -->
-<dialog id="aboutDialog" aria-labelledby="aboutTitle">
-  <div class="dlg-head"><div><span class="eyebrow">Full disclosure</span><h2 id="aboutTitle">What is real here, and what isn’t yet</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div>
-  <div class="dlg-body" style="display:grid;gap:12px;font-size:15px"><div id="aboutBody" style="display:grid;gap:12px"></div>
-  </div>
-</dialog>
-
 <div class="toast" id="toast" role="status"></div>
 
 <!-- The page's data, built from the ledger by tools/tri.py. Never edited by hand. -->
-<script src="config.js"></script>
 <script src="data/site.js"></script>
 <script src="data/draw.js" onerror="window.TRI_DRAW=null"></script>
 <script src="js/entry.js"></script>

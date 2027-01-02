@@ -22,7 +22,7 @@ def test_every_trading_day_counts_and_only_those_are_downloaded():
     pf = engine.run(evs, data, params, "2027-03-14")["portfolios"]["random"]
     assert abs(pf["mdd"] + 0.5) < 0.001
     assert [r["d"] for r in tri.day_rows(pf["rows"], flat.d)] == days
-    assert len(tri.day_rows(pf["rows"], None)) == len(pf["rows"]) > len(days)      # the sample record keeps every row
+    assert len(pf["rows"]) > len(days)
 
 
 def test_the_chart_keeps_the_day_each_portfolio_began():

@@ -150,17 +150,16 @@ def test_numbers_are_rounded_for_readers():
     assert research.round_numbers("Item 4.02, $1,207.7 million, 0.3873") == "Item 4.02, $1,207.7 million, 0.39"
 
 
-def test_rule_based_format_is_a_lead_and_bullets_without_machinery():
+def test_machinery_words_are_swapped_for_plain_ones():
     import plain
     raw = ("All three researchers passed Test 2 and the reviewer agrees. Step 1's advantage is quoted from Item 7. Script rows for steps 3 "
            "and 4 match the pack: gross margin 85.54% against a peer median of 71.28%, and a fall row of -0.0261. Step 6 was judged on the "
            "visible Item 1A. Method B is summarised.")
-    f = plain.lay_format(raw)
-    txt = f["lead"] + " " + " ".join(p["detail"] for p in f["points"])
-    assert f["lead"].startswith("All three research bots passed the durable advantage heading")
+    txt = plain.lay_words(raw)
+    assert txt.startswith("All three research bots passed the durable advantage heading")
     for bad in ("Step", "Item 7", "Item 1A", "Test 2", "Script", "pack", "Method B", "rubric", "-0.0261", "85.54"):
         assert bad not in txt, (bad, txt)
-    assert "-2.6%" in txt and "85.5%" in txt and len(f["points"]) >= 3
+    assert "-2.6%" in txt and "85.5%" in txt
 
 
 def test_format_pass_keeps_the_voice_and_is_checked(monkeypatch):
@@ -218,7 +217,7 @@ KEYS = ("GROQ_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_AC
 
 
 def test_backup_services_switch_on_with_their_key_and_come_in_the_owners_order(monkeypatch):
-    import models, common
+    import models
     for k in KEYS:
         monkeypatch.delenv(k, raising=False)
     assert models.backups_ranked() == []

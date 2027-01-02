@@ -8,7 +8,7 @@ P="$VERCEL_GIT_PREVIOUS_SHA"
 [ -n "$P" ] || { echo "No previous deploy known: building."; exit 1; }
 git cat-file -e "$P^{commit}" 2>/dev/null || git fetch -q --depth=200 origin "$P" 2>/dev/null || true
 git cat-file -e "$P^{commit}" 2>/dev/null || { echo "Previous deploy $P not in this clone: building."; exit 1; }
-if git diff --quiet "$P" HEAD -- . ':(exclude)site/data' ':(exclude)site/feed.xml' ':(exclude)comments' ':(exclude).github' ':(exclude)tests' ':(exclude)docs'; then
+if git diff --quiet "$P" HEAD -- . ':(exclude)site/data' ':(exclude)comments' ':(exclude).github' ':(exclude)tests' ':(exclude)docs'; then
   echo "Only generated files changed since $P: skipping (Vercel's build would make the same files)."; exit 0
 fi
 echo "Source or ledger changed since $P: building."; exit 1

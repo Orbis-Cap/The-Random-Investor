@@ -67,17 +67,17 @@ process.env.TIINGO_API_KEY = "tiingo-key"; process.env.PRICE_API_KEY = "old";
 await quotesFor(["KO"], { get: net, cfg });   // net checks the key it is sent
 
 // ---------- the whole chain, each source switched off in turn. Answers have the shape each service really sends.
-Object.assign(process.env, { ALPACA_KEY_ID: "ak", ALPACA_SECRET_KEY: "as", TWELVE_DATA_API_KEY: "tk", MASSIVE_API_KEY: "mk" });
-const all = { live: ["tiingo", "alpaca", "finnhub", "twelvedata", "yahoo"], history: ["tiingo", "alpaca", "massive", "fmp", "alphavantage", "twelvedata", "yahoo"],
-  signed_off: ["tiingo", "alpaca", "yahoo", "finnhub", "twelvedata"] };
+Object.assign(process.env, { ALPACA_KEY_ID: "ak", ALPACA_SECRET_KEY: "as" });
+const all = { live: ["tiingo", "alpaca", "finnhub", "yahoo"], history: ["tiingo", "alpaca", "simfin", "yahoo"],
+  signed_off: ["tiingo", "alpaca", "yahoo", "finnhub"] };
 const now = new Date("2026-12-22T15:00:00Z"), sec = now / 1000 - 60, iso = new Date(sec * 1000).toISOString();
-const HOST = { tiingo: "api.tiingo.com", alpaca: "data.alpaca.markets", yahoo: "query1.finance.yahoo.com", finnhub: "finnhub.io", twelvedata: "api.twelvedata.com", massive: "api.massive.com" };
-const PRICE = { tiingo: 1, alpaca: 2, yahoo: 3, finnhub: 4, twelvedata: 5, massive: 6 };
+const HOST = { tiingo: "api.tiingo.com", alpaca: "data.alpaca.markets", yahoo: "query1.finance.yahoo.com", finnhub: "finnhub.io" };
+const PRICE = { tiingo: 1, alpaca: 2, yahoo: 3, finnhub: 4 };
 let off = new Set(), delayed = false;
 const world = async url => {
   const u = new URL(url), n = Object.keys(HOST).find(k => HOST[k] === u.host), s = (u.searchParams.get("tickers") || u.searchParams.get("symbols") || u.searchParams.get("symbol") || "").split(","), p = PRICE[n];
   if (off.has(n)) return res(503, {});
-  const past = u.pathname.includes("/daily/") || u.pathname.includes("/bars") || u.pathname.includes("/aggs/") || u.pathname.includes("/chart/") || u.pathname.includes("time_series");
+  const past = u.pathname.includes("/daily/") || u.pathname.includes("/bars") || u.pathname.includes("/chart/");
   const d1 = "2026-12-17", d2 = "2026-12-18";
   if (n === "tiingo") return res(200, past ? [d1, d2].map(d => ({ date: d + "T00:00:00.000Z", close: p })) : s.map(t => ({ ticker: t.toLowerCase(), tngoLast: p, timestamp: iso })));
   if (n === "alpaca") return res(200, past ? { bars: { [s[0]]: [d1, d2].map(d => ({ t: d + "T05:00:00Z", c: p })) }, next_page_token: null }
@@ -86,17 +86,14 @@ const world = async url => {
       events: { splits: { x: { date: Date.parse("2026-12-21T14:30:00Z") / 1000, numerator: 2, denominator: 1 } } } }] } }
     : { spark: { result: s.map(t => ({ symbol: t, response: [{ meta: { regularMarketPrice: p, regularMarketTime: sec } }] })) } });
   if (n === "finnhub") return res(200, { c: p, t: sec });
-  if (n === "massive") return res(200, { results: [d1, d2].map(d => ({ t: Date.parse(d + "T05:00:00Z"), c: p })) });
-  if (past) return res(200, { values: [d2, d1].map(d => ({ datetime: d, close: String(p) })) });
-  const q = { close: String(p), last_quote_at: sec };
-  return res(200, s.length > 1 ? Object.fromEntries(s.map(t => [t, q])) : q);
+  throw new Error("unknown service: " + url);
 };
 const chain = async (opts = {}) => quotesFor(["KO", "BRK.B", "THIN"], { get: world, cfg: all, now: +now, ...opts });
 for (const [i, n] of all.live.entries()) {
   off = new Set(all.live.slice(0, i));
   r = await chain();
   assert.equal(r.quotes["KO"].p, PRICE[n], n); assert.equal(r.quotes["BRK.B"].p, PRICE[n], n);
-  assert.ok(r.source.startsWith({ tiingo: "Tiingo", alpaca: "Alpaca", yahoo: "Yahoo", finnhub: "Finnhub", twelvedata: "Twelve" }[n]));
+  assert.ok(r.source.startsWith({ tiingo: "Tiingo", alpaca: "Alpaca", yahoo: "Yahoo", finnhub: "Finnhub" }[n]));
 }
 off = new Set(all.live); assert.deepEqual(await chain(), { quotes: {}, source: null });
 off = new Set(["tiingo"]); r = await chain();
@@ -114,7 +111,7 @@ assert.equal(r.source, "Alpaca", "what one exchange lacks is read from Alpaca's 
   delayed = true; let g = await chain({ get: at }); delayed = false;
   assert.deepEqual(g.quotes, { KO: { p: 1, t: sec }, "BRK.B": { p: 1, t: sec }, THIN: { p: PRICE.alpaca, t: sec } });
   assert.equal(g.source, "Tiingo, Alpaca"); assert.ok(want.every(u => !u.includes("KO")), "the others are not asked for again");
-  off = new Set(["alpaca", "finnhub", "twelvedata", "yahoo"]); g = await chain({ get: at }); off = new Set(["tiingo"]);
+  off = new Set(["alpaca", "finnhub", "yahoo"]); g = await chain({ get: at }); off = new Set(["tiingo"]);
   assert.deepEqual(g.quotes.THIN, { p: 8, t: Date.parse(old.timestamp) / 1000 }); assert.equal(g.source, "Tiingo");
 }
 // outside the main session the newest trade among the sources that carry those hours wins; the rest only fill gaps
@@ -140,7 +137,7 @@ r = await chain({ cfg: { ...all, signed_off: ["tiingo", "finnhub"] }, forOwner: 
 
 // ---------- the desk's look-up: past dates, each source switched off in turn
 const look = (t, d, opts = {}) => lookup(t, d, { get: world, cfg: all, now, ...opts });
-const past = ["tiingo", "alpaca", "massive", "twelvedata", "yahoo"];
+const past = ["tiingo", "alpaca", "yahoo"];
 for (const [i, n] of past.entries()) {
   off = new Set(past.slice(0, i));
   const p = await look("ko", "2026-12-20");                                  // a Sunday: Friday's close. Yahoo's later split is undone

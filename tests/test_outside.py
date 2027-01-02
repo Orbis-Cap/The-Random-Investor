@@ -1,7 +1,7 @@
 """Finishing research with an AI the owner uses, by file (jobs/outside.py, protocol 4e): finished parts are kept and never
 replaced, the file asks only for what is left, an uploaded answer passes the same checks, and the Review Bot stays a
 different AI. The private repo is a dictionary here; no AI and no network is asked."""
-import datetime as dt, glob, json, os, sys
+import glob, json, os, sys
 import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "jobs"), os.path.join(ROOT, "tools")]
@@ -268,7 +268,6 @@ LONG = [dict(point=f"Point {w}", detail="The company sells one plain product to 
 
 
 def test_writeups_only_missing_headings_and_never_a_finished_one(monkeypatch, tmp_path):
-    import prompts
     box = Box()
     monkeypatch.setattr(outside, "STORE", box)
     monkeypatch.setattr(models, "choose", lambda: dict(chain=["gemini:gemini-4-one"]))
