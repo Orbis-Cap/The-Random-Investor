@@ -46,6 +46,12 @@ assert.match(review({}), /Keep or Sell/); assert.match(review({ result: "exit" }
 for (const topup_max of [-1, "all", null, Infinity]) assert.match(review({ result: "hold", topup_max }), /how much Cash/);
 for (const x of [{ price: 1 }, { test7: "pass" }, { margin_of_safety: 0.3 }]) assert.match(review({ result: "hold", topup_max: 0, ...x }), /Reload/);
 assert.match(review({ result: "hold", topup_max: 0, note: "ok" }), /too short/);
+// My own call on each test is optional; a note needs its call, and a Fail rules out buying more
+assert.equal(review({ result: "hold", topup_max: 0, tests: { moat: "pass", predict: "fail" }, test_notes: { predict: "Too hard to say." } }), null);
+assert.equal(review({ result: "exit", rule: "X2", tests: { moat: "fail" } }), null); assert.equal(review({ result: "hold", topup_max: 9, tests: { moat: "pass" } }), null);
+for (const tests of [{ luck: "pass" }, { moat: "maybe" }, { moat: true }, ["pass"], "pass"]) assert.match(review({ result: "hold", topup_max: 0, tests }), /Pass or Fail/);
+for (const test_notes of [{ moat: "No call here." }, { predict: 5 }, "x"]) assert.match(review({ result: "hold", topup_max: 0, tests: { predict: "pass" }, test_notes }), /needs a call/);
+assert.match(review({ result: "hold", topup_max: 9, tests: { predict: "fail" } }), /No Cash/);
 // The price test on the desk gives what the nightly job's own gives (jobs/evidence.py retest7)
 {
   const t7 = { conservative_value_per_share: 284.09, base_owner_earnings: 783500000, diluted_shares: 93800000, peer_multiple_p25: 21.4 };

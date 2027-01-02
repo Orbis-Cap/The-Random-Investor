@@ -133,6 +133,15 @@ def validate(ev):
             errs.append("owner_decision: tests must map test names to pass or fail")
         elif ev.get("decision") == "pass" and any(v == "fail" for v in tests.values()):
             errs.append("owner_decision: a Pass needs every test to pass (one fatal weakness is a Fail)")
+    if t == "review" and ("tests" in ev or "test_notes" in ev):   # the owner's own call on each test, all optional
+        keys = {"understand", "moat", "economics", "management", "balance", "predict", "valuation"}
+        tests, notes = ev.get("tests", {}), ev.get("test_notes", {})
+        if not isinstance(tests, dict) or set(tests) - keys or not all(v in ("pass", "fail") for v in tests.values()):
+            errs.append("review: tests must map test names to pass or fail")
+        elif not isinstance(notes, dict) or set(notes) - set(tests) or not all(isinstance(v, str) for v in notes.values()):
+            errs.append("review: test_notes must map tests called in this review to text")
+        elif "fail" in tests.values() and (ev.get("topup_max") or 0) > 0:
+            errs.append("review: nothing more is bought while a test fails (M4)")
     if t == "correction" and ev.get("adds") in LATE:   # a dividend or split that reached the record after its ex-date
         for f in ("id", LATE[ev["adds"]], "ex_date"):
             if ev.get(f) in (None, "", 0):

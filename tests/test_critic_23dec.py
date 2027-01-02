@@ -188,7 +188,7 @@ def test_every_bot_gives_its_reasons_under_valuation():
     rows = tri.price_rows(t7)
     assert rows[0]["met"] is False and rows[0]["rule"] == "at or below $282.23" and rows[1]["peer_top"] == "21.2 times"
     js = open(os.path.join(ROOT, "site", "js", "app.js")).read()
-    assert 'CRITERIA.filter(([k]) => k !== "valuation")' not in js and "scriptWorking(t)" in js and "diff = !RV &&" in js
+    assert 'CRITERIA.filter(([k]) => k !== "valuation")' not in js and "scriptWorking(t)" in js and "diff = (now || (!RV && O)) &&" in js
 
 
 def test_valuation_working_gives_each_bot_more_to_judge_and_catches_a_median_slip():
