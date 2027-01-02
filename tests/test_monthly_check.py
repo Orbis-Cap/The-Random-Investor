@@ -178,3 +178,20 @@ def test_the_mark_needs_a_matching_check_on_todays_code(monkeypatch):
                         (dict(matched=True, code="abc", top_gemini="other", top_openrouter="o"), False)]:
         monkeypatch.setattr(calibrate, "latest", lambda c=check: c)
         assert models.calibrated(info) is want
+
+
+def test_a_change_of_rules_or_code_starts_an_unfinished_check_afresh(world, monkeypatch, tmp_path):
+    import models as m, outside, research
+    _ready(world, monkeypatch, tmp_path)
+    seen = []
+
+    def bots(prompt, kind, st=None):
+        seen.append(sorted(st["runs"]))
+        st["runs"][f"bot{len(st['runs'])}"] = {"done": True}
+    monkeypatch.setattr(research, "run_models", bots)
+    monkeypatch.setattr(outside, "runs_of", lambda st: ([], [], []))
+    calibrate.run()
+    monkeypatch.setattr(m, "code_version", lambda: "new")
+    calibrate.run(scheduled=True)
+    assert seen == [[], []]
+    assert json.load(open(calibrate._state_path(calibrate.checks()[0])))["code_versions"] == ["new"]
