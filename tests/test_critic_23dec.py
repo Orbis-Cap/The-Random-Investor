@@ -257,7 +257,7 @@ def test_the_stored_verisign_evidence_shows_no_name_in_any_capitals_or_web_addre
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "jobs"))
     import research
     here = os.path.dirname(__file__)
-    pack = json.load(open(os.path.join(here, "..", "research", "CIK0001014473", "2026-12-28-pack.json")))
+    pack = json.load(open(os.path.join(here, "fixtures", "verisign", "2026-12-28-pack.json")))   # a copy: the live record holds no test research
     b = json.dumps(research.blind(pack))
     assert not re.search(r"verisign", b, re.I)
     assert not re.search(r"the Company[a-z]", b)
