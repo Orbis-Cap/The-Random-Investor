@@ -2596,7 +2596,7 @@ def company_name(path):
     except Exception:
         return None
     n = next((e.get("name") for e in reversed(evs) if e.get("id") == cid and e.get("type") == "draw"), None)
-    return n.split(" - ")[0].strip() if n else None   # "ExCorp Developments Ltd. - Common Stock" -> the company
+    return n.split(" - ")[0].strip() if n else None   # "VeriSign, Inc. - Common Stock" -> the company
 
 
 def _take_uploads(paths):

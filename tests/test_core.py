@@ -190,15 +190,15 @@ class Blinding(unittest.TestCase):
 
     def test_defined_terms_and_short_tickers_are_blinded(self):
         import research
-        txt = ("ExCorp Developments Ltd. (\u201cExCorp\u201d) is developing the Elk Creek Project (the \u201cProject\u201d), "
-               "known as the \u201cElk Creek Project\u201d, in Nebraska. Our subsidiary Elk Creek Resources Corp. (\u201cECRC\u201d) "
-               "plans to produce niobium. The Elk Creek Project is permitted. Elk Creek drilling continued. The Elk Creek Project "
-               "has a feasibility study. The (\u201cSEC\u201d) requires filings. NB shares trade; NBA is unrelated.")
-        pack = dict(company=dict(name="ExCorp Developments Ltd", ticker="NB"), text=txt, test7=dict(result="fail"))
+        txt = ("ExCorp Developments Ltd. (\u201cExCorp\u201d) is developing the Fox Ridge Project (the \u201cProject\u201d), "
+               "known as the \u201cFox Ridge Project\u201d, in Nebraska. Our subsidiary Fox Ridge Resources Corp. (\u201cFRRC\u201d) "
+               "plans to produce niobium. The Fox Ridge Project is permitted. Fox Ridge drilling continued. The Fox Ridge Project "
+               "has a feasibility study. The (\u201cSEC\u201d) requires filings. XB shares trade; XBA is unrelated.")
+        pack = dict(company=dict(name="ExCorp Developments Ltd", ticker="XB"), text=txt, test7=dict(result="fail"))
         t = json.dumps(research.blind(pack), ensure_ascii=False)
-        for bad in ("Elk Creek", "ExCorp", "ECRC", " NB "):
+        for bad in ("Fox Ridge", "ExCorp", "FRRC", " XB "):
             self.assertNotIn(bad, t)
-        for keep in ("Nebraska", "niobium", "SEC", "NBA", "Project D" if "Project D" in t else "Project "):
+        for keep in ("Nebraska", "niobium", "SEC", "XBA", "Project D" if "Project D" in t else "Project "):
             self.assertIn(keep, t)
 
 

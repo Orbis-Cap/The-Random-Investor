@@ -7,7 +7,7 @@ The original source files are kept too (in data/universe/sources/, served by the
 Every listed share on NYSE, Nasdaq, NYSE American, NYSE Arca and Cboe, blank-check shells and closed-end funds
 included; no ETFs, ETNs, warrants, rights, shells' units, preferreds, notes, bonds or test issues.
 The rule is U.S.-LISTED, not U.S.-based: a foreign company whose ordinary shares trade directly on a U.S.
-exchange (Example Metals, say) is in, and so is one listed through American depositary shares (ADRs), the
+exchange is in, and so is one listed through American depositary shares (ADRs), the
 U.S.-dollar receipts that trade here; its home-market shares never are."""
 import datetime as dt, gzip, os, re, hashlib
 from common import ROOT, get, add, today

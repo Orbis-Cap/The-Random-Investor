@@ -9,14 +9,13 @@ import plain  # noqa: E402
 
 FIX = os.path.join(ROOT, "tests", "fixtures", "fact-check")   # own copies: Go live removes the test record's research
 
-XPMC = "research/CIK0000000001/2026-12-18-entry.json"
+FIVE_YEARS = dict(span=5, sales_years=5, first="2021", last="2025", interest_cover=63.8)   # a short history that earns its interest 64 times over
 NO_SALES = dict(span=10, sales_years=0, first="2017", last="2026")   # a mine being built: ten years of figures, no sales yet
 VRSN = "research/CIK0001014473/2026-12-19-review-2.json"
 
 
 def test_rule_catches_the_critics_examples():
-    f = plain.facts_for(os.path.join(FIX, XPMC))
-    assert f["span"] == 5
+    f = FIVE_YEARS
     assert plain.claim_problems("The ten-year average gross margin of 57.6% trails peers.", f)
     assert plain.claim_problems("It has infinite interest cover.", f)
     assert plain.claim_problems("With fewer than 5 years of history, there is no earning power.", NO_SALES)

@@ -1092,7 +1092,7 @@ def bench_close(sample, as_of):
 
 
 def display_name(n):
-    """'ExCorp Developments Ltd. - Common Stock' -> 'ExCorp Developments Ltd.' (the record keeps the listed name)."""
+    """'VeriSign, Inc. - Common Stock' -> 'VeriSign, Inc.' (the record keeps the listed name)."""
     if not n:
         return n
     out = re.sub(r"\s+-\s+(Class\s+\w+\s+)?(Common|Ordinary|Subordinate|American Depositary|Voting|Capital)\b.*$", "", n, flags=re.I).strip()
