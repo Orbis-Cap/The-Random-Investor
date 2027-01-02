@@ -26,7 +26,7 @@ export const JOBS = [
     does: "Retells the AI verdicts in plain words for the company pages, for any that still lack it.", ask: "Write the missing write-ups now? It uses the free AI allowance, which research may need today.", run: () => ({}) },
   { key: "ownfiles", file: "own-ai-files.yml", title: "Files for my own AI", group: "ai", name: "Files for my own AI", crons: [], times: "After each write-up run, and whenever a prompt or the code changes",
     does: "Makes the downloads for my own AI again, so they carry the prompts the free AIs get now. It asks no AI.", run: () => ({}) },
-  { key: "calibrate", file: "calibrate.yml", title: "Calibration (drift check)", group: "ai", name: "Calibration", crons: ["0 12 15 1 *"], times: "Every year on 15 January",
+  { key: "calibrate", file: "calibrate.yml", title: "Calibration (drift check)", group: "ai", name: "Calibration", crons: [], times: "Only when I start it",
     does: "Tests the AIs on past companies whose right answer is known. Worth running after an AI, the rules or a research prompt changes.", choose: { cases: CASES }, chooseLabel: "Case",
     ask: "Run this calibration case now? It can take over an hour and uses much of the day's free AI allowance.",
     run: (live, b) => CASES.includes(String(b.cases || "")) ? { cases: String(b.cases) } : { error: "Pick one of the 12 cases." } },
