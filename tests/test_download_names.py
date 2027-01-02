@@ -31,11 +31,11 @@ def test_the_time_is_the_versions_not_the_rebuilds(tmp_path):
     f = os.path.join(out, "downloads.json")
     d = json.load(open(f))
     for x in d.values():
-        x["made"] = "2027-01-02T03:04Z"
+        x["made"] = "2020-01-02T03:04Z"   # a time long past, never today
     json.dump(d, open(f, "w"))
     names = build(out, trades="b")
-    assert names["data/ledger/tri-record.html"] == "TRI-record_2027-01-02_0304-UTC.html"
-    assert "2027-01-02" not in names["data/trades-wc.csv"]
+    assert names["data/ledger/tri-record.html"] == "TRI-record_2020-01-02_0304-UTC.html"
+    assert "2020-01-02" not in names["data/trades-wc.csv"]
 
 
 def test_fixed_files_and_stamps():

@@ -593,9 +593,9 @@ def write(path, name=None, keep=True):
     except Exception as e:
         print(f"  sources: {e}"); best["sources"] = {}
     out_path = re.sub(r"\.json$", "-plain.json", path)
-    json.dump(dict(source=os.path.relpath(path, ROOT), model=used, written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
-                   note="Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.", needs_check=True, **best, **_edits()),
-              open(out_path, "w"), indent=1, ensure_ascii=False)
+    _dump(dict(source=os.path.relpath(path, ROOT), model=used, written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
+               note="Plain-words retelling of the AI's full working (house style). The verdicts are the research file's.", needs_check=True, **best, **_edits()),
+          out_path)
     print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} of {len(tests)} tests)")
     return True
 
@@ -1225,10 +1225,10 @@ def write_bots(path, name=None, keep=True):
             best["sources"] = sources(path, tests=[dict(id=t["id"], evidence=t["evidence"]) for t in tests])
         except Exception as e:
             print(f"  {BOT_NAMES[who]} sources: {e}"); best["sources"] = {}
-        json.dump(dict(source=os.path.relpath(path, ROOT), bot=BOT_NAMES[who], role=who, model=", ".join(sorted(used_by)),
-                       written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
-                       note=f"Plain-words retelling of {BOT_NAMES[who]}'s own working (house style). The calls are the research file's.", needs_check=True, **best, **_edits()),
-                  open(out_path, "w"), indent=1, ensure_ascii=False)
+        _dump(dict(source=os.path.relpath(path, ROOT), bot=BOT_NAMES[who], role=who, model=", ".join(sorted(used_by)),
+                   written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
+                   note=f"Plain-words retelling of {BOT_NAMES[who]}'s own working (house style). The calls are the research file's.", needs_check=True, **best, **_edits()),
+              out_path)
         print(f"wrote {os.path.relpath(out_path, ROOT)} ({len(best['tests'])} short, {len(best['long'])} long of {len(tests)})", flush=True)
         save_progress(f"{BOT_NAMES[who]}, {os.path.basename(os.path.dirname(path))}")
 
@@ -2137,10 +2137,10 @@ def fact_check(path, name=None):
         redo.setdefault((who, key), []).append(f"{text_of[k][:200]} -> {v['why']}")
     # What each heading sent back got wrong stays with it until it is written again, in whichever run that happens
     rewrite = {**{f"{w}.{k}": why for (w, k), why in owed(path).items()}, **{f"{w}.{k}": why for (w, k), why in redo.items()}}
-    json.dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), checked_by=by,
-                   statements=len(st), note="Fact check of every published statement. Flagged statements are written again; any still "
-                   "flagged is held back from the page.", flagged=flagged, rewrite=rewrite, checked=checked, **_edits()),
-              open(check_file(path), "w"), indent=1, ensure_ascii=False)
+    _dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), checked_by=by,
+               statements=len(st), note="Fact check of every published statement. Flagged statements are written again; any still "
+               "flagged is held back from the page.", flagged=flagged, rewrite=rewrite, checked=checked, **_edits()),
+          check_file(path))
     print(f"fact check: {len(st)} statements, {len(flagged)} flagged" + ("" if by else " (no AI answered; rule checks only)"), flush=True)
     for k, v in flagged.items():
         print(f"    {k}: {v['why'][:300]}", flush=True)
@@ -2547,9 +2547,9 @@ def format_pass(path, name=None, keep=True):
                     ask_text = prompt + retry_text(f"[{i}]: {'; '.join(e)}" for i, e in errs.items())
             if all(x["key"] in store for x in batch):
                 break
-    json.dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
-                   note="Format pass: each raw text rewritten for a lay reader in its bot's voice (lead + bullets). Keys are sha256[:16] of the raw text.",
-                   blocks=store, **_edits()), open(out_path, "w"), indent=1, ensure_ascii=False)
+    _dump(dict(source=os.path.relpath(path, ROOT), written=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()),
+               note="Format pass: each raw text rewritten for a lay reader in its bot's voice (lead + bullets). Keys are sha256[:16] of the raw text.",
+               blocks=store, **_edits()), out_path)
     print(f"wrote {os.path.relpath(out_path, ROOT)} ({len([x for x in items if x['key'] in store])} of {len(items)} texts formatted by AI; the rest by rule)", flush=True)
 
 
@@ -2626,6 +2626,20 @@ def _hand_over(paths, uploads):
             outside.writeup_status(cid, mine, company_name(mine[-1]), uploads.get(cid))
         except Exception as e:
             print(f"  {cid}: the desk's file of missing write-ups couldn't be saved ({type(e).__name__}: {str(e)[:80]})", flush=True)
+
+
+def _dump(d, path):
+    """Write a write-up file, unless only its time would change. The hourly run then has nothing to save when no AI
+    added anything: every save is a push to main and so a Vercel upload, and Vercel takes only 100 uploads a day."""
+    try:
+        old = json.load(open(path))
+        new = json.loads(json.dumps(d, ensure_ascii=False))
+        if {k: v for k, v in old.items() if k != "written"} == {k: v for k, v in new.items() if k != "written"}:
+            return False
+    except (OSError, ValueError):
+        pass
+    json.dump(d, open(path, "w"), indent=1, ensure_ascii=False)
+    return True
 
 
 def save_progress(label):
