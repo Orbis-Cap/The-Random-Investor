@@ -139,9 +139,17 @@ def to_site(res, evs, as_of, head, data):
         held_r = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["random"]["positions"])
         held_w = any(x["id"] == cid and not x["exit"] for x in res["portfolios"]["wc"]["positions"])
         in_w = any(x["id"] == cid for x in res["portfolios"]["wc"]["positions"])
+        # Drawn but not bought yet (the buy is the first close after the draw, so a weekend draw waits for Monday):
+        # the page says when the buy comes instead of calling the company sold
+        buys_on = None
+        if not rnd and not any(x["id"] == cid for x in res["portfolios"]["random"]["positions"]):
+            sys.path.insert(0, os.path.join(ROOT, "jobs"))
+            from common import buy_session
+            buys_on = buy_session(e)
         picks.append(dict(id=cid, date=e["date"], ticker=c.get("ticker"), old_tickers=old_t, held=dict(random=held_r, wc=held_w), in_wc=in_w, name=display_name(c.get("name")), security=c.get("name"), sector=c.get("sector"), exchange=display_exchange(c.get("exchange"), c.get("home_exchange")),
                           cik=c.get("cik"), market_cap=c.get("market_cap"), seed=e.get("seed"), timing=e.get("timing"),
-                          entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else e["date"]) + " close", source=price_source(evs, cid, rnd)),
+                          entry=dict(price=rnd["price"] if rnd else pts.get(e["date"]), asOf=(rnd["date"] if rnd else buys_on or e["date"]) + " close", source=price_source(evs, cid, rnd)),
+                          **({"buys_on": buys_on} if buys_on else {}),
                           **({"first_decision": told[0], "redraws": [dict(date=x["date"], ticker=x.get("ticker"), decision=said, seed=x.get("seed"), timing=x.get("timing"),
                                                entry=dict(price=b["price"], asOf=b["date"] + " close", source=price_source(evs, cid, b)) if b else None)
                                           for (x, b), said in zip(lots[1:], told[1:])]} if len(lots) > 1 else {}),
